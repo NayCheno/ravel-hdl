@@ -40,7 +40,8 @@ docs 同步完成后，才能进入 current support 声明。
 - `docs/sync_memory_slice_plan_zh.md` 定义 sync memory 第一垂直切片；
 - `docs/benchmark_graduation_criteria_zh.md` 定义 advanced benchmark 升级规则。
 - `ravel-ast` / `ravel-parser` 已有 internal seed `Expr` AST 和 `parse_expr`
-  parser tests；它尚未接入 checker、emitter 或 `ast-json`。
+  parser tests；assignment AST nodes carry serde-skipped parsed RHS when
+  available, but checker、emitter 和 `ast-json` 仍保持 raw-RHS 行为。
 
 ## 不作为进入条件
 

@@ -157,6 +157,8 @@ pub struct Wire {
 pub struct Drive {
     pub lhs: String,
     pub rhs: String,
+    #[serde(skip)]
+    pub rhs_expr: Option<Expr>,
     pub span: Span,
 }
 
@@ -164,6 +166,8 @@ pub struct Drive {
 pub struct CombAssign {
     pub lhs: String,
     pub rhs: String,
+    #[serde(skip)]
+    pub rhs_expr: Option<Expr>,
     pub span: Span,
 }
 
@@ -171,6 +175,8 @@ pub struct CombAssign {
 pub struct SeqAssign {
     pub lhs: String,
     pub rhs: String,
+    #[serde(skip)]
+    pub rhs_expr: Option<Expr>,
     pub span: Span,
 }
 

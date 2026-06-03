@@ -374,6 +374,28 @@ cargo test -p ravel-ast
 make validate
 ```
 
+### P6E-03 在 assignment AST 上携带 parsed RHS（已完成）
+
+范围：
+
+- `Drive` / `CombAssign` / `SeqAssign` 增加 serde-skipped `rhs_expr`。
+- `parse_module` opportunistically 填充 parsed RHS；不支持的 RHS 仍保留 raw string。
+- 不改变 `ast-json` golden，不把 checker / emitter 切到 parsed RHS。
+
+验收：
+
+- parser tests 覆盖 counter/saturating-add RHS carrying parsed expressions。
+- parser tests 覆盖 unsupported field access 仍保存 raw RHS 且 `rhs_expr = None`。
+- `ast-json` 兼容性由 CLI golden test 保持。
+
+验证：
+
+```bash
+cargo test -p ravel-parser
+cargo test -p ravel-cli --test cli
+make validate
+```
+
 ## Phase 6+ Parking Lot
 
 以下仍是设计目标，不是下一批实现 gate：

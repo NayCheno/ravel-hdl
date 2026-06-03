@@ -12,8 +12,10 @@
 - `parse_module` 仍只按 `=`, `:=`, `reset` 分割并 trim RHS，module AST JSON
   仍保存 raw string。
 - `ravel_parser::parse_expr` 已有 seed internal API，可解析 counter 和
-  saturating-add style RHS 的最小 `Expr` AST；它还没有接入 `parse_module`、
-  checker 或 emitter。
+  saturating-add style RHS 的最小 `Expr` AST。
+- `parse_module` 会在 assignment AST nodes 上保存 serde-skipped parsed RHS
+  when available；`ast-json` 仍只暴露 raw RHS string。checker 和 emitter 还没有
+  接入 parsed RHS。
 - `Expr::identifier_refs` 已能遍历 identifier references，并跳过 helper call
   callee；checker 仍未从 raw RHS scanner 迁移到该 API。
 - `ravel-check` 只做保守 RHS identifier scanner；`zext`、`sext`、`trunc`、

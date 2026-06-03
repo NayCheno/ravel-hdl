@@ -557,9 +557,11 @@ fn parse_drive(line: &str, file: &str, line_no: usize) -> Result<Option<Drive>, 
         line: line_no,
         text: line.to_string(),
     })?;
+    let rhs = rhs.trim();
     Ok(Some(Drive {
         lhs: lhs.trim().to_string(),
-        rhs: rhs.trim().to_string(),
+        rhs: rhs.to_string(),
+        rhs_expr: parse_expr(rhs).ok(),
         span: Span::line(file, line_no),
     }))
 }
@@ -594,9 +596,11 @@ fn parse_seq_assign(line: &str, file: &str, line_no: usize) -> Result<SeqAssign,
         line: line_no,
         text: line.to_string(),
     })?;
+    let rhs = rhs.trim();
     Ok(SeqAssign {
         lhs: lhs.trim().to_string(),
-        rhs: rhs.trim().to_string(),
+        rhs: rhs.to_string(),
+        rhs_expr: parse_expr(rhs).ok(),
         span: Span::line(file, line_no),
     })
 }
@@ -610,9 +614,11 @@ fn parse_comb_assign(line: &str, file: &str, line_no: usize) -> Result<CombAssig
         line: line_no,
         text: line.to_string(),
     })?;
+    let rhs = rhs.trim();
     Ok(CombAssign {
         lhs: lhs.trim().to_string(),
-        rhs: rhs.trim().to_string(),
+        rhs: rhs.to_string(),
+        rhs_expr: parse_expr(rhs).ok(),
         span: Span::line(file, line_no),
     })
 }
@@ -669,9 +675,25 @@ mod tests {
         assert_eq!(seq.assigns.len(), 1);
         assert_eq!(seq.assigns[0].lhs, "count");
         assert_eq!(seq.assigns[0].rhs, "en ? count + 1 : count");
+        assert_eq!(
+            seq.assigns[0].rhs_expr,
+            Some(Expr::Ternary {
+                cond: boxed(Expr::Ident("en".to_string())),
+                when_true: boxed(Expr::Binary {
+                    op: BinaryOp::Add,
+                    lhs: boxed(Expr::Ident("count".to_string())),
+                    rhs: boxed(Expr::IntLiteral("1".to_string())),
+                }),
+                when_false: boxed(Expr::Ident("count".to_string())),
+            })
+        );
 
         assert_eq!(module.drives[0].lhs, "value");
         assert_eq!(module.drives[0].rhs, "count");
+        assert_eq!(
+            module.drives[0].rhs_expr,
+            Some(Expr::Ident("count".to_string()))
+        );
     }
 
     #[test]
@@ -729,6 +751,53 @@ mod tests {
         assert_eq!(module.assertions[0].property, "never tmp == 9'h1ff");
         assert_eq!(module.drives[0].lhs, "y");
         assert_eq!(module.drives[0].rhs, "tmp");
+    }
+
+    #[test]
+    fn parsed_module_carries_internal_rhs_exprs_when_supported() {
+        let module = parse_module(
+            include_str!("../../../examples/saturating_add.rvl"),
+            "examples/saturating_add.rvl",
+        )
+        .expect("saturating_add example should parse");
+
+        let comb = &module.combs[0];
+        assert!(comb.assigns.iter().all(|assign| assign.rhs_expr.is_some()));
+        assert!(module.drives.iter().all(|drive| drive.rhs_expr.is_some()));
+
+        let sum = &comb.assigns[0];
+        assert_eq!(
+            sum.rhs_expr,
+            Some(Expr::Binary {
+                op: BinaryOp::Add,
+                lhs: boxed(Expr::Call {
+                    callee: "zext".to_string(),
+                    args: vec![
+                        Expr::Ident("a".to_string()),
+                        Expr::IntLiteral("9".to_string())
+                    ],
+                }),
+                rhs: boxed(Expr::Call {
+                    callee: "zext".to_string(),
+                    args: vec![
+                        Expr::Ident("b".to_string()),
+                        Expr::IntLiteral("9".to_string())
+                    ],
+                }),
+            })
+        );
+    }
+
+    #[test]
+    fn parsed_module_preserves_raw_rhs_when_internal_expr_parse_is_unsupported() {
+        let module = parse_module(
+            "module FieldAccess {\n  input in_valid: bit;\n  output y: bit;\n\n  drive y = in.ready;\n}\n",
+            "field_access.rvl",
+        )
+        .expect("module parser should still preserve raw RHS strings");
+
+        assert_eq!(module.drives[0].rhs, "in.ready");
+        assert_eq!(module.drives[0].rhs_expr, None);
     }
 
     #[test]
