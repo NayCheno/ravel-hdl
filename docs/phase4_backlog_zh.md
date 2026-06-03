@@ -100,7 +100,7 @@ cargo test -p ravel-cli --test cli
 make validate
 ```
 
-### P4-05 增加 parse-format-parse round-trip test
+### P4-05 增加 parse-format-parse round-trip test（已完成）
 
 范围：
 
@@ -111,6 +111,7 @@ make validate
 
 - round-trip 测试覆盖 counter。
 - 文档明确 comments preservation 不是 Phase 4 初始目标。
+- `ravel-format` crate 已覆盖 `examples/counter.rvl` 的 `parse -> format -> parse` round-trip。
 
 验证：
 

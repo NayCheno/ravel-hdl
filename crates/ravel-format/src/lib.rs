@@ -173,6 +173,19 @@ mod tests {
     }
 
     #[test]
+    fn round_trips_counter_through_format_and_parse() {
+        let file = "examples/counter.rvl";
+        let module =
+            ravel_parser::parse_module(include_str!("../../../examples/counter.rvl"), file)
+                .expect("counter example should parse");
+        let formatted = format_module(&module);
+        let reparsed =
+            ravel_parser::parse_module(&formatted, file).expect("formatted counter should parse");
+
+        assert_eq!(reparsed, module);
+    }
+
+    #[test]
     fn formats_limited_wire_comb_assert_golden_source() {
         let module = ravel_parser::parse_module(
             r#"module LimitedSurface {
