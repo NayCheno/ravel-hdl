@@ -118,4 +118,43 @@ mod tests {
             include_str!("../../../tests/golden/counter.sv")
         );
     }
+
+    #[test]
+    fn emits_limited_wire_comb_assert_contract() {
+        let module = ravel_parser::parse_module(
+            r#"module LimitedSurface {
+  input clk: clock;
+  input rst: reset;
+  input a: u8;
+  output y: u8;
+
+  wire tmp: u8;
+  reg acc: u8 reset 0;
+
+  comb {
+    tmp = a;
+  }
+
+  seq on rising(clk) reset rst {
+    acc := tmp;
+  }
+
+  assert never tmp == 8'hff;
+  drive y = acc;
+}
+"#,
+            "limited_surface.rvl",
+        )
+        .expect("limited wire/comb/assert source should parse");
+        let diagnostics = ravel_check::check_module(&module);
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected checked limited surface before emission, got {diagnostics:#?}"
+        );
+        assert_eq!(
+            emit_systemverilog(&module),
+            include_str!("../../../tests/golden/limited_wire_comb_assert.sv")
+        );
+    }
 }

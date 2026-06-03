@@ -181,7 +181,7 @@ cargo test -p ravel-cli --test cli
 make validate
 ```
 
-### P3-03 决定 limited `wire` / `comb` / `assert` emitter contract
+### P3-03 决定 limited `wire` / `comb` / `assert` emitter contract（已完成）
 
 范围：
 
@@ -193,6 +193,7 @@ make validate
 
 - `assert` 注释输出不被宣传为 formal assertion lowering。
 - `comb` / `wire` 的 golden test 不暗示表达式宽度检查。
+- `tests/golden/limited_wire_comb_assert.sv` 锁定 wire declaration、`always_comb` 和 assertion comment preservation 的当前输出契约。
 
 验证：
 

@@ -22,9 +22,10 @@ Current automated seed coverage:
 - diagnostics JSON contract tests for ok payloads, parse-phase errors, spanless diagnostics, spanned diagnostics, and the current checker code taxonomy;
 - diagnostics JSON golden fixtures for ok, checker-error, and parser-error payloads, including current parser code coverage;
 - Python unittest coverage for benchmark JSONL harness output and analysis status summaries;
-- SystemVerilog golden test for `examples/counter.rvl`.
+- SystemVerilog golden tests for `examples/counter.rvl` and the limited `wire` / `comb` / `assert` emitter contract.
 
 Current `wire` / `comb` coverage proves only the limited seed surface: declared
 wire targets, duplicate-LHS checks, and simple `always_comb` emission. Current
 `assert` coverage proves parser/AST acceptance and SV comment preservation only;
-it is not formal assertion lowering.
+`tests/golden/limited_wire_comb_assert.sv` is not formal assertion lowering or
+a synthesizable advanced-example gate.

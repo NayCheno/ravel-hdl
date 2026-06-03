@@ -26,7 +26,7 @@ RavelHDL 是一门人类可读、LLM 易生成、编译器可严格检查的硬�
 
 - `wire` / `comb` 是 v0.1 limited seed surface：parser/AST 接收 `wire name: type;` 和 `comb { lhs = rhs; }`，checker 只检查 LHS 是否为已声明 wire、是否重复赋值、是否错误赋给 output/reg/input，SystemVerilog emitter 生成 wire declaration 和 `always_comb`。RHS 仍是 raw string，没有 RHS 符号扫描、宽度/类型检查、函数 lower、latch 分析或综合 gate。
 - `assert` 目前只是 parser/AST skeleton；checker 不检查 property 语义，SystemVerilog emitter 仅保留为注释，不等价于 formal assertion 支持，也不是当前 validation gate。
-- `tests/golden/counter.sv` 已接入 seed golden test，但目前只覆盖 counter-class subset。
+- `tests/golden/counter.sv` 覆盖 counter-class subset；`tests/golden/limited_wire_comb_assert.sv` 只锁定 limited emitter contract，不代表 formal assertion lowering 或 advanced example 可综合。
 
 ## 当前不支持能力
 
@@ -180,6 +180,7 @@ circt-opt --version
 - [x] Phase 0 validation commands 已定义。
 - [x] Rust seed tests 覆盖 parser/checker/emitter Phase 0 行为和 parser diagnostic mapping。
 - [x] SystemVerilog counter golden test 自动化。
+- [x] Limited `wire` / `comb` / `assert` SystemVerilog emitter contract 已有 golden test。
 - [x] CLI integration tests 覆盖 Phase 0 happy path、AST JSON golden 和 JSON diagnostics。
 - [x] AST JSON seed schema 已文档化，并以 `tests/golden/ast_counter.json` 验证。
 - [x] `wire` / `comb` / `assert` v0.1 状态已冻结：`wire` / `comb` 是 limited seed surface，`assert` 是 parser/comment skeleton。
