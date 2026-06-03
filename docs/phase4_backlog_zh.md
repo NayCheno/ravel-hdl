@@ -354,6 +354,26 @@ cargo test -p ravel-parser
 make validate
 ```
 
+### P6E-02 增加 Expr identifier reference walker（已完成）
+
+范围：
+
+- 在 `ravel-ast::Expr` 上增加 identifier reference 遍历 API。
+- 跳过 integer / boolean literal 和 helper call callee，只返回真实 identifier refs。
+- 不把 checker 从 raw RHS scanner 切到 Expr AST；该切换必须单独提交并验证。
+
+验收：
+
+- `ravel-ast` unit test 覆盖 ternary / helper call / binary expression 中的 refs。
+- 状态文档明确 checker 仍未接入 Expr AST。
+
+验证：
+
+```bash
+cargo test -p ravel-ast
+make validate
+```
+
 ## Phase 6+ Parking Lot
 
 以下仍是设计目标，不是下一批实现 gate：

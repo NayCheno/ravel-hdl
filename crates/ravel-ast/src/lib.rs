@@ -44,6 +44,40 @@ pub enum Expr {
     },
 }
 
+impl Expr {
+    pub fn identifier_refs(&self) -> Vec<&str> {
+        let mut refs = Vec::new();
+        self.collect_identifier_refs(&mut refs);
+        refs
+    }
+
+    fn collect_identifier_refs<'a>(&'a self, refs: &mut Vec<&'a str>) {
+        match self {
+            Expr::Ident(name) => refs.push(name.as_str()),
+            Expr::IntLiteral(_) | Expr::BoolLiteral(_) => {}
+            Expr::Unary { expr, .. } => expr.collect_identifier_refs(refs),
+            Expr::Binary { lhs, rhs, .. } => {
+                lhs.collect_identifier_refs(refs);
+                rhs.collect_identifier_refs(refs);
+            }
+            Expr::Ternary {
+                cond,
+                when_true,
+                when_false,
+            } => {
+                cond.collect_identifier_refs(refs);
+                when_true.collect_identifier_refs(refs);
+                when_false.collect_identifier_refs(refs);
+            }
+            Expr::Call { args, .. } => {
+                for arg in args {
+                    arg.collect_identifier_refs(refs);
+                }
+            }
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum UnaryOp {
     Not,
@@ -186,5 +220,35 @@ impl Module {
             assertions: Vec::new(),
             span,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn boxed(expr: Expr) -> Box<Expr> {
+        Box::new(expr)
+    }
+
+    #[test]
+    fn expression_identifier_refs_skip_literals_and_callees() {
+        let expr = Expr::Ternary {
+            cond: boxed(Expr::Ident("overflow".to_string())),
+            when_true: boxed(Expr::IntLiteral("255".to_string())),
+            when_false: boxed(Expr::Call {
+                callee: "trunc".to_string(),
+                args: vec![
+                    Expr::Binary {
+                        op: BinaryOp::Add,
+                        lhs: boxed(Expr::Ident("sum".to_string())),
+                        rhs: boxed(Expr::Ident("carry".to_string())),
+                    },
+                    Expr::IntLiteral("8".to_string()),
+                ],
+            }),
+        };
+
+        assert_eq!(expr.identifier_refs(), vec!["overflow", "sum", "carry"]);
     }
 }

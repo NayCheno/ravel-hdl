@@ -14,6 +14,8 @@
 - `ravel_parser::parse_expr` 已有 seed internal API，可解析 counter 和
   saturating-add style RHS 的最小 `Expr` AST；它还没有接入 `parse_module`、
   checker 或 emitter。
+- `Expr::identifier_refs` 已能遍历 identifier references，并跳过 helper call
+  callee；checker 仍未从 raw RHS scanner 迁移到该 API。
 - `ravel-check` 只做保守 RHS identifier scanner；`zext`、`sext`、`trunc`、
   `true`、`false` 被视作内建名字，避免误报 `RVL0501`。
 - `ravel-emit-sv` 的 `lower_expr` 当前原样返回 RHS；不会 lower helper、enum
