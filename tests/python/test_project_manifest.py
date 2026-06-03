@@ -7,6 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "PROJECT_MANIFEST.json"
 CLI_TEST = ROOT / "crates" / "ravel-cli" / "tests" / "cli.rs"
+MAKEFILE = ROOT / "Makefile"
 PATH_REF = re.compile(r"\b((?:docs|examples)/[A-Za-z0-9_./-]+)")
 LIMITED_GATE_EXAMPLES = {
     "examples/saturating_add.rvl",
@@ -119,6 +120,13 @@ class ProjectManifestTest(unittest.TestCase):
             self.assertTrue((ROOT / golden).is_file(), golden)
             self.assertIn(gate, cli_test_source)
             self.assertIn(f'include_str!("../../../{golden}")', cli_test_source)
+
+    def test_limited_gate_examples_are_in_make_validate(self) -> None:
+        makefile = MAKEFILE.read_text(encoding="utf-8")
+
+        for gate in sorted(LIMITED_GATE_EXAMPLES):
+            self.assertIn(f"cargo run -p ravel-cli -- check {gate}", makefile)
+            self.assertIn(f"cargo run -p ravel-cli -- emit-sv {gate}", makefile)
 
     def test_advanced_targets_remain_limited_by_manifest(self) -> None:
         limitations = "\n".join(string_list(manifest(), "important_limitations"))

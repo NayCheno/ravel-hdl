@@ -83,6 +83,28 @@ uv run python -m unittest discover -s tests/python
 git diff --check
 ```
 
+### G-04 校验 manifest limited gates 纳入 `make validate`（已完成）
+
+范围：
+
+- 扩展 `PROJECT_MANIFEST.json` Python unittest，校验 manifest 中声明的 limited
+  gate examples 都出现在 `Makefile` 的 `make validate` check commands 中。
+- 校验这些 examples 也出现在 `make validate` emit-sv commands 中。
+- 不修改 compiler、Makefile 命令、examples 或 golden payload。
+
+验收：
+
+- 如果 manifest 声称某 example 是 checked gate，但 `make validate` 未覆盖
+  `check` 或 `emit-sv`，Python unittest 会失败。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_project_manifest
+uv run python -m unittest discover -s tests/python
+git diff --check
+```
+
 ## Phase 1：Parser / AST Hardening
 
 ### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态（已完成）
