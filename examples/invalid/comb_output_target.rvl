@@ -1,0 +1,11 @@
+module CombOutputTarget {
+  output y: u1;
+  wire tmp: u1;
+
+  comb {
+    y = 0;
+    tmp = 0;
+  }
+
+  drive y = tmp;
+}

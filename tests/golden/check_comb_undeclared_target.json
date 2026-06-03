@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0404",
+      "hint": "Declare it with `wire name: type;`.",
+      "message": "comb assignment target `missing` is not declared",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/comb_undeclared_target.rvl",
+        "line": 5,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}

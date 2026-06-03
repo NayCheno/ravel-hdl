@@ -158,6 +158,26 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_bad_width_helper.json"),
         ),
         (
+            "examples/invalid/comb_output_target.rvl",
+            include_str!("../../../tests/golden/check_comb_output_target.json"),
+        ),
+        (
+            "examples/invalid/comb_register_target.rvl",
+            include_str!("../../../tests/golden/check_comb_register_target.json"),
+        ),
+        (
+            "examples/invalid/comb_input_target.rvl",
+            include_str!("../../../tests/golden/check_comb_input_target.json"),
+        ),
+        (
+            "examples/invalid/comb_undeclared_target.rvl",
+            include_str!("../../../tests/golden/check_comb_undeclared_target.json"),
+        ),
+        (
+            "examples/invalid/comb_duplicate_wire_target.rvl",
+            include_str!("../../../tests/golden/check_comb_duplicate_wire_target.json"),
+        ),
+        (
             "examples/invalid/bad_sync_memory.rvl",
             include_str!("../../../tests/golden/check_bad_sync_memory.json"),
         ),

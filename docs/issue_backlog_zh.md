@@ -212,6 +212,28 @@ cargo test -p ravel-cli --test cli
 make validate
 ```
 
+### P3-04 锁定 limited `comb` diagnostics goldens（已完成）
+
+范围：
+
+- 为 limited `comb` assignment target diagnostics `RVL0401`-`RVL0405` 增加
+  per-code invalid fixtures 和 CLI JSON golden。
+- 不修改 `comb` checker 语义，不引入完整 RHS 类型/位宽检查，也不扩大
+  `wire` / `comb` / `assert` 的 limited seed surface。
+
+验收：
+
+- `tests/golden/` 对 `RVL0401`-`RVL0405` 均有 representative CLI JSON payload。
+- `crates/ravel-cli/tests/diagnostics_json.rs` 通过相对路径比对这些 payload。
+- tests docs 同步当前 limited `comb` diagnostics coverage。
+
+验证：
+
+```bash
+cargo test -p ravel-cli --test diagnostics_json
+make validate
+```
+
 ## Parking Lot：Phase 4+
 
 Phase 4+ 和 Phase 6 readiness 的下一批 issue-sized tasks 已拆到

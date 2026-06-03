@@ -1,0 +1,11 @@
+module CombDuplicateWireTarget {
+  output y: u1;
+  wire tmp: u1;
+
+  comb {
+    tmp = 0;
+    tmp = 1;
+  }
+
+  drive y = tmp;
+}

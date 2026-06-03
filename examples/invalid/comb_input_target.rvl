@@ -1,0 +1,10 @@
+module CombInputTarget {
+  input a: u1;
+  output y: u1;
+
+  comb {
+    a = 0;
+  }
+
+  drive y = a;
+}

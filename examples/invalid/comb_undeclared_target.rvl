@@ -1,0 +1,9 @@
+module CombUndeclaredTarget {
+  output y: u1;
+
+  comb {
+    missing = 0;
+  }
+
+  drive y = 0;
+}
