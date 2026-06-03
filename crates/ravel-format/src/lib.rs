@@ -359,6 +359,20 @@ mod tests {
     }
 
     #[test]
+    fn formats_ready_valid_fire_source() {
+        let module = ravel_parser::parse_module(
+            include_str!("../../../examples/ready_valid_fire.rvl"),
+            "examples/ready_valid_fire.rvl",
+        )
+        .expect("ready_valid_fire example should parse");
+
+        assert_eq!(
+            format_module(&module),
+            include_str!("../../../tests/golden/format_ready_valid_fire.rvl")
+        );
+    }
+
+    #[test]
     fn formats_ready_valid_when_source() {
         let module = ravel_parser::parse_module(
             include_str!("../../../examples/ready_valid_when.rvl"),
@@ -383,6 +397,20 @@ mod tests {
         assert_eq!(
             format_module(&module),
             include_str!("../../../tests/golden/format_guarded_sync_memory.rvl")
+        );
+    }
+
+    #[test]
+    fn formats_saturating_add_source() {
+        let module = ravel_parser::parse_module(
+            include_str!("../../../examples/saturating_add.rvl"),
+            "examples/saturating_add.rvl",
+        )
+        .expect("saturating_add example should parse");
+
+        assert_eq!(
+            format_module(&module),
+            include_str!("../../../tests/golden/format_saturating_add.rvl")
         );
     }
 

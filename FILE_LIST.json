@@ -243,8 +243,10 @@
     "tests/golden/format_counter.rvl",
     "tests/golden/format_guarded_sync_memory.rvl",
     "tests/golden/format_limited_wire_comb_assert.rvl",
+    "tests/golden/format_ready_valid_fire.rvl",
     "tests/golden/format_ready_valid_pass.rvl",
     "tests/golden/format_ready_valid_when.rvl",
+    "tests/golden/format_saturating_add.rvl",
     "tests/golden/format_single_port_mem.rvl",
     "tests/golden/guarded_sync_memory.sv",
     "tests/golden/limited_wire_comb_assert.sv",
@@ -269,5 +271,5 @@
     "tests/python/test_validation_doc.py",
     "uv.lock"
   ],
-  "count": 268
+  "count": 270
 }

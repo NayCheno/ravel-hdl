@@ -165,6 +165,31 @@ cargo test -p ravel-format
 git diff --check
 ```
 
+### P4-08 补齐 current limited gate CLI format golden 覆盖（已完成）
+
+范围：
+
+- 为 `examples/saturating_add.rvl` 和 `examples/ready_valid_fire.rvl` 增加
+  canonical source golden。
+- 在 `ravel-format` crate 和 `ravel-cli` integration tests 中复用这些 golden。
+- 不新增 formatter 语义，不写回文件，不把 advanced examples 纳入 CLI format
+  gate。
+
+验收：
+
+- 当前 limited gate examples 的 `ravel format <file>` stdout 具备 golden 覆盖。
+- `format` 仍是 preview-only stdout command。
+- ready/valid pipeline、FIFO、memory accumulator 等 advanced examples 不进入
+  format gate。
+
+验证：
+
+```bash
+cargo test -p ravel-format
+cargo test -p ravel-cli --test cli
+git diff --check
+```
+
 ## Phase 5：LLM Repair Harness Without Model Dependency
 
 ### P5-01 文档化 benchmark JSONL schema（已完成）

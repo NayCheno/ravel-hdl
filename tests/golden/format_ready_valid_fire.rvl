@@ -1,0 +1,13 @@
+module ReadyValidFire {
+  output in_fire: bit;
+  output out_fire: bit;
+
+  stream in: input ready_valid<u32>;
+  stream out: output ready_valid<u32>;
+
+  drive in.ready = out.ready;
+  drive out.valid = in.valid;
+  drive out.data = in.data;
+  drive in_fire = in.fire;
+  drive out_fire = out.fire;
+}

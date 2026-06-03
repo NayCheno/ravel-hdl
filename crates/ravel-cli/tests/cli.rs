@@ -581,6 +581,17 @@ fn format_ready_valid_pass_matches_golden() {
 }
 
 #[test]
+fn format_ready_valid_fire_matches_golden() {
+    let output = run_from_workspace("ravel", &["format", "examples/ready_valid_fire.rvl"]);
+
+    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
+    assert_eq!(
+        stdout(&output),
+        include_str!("../../../tests/golden/format_ready_valid_fire.rvl")
+    );
+}
+
+#[test]
 fn format_ready_valid_when_matches_golden() {
     let output = run_from_workspace("ravel", &["format", "examples/ready_valid_when.rvl"]);
 
@@ -599,6 +610,17 @@ fn format_guarded_sync_memory_matches_golden() {
     assert_eq!(
         stdout(&output),
         include_str!("../../../tests/golden/format_guarded_sync_memory.rvl")
+    );
+}
+
+#[test]
+fn format_saturating_add_matches_golden() {
+    let output = run_from_workspace("ravel", &["format", "examples/saturating_add.rvl"]);
+
+    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
+    assert_eq!(
+        stdout(&output),
+        include_str!("../../../tests/golden/format_saturating_add.rvl")
     );
 }
 
