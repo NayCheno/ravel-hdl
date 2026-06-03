@@ -33,7 +33,7 @@
 | Task | Current status | Graduation blocker |
 | --- | --- | --- |
 | `counter_001` | current compiler gate | 已覆盖 parser/checker/SV/CLI validation |
-| `satadd_001` | check-pass raw-expression example | expression AST、width checker、helper lowering、SV golden |
+| `satadd_001` | check-pass partial typed-expression example | ternary lowering、SV golden、explicit synthesizable gate decision |
 | `arbiter_001` | design target, parse diagnostic | enum/FSM state modeling、expression parser、assertion policy |
 | `pipe_001` | design target, parse diagnostic | ready/valid slice、field access、pipeline semantics |
 | `fifo_001` | design target, parse diagnostic | ready/valid slice、sync memory slice、FIFO semantics |
@@ -67,8 +67,9 @@ Raw-expression arithmetic tasks:
 - comparison operand checker tests for inferable operands;
 - comparison unsigned contextual integer literal tests;
 - comparison lowering tests;
-- ternary expression checker/lowering tests before the full `saturating_add`
-  example can become an SV gate.
+- ternary expression checker tests;
+- ternary lowering tests before the full `saturating_add` example can become
+  an SV gate.
 
 FSM tasks:
 

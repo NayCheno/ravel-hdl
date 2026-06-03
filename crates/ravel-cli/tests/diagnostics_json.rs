@@ -186,6 +186,18 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_comparison_literal_overflow.json"),
         ),
         (
+            "examples/invalid/ternary_condition_type_mismatch.rvl",
+            include_str!("../../../tests/golden/check_ternary_condition_type_mismatch.json"),
+        ),
+        (
+            "examples/invalid/ternary_branch_type_mismatch.rvl",
+            include_str!("../../../tests/golden/check_ternary_branch_type_mismatch.json"),
+        ),
+        (
+            "examples/invalid/ternary_literal_overflow.rvl",
+            include_str!("../../../tests/golden/check_ternary_literal_overflow.json"),
+        ),
+        (
             "examples/invalid/expected_module.rvl",
             include_str!("../../../tests/golden/check_expected_module_parse_error.json"),
         ),
@@ -485,6 +497,88 @@ fn comparison_literal_overflow_json_preserves_assignment_span_and_hint() {
     assert!(normalized_path(&span["file"])
         .ends_with("examples/invalid/comparison_literal_overflow.rvl"));
     assert_eq!(span["line"], 5);
+    assert_eq!(span["column"], 1);
+}
+
+#[test]
+fn ternary_condition_type_mismatch_json_preserves_assignment_span_and_hint() {
+    let payload = payload_for(workspace_path(
+        "examples/invalid/ternary_condition_type_mismatch.rvl",
+    ));
+
+    assert_check_payload_contract(&payload, false);
+    let diagnostic = &payload["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "RVL0614");
+    assert_eq!(diagnostic["severity"], "Error");
+    assert_eq!(
+        diagnostic["message"],
+        "ternary condition must be bool or one-bit signal, got type u8"
+    );
+    assert_eq!(
+        diagnostic["hint"],
+        "Use a bit/bool condition such as a comparison result or one-bit signal."
+    );
+
+    let span = &diagnostic["span"];
+    assert!(span.is_object(), "RVL0614 should include a source span");
+    assert!(normalized_path(&span["file"])
+        .ends_with("examples/invalid/ternary_condition_type_mismatch.rvl"));
+    assert_eq!(span["line"], 6);
+    assert_eq!(span["column"], 1);
+}
+
+#[test]
+fn ternary_branch_type_mismatch_json_preserves_assignment_span_and_hint() {
+    let payload = payload_for(workspace_path(
+        "examples/invalid/ternary_branch_type_mismatch.rvl",
+    ));
+
+    assert_check_payload_contract(&payload, false);
+    let diagnostic = &payload["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "RVL0615");
+    assert_eq!(diagnostic["severity"], "Error");
+    assert_eq!(
+        diagnostic["message"],
+        "ternary branches must have matching types, got u8 and u9"
+    );
+    assert_eq!(
+        diagnostic["hint"],
+        "Use explicit `zext`/`sext`/`trunc` so both ternary branches have the same signedness and width."
+    );
+
+    let span = &diagnostic["span"];
+    assert!(span.is_object(), "RVL0615 should include a source span");
+    assert!(normalized_path(&span["file"])
+        .ends_with("examples/invalid/ternary_branch_type_mismatch.rvl"));
+    assert_eq!(span["line"], 7);
+    assert_eq!(span["column"], 1);
+}
+
+#[test]
+fn ternary_literal_overflow_json_preserves_assignment_span_and_hint() {
+    let payload = payload_for(workspace_path(
+        "examples/invalid/ternary_literal_overflow.rvl",
+    ));
+
+    assert_check_payload_contract(&payload, false);
+    let diagnostic = &payload["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "RVL0610");
+    assert_eq!(diagnostic["severity"], "Error");
+    assert_eq!(
+        diagnostic["message"],
+        "integer literal `256` does not fit ternary branch type u8"
+    );
+    assert_eq!(
+        diagnostic["hint"],
+        "Use a literal within the branch width or increase the branch type width."
+    );
+
+    let span = &diagnostic["span"];
+    assert!(span.is_object(), "RVL0610 should include a source span");
+    assert!(
+        normalized_path(&span["file"]).ends_with("examples/invalid/ternary_literal_overflow.rvl")
+    );
+    assert_eq!(span["line"], 6);
     assert_eq!(span["column"], 1);
 }
 
@@ -914,6 +1008,18 @@ module ComparisonLiteralOverflow {
 "#,
         ),
         (
+            "ternary-literal-overflow",
+            "RVL0610",
+            r#"
+module TernaryLiteralOverflow {
+  input cond: bit;
+  input a: u8;
+  output y: u8;
+  drive y = cond ? 256 : a;
+}
+"#,
+        ),
+        (
             "identifier-width-mismatch",
             "RVL0620",
             r#"
@@ -982,6 +1088,31 @@ module ComparisonOperandMismatch {
   input b: u9;
   output y: bit;
   drive y = a < b;
+}
+"#,
+        ),
+        (
+            "ternary-condition-type-mismatch",
+            "RVL0614",
+            r#"
+module TernaryConditionMismatch {
+  input cond: u8;
+  input a: u8;
+  output y: u8;
+  drive y = cond ? a : a;
+}
+"#,
+        ),
+        (
+            "ternary-branch-type-mismatch",
+            "RVL0615",
+            r#"
+module TernaryBranchMismatch {
+  input cond: bit;
+  input a: u8;
+  input b: u9;
+  output y: u8;
+  drive y = cond ? a : b;
 }
 "#,
         ),

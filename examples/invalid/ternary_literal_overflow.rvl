@@ -1,0 +1,7 @@
+module TernaryLiteralOverflow {
+  input cond: bit;
+  input a: u8;
+  output y: u8;
+
+  drive y = cond ? 256 : a;
+}

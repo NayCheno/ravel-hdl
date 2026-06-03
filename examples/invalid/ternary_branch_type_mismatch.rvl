@@ -1,0 +1,8 @@
+module TernaryBranchMismatch {
+  input cond: bit;
+  input a: u8;
+  input b: u9;
+  output y: u8;
+
+  drive y = cond ? a : b;
+}

@@ -728,6 +728,39 @@ cargo test -p ravel-cli --test cli
 make validate
 ```
 
+### P6E-16 Check ternary expression types（已完成）
+
+范围：
+
+- `ravel-check` 对 parsed ternary expression 做最小 type inference。
+- Condition 必须是 `bool` 或 one-bit signal，错误使用 `RVL0614`。
+- 两个 branch 必须是同 signedness、同宽度的 integer-like 类型、同 one-bit
+  类型或同 `bool`，错误使用 `RVL0615`。
+- Ternary branch 支持 unsigned contextual integer literal，例如
+  `overflow ? 255 : trunc(sum, 8)`。
+- 复用 `RVL0610` 报告 ternary literal 放不进已知 branch width。
+- 不实现 boolean operator checking，不实现 ternary SV lowering，不把
+  `saturating_add` 升级为 SV gate。
+
+验收：
+
+- checker unit tests 覆盖 ternary pass、condition mismatch、branch mismatch 和
+  literal overflow。
+- CLI JSON golden 覆盖 `examples/invalid/ternary_condition_type_mismatch.rvl`、
+  `examples/invalid/ternary_branch_type_mismatch.rvl` 和
+  `examples/invalid/ternary_literal_overflow.rvl`。
+- diagnostics taxonomy、project status、canonical profile 和 expression width
+  policy 同步 `RVL0614` / `RVL0615` 与 ternary checker 边界。
+
+验证：
+
+```bash
+cargo test -p ravel-check
+cargo test -p ravel-cli --test diagnostics_json
+cargo run -p ravel-cli -- check examples/saturating_add.rvl
+make validate
+```
+
 ## Phase 6+ Parking Lot
 
 以下仍是设计目标，不是下一批实现 gate：

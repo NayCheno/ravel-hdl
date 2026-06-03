@@ -421,10 +421,16 @@ impl Checker {
     fn infer_expr_type(&mut self, expr: &Expr, span: &Span) -> Option<Type> {
         match expr {
             Expr::Ident(name) => self.symbols.get(name).map(|symbol| symbol.ty.clone()),
+            Expr::BoolLiteral(_) => Some(Type::Bool),
             Expr::Call { callee, args } if is_width_helper(callee) => {
                 self.infer_width_helper_type(callee, args, span)
             }
             Expr::Binary { op, lhs, rhs } => self.infer_binary_expr_type(*op, lhs, rhs, span),
+            Expr::Ternary {
+                cond,
+                when_true,
+                when_false,
+            } => self.infer_ternary_type(cond, when_true, when_false, span),
             _ => None,
         }
     }
@@ -543,6 +549,88 @@ impl Checker {
             .with_hint(
                 "Use a literal within the target width or increase the compared signal width.",
             );
+            return None;
+        }
+
+        Some(context_ty.clone())
+    }
+
+    fn infer_ternary_type(
+        &mut self,
+        cond: &Expr,
+        when_true: &Expr,
+        when_false: &Expr,
+        span: &Span,
+    ) -> Option<Type> {
+        let cond_ty = self.infer_expr_type(cond, span)?;
+        if !is_ternary_condition_type(&cond_ty) {
+            self.error(
+                "RVL0614",
+                format!(
+                    "ternary condition must be bool or one-bit signal, got type {}",
+                    type_label(&cond_ty)
+                ),
+                Some(span.clone()),
+            )
+            .with_hint("Use a bit/bool condition such as a comparison result or one-bit signal.");
+            return None;
+        }
+
+        let true_ty = self.infer_expr_type(when_true, span);
+        let false_ty = self.infer_expr_type(when_false, span);
+        let (true_ty, false_ty) = match (true_ty, false_ty) {
+            (Some(true_ty), Some(false_ty)) => (true_ty, false_ty),
+            (Some(true_ty), None) => {
+                let false_ty = self.infer_contextual_ternary_literal(when_false, &true_ty, span)?;
+                (true_ty, false_ty)
+            }
+            (None, Some(false_ty)) => {
+                let true_ty = self.infer_contextual_ternary_literal(when_true, &false_ty, span)?;
+                (true_ty, false_ty)
+            }
+            (None, None) => return None,
+        };
+
+        if let Some(result_ty) = ternary_branch_result_type(&true_ty, &false_ty) {
+            return Some(result_ty);
+        }
+
+        self.error(
+            "RVL0615",
+            format!(
+                "ternary branches must have matching types, got {} and {}",
+                type_label(&true_ty),
+                type_label(&false_ty)
+            ),
+            Some(span.clone()),
+        )
+        .with_hint(
+            "Use explicit `zext`/`sext`/`trunc` so both ternary branches have the same signedness and width.",
+        );
+        None
+    }
+
+    fn infer_contextual_ternary_literal(
+        &mut self,
+        expr: &Expr,
+        context_ty: &Type,
+        span: &Span,
+    ) -> Option<Type> {
+        let Expr::IntLiteral(value) = expr else {
+            return None;
+        };
+        let width = unsigned_target_width(context_ty)?;
+
+        if !int_literal_fits_unsigned_width(value, width) {
+            self.error(
+                "RVL0610",
+                format!(
+                    "integer literal `{value}` does not fit ternary branch type {}",
+                    type_label(context_ty)
+                ),
+                Some(span.clone()),
+            )
+            .with_hint("Use a literal within the branch width or increase the branch type width.");
             return None;
         }
 
@@ -919,6 +1007,23 @@ fn comparable_operand_types(lhs: &Type, rhs: &Type) -> bool {
         (Some(TypeFamily::UInt(lhs)), Some(TypeFamily::UInt(rhs))) => lhs == rhs,
         (Some(TypeFamily::Int(lhs)), Some(TypeFamily::Int(rhs))) => lhs == rhs,
         _ => false,
+    }
+}
+
+fn is_ternary_condition_type(ty: &Type) -> bool {
+    matches!(
+        type_family(ty),
+        Some(TypeFamily::SingleBit | TypeFamily::Bool)
+    )
+}
+
+fn ternary_branch_result_type(when_true: &Type, when_false: &Type) -> Option<Type> {
+    match (type_family(when_true)?, type_family(when_false)?) {
+        (TypeFamily::SingleBit, TypeFamily::SingleBit) => Some(Type::Bit),
+        (TypeFamily::Bool, TypeFamily::Bool) => Some(Type::Bool),
+        (TypeFamily::UInt(lhs), TypeFamily::UInt(rhs)) if lhs == rhs => Some(Type::UInt(lhs)),
+        (TypeFamily::Int(lhs), TypeFamily::Int(rhs)) if lhs == rhs => Some(Type::Int(lhs)),
+        _ => None,
     }
 }
 
@@ -1551,6 +1656,87 @@ module ComparisonLiteralOverflow {
         assert!(
             codes(&diagnostics).contains(&"RVL0610"),
             "expected comparison literal overflow, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn accepts_ternary_inferred_result_assignment() {
+        let diagnostics = diagnostics_for(
+            r#"
+module TernaryResultOk {
+  input cond: bit;
+  input sum: u9;
+  output y: u8;
+
+  drive y = cond ? 255 : trunc(sum, 8);
+}
+"#,
+        );
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected ternary result assignment to pass, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_ternary_condition_type_mismatch() {
+        let diagnostics = diagnostics_for(
+            r#"
+module TernaryConditionMismatch {
+  input cond: u8;
+  input a: u8;
+  output y: u8;
+
+  drive y = cond ? a : a;
+}
+"#,
+        );
+
+        assert!(
+            codes(&diagnostics).contains(&"RVL0614"),
+            "expected ternary condition mismatch, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_ternary_branch_type_mismatch() {
+        let diagnostics = diagnostics_for(
+            r#"
+module TernaryBranchMismatch {
+  input cond: bit;
+  input a: u8;
+  input b: u9;
+  output y: u8;
+
+  drive y = cond ? a : b;
+}
+"#,
+        );
+
+        assert!(
+            codes(&diagnostics).contains(&"RVL0615"),
+            "expected ternary branch mismatch, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_ternary_contextual_integer_literal_overflow() {
+        let diagnostics = diagnostics_for(
+            r#"
+module TernaryLiteralOverflow {
+  input cond: bit;
+  input a: u8;
+  output y: u8;
+
+  drive y = cond ? 256 : a;
+}
+"#,
+        );
+
+        assert!(
+            codes(&diagnostics).contains(&"RVL0610"),
+            "expected ternary literal overflow, got {diagnostics:#?}"
         );
     }
 

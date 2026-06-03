@@ -1,0 +1,7 @@
+module TernaryConditionMismatch {
+  input cond: u8;
+  input a: u8;
+  output y: u8;
+
+  drive y = cond ? a : a;
+}

@@ -15,8 +15,8 @@
   saturating-add style RHS 的最小 `Expr` AST。
 - `parse_module` 会在 assignment AST nodes 上保存 serde-skipped parsed RHS
   when available；`ast-json` 仍只暴露 raw RHS string。checker 已优先使用
-  parsed RHS；emitter 只在 direct helper-call 和 supported binary arithmetic
-  lowering 中使用 parsed RHS。
+  parsed RHS；emitter 只在 direct helper-call、supported binary arithmetic 和
+  supported comparison lowering 中使用 parsed RHS。
 - `Expr::identifier_refs` 已能遍历 identifier references，并跳过 helper call
   callee。
 - `ravel-check` 对 assignment RHS 优先使用 parsed RHS refs，并在 `rhs_expr`
@@ -32,8 +32,9 @@
   不能变宽；错误使用 `RVL0611`。
 - direct integer literal assignment 已对 `bit` / `uN` target 做最小 fit check；
   comparison 中的 unsigned contextual integer literal 也会按已知 operand width
-  检查；放不下时报 `RVL0610`。signed target、reset literal 和其他 expression
-  literal contexts 仍未纳入。
+  检查；ternary branch 中的 unsigned contextual integer literal 也会按另一侧
+  已知 branch width 检查；放不下时报 `RVL0610`。signed target、reset literal
+  和其他 expression literal contexts 仍未纳入。
 - simple identifier assignment 已做最小 compatibility check；`bit` 和 `u1`
   视作兼容，`uN` / `iN` 要求同 signedness 和同宽度，错误使用 `RVL0620`。
   `Custom` / `Raw` 类型和复杂表达式仍未纳入。
@@ -44,15 +45,19 @@
   必须是同 signedness、同宽度的 integer-like 类型，错误使用 `RVL0613`；
   result type 当前为 one-bit `bit` 并继续用于 assignment compatibility。comparison
   已支持 unsigned contextual integer literal，例如 `sum > 255`。boolean operator
-  和 ternary 仍未纳入 typed checking。
+  仍未纳入 typed checking。
+- ternary 已对 inferable expressions 做最小 type inference：condition 必须是
+  `bool` 或 one-bit signal，错误使用 `RVL0614`；两个 branch 必须是同
+  signedness、同宽度的 integer-like 类型、同 one-bit 类型或同 `bool`，错误
+  使用 `RVL0615`。ternary branch 已支持 unsigned contextual integer literal。
 - `ravel-emit-sv` 已 lower direct `zext` / `sext` / `trunc(identifier, width)`
   RHS、supported `+` / `-` binary arithmetic tree 中的 helper calls，以及
   supported comparison expressions；boolean operator、ternary、enum constant、
   typed literal 和复杂位宽转换仍保持 raw RHS。
 - `examples/saturating_add.rvl` 能通过当前 check，且其中 `zext + zext`
   binary sum 与 `sum > 255` comparison 已进入当前 checker/emitter 小切片；但
-  ternary helper expression 与 ternary SV lowering 仍未纳入，这仍不代表该
-  example 已成为 synthesizable gate。
+  ternary 只进入当前 checker 小切片，ternary SV lowering 仍未纳入，这仍不
+  代表该 example 已成为 synthesizable gate。
 
 ## 决策
 
@@ -120,12 +125,14 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 | `RVL0601` | checker | parsed width helper call shape errors |
 | `RVL0602` | checker | parsed width helper operand type errors |
 | `RVL0603`-`RVL0609` | checker | expression name / literal / additional helper shape errors |
-| `RVL0610` | checker | integer literal does not fit assignment or comparison `bit` / `uN` context |
+| `RVL0610` | checker | integer literal does not fit assignment, comparison, or ternary `bit` / `uN` context |
 | `RVL0611` | checker | width helper direction does not match widening/narrowing semantics |
 | `RVL0612` | checker | binary arithmetic operand type/width mismatch |
 | `RVL0613` | checker | comparison operand type/width mismatch |
-| `RVL0614`-`RVL0619` | checker | width mismatch and explicit conversion errors |
-| `RVL0620` | checker | identifier, helper-result, binary arithmetic result, or comparison result assignment type/width incompatibility |
+| `RVL0614` | checker | ternary condition type mismatch |
+| `RVL0615` | checker | ternary branch type/width mismatch |
+| `RVL0616`-`RVL0619` | checker | remaining width mismatch and explicit conversion errors |
+| `RVL0620` | checker | identifier, helper-result, binary arithmetic result, comparison result, or ternary result assignment type/width incompatibility |
 | `RVL0621`-`RVL0629` | checker | additional assignment compatibility errors |
 
 新增 code 时必须同步 owning tests、CLI JSON contract/golden、

@@ -18,10 +18,10 @@ Current automated seed coverage:
 - parser unit tests for the counter-class Phase 0 subset, limited `wire` / `comb` / `assert` skeleton syntax, and parse diagnostic mapping;
 - parser unit tests for internal seed `Expr` parser and serde-skipped parsed RHS fields; module AST JSON still stores raw RHS strings;
 - AST unit tests for internal `Expr` identifier reference traversal;
-- checker diagnostics tests for missing drives, empty reset values, invalid seq targets, duplicate symbols, parsed/fallback RHS symbol references, width helper shape/type/direction errors, direct helper-call result compatibility, binary arithmetic exact-match type inference, comparison operand and unsigned contextual literal checking, direct integer literal fit, simple identifier assignment compatibility, and clock/reset type errors;
+- checker diagnostics tests for missing drives, empty reset values, invalid seq targets, duplicate symbols, parsed/fallback RHS symbol references, width helper shape/type/direction errors, direct helper-call result compatibility, binary arithmetic exact-match type inference, comparison operand and unsigned contextual literal checking, ternary condition/branch and unsigned contextual literal checking, direct integer literal fit, simple identifier assignment compatibility, and clock/reset type errors;
 - CLI integration tests for `check`, `check --json`, `emit-sv` stdout/file output, direct helper-call, binary helper-call, and comparison lowering, invalid `emit-sv`, `ast-json`, and `format`;
 - AST JSON schema documentation and golden fixture for `examples/counter.rvl`;
-- diagnostics JSON contract tests for ok payloads, parse-phase errors, spanless diagnostics, spanned diagnostics, RHS symbol references, width helper shape/type/direction errors, direct helper-call result compatibility, binary arithmetic operand mismatch, comparison operand mismatch, comparison literal overflow, direct integer literal fit, simple identifier assignment compatibility, and the current checker code taxonomy;
+- diagnostics JSON contract tests for ok payloads, parse-phase errors, spanless diagnostics, spanned diagnostics, RHS symbol references, width helper shape/type/direction errors, direct helper-call result compatibility, binary arithmetic operand mismatch, comparison operand mismatch, comparison literal overflow, ternary condition mismatch, ternary branch mismatch, ternary literal overflow, direct integer literal fit, simple identifier assignment compatibility, and the current checker code taxonomy;
 - diagnostics JSON golden fixtures for ok, checker-error, empty-reset, and parser-error payloads, including current parser code coverage;
 - diagnostics code stability policy documented in `prompts/diagnostics_json_contract.md`, with new-code updates tied to owning tests and JSON goldens;
 - advanced design target examples covered as unsupported parse-phase diagnostics, not current pass gates;
@@ -39,5 +39,4 @@ a synthesizable advanced-example gate.
 `trunc(identifier, width)` lowering only. `tests/golden/binary_helper_lowering.sv`
 covers supported `+` / `-` binary helper expressions only.
 `tests/golden/comparison_lowering.sv` covers supported comparison lowering only;
-helper calls inside boolean or ternary expressions remain outside the current
-gate.
+ternary expressions remain outside the current emitter gate.

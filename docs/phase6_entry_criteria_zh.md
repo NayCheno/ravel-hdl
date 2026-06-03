@@ -13,7 +13,8 @@ Phase 6 开始前，当前支持能力仍以 `docs/project_status_zh.md` 为准�
 - `module` / ports / `reg reset` / `seq` / `drive` 是 counter-class gate；
 - `wire` / `comb` 是 limited seed surface；
 - `assert` 是 parser/comment skeleton；
-- RHS 仍是 raw string；
+- `ast-json` 仍暴露 raw RHS string，但 checker / emitter 已有 parsed RHS
+  expression 小切片；
 - advanced examples 是 design targets。
 
 任何 Phase 6 功能只有在对应 grammar、AST/parser、checker、emitter、tests 和
@@ -47,10 +48,11 @@ docs 同步完成后，才能进入 current support 声明。
   integer literal fit for `bit` / `uN` assignment targets, simple identifier
   assignment compatibility, exact-match binary arithmetic result types for
   `+` / `-`, comparison operand types with one-bit results, and unsigned
-  contextual integer literals in comparisons;
+  contextual integer literals in comparisons, plus ternary condition/branch
+  type checking and unsigned contextual integer literals in ternary branches;
   emitter lowers direct helper-call RHS, supported binary arithmetic helper
-  expressions, and supported comparison expressions; `ast-json` still keeps
-  raw-RHS behavior.
+  expressions, and supported comparison expressions; ternary SV lowering is
+  still out of scope, and `ast-json` still keeps raw-RHS behavior.
 
 ## 不作为进入条件
 
@@ -84,8 +86,8 @@ implementation slice。
 
 1. Expression parser / typed expression AST 的最小内部切片。
 2. Width checker 和 helper lowering for `zext` / `sext` / `trunc` plus minimal
-   binary arithmetic and comparison inference。
-3. `satadd_001` 升级评估，前提是 SV golden 证明 helper 已 lower。
+   binary arithmetic, comparison, and ternary inference。
+3. `satadd_001` 升级评估，前提是 SV golden 证明 helper 和 ternary 已 lower。
 4. Ready/valid passthrough primitive，前提是 field access 不依赖 raw string hack。
 5. Single-port sync memory primitive。
 6. Pipeline、FIFO、memory accumulator 等组合 feature。
