@@ -471,6 +471,26 @@ make validate
 uv run python -m unittest discover -s tests/python
 ```
 
+### P2-18 校验 diagnostics matrix 与 prompt contract taxonomy 一致性（已完成）
+
+范围：
+
+- 扩展 diagnostics coverage matrix Python unittest，检查矩阵中的 diagnostic
+  code 已记录在 `prompts/diagnostics_json_contract.md` 的 code taxonomy 或 range。
+- 不改变 prompt contract 文本含义，不新增 diagnostics code。
+- 不新增 Makefile target。
+
+验收：
+
+- 新增或删除矩阵 code 时，如果 prompt contract 未同步，Python unittest 会失败。
+- tests docs 和 matrix 维护规则说明该检查。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_diagnostics_coverage_matrix
+```
+
 ## Phase 3：SystemVerilog Emitter Hardening
 
 ### P3-01 覆盖 `emit-sv -o` CLI 行为（已完成）

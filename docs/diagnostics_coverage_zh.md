@@ -10,7 +10,8 @@
 通过相对路径比对。更细的 span/hint 断言放在同一 test file 的命名测试中。
 `tests/python/test_diagnostics_coverage_matrix.py` 会检查本矩阵中显式写出的
 fixture/golden 路径存在、显式 golden payload 的 diagnostic code 与矩阵一致，
-并确认这些 golden 已注册到 CLI golden table。
+确认这些 golden 已注册到 CLI golden table，并确认矩阵中的 diagnostic code
+已记录在 `prompts/diagnostics_json_contract.md`。
 
 ## 维护规则
 
@@ -20,6 +21,7 @@ fixture/golden 路径存在、显式 golden payload 的 diagnostic code 与矩�
 - 更新本矩阵时，优先写出具体 fixture/golden 路径；只有多 fixture 汇总行才使用
   `check_*` wildcard 说明。
 - 改变 code taxonomy 时，同步 `prompts/diagnostics_json_contract.md`。
+- 新增矩阵 code 时，确保 prompt contract taxonomy 覆盖该 code 或对应 range。
 - advanced examples 的 parse/check goldens 只表示当前 unsupported behavior，
   不表示对应高级功能已经支持。
 - 只为稳定工作流增加 fixture；不要把临时调试输入固化为项目接口。

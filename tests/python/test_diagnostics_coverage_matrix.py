@@ -6,9 +6,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MATRIX = ROOT / "docs" / "diagnostics_coverage_zh.md"
+PROMPT_CONTRACT = ROOT / "prompts" / "diagnostics_json_contract.md"
 DIAGNOSTICS_JSON_TEST = ROOT / "crates" / "ravel-cli" / "tests" / "diagnostics_json.rs"
 PATH_REF = re.compile(r"`((?:examples|tests/golden)/[^`]+)`")
 CODE_ROW = re.compile(r"^\|\s*`(RVL\d{4})`\s*\|")
+CODE_RANGE_REF = re.compile(r"`(RVL(\d{4})(?:`-`RVL(\d{4}))?)`")
 
 
 def explicit_paths(cell: str) -> list[str]:
@@ -32,6 +34,21 @@ def diagnostic_rows() -> list[tuple[str, list[str], list[str]]]:
 
         rows.append((match.group(1), explicit_paths(cells[2]), explicit_paths(cells[3])))
     return rows
+
+
+def diagnostic_codes() -> set[str]:
+    return {code for code, _, _ in diagnostic_rows()}
+
+
+def prompt_contract_codes() -> set[str]:
+    codes: set[str] = set()
+    for match in CODE_RANGE_REF.finditer(PROMPT_CONTRACT.read_text(encoding="utf-8")):
+        start_code = match.group(1)[:3]
+        start = int(match.group(2))
+        end = int(match.group(3) or match.group(2))
+        for number in range(start, end + 1):
+            codes.add(f"{start_code}{number:04d}")
+    return codes
 
 
 class DiagnosticsCoverageMatrixTest(unittest.TestCase):
@@ -63,6 +80,11 @@ class DiagnosticsCoverageMatrixTest(unittest.TestCase):
             for path in golden_paths:
                 if path not in test_source:
                     missing.append(path)
+
+        self.assertEqual(missing, [])
+
+    def test_matrix_codes_are_documented_in_prompt_contract(self) -> None:
+        missing = sorted(diagnostic_codes() - prompt_contract_codes())
 
         self.assertEqual(missing, [])
 
