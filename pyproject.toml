@@ -1,0 +1,9 @@
+[project]
+name = "ravel-hdl-harness"
+version = "0.1.0"
+description = "Python benchmark, analysis, and LLM repair harness skeleton for RavelHDL."
+requires-python = ">=3.12"
+dependencies = []
+
+[tool.uv]
+package = false

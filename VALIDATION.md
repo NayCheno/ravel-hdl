@@ -34,6 +34,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo run -p ravel-cli -- check examples/counter.rvl
 cargo run -p ravel-cli -- ast-json examples/counter.rvl
 cargo run -p ravel-cli -- emit-sv examples/counter.rvl
+uv lock --check
 uv run python scripts/run_benchmarks.py --help
 uv run python scripts/analyze_results.py --help
 uv run python scripts/llm_repair_loop.py --help

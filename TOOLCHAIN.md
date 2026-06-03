@@ -50,14 +50,15 @@ Python environment:
 
 ```bash
 # Use uv for Python scripts, benchmarks, and LLM repair tooling.
+uv lock --check
 uv run python scripts/run_benchmarks.py --help
 uv run python scripts/analyze_results.py --help
 uv run python scripts/llm_repair_loop.py --help
 ```
 
-If no `pyproject.toml` or `uv.lock` exists yet, use `uv run python ...` for
-script execution and add a locked environment when Python dependencies become
-non-trivial.
+The Python harness is tracked by `pyproject.toml` and `uv.lock`. It currently
+has no third-party dependencies; future benchmark or model-client dependencies
+should be added through uv and committed with an updated lockfile.
 
 ## Optional Future Hardware Tools
 

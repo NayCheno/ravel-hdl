@@ -17,8 +17,10 @@
     "LICENSE",
     "Makefile",
     "PROJECT_MANIFEST.json",
+    "pyproject.toml",
     "README.md",
     "TOOLCHAIN.md",
+    "uv.lock",
     "VALIDATION.md",
     "benchmarks/benchmark_plan.md",
     "benchmarks/seed_tasks.csv",
@@ -81,5 +83,5 @@
     "tests/README.md",
     "tests/golden/counter.sv"
   ],
-  "count": 80
+  "count": 82
 }

@@ -88,7 +88,7 @@ Phase 3：SystemVerilog emitter hardening。
 - `benchmarks/seed_tasks.csv` 包含 counter、saturating add、arbiter、pipeline、FIFO、memory accumulator 等任务类别。
 - 只有 counter-class subset 可作为当前 compiler validation gate。
 - 其他任务用于定义研究目标、baseline prompt 和后续 issue，不用于 Phase 0 pass/fail。
-- Python scripts 当前输出占位结果或分析已有 JSONL，不调用 EDA 工具或模型 API。
+- Python scripts 当前输出占位结果或分析已有 JSONL，不调用 EDA 工具或模型 API；Python harness 已由 `pyproject.toml` / `uv.lock` 锁定，当前无第三方依赖。
 
 ## Docker Ubuntu 24.04 开发方式
 
@@ -152,6 +152,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo run -p ravel-cli -- check examples/counter.rvl
 cargo run -p ravel-cli -- ast-json examples/counter.rvl
 cargo run -p ravel-cli -- emit-sv examples/counter.rvl
+uv lock --check
 uv run python scripts/run_benchmarks.py --help
 uv run python scripts/analyze_results.py --help
 uv run python scripts/llm_repair_loop.py --help
@@ -180,5 +181,5 @@ circt-opt --version
 - [x] CLI integration tests 覆盖 Phase 0 happy path 和 JSON diagnostics。
 - [x] Diagnostics JSON contract tests 覆盖 ok、parse-phase error、spanless、spanned payload 和当前 checker code taxonomy。
 - [x] CI workflow 覆盖 Rust gate、counter CLI gate 和 Python help gate。
-- [ ] Python harness 依赖通过 `pyproject.toml` / `uv.lock` 锁定。
+- [x] Python harness 依赖通过 `pyproject.toml` / `uv.lock` 锁定。
 - [ ] issue tracker 拆分 Phase 1-3 work items。
