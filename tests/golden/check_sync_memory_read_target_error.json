@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0806",
+      "hint": "Read sync memory data into a declared `reg`.",
+      "message": "memory read target `y` is not a register",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/sync_memory_read_target_error.rvl",
+        "line": 11,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}

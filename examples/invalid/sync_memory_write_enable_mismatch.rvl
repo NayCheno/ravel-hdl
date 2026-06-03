@@ -1,0 +1,18 @@
+module SyncMemoryWriteEnableMismatch {
+  input clk: clock;
+  input rst: reset;
+  input wen: u2;
+  input addr: u4;
+  input wdata: u32;
+  output y: u32;
+
+  reg rdata: u32 reset 0;
+  memory ram: sync_mem<u32, depth=16, read_latency=1, ports=1>;
+
+  seq on rising(clk) reset rst {
+    write ram[addr] := wdata when wen;
+    read ram[addr] -> rdata;
+  }
+
+  drive y = rdata;
+}

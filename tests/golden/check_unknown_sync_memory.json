@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0802",
+      "hint": "Declare the target with `memory name: sync_mem<...>;`.",
+      "message": "memory `ram` is not declared",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/unknown_sync_memory.rvl",
+        "line": 10,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}

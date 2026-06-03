@@ -1,0 +1,14 @@
+module UnknownSyncMemory {
+  input clk: clock;
+  input rst: reset;
+  input addr: u4;
+  output y: u32;
+
+  reg rdata: u32 reset 0;
+
+  seq on rising(clk) reset rst {
+    read ram[addr] -> rdata;
+  }
+
+  drive y = rdata;
+}

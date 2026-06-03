@@ -1,0 +1,15 @@
+module SyncMemoryAddressTooNarrow {
+  input clk: clock;
+  input rst: reset;
+  input addr: u2;
+  output y: u32;
+
+  reg rdata: u32 reset 0;
+  memory ram: sync_mem<u32, depth=16, read_latency=1, ports=1>;
+
+  seq on rising(clk) reset rst {
+    read ram[addr] -> rdata;
+  }
+
+  drive y = rdata;
+}

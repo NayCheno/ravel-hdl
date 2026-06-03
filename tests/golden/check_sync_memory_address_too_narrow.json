@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0803",
+      "hint": "Use an address type at least `u4`.",
+      "message": "memory `ram` address width 2 cannot cover depth 16",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/sync_memory_address_too_narrow.rvl",
+        "line": 11,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}

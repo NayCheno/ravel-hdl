@@ -162,6 +162,30 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_bad_sync_memory.json"),
         ),
         (
+            "examples/invalid/unknown_sync_memory.rvl",
+            include_str!("../../../tests/golden/check_unknown_sync_memory.json"),
+        ),
+        (
+            "examples/invalid/sync_memory_address_too_narrow.rvl",
+            include_str!("../../../tests/golden/check_sync_memory_address_too_narrow.json"),
+        ),
+        (
+            "examples/invalid/sync_memory_write_data_mismatch.rvl",
+            include_str!("../../../tests/golden/check_sync_memory_write_data_mismatch.json"),
+        ),
+        (
+            "examples/invalid/sync_memory_write_enable_mismatch.rvl",
+            include_str!("../../../tests/golden/check_sync_memory_write_enable_mismatch.json"),
+        ),
+        (
+            "examples/invalid/sync_memory_read_target_error.rvl",
+            include_str!("../../../tests/golden/check_sync_memory_read_target_error.json"),
+        ),
+        (
+            "examples/invalid/duplicate_sync_memory_operation.rvl",
+            include_str!("../../../tests/golden/check_duplicate_sync_memory_operation.json"),
+        ),
+        (
             "examples/invalid/bad_seq_when_condition.rvl",
             include_str!("../../../tests/golden/check_bad_seq_when_condition.json"),
         ),

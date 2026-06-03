@@ -1312,6 +1312,30 @@ cargo test -p ravel-cli --test diagnostics_json
 make validate
 ```
 
+### P6E-35 Lock sync memory diagnostics goldens（已完成）
+
+范围：
+
+- 为 `RVL0802`-`RVL0807` 增加 per-code invalid fixtures 和 CLI JSON golden。
+- 保留 `examples/invalid/bad_sync_memory.rvl` 作为 `RVL0801` declaration
+  parameter diagnostic fixture。
+- 不修改 sync memory parser/checker/emitter 语义，不引入 method-call surface、
+  memory accumulator 或 ready/valid memory integration。
+
+验收：
+
+- `tests/golden/` 对 `RVL0801`-`RVL0807` 均有 representative CLI JSON payload。
+- `crates/ravel-cli/tests/diagnostics_json.rs` 通过相对路径比对这些 payload，
+  避免 Windows/Linux 绝对路径差异。
+- sync memory slice plan 和 tests docs 同步当前 diagnostics coverage。
+
+验证：
+
+```bash
+cargo test -p ravel-cli --test diagnostics_json
+make validate
+```
+
 ## Phase 6+ Parking Lot
 
 以下仍是设计目标，不是下一批实现 gate：

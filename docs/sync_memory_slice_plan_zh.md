@@ -133,7 +133,8 @@ logic [31:0] ram [0:15];
 - checker tests：bad depth、unsupported latency/ports、addr width too small、wrong
   data width、write enable mismatch、read target not reg、duplicate memory
   operation；
-- CLI JSON diagnostics for `examples/invalid/bad_sync_memory.rvl`；
+- CLI JSON diagnostics for `examples/invalid/bad_sync_memory.rvl` plus
+  per-code `RVL0802`-`RVL0807` invalid fixtures；
 - emitter golden for `examples/single_port_mem.rvl` and
   `examples/guarded_sync_memory.rvl`；
 - formatter golden for `examples/single_port_mem.rvl` and
