@@ -11,6 +11,7 @@ DIAGNOSTICS_JSON_TEST = ROOT / "crates" / "ravel-cli" / "tests" / "diagnostics_j
 PATH_REF = re.compile(r"`((?:examples|tests/golden)/[^`]+)`")
 CODE_ROW = re.compile(r"^\|\s*`(RVL\d{4})`\s*\|")
 CODE_RANGE_REF = re.compile(r"`(RVL(\d{4})(?:`-`RVL(\d{4}))?)`")
+OWNER_TEST_REF = re.compile(r"`([a-z][a-z0-9_]+)`")
 
 
 def explicit_paths(cell: str) -> list[str]:
@@ -21,8 +22,8 @@ def explicit_paths(cell: str) -> list[str]:
     ]
 
 
-def diagnostic_rows() -> list[tuple[str, list[str], list[str]]]:
-    rows: list[tuple[str, list[str], list[str]]] = []
+def diagnostic_rows() -> list[tuple[str, list[str], list[str], list[str]]]:
+    rows: list[tuple[str, list[str], list[str], list[str]]] = []
     for line in MATRIX.read_text(encoding="utf-8").splitlines():
         match = CODE_ROW.match(line)
         if not match:
@@ -32,12 +33,19 @@ def diagnostic_rows() -> list[tuple[str, list[str], list[str]]]:
         if len(cells) != 5:
             raise AssertionError(f"diagnostics matrix row should have 5 cells: {line}")
 
-        rows.append((match.group(1), explicit_paths(cells[2]), explicit_paths(cells[3])))
+        rows.append(
+            (
+                match.group(1),
+                explicit_paths(cells[2]),
+                explicit_paths(cells[3]),
+                OWNER_TEST_REF.findall(cells[4]),
+            )
+        )
     return rows
 
 
 def diagnostic_codes() -> set[str]:
-    return {code for code, _, _ in diagnostic_rows()}
+    return {code for code, _, _, _ in diagnostic_rows()}
 
 
 def prompt_contract_codes() -> set[str]:
@@ -54,7 +62,7 @@ def prompt_contract_codes() -> set[str]:
 class DiagnosticsCoverageMatrixTest(unittest.TestCase):
     def test_explicit_matrix_paths_exist(self) -> None:
         missing: list[str] = []
-        for _, fixture_paths, golden_paths in diagnostic_rows():
+        for _, fixture_paths, golden_paths, _ in diagnostic_rows():
             for path in fixture_paths + golden_paths:
                 if not (ROOT / path).is_file():
                     missing.append(path)
@@ -63,7 +71,7 @@ class DiagnosticsCoverageMatrixTest(unittest.TestCase):
 
     def test_explicit_golden_payloads_match_documented_code(self) -> None:
         mismatches: list[str] = []
-        for code, _, golden_paths in diagnostic_rows():
+        for code, _, golden_paths, _ in diagnostic_rows():
             for path in golden_paths:
                 payload = json.loads((ROOT / path).read_text(encoding="utf-8"))
                 diagnostics = payload.get("diagnostics", [])
@@ -76,7 +84,7 @@ class DiagnosticsCoverageMatrixTest(unittest.TestCase):
     def test_explicit_golden_payloads_are_registered_in_cli_golden_table(self) -> None:
         test_source = DIAGNOSTICS_JSON_TEST.read_text(encoding="utf-8")
         missing: list[str] = []
-        for _, _, golden_paths in diagnostic_rows():
+        for _, _, golden_paths, _ in diagnostic_rows():
             for path in golden_paths:
                 if path not in test_source:
                     missing.append(path)
@@ -85,6 +93,16 @@ class DiagnosticsCoverageMatrixTest(unittest.TestCase):
 
     def test_matrix_codes_are_documented_in_prompt_contract(self) -> None:
         missing = sorted(diagnostic_codes() - prompt_contract_codes())
+
+        self.assertEqual(missing, [])
+
+    def test_backticked_owner_tests_exist_in_cli_diagnostics_suite(self) -> None:
+        test_source = DIAGNOSTICS_JSON_TEST.read_text(encoding="utf-8")
+        missing: list[str] = []
+        for code, _, _, owner_tests in diagnostic_rows():
+            for owner in owner_tests:
+                if f"fn {owner}(" not in test_source:
+                    missing.append(f"{code}: {owner}")
 
         self.assertEqual(missing, [])
 

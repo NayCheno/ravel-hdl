@@ -491,6 +491,27 @@ uv run python -m unittest discover -s tests/python
 uv run python -m unittest tests.python.test_diagnostics_coverage_matrix
 ```
 
+### P2-19 校验 diagnostics matrix 中的 CLI owner test 名称（已完成）
+
+范围：
+
+- 扩展 diagnostics coverage matrix Python unittest，检查 owner 栏中反引号标出的
+  CLI diagnostics test function 真实存在于 `diagnostics_json.rs`。
+- 只校验显式 function owner，不强制自动解析 `parser unit tests` 或
+  `checker unit test` 这类泛化说明。
+- 同步 matrix 维护规则和 tests docs。
+
+验收：
+
+- 如果 matrix 中 backticked owner function 拼错或被重命名，Python unittest 会失败。
+- 不新增项目命令入口。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_diagnostics_coverage_matrix
+```
+
 ## Phase 3：SystemVerilog Emitter Hardening
 
 ### P3-01 覆盖 `emit-sv -o` CLI 行为（已完成）
