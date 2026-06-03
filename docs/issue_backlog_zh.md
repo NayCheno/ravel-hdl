@@ -452,6 +452,25 @@ uv run python -m unittest discover -s tests/python
 make validate
 ```
 
+### P2-17 展开 diagnostics matrix wildcard golden entries（已完成）
+
+范围：
+
+- 将 `RVL0610` 和 `RVL0620` 的 wildcard golden 描述展开为显式 golden 路径。
+- 不新增 fixtures/goldens，不改变 diagnostics 行为。
+- 让 diagnostics coverage matrix consistency test 覆盖这些多 fixture 行。
+
+验收：
+
+- `tests/python/test_diagnostics_coverage_matrix.py` 能验证展开后的 golden 路径
+  存在、code 匹配并已注册到 CLI golden table。
+
+验证：
+
+```bash
+uv run python -m unittest discover -s tests/python
+```
+
 ## Phase 3：SystemVerilog Emitter Hardening
 
 ### P3-01 覆盖 `emit-sv -o` CLI 行为（已完成）
