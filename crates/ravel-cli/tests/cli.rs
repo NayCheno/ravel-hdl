@@ -103,6 +103,15 @@ fn ravel_check_ready_valid_when_returns_ok() {
 }
 
 #[test]
+fn ravel_check_guarded_sync_memory_returns_ok() {
+    let source = workspace_path("examples/guarded_sync_memory.rvl");
+    let output = run("ravel", &["check", source.to_str().unwrap()]);
+
+    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
+    assert_eq!(stdout(&output), "ok\n");
+}
+
+#[test]
 fn ravel_check_single_port_mem_returns_ok() {
     let source = workspace_path("examples/single_port_mem.rvl");
     let output = run("ravel", &["check", source.to_str().unwrap()]);
@@ -208,6 +217,18 @@ fn emit_sv_ready_valid_when_matches_golden() {
     assert_eq!(
         stdout(&output),
         include_str!("../../../tests/golden/ready_valid_when.sv")
+    );
+}
+
+#[test]
+fn emit_sv_guarded_sync_memory_matches_golden() {
+    let source = workspace_path("examples/guarded_sync_memory.rvl");
+    let output = run("ravel", &["emit-sv", source.to_str().unwrap()]);
+
+    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
+    assert_eq!(
+        stdout(&output),
+        include_str!("../../../tests/golden/guarded_sync_memory.sv")
     );
 }
 
@@ -567,6 +588,17 @@ fn format_ready_valid_when_matches_golden() {
     assert_eq!(
         stdout(&output),
         include_str!("../../../tests/golden/format_ready_valid_when.rvl")
+    );
+}
+
+#[test]
+fn format_guarded_sync_memory_matches_golden() {
+    let output = run_from_workspace("ravel", &["format", "examples/guarded_sync_memory.rvl"]);
+
+    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
+    assert_eq!(
+        stdout(&output),
+        include_str!("../../../tests/golden/format_guarded_sync_memory.rvl")
     );
 }
 

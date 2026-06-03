@@ -331,6 +331,20 @@ mod tests {
     }
 
     #[test]
+    fn formats_guarded_sync_memory_source() {
+        let module = ravel_parser::parse_module(
+            include_str!("../../../examples/guarded_sync_memory.rvl"),
+            "examples/guarded_sync_memory.rvl",
+        )
+        .expect("guarded_sync_memory example should parse");
+
+        assert_eq!(
+            format_module(&module),
+            include_str!("../../../tests/golden/format_guarded_sync_memory.rvl")
+        );
+    }
+
+    #[test]
     fn formats_single_port_memory_source() {
         let module = ravel_parser::parse_module(
             include_str!("../../../examples/single_port_mem.rvl"),

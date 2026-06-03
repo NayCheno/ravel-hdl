@@ -73,6 +73,7 @@
     "docs/sync_memory_slice_plan_zh.md",
     "examples/counter.rvl",
     "examples/fsm_arbiter.rvl",
+    "examples/guarded_sync_memory.rvl",
     "examples/invalid/bad_reg_assignment.rvl",
     "examples/invalid/bad_seq_when_condition.rvl",
     "examples/invalid/bad_sync_memory.rvl",
@@ -171,6 +172,7 @@
     "tests/golden/comparison_lowering.sv",
     "tests/golden/counter.sv",
     "tests/golden/direct_helper_lowering.sv",
+    "tests/golden/guarded_sync_memory.sv",
     "tests/golden/ready_valid_fire.sv",
     "tests/golden/ready_valid_pass.sv",
     "tests/golden/ready_valid_when.sv",
@@ -178,6 +180,7 @@
     "tests/golden/single_port_mem.sv",
     "tests/golden/ternary_lowering.sv",
     "tests/golden/format_counter.rvl",
+    "tests/golden/format_guarded_sync_memory.rvl",
     "tests/golden/format_limited_wire_comb_assert.rvl",
     "tests/golden/format_ready_valid_pass.rvl",
     "tests/golden/format_ready_valid_when.rvl",
@@ -187,5 +190,5 @@
     "tests/python/test_llm_repair_loop.py",
     "tests/python/test_run_benchmarks.py"
   ],
-  "count": 186
+  "count": 189
 }

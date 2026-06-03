@@ -27,6 +27,8 @@ validate: fmt test lint
 	cargo run -p ravel-cli -- emit-sv examples/ready_valid_fire.rvl
 	cargo run -p ravel-cli -- check examples/ready_valid_when.rvl
 	cargo run -p ravel-cli -- emit-sv examples/ready_valid_when.rvl
+	cargo run -p ravel-cli -- check examples/guarded_sync_memory.rvl
+	cargo run -p ravel-cli -- emit-sv examples/guarded_sync_memory.rvl
 	cargo run -p ravel-cli -- check examples/single_port_mem.rvl
 	cargo run -p ravel-cli -- emit-sv examples/single_port_mem.rvl
 	uv lock --check

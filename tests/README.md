@@ -19,7 +19,7 @@ Current automated seed coverage:
 - parser unit tests for internal seed `Expr` parser, field access and method-call AST foundation, assignment target ref foundation, ready/valid stream declarations, and serde-skipped parsed RHS/target fields; module AST JSON still stores raw RHS/LHS strings;
 - AST unit tests for internal `Expr` identifier reference traversal;
 - checker diagnostics tests for missing drives, empty reset values, invalid seq targets, duplicate symbols, parsed/fallback RHS symbol references, unsupported RHS field access, unsupported LHS field target, unsupported RHS method call, ready/valid stream field diagnostics including duplicate field drives and invalid `.fire` targets, one-level seq `when` condition diagnostics, sync memory diagnostics, width helper shape/type/direction errors, direct helper-call result compatibility, binary arithmetic exact-match type inference, comparison operand and unsigned contextual literal checking, ternary condition/branch and unsigned contextual literal checking, boolean operator operand checking, direct integer literal fit, signed/unsigned decimal reset literal fit, simple identifier assignment compatibility, and clock/reset type errors;
-- CLI integration tests for `check`, `check --json`, `emit-sv` stdout/file output, `examples/saturating_add.rvl`, `examples/ready_valid_pass.rvl`, `examples/ready_valid_fire.rvl`, `examples/ready_valid_when.rvl`, `examples/single_port_mem.rvl`, direct helper-call, binary helper-call, comparison lowering, ternary lowering, boolean lowering, invalid `emit-sv`, `ast-json`, and `format`;
+- CLI integration tests for `check`, `check --json`, `emit-sv` stdout/file output, `examples/saturating_add.rvl`, `examples/ready_valid_pass.rvl`, `examples/ready_valid_fire.rvl`, `examples/ready_valid_when.rvl`, `examples/guarded_sync_memory.rvl`, `examples/single_port_mem.rvl`, direct helper-call, binary helper-call, comparison lowering, ternary lowering, boolean lowering, invalid `emit-sv`, `ast-json`, and `format`;
 - AST JSON schema documentation and golden fixtures for `examples/counter.rvl`, `examples/ready_valid_pass.rvl`, `examples/ready_valid_when.rvl`, and `examples/single_port_mem.rvl`;
 - diagnostics JSON contract tests for ok payloads, parse-phase errors, spanless diagnostics, spanned diagnostics, RHS symbol references, unsupported RHS field access, unsupported LHS field target, unsupported RHS method call, ready/valid stream field diagnostics including duplicate field drives and invalid `.fire` targets, one-level seq `when` condition diagnostics, sync memory diagnostics, advanced design-target parse/check goldens, width helper shape/type/direction errors, direct helper-call result compatibility, binary arithmetic operand mismatch, comparison operand mismatch, comparison literal overflow, ternary condition mismatch, ternary branch mismatch, ternary literal overflow, boolean operator operand mismatch, direct integer literal fit, signed/unsigned decimal reset literal fit, simple identifier assignment compatibility, and the current checker code taxonomy;
 - diagnostics JSON golden fixtures for ok, checker-error, empty-reset, and parser-error payloads, including current parser code coverage;
@@ -28,7 +28,7 @@ Current automated seed coverage:
 - Python unittest coverage for benchmark JSONL harness placeholder output, no-model compiler-check rows, repair-loop replay prompt assembly, redacted provider config parsing, and analysis status summaries;
 - benchmark JSONL seed schema documented in `docs/benchmark_jsonl_schema.md`;
 - canonical source formatting golden and round-trip tests for counter-class and limited `wire` / `comb` / `assert` source via `ravel-format`;
-- SystemVerilog golden tests for `examples/counter.rvl`, `examples/saturating_add.rvl`, `examples/ready_valid_pass.rvl`, `examples/ready_valid_fire.rvl`, `examples/ready_valid_when.rvl`, `examples/single_port_mem.rvl`, direct helper-call lowering, binary helper-call lowering, comparison lowering, ternary lowering, boolean lowering, and the limited `wire` / `comb` / `assert` emitter contract.
+- SystemVerilog golden tests for `examples/counter.rvl`, `examples/saturating_add.rvl`, `examples/ready_valid_pass.rvl`, `examples/ready_valid_fire.rvl`, `examples/ready_valid_when.rvl`, `examples/guarded_sync_memory.rvl`, `examples/single_port_mem.rvl`, direct helper-call lowering, binary helper-call lowering, comparison lowering, ternary lowering, boolean lowering, and the limited `wire` / `comb` / `assert` emitter contract.
 
 Current `wire` / `comb` coverage proves only the limited seed surface: declared
 wire targets, duplicate-LHS checks, and simple `always_comb` emission. Current
@@ -45,6 +45,8 @@ covers supported `+` / `-` binary helper expressions only.
 expression gate; `tests/golden/ready_valid_pass.sv` covers minimal ready/valid
 passthrough flattening, and `tests/golden/ready_valid_fire.sv` covers `.fire`
 RHS lowering only. `tests/golden/ready_valid_when.sv` covers one-level seq
-`when` lowering only, not pipeline/FIFO scheduling.
+`when` register assignment lowering, and `tests/golden/guarded_sync_memory.sv`
+covers sync memory operations inside one-level guards. Neither is a
+pipeline/FIFO scheduling gate.
 Non-stream field access, method-call semantics, and arbitrary helper nesting
 remain outside the current emitter gate.

@@ -574,6 +574,25 @@ mod tests {
     }
 
     #[test]
+    fn emits_guarded_sync_memory_golden_systemverilog() {
+        let module = ravel_parser::parse_module(
+            include_str!("../../../examples/guarded_sync_memory.rvl"),
+            "examples/guarded_sync_memory.rvl",
+        )
+        .expect("guarded_sync_memory example should parse");
+        let diagnostics = ravel_check::check_module(&module);
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected checked guarded_sync_memory before emission, got {diagnostics:#?}"
+        );
+        assert_eq!(
+            emit_systemverilog(&module),
+            include_str!("../../../tests/golden/guarded_sync_memory.sv")
+        );
+    }
+
+    #[test]
     fn emits_single_port_memory_golden_systemverilog() {
         let module = ravel_parser::parse_module(
             include_str!("../../../examples/single_port_mem.rvl"),

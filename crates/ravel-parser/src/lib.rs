@@ -1096,6 +1096,34 @@ mod tests {
     }
 
     #[test]
+    fn parses_seq_when_guard_with_memory_operations() {
+        let module = parse_module(
+            include_str!("../../../examples/guarded_sync_memory.rvl"),
+            "examples/guarded_sync_memory.rvl",
+        )
+        .expect("guarded sync memory example should parse");
+
+        let seq = &module.seqs[0];
+        assert!(seq.assigns.is_empty());
+        assert!(seq.memory_writes.is_empty());
+        assert!(seq.memory_reads.is_empty());
+        assert_eq!(seq.whens.len(), 1);
+        let when = &seq.whens[0];
+        assert_eq!(when.condition, "fire");
+        assert!(when.condition_expr.is_some());
+        assert!(when.assigns.is_empty());
+        assert_eq!(when.memory_writes.len(), 1);
+        assert_eq!(when.memory_writes[0].memory, "ram");
+        assert_eq!(when.memory_writes[0].addr, "addr");
+        assert_eq!(when.memory_writes[0].data, "wdata");
+        assert_eq!(when.memory_writes[0].enable.as_deref(), Some("wen"));
+        assert_eq!(when.memory_reads.len(), 1);
+        assert_eq!(when.memory_reads[0].memory, "ram");
+        assert_eq!(when.memory_reads[0].addr, "addr");
+        assert_eq!(when.memory_reads[0].target_reg, "rdata");
+    }
+
+    #[test]
     fn reports_bad_line_for_unsupported_pipeline_syntax_after_stream_ports() {
         let err = parse_module(
             include_str!("../../../examples/ready_valid_pipeline.rvl"),

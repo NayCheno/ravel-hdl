@@ -2312,6 +2312,17 @@ module ReadyValidFire {
     }
 
     #[test]
+    fn accepts_seq_when_guarded_sync_memory() {
+        let diagnostics =
+            diagnostics_for(include_str!("../../../examples/guarded_sync_memory.rvl"));
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected guarded sync memory to pass, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
     fn reports_bad_seq_when_condition_type() {
         let diagnostics = diagnostics_for(include_str!(
             "../../../examples/invalid/bad_seq_when_condition.rvl"

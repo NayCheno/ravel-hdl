@@ -19,7 +19,8 @@ Phase 6 开始前，当前支持能力仍以 `docs/project_status_zh.md` 为准�
 - ready/valid pipeline/FIFO、memory accumulator 等 advanced examples 仍是 design
   targets；`examples/ready_valid_pass.rvl`、`examples/ready_valid_fire.rvl` 和
   `examples/ready_valid_when.rvl` 是当前 limited ready/valid / seq-guard gates；
-  `examples/single_port_mem.rvl` 是当前 limited sync memory gate。
+  `examples/single_port_mem.rvl` 和 `examples/guarded_sync_memory.rvl` 是当前
+  limited sync memory gates。
 
 任何 Phase 6 功能只有在对应 grammar、AST/parser、checker、emitter、tests 和
 docs 同步完成后，才能进入 current support 声明。
@@ -69,8 +70,8 @@ docs 同步完成后，才能进入 current support 声明。
   sync memory read/write;
   `examples/saturating_add.rvl`,
   `examples/ready_valid_pass.rvl`, `examples/ready_valid_fire.rvl`,
-  `examples/ready_valid_when.rvl`, and `examples/single_port_mem.rvl` now have
-  full-example SV goldens; `ast-json`
+  `examples/ready_valid_when.rvl`, `examples/single_port_mem.rvl`, and
+  `examples/guarded_sync_memory.rvl` now have full-example SV goldens; `ast-json`
   still keeps raw-RHS behavior.
 - Minimal ready/valid passthrough is implemented and gated by
   `examples/ready_valid_pass.rvl`, `tests/golden/ready_valid_pass.sv`, formatter
@@ -118,7 +119,8 @@ implementation slice。
    binary arithmetic, comparison, and ternary inference。
 3. Minimal ready/valid passthrough、RHS `.fire` helper 和 one-level seq `when`
    guard（已由 ready/valid examples 覆盖）。
-4. Single-port sync memory primitive（已由 `examples/single_port_mem.rvl` 覆盖）。
+4. Single-port sync memory primitive（已由 `examples/single_port_mem.rvl` 和
+   `examples/guarded_sync_memory.rvl` 覆盖）。
 5. Pipeline、FIFO、memory accumulator 等组合 feature。
 
 这个顺序比直接实现 advanced examples 更可审查，也能保持每个 commit

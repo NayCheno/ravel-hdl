@@ -44,7 +44,8 @@
 1. `examples/ready_valid_pass.rvl`、`examples/ready_valid_fire.rvl` 和
    `examples/ready_valid_when.rvl` 已作为 small ready/valid / seq-guard gates；
    `pipe_001` 仍需 pipeline semantics。
-2. `examples/single_port_mem.rvl` 已作为 small single-port memory gate；`memacc_001` 仍需 memory accumulator semantics。
+2. `examples/single_port_mem.rvl` 和 `examples/guarded_sync_memory.rvl` 已作为
+   small single-port memory gates；`memacc_001` 仍需 memory accumulator semantics。
 3. FIFO only after ready/valid and memory slices both have gates.
 4. FSM/arbiter after enum/state modeling and assertion policy are explicit.
 

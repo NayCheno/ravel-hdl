@@ -1255,6 +1255,38 @@ cargo test -p ravel-cli --test diagnostics_json
 make validate
 ```
 
+### P6E-33 Add guarded sync memory gate（已完成）
+
+范围：
+
+- 新增 `examples/guarded_sync_memory.rvl`，覆盖 one-level seq `when` 内的
+  single-port sync memory write/read。
+- 不新增语法或 memory semantics，只把 P6E-30/P6E-32 已支持的交集变成
+  parser/checker/emitter/formatter/CLI gate。
+- 不实现 memory accumulator、memory method-call surface、ready/valid memory
+  integration、FIFO 或 scheduling semantics。
+
+验收：
+
+- `examples/guarded_sync_memory.rvl` 通过 `check`、`emit-sv` 和 `format`。
+- `tests/golden/guarded_sync_memory.sv` 和
+  `tests/golden/format_guarded_sync_memory.rvl` 锁定 guarded memory 输出。
+- parser/checker unit tests 覆盖 guarded memory statements。
+- `make validate` 和 Docker gate 包含 guarded memory CLI commands。
+- project status、sync memory slice plan、test docs 和 validation docs 同步当前
+  gate。
+
+验证：
+
+```bash
+cargo test -p ravel-parser
+cargo test -p ravel-check
+cargo test -p ravel-emit-sv
+cargo test -p ravel-format
+cargo test -p ravel-cli --test cli
+make validate
+```
+
 ## Phase 6+ Parking Lot
 
 以下仍是设计目标，不是下一批实现 gate：

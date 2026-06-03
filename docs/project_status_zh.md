@@ -29,9 +29,9 @@ RavelHDL 是一门人类可读、LLM 易生成、编译器可严格检查的硬�
 - `tests/golden/counter.sv` 覆盖 counter-class subset；`tests/golden/limited_wire_comb_assert.sv` 只锁定 limited emitter contract，不代表 formal assertion lowering 或 advanced example 可综合。
 - `ravel-format` library crate 已能把 counter-class 和 limited `wire` / `comb` / `assert` AST 渲染为 canonical source；CLI `format` 目前只做 stdout preview，不写回文件。
 - `ravel-ast` / `ravel-parser` 已有 internal seed `Expr` AST、assignment target ref AST、identifier reference walker 和 `parse_expr` API；assignment AST nodes 会在可解析时携带 serde-skipped parsed RHS 和 target refs。`parse_expr` 已有 field access 和 method-call AST foundation；declared ready/valid stream fields 与 RHS `.fire` helper 已进入 minimal passthrough slice，其他 RHS field access 报告 `RVL0603`，其他 LHS field target 报告 `RVL0604`，RHS method call 报告 `RVL0605`。`ast-json` 仍只暴露 raw RHS 和 raw LHS，checker 已优先使用 parsed RHS refs、验证 `zext` / `sext` / `trunc` call shape、operand type 和 width direction、推导 direct helper-call result type 以检查 assignment compatibility、检查 direct integer literal 是否能放入 `bit` / `uN` assignment target、检查十进制 reset literal 是否能放入 `bit` / `uN` / `iN` register、检查 simple identifier assignment compatibility、推导 exact-match binary arithmetic result type、检查 comparison operands 和 unsigned contextual integer literals、检查 ternary condition / branch types 以及 ternary unsigned contextual integer literals、检查 boolean operator operands，并保留 raw fallback；emitter 已 lower direct `zext` / `sext` / `trunc(identifier, width)` RHS、supported `+` / `-` binary helper expressions、supported comparison expressions、supported ternary expressions、supported boolean expressions、declared ready/valid stream fields 和 RHS `.fire` helper，其余 RHS 仍保持 raw string 或被 checker 拒绝。`examples/saturating_add.rvl` 已有 checked SystemVerilog golden gate。
-- `seq` 内的一层 `when expr { ... }` guard 已支持：条件必须是 `bool` 或 one-bit signal，错误使用 `RVL0310`；guard 内目前只支持普通 seq assignment 和 sync memory read/write，不支持 `else`、嵌套 `when` 或 `match`。当前 gate 是 `examples/ready_valid_when.rvl`。
+- `seq` 内的一层 `when expr { ... }` guard 已支持：条件必须是 `bool` 或 one-bit signal，错误使用 `RVL0310`；guard 内目前只支持普通 seq assignment 和 sync memory read/write，不支持 `else`、嵌套 `when` 或 `match`。当前 gates 是 `examples/ready_valid_when.rvl` 和 `examples/guarded_sync_memory.rvl`。
 - `stream name: input|output ready_valid<T>;` 的 minimal register-free passthrough 已支持：checker 注册 `.valid` / `.ready` / `.data` field-level symbols，RHS `.fire` helper 推导为 `bit`，使用 `RVL0701`-`RVL0706` 报告 unknown field、wrong direction、missing module-owned field drive、bare stream RHS、duplicate field drive 和 `.fire` 非 RHS 用法；SystemVerilog emitter flatten 为 `stream_field` ports，并把 `stream.fire` RHS lower 为 `stream_valid && stream_ready`。当前 gates 是 `examples/ready_valid_pass.rvl`、`examples/ready_valid_fire.rvl` 和 `examples/ready_valid_when.rvl`，不是 pipeline/FIFO gate。
-- `memory name: sync_mem<T, depth=N, read_latency=1, ports=1>;` 的 first single-port read-first slice 已支持：`seq` 内可使用 `write ram[addr] := data when enable;` 和 `read ram[addr] -> reg;`；checker 使用 `RVL0801`-`RVL0807` 覆盖参数、target、地址宽度、写数据、enable、read target 和单端口重复操作；SystemVerilog emitter 生成 module-local unpacked array 和 `always_ff` read/write pattern。当前 gate 是 `examples/single_port_mem.rvl`，不是 `memory_accumulator` / FIFO / ready-valid memory gate。
+- `memory name: sync_mem<T, depth=N, read_latency=1, ports=1>;` 的 first single-port read-first slice 已支持：`seq` 内可使用 `write ram[addr] := data when enable;` 和 `read ram[addr] -> reg;`，也可放在当前一层 `when` guard 内；checker 使用 `RVL0801`-`RVL0807` 覆盖参数、target、地址宽度、写数据、enable、read target 和单端口重复操作；SystemVerilog emitter 生成 module-local unpacked array 和 `always_ff` read/write pattern。当前 gates 是 `examples/single_port_mem.rvl` 和 `examples/guarded_sync_memory.rvl`，不是 `memory_accumulator` / FIFO / ready-valid memory gate。
 
 ## 当前不支持能力
 
@@ -46,7 +46,7 @@ RavelHDL 是一门人类可读、LLM 易生成、编译器可严格检查的硬�
 - CIRCT/MLIR textual emitter、`firtool` / `circt-opt` 集成、MLIR binding。
 - 可调用真实模型 API 的 LLM repair loop。
 
-`examples/ready_valid_pipeline.rvl`、`examples/sync_fifo.rvl`、`examples/memory_accumulator.rvl` 等 advanced examples 是语言设计目标。它们存在的目的是约束路线图和论文叙事，不代表 seed compiler 已支持；当前 ready/valid 支持只覆盖 `examples/ready_valid_pass.rvl` 这种 passthrough slice、`examples/ready_valid_fire.rvl` 这种 RHS helper slice 和 `examples/ready_valid_when.rvl` 这种 one-level seq guard slice，当前 memory 支持只覆盖 `examples/single_port_mem.rvl` 这种 single-port read-first slice。
+`examples/ready_valid_pipeline.rvl`、`examples/sync_fifo.rvl`、`examples/memory_accumulator.rvl` 等 advanced examples 是语言设计目标。它们存在的目的是约束路线图和论文叙事，不代表 seed compiler 已支持；当前 ready/valid 支持只覆盖 `examples/ready_valid_pass.rvl` 这种 passthrough slice、`examples/ready_valid_fire.rvl` 这种 RHS helper slice 和 `examples/ready_valid_when.rvl` 这种 one-level seq guard slice，当前 memory 支持只覆盖 `examples/single_port_mem.rvl` 和 `examples/guarded_sync_memory.rvl` 这种 single-port read-first slice。
 
 ## Phase 0 / v0.1 MVP 冻结范围
 
@@ -83,7 +83,7 @@ Phase 2：checker hardening。
 Phase 3：SystemVerilog emitter hardening。
 
 - 把 `examples/counter.rvl` 到 `tests/golden/counter.sv` 做成自动 golden test。
-- 明确 `saturating_add`、`ready_valid_pass`、`ready_valid_fire`、`ready_valid_when` 和 `single_port_mem` 已是 limited gates，但不能带动 pipeline、FIFO、memory accumulator、FSM 等 advanced examples 自动毕业。
+- 明确 `saturating_add`、`ready_valid_pass`、`ready_valid_fire`、`ready_valid_when`、`single_port_mem` 和 `guarded_sync_memory` 已是 limited gates，但不能带动 pipeline、FIFO、memory accumulator、FSM 等 advanced examples 自动毕业。
 - `wire` / `comb` 已冻结为 limited seed surface；`assert` 保持 parser/comment skeleton。后续 P3 work 可以补对应 emitter golden，但不能暗示表达式宽度检查或 formal assertion lowering。
 
 ## Benchmark / Evaluation Scale
@@ -171,6 +171,8 @@ cargo run -p ravel-cli -- check examples/ready_valid_fire.rvl
 cargo run -p ravel-cli -- emit-sv examples/ready_valid_fire.rvl
 cargo run -p ravel-cli -- check examples/ready_valid_when.rvl
 cargo run -p ravel-cli -- emit-sv examples/ready_valid_when.rvl
+cargo run -p ravel-cli -- check examples/guarded_sync_memory.rvl
+cargo run -p ravel-cli -- emit-sv examples/guarded_sync_memory.rvl
 cargo run -p ravel-cli -- check examples/single_port_mem.rvl
 cargo run -p ravel-cli -- emit-sv examples/single_port_mem.rvl
 uv lock --check

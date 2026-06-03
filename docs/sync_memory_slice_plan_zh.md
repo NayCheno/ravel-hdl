@@ -4,13 +4,16 @@
 
 本文记录 Phase 6 sync memory primitive 的第一垂直切片。当前已实现
 `memory ... sync_mem<..., depth=N, read_latency=1, ports=1>` 的 single-port
-read-first core syntax。`examples/memory_accumulator.rvl` 当前仍是 design
-target，并已作为 unsupported diagnostics 测试锁定。
+read-first core syntax，并已用 `examples/single_port_mem.rvl` 和
+`examples/guarded_sync_memory.rvl` 锁定 flat seq 与 one-level guarded seq 两种
+gate。`examples/memory_accumulator.rvl` 当前仍是 design target，并已作为
+unsupported diagnostics 测试锁定。
 
 ## 当前状态
 
 - 当前 parser / AST 接受 memory declaration、`write ram[addr] := data when en;`
-  和 `read ram[addr] -> reg;`。
+  和 `read ram[addr] -> reg;`，并允许这些 core memory statements 出现在当前
+  一层 seq `when` guard 内。
 - 当前 checker 使用 `RVL0801`-`RVL0807` 检查 depth/latency/ports、operation
   target、address width、write data、write enable、read target 和单端口重复
   operation。
@@ -131,8 +134,10 @@ logic [31:0] ram [0:15];
   data width、write enable mismatch、read target not reg、duplicate memory
   operation；
 - CLI JSON diagnostics for `examples/invalid/bad_sync_memory.rvl`；
-- emitter golden for `examples/single_port_mem.rvl`；
-- formatter golden for `examples/single_port_mem.rvl`；
+- emitter golden for `examples/single_port_mem.rvl` and
+  `examples/guarded_sync_memory.rvl`；
+- formatter golden for `examples/single_port_mem.rvl` and
+  `examples/guarded_sync_memory.rvl`；
 - status docs update that only the single-port read-first slice is supported。
 
 ## Non-Goals
