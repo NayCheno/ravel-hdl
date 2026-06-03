@@ -205,3 +205,4 @@ circt-opt --version
 - [x] Benchmark runner no-model check mode 已覆盖 check-pass 和 check-failed seed rows。
 - [x] Repair-loop replay fixture 已覆盖 diagnostics JSON prompt assembly，且不调用模型 API。
 - [x] Advanced design target examples 已作为 unsupported diagnostics 测试锁定，不作为当前 pass gate。
+- [x] Expression AST / width policy 边界已文档化；当前仍未实现表达式 parser 或位宽检查。

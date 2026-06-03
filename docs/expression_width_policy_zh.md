@@ -1,0 +1,105 @@
+# Expression AST / Width Policy 决策
+
+更新时间：2026-06-03。
+
+本文是 Phase 6 readiness 的设计边界记录，不实现新语法或新 checker
+行为。当前编译器仍以 `docs/project_status_zh.md` 为能力清单。
+
+## 当前状态
+
+- `ravel-ast` 中 `Drive`、`CombAssign`、`SeqAssign` 的 `rhs` 都是 raw
+  string；`Reg.reset` 也是 raw string。
+- `ravel-parser` 只按 `=`, `:=`, `reset` 分割并 trim RHS，不解析表达式。
+- `ravel-check` 只做保守 RHS identifier scanner；`zext`、`sext`、`trunc`、
+  `true`、`false` 被视作内建名字，避免误报 `RVL0501`。
+- `ravel-emit-sv` 的 `lower_expr` 当前原样返回 RHS；不会 lower helper、enum
+  constant、typed literal 或位宽转换。
+- `examples/saturating_add.rvl` 能通过当前 check，但这只证明 raw RHS 中的
+  helper-like token 不会触发未声明符号误报；不代表 helper 已被类型检查或
+  SystemVerilog lowering。
+
+## 决策
+
+Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义之上。
+在实现 ready/valid、sync memory、pipeline/QoR hints 之前，必须先完成一个
+最小 expression AST / width checker 切片，或明确决定继续禁止这些 primitive
+依赖表达式语义。
+
+第一个 expression 切片应优先放在现有 `ravel-ast` / `ravel-parser` /
+`ravel-check` / `ravel-emit-sv` 分层内，不新增大型抽象或独立 crate，除非
+当前代码已经出现真实复杂度。公共 API 目标是小而明确的 typed expression
+检查入口，不暴露临时 parser 细节。
+
+## 最小 Expr AST 边界
+
+第一切片只覆盖当前 examples 和 counter-class 需要的表达式族：
+
+- identifier reference；
+- integer literal；
+- boolean literal；
+- unary `!`；
+- binary arithmetic `+` / `-`；
+- binary comparison `==` / `!=` / `<` / `<=` / `>` / `>=`；
+- binary boolean `&&` / `||`；
+- ternary `cond ? a : b`；
+- helper call `zext(expr, width)` / `sext(expr, width)` / `trunc(expr, width)`。
+
+明确不纳入第一切片：
+
+- field access，例如 `in.ready`、`out.data`；
+- method call，例如 `data.read(addr)`、`data.write(addr, data)`；
+- enum declaration / enum literal resolution；
+- stream `fire` helper；
+- memory primitive semantics；
+- constant folding 和 algebraic rewrite；
+- assertion property language。
+
+## 位宽和类型规则
+
+初始规则应保守、可诊断、容易被 LLM 修复：
+
+- assignment target 必须有已知目标类型；未知 `Type::Raw` 只能通过单独诊断
+  阻止进入 typed expression gate。
+- 不做隐式 extension 或 truncation；宽度不匹配时要求显式
+  `zext` / `sext` / `trunc`。
+- integer literal 可以在 reset value 和 assignment RHS 中由目标类型约束，
+  但必须能无截断地表示；否则报 width diagnostic。
+- `zext(expr, width)` 要求 `expr` 是 unsigned-like，结果为 `UInt(width)`。
+- `sext(expr, width)` 要求 `expr` 是 signed-like，结果为 `Int(width)`。
+- `trunc(expr, width)` 必须显式写出目标 width，结果保留输入 signedness。
+- `+` / `-` 的两侧必须 signedness 和 width 一致；结果保持该 width。
+- comparison 结果为 `Bool`。
+- boolean operators 要求 `Bool` 或一位 signal；结果为 `Bool`。
+- ternary condition 要求 `Bool` 或一位 signal，两个分支类型必须一致。
+
+## Diagnostics Code 规划
+
+当前已存在的 `RVL0001`-`RVL0501` 不应为表达式检查重编号。
+表达式相关 code 建议从新范围开始：
+
+| Range | Owner | Meaning |
+| --- | --- | --- |
+| `RVL0005`-`RVL0009` | parser | assignment RHS expression parse errors, only after expression parser exists |
+| `RVL0601`-`RVL0609` | checker | expression name / literal / helper shape errors |
+| `RVL0610`-`RVL0619` | checker | width mismatch and explicit conversion errors |
+| `RVL0620`-`RVL0629` | checker | assignment compatibility errors |
+
+新增 code 时必须同步 owning tests、CLI JSON contract/golden、
+`prompts/diagnostics_json_contract.md` 和 repair prompt 文本。
+
+## 后续实现 Checklist
+
+实现 expression AST / width checker 时，一个可提交切片至少要同步：
+
+- `grammar/ravel_core.ebnf` 和 `grammar/canonical_profile.md`；
+- `crates/ravel-ast` 的 `Expr` / typed result 数据结构；
+- `crates/ravel-parser` 的 RHS expression parser tests；
+- `crates/ravel-check` 的 symbol、type、width diagnostics tests；
+- `crates/ravel-emit-sv` 的 helper lowering 和 golden tests；
+- `crates/ravel-cli/tests/diagnostics_json.rs` 的 JSON diagnostics；
+- `tests/golden/` 中相关 CLI JSON / SV fixtures；
+- `docs/ast_json_schema.md` 和 `docs/project_status_zh.md`；
+- `prompts/diagnostics_json_contract.md` 和 repair prompt contract。
+
+在这些测试和文档到位之前，不应把 ready/valid、sync memory 或 pipeline
+examples 升级为当前支持能力。

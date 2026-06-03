@@ -71,3 +71,7 @@ when width behavior matters.
 
 Do not use these helper-call forms in current validation gates until expression
 parsing, type checking, and lowering are implemented.
+
+The planned expression and width-checking boundary is recorded in
+`docs/expression_width_policy_zh.md`; it is a design prerequisite for later
+protocol and memory primitives, not a current compiler capability.

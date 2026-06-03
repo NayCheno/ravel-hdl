@@ -60,6 +60,7 @@
     "docs/architecture.mmd",
     "docs/ast_json_schema.md",
     "docs/benchmark_jsonl_schema.md",
+    "docs/expression_width_policy_zh.md",
     "docs/formatting_contract_zh.md",
     "docs/issue_backlog_zh.md",
     "docs/phase4_backlog_zh.md",
@@ -107,5 +108,5 @@
     "tests/python/test_llm_repair_loop.py",
     "tests/python/test_run_benchmarks.py"
   ],
-  "count": 106
+  "count": 107
 }

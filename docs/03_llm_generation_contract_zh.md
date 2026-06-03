@@ -67,6 +67,10 @@ Do not include Markdown fences.
 
 diagnostic code 是 repair contract：已有 code 不应为了重新分组而重编号或复用到不同修复语义。新增 code 时必须同步 parser/checker 测试、CLI JSON contract/golden、`prompts/diagnostics_json_contract.md`，以及依赖该 code 的 repair prompt 文本。
 
+表达式 AST、位宽检查、`zext` / `sext` / `trunc` lowering 的计划边界记录在
+`docs/expression_width_policy_zh.md`。在对应 parser/checker/emitter/tests
+落地前，helper-style 表达式仍只是 LLM 生成风格指导，不是当前 checker 能力。
+
 ## 评估指标
 
 - first-pass parse success；

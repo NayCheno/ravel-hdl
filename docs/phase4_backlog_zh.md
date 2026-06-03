@@ -246,7 +246,7 @@ cargo test -p ravel-cli --test diagnostics_json
 make validate
 ```
 
-### P6R-03 决定 expression AST / width policy 最小边界
+### P6R-03 决定 expression AST / width policy 最小边界（已完成）
 
 范围：
 
@@ -258,6 +258,7 @@ make validate
 
 - 有一页设计决策说明：表达式语法、类型/位宽规则、diagnostics code 范围、golden test 需求。
 - 后续 protocol / memory task 可以引用该决策。
+- `docs/expression_width_policy_zh.md` 明确 raw RHS 当前限制、最小 Expr AST、width policy、diagnostics code 范围和后续实现 checklist。
 
 验证：
 
