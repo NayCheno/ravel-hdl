@@ -81,10 +81,11 @@
     "scripts/llm_repair_loop.py",
     "scripts/run_benchmarks.py",
     "tests/README.md",
+    "tests/golden/ast_counter.json",
     "tests/golden/check_counter.json",
     "tests/golden/check_missing_drive.json",
     "tests/golden/check_ready_valid_parse_error.json",
     "tests/golden/counter.sv"
   ],
-  "count": 85
+  "count": 86
 }

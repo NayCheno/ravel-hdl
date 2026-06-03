@@ -9,6 +9,10 @@ fn workspace_path(path: impl AsRef<Path>) -> PathBuf {
         .join(path)
 }
 
+fn workspace_root() -> PathBuf {
+    workspace_path("")
+}
+
 fn run(bin: &str, args: &[&str]) -> Output {
     let exe = match bin {
         "ravel" => env!("CARGO_BIN_EXE_ravel"),
@@ -16,6 +20,19 @@ fn run(bin: &str, args: &[&str]) -> Output {
         _ => panic!("unknown binary `{bin}`"),
     };
     Command::new(exe)
+        .args(args)
+        .output()
+        .expect("CLI command should launch")
+}
+
+fn run_from_workspace(bin: &str, args: &[&str]) -> Output {
+    let exe = match bin {
+        "ravel" => env!("CARGO_BIN_EXE_ravel"),
+        "ravelc" => env!("CARGO_BIN_EXE_ravelc"),
+        _ => panic!("unknown binary `{bin}`"),
+    };
+    Command::new(exe)
+        .current_dir(workspace_root())
         .args(args)
         .output()
         .expect("CLI command should launch")
@@ -112,4 +129,17 @@ fn ast_json_counter_is_valid_json() {
     assert_eq!(payload["regs"].as_array().expect("regs array").len(), 1);
     assert_eq!(payload["seqs"].as_array().expect("seqs array").len(), 1);
     assert_eq!(payload["drives"].as_array().expect("drives array").len(), 1);
+}
+
+#[test]
+fn ast_json_counter_matches_golden() {
+    let output = run_from_workspace("ravel", &["ast-json", "examples/counter.rvl"]);
+
+    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
+    let actual: Value = serde_json::from_slice(&output.stdout).expect("stdout should be JSON");
+    let expected: Value =
+        serde_json::from_str(include_str!("../../../tests/golden/ast_counter.json"))
+            .expect("golden JSON should parse");
+
+    assert_eq!(actual, expected);
 }
