@@ -1,0 +1,12 @@
+module SeqUndeclaredRhsSymbol {
+  input clk: clock;
+  input rst: reset;
+  output y: u1;
+  reg r: u1 reset 0;
+
+  seq on rising(clk) reset rst {
+    r := missing;
+  }
+
+  drive y = r;
+}

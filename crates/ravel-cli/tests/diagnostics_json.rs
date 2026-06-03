@@ -238,6 +238,10 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_comb_undeclared_rhs_symbol.json"),
         ),
         (
+            "examples/invalid/seq_undeclared_rhs_symbol.rvl",
+            include_str!("../../../tests/golden/check_seq_undeclared_rhs_symbol.json"),
+        ),
+        (
             "examples/invalid/bad_sync_memory.rvl",
             include_str!("../../../tests/golden/check_bad_sync_memory.json"),
         ),
@@ -1347,6 +1351,7 @@ fn undeclared_rhs_symbol_json_preserves_assignment_span() {
     let fixed_cases = [
         ("examples/invalid/undeclared_rhs_symbol.rvl", 4),
         ("examples/invalid/comb_undeclared_rhs_symbol.rvl", 6),
+        ("examples/invalid/seq_undeclared_rhs_symbol.rvl", 8),
     ];
 
     for (path, expected_line) in fixed_cases {
@@ -1367,37 +1372,6 @@ fn undeclared_rhs_symbol_json_preserves_assignment_span() {
         let span = &diagnostic["span"];
         assert!(span.is_object(), "RVL0501 should include a source span");
         assert!(normalized_path(&span["file"]).ends_with(path));
-        assert_eq!(span["line"], expected_line);
-        assert_eq!(span["column"], 1);
-    }
-
-    let cases = [
-        (
-            "seq-rhs-unknown",
-            "module UnknownSeqRhs {\n  input clk: clock;\n  input rst: reset;\n  output y: u1;\n  reg r: u1 reset 0;\n\n  seq on rising(clk) reset rst {\n    r := missing;\n  }\n\n  drive y = r;\n}\n",
-            8,
-        ),
-    ];
-
-    for (name, source, expected_line) in cases {
-        let fixture = write_temp_ravel_file(name, source);
-        let payload = payload_for(&fixture);
-        let _ = std::fs::remove_file(&fixture);
-
-        assert_check_payload_contract(&payload, false);
-        let diagnostic = &payload["diagnostics"][0];
-        assert_eq!(diagnostic["code"], "RVL0501");
-        assert_eq!(
-            diagnostic["message"],
-            "expression references undeclared symbol `missing`"
-        );
-        assert_eq!(
-            diagnostic["hint"],
-            "Declare `missing` or replace it with a declared signal."
-        );
-
-        let span = &diagnostic["span"];
-        assert!(span.is_object(), "RVL0501 should include a source span");
         assert_eq!(span["line"], expected_line);
         assert_eq!(span["column"], 1);
     }
