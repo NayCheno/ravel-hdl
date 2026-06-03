@@ -10,6 +10,8 @@ MANIFEST = ROOT / "PROJECT_MANIFEST.json"
 MAKEFILE = ROOT / "Makefile"
 README = ROOT / "README.md"
 PROJECT_STATUS = ROOT / "docs" / "project_status_zh.md"
+CLI_TEST = ROOT / "crates" / "ravel-cli" / "tests" / "cli.rs"
+FORMAT_LIB = ROOT / "crates" / "ravel-format" / "src" / "lib.rs"
 
 ALLOWED_STATUSES = {
     "phase0_mvp_gate",
@@ -46,6 +48,11 @@ def manifest_limited_gate_examples() -> set[str]:
         if isinstance(text, str):
             gates.update(PATH_REF.findall(text))
     return gates
+
+
+def format_golden_for(example_path: str) -> str:
+    stem = Path(example_path).stem
+    return f"tests/golden/format_{stem}.rvl"
 
 
 class ExampleStatusTest(unittest.TestCase):
@@ -119,6 +126,26 @@ class ExampleStatusTest(unittest.TestCase):
             doc = doc_path.read_text(encoding="utf-8")
             self.assertIn("examples/status.json", doc, doc_path.as_posix())
             self.assertIn("examples/invalid/", doc, doc_path.as_posix())
+
+    def test_current_gates_have_format_golden_coverage(self) -> None:
+        cli_test = CLI_TEST.read_text(encoding="utf-8")
+        format_lib = FORMAT_LIB.read_text(encoding="utf-8")
+
+        for entry in example_entries():
+            path = entry["path"]
+            status = entry["status"]
+            assert isinstance(path, str)
+            golden = format_golden_for(path)
+
+            if status in {"phase0_mvp_gate", "limited_current_gate"}:
+                self.assertTrue((ROOT / golden).is_file(), golden)
+                self.assertIn(f'"format", "{path}"', cli_test)
+                self.assertIn(f'include_str!("../../../{golden}")', cli_test)
+                self.assertIn(f'include_str!("../../../{path}")', format_lib)
+                self.assertIn(f'include_str!("../../../{golden}")', format_lib)
+            elif status == "advanced_design_target":
+                self.assertFalse((ROOT / golden).exists(), golden)
+                self.assertNotIn(f'"format", "{path}"', cli_test)
 
 
 if __name__ == "__main__":

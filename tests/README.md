@@ -32,7 +32,7 @@ Current automated seed coverage:
 - Python unittest coverage for `PROJECT_MANIFEST.json` identity fields, scope lists, referenced paths, limited gates, limited-gate SV golden test registration, `make validate` gate registration, and advanced-target limitations;
 - Python unittest coverage for `docs/project_status_zh.md` Phase 0 scope authorities, current validation gates, unsupported advanced targets, Docker/Windows baseline, external-toolchain non-gates, and LLM provider placeholder schema;
 - Python unittest coverage for `README.md` project identity, Phase 0 quick-start entrypoints, Windows Docker baseline, limited-gate wording, advanced-target limitations, and links to authoritative status docs;
-- Python unittest coverage for `examples/status.json` top-level example classification, entry-doc discoverability, manifest limited-gate alignment, and `make validate` command alignment;
+- Python unittest coverage for `examples/status.json` top-level example classification, entry-doc discoverability, manifest limited-gate alignment, `make validate` command alignment, and current-gate format golden coverage;
 - Python unittest coverage for `.github/workflows/ci.yml` Rust/uv setup, single `make validate` entrypoint, and absence of future-toolchain Phase 0 gates;
 - Python unittest coverage for `VALIDATION.md` container command alignment with expanded `make validate`, host Docker commands, and future-toolchain non-gate wording;
 - Python unittest coverage for `Dockerfile` Ubuntu 24.04/Rust stable/uv/package baseline, future-toolchain exclusion, and `.dockerignore` host-artifact/provider-secret exclusions;
