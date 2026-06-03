@@ -46,13 +46,13 @@
   已支持 unsigned contextual integer literal，例如 `sum > 255`。boolean operator
   和 ternary 仍未纳入 typed checking。
 - `ravel-emit-sv` 已 lower direct `zext` / `sext` / `trunc(identifier, width)`
-  RHS，以及 supported `+` / `-` binary arithmetic tree 中的 helper calls；
-  comparison、boolean operator、ternary、enum constant、typed literal 和复杂位宽
-  转换仍保持 raw RHS。
+  RHS、supported `+` / `-` binary arithmetic tree 中的 helper calls，以及
+  supported comparison expressions；boolean operator、ternary、enum constant、
+  typed literal 和复杂位宽转换仍保持 raw RHS。
 - `examples/saturating_add.rvl` 能通过当前 check，且其中 `zext + zext`
-  binary sum 与 `sum > 255` comparison 已进入当前 checker 小切片；但 ternary
-  helper expression 和 comparison / ternary SV lowering 仍未纳入，这仍不代表
-  该 example 已成为 synthesizable gate。
+  binary sum 与 `sum > 255` comparison 已进入当前 checker/emitter 小切片；但
+  ternary helper expression 与 ternary SV lowering 仍未纳入，这仍不代表该
+  example 已成为 synthesizable gate。
 
 ## 决策
 

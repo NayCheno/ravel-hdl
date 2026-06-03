@@ -48,8 +48,9 @@ docs 同步完成后，才能进入 current support 声明。
   assignment compatibility, exact-match binary arithmetic result types for
   `+` / `-`, comparison operand types with one-bit results, and unsigned
   contextual integer literals in comparisons;
-  emitter lowers direct helper-call RHS and supported binary arithmetic helper
-  expressions, and `ast-json` still keeps raw-RHS behavior.
+  emitter lowers direct helper-call RHS, supported binary arithmetic helper
+  expressions, and supported comparison expressions; `ast-json` still keeps
+  raw-RHS behavior.
 
 ## 不作为进入条件
 

@@ -71,9 +71,10 @@ diagnostic code 是 repair contract：已有 code 不应为了重新分组而重
 `docs/expression_width_policy_zh.md`。在对应 parser/checker/emitter/tests
 完全落地前，direct `zext` / `sext` / `trunc(identifier, width)` RHS 和
 supported `+` / `-` binary helper expressions 已有 SystemVerilog lowering；
-comparison 已有 inferable operand 和 unsigned contextual integer literal checker
-小切片，但 comparison emitter、boolean operator、ternary 或其他 nested helper
-expressions 仍不代表完整 typed width checking 或 SystemVerilog lowering 已支持。
+comparison 已有 inferable operand、unsigned contextual integer literal checker
+和 SystemVerilog lowering 小切片，但 boolean operator、ternary 或其他 nested
+helper expressions 仍不代表完整 typed width checking 或 SystemVerilog lowering
+已支持。
 
 ## 评估指标
 

@@ -194,6 +194,40 @@ fn emit_sv_binary_helper_lowering_matches_golden() {
 }
 
 #[test]
+fn emit_sv_comparison_lowering_matches_golden() {
+    let temp_dir = temp_dir("comparison-lowering");
+    let source_path = temp_dir.join("comparison_lowering.rvl");
+    std::fs::write(
+        &source_path,
+        r#"module ComparisonLowering {
+  input a: u8;
+  input b: u8;
+  output y: bit;
+
+  wire sum: u9;
+
+  comb {
+    sum = zext(a, 9) + zext(b, 9);
+  }
+
+  drive y = sum > 255;
+}
+"#,
+    )
+    .expect("comparison lowering fixture should be written");
+
+    let output = run("ravel", &["emit-sv", source_path.to_str().unwrap()]);
+
+    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
+    assert_eq!(
+        stdout(&output),
+        include_str!("../../../tests/golden/comparison_lowering.sv")
+    );
+
+    let _ = std::fs::remove_dir_all(temp_dir);
+}
+
+#[test]
 fn emit_sv_counter_writes_output_file() {
     let temp_dir = temp_dir("emit-sv");
     let output_path = temp_dir.join("nested").join("counter.sv");

@@ -26,8 +26,9 @@ counter-class subset: `module`, ports, `reg reset`, `seq`, and `drive`.
   literal. Boolean operators and ternary expressions are still outside the
   typed-checking gate. Direct `zext` / `sext` /
   `trunc(identifier, width)` RHS forms and supported `+` / `-` binary helper
-  expressions are lowered by the SV emitter; helper calls inside comparison,
-  boolean, or ternary expressions are still outside the emitter gate.
+  expressions are lowered by the SV emitter, as are supported comparison
+  expressions; helper calls inside boolean or ternary expressions are still
+  outside the emitter gate.
 
 ## Required layout
 

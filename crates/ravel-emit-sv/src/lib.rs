@@ -122,7 +122,7 @@ fn lower_parsed_expr(expr: &Expr, symbols: &HashMap<String, Type>) -> Option<Str
     match expr {
         Expr::Ident(name) => Some(name.clone()),
         Expr::IntLiteral(value) => Some(value.clone()),
-        Expr::Binary { op, lhs, rhs } => lower_binary_arithmetic(*op, lhs, rhs, symbols),
+        Expr::Binary { op, lhs, rhs } => lower_binary_expr(*op, lhs, rhs, symbols),
         Expr::Call { callee, args } if is_width_helper(callee) => {
             lower_width_helper(callee, args, symbols)
         }
@@ -130,19 +130,33 @@ fn lower_parsed_expr(expr: &Expr, symbols: &HashMap<String, Type>) -> Option<Str
     }
 }
 
-fn lower_binary_arithmetic(
+fn lower_binary_expr(
     op: BinaryOp,
     lhs: &Expr,
     rhs: &Expr,
     symbols: &HashMap<String, Type>,
 ) -> Option<String> {
-    if !matches!(op, BinaryOp::Add | BinaryOp::Sub) {
+    if !is_supported_binary_op(op) {
         return None;
     }
 
     let lhs = lower_parsed_expr(lhs, symbols)?;
     let rhs = lower_parsed_expr(rhs, symbols)?;
     Some(format!("({lhs} {} {rhs})", binary_op_label(op)))
+}
+
+fn is_supported_binary_op(op: BinaryOp) -> bool {
+    matches!(
+        op,
+        BinaryOp::Add
+            | BinaryOp::Sub
+            | BinaryOp::Eq
+            | BinaryOp::NotEq
+            | BinaryOp::Lt
+            | BinaryOp::Le
+            | BinaryOp::Gt
+            | BinaryOp::Ge
+    )
 }
 
 fn lower_width_helper(
@@ -360,6 +374,38 @@ mod tests {
         assert_eq!(
             emit_systemverilog(&module),
             include_str!("../../../tests/golden/binary_helper_lowering.sv")
+        );
+    }
+
+    #[test]
+    fn emits_comparison_lowering_contract() {
+        let module = ravel_parser::parse_module(
+            r#"module ComparisonLowering {
+  input a: u8;
+  input b: u8;
+  output y: bit;
+
+  wire sum: u9;
+
+  comb {
+    sum = zext(a, 9) + zext(b, 9);
+  }
+
+  drive y = sum > 255;
+}
+"#,
+            "comparison_lowering.rvl",
+        )
+        .expect("comparison lowering source should parse");
+        let diagnostics = ravel_check::check_module(&module);
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected checked comparison lowering before emission, got {diagnostics:#?}"
+        );
+        assert_eq!(
+            emit_systemverilog(&module),
+            include_str!("../../../tests/golden/comparison_lowering.sv")
         );
     }
 }

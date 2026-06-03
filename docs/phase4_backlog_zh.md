@@ -701,6 +701,33 @@ cargo run -p ravel-cli -- check examples/saturating_add.rvl
 make validate
 ```
 
+### P6E-15 Lower supported comparison expressions in SV emitter（已完成）
+
+范围：
+
+- `ravel-emit-sv` lower supported comparison operators `==` / `!=` / `<` /
+  `<=` / `>` / `>=`。
+- Operands 复用当前 parsed expression lowering：identifier、integer literal、
+  direct helper call 和 supported binary arithmetic tree。
+- 输出使用括号包住 comparison expression。
+- 不 lower boolean operator、ternary、unary 或 arbitrary nested helper
+  expressions，不把完整 `saturating_add` 升级为 SV gate。
+
+验收：
+
+- `ravel-emit-sv` golden 覆盖 comparison lowering。
+- CLI `emit-sv` integration test 覆盖同一 golden。
+- project status、canonical profile、test docs 和 benchmark graduation criteria
+  明确 comparison lowering 与 ternary lowering 的边界。
+
+验证：
+
+```bash
+cargo test -p ravel-emit-sv
+cargo test -p ravel-cli --test cli
+make validate
+```
+
 ## Phase 6+ Parking Lot
 
 以下仍是设计目标，不是下一批实现 gate：
