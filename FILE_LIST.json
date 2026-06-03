@@ -163,6 +163,8 @@
     "tests/README.md",
     "tests/fixtures/repair_missing_drive_replay.json",
     "tests/golden/ast_counter.json",
+    "tests/golden/ast_guarded_sync_memory.json",
+    "tests/golden/ast_ready_valid_fire.json",
     "tests/golden/ast_ready_valid_pass.json",
     "tests/golden/ast_ready_valid_when.json",
     "tests/golden/ast_single_port_mem.json",
@@ -271,5 +273,5 @@
     "tests/python/test_validation_doc.py",
     "uv.lock"
   ],
-  "count": 270
+  "count": 272
 }

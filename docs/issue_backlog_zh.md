@@ -482,6 +482,30 @@ cargo test -p ravel-cli --test diagnostics_json
 uv run python -m unittest tests.python.test_diagnostics_coverage_matrix
 ```
 
+### P1-06 补 current gate AST JSON golden 覆盖（已完成）
+
+范围：
+
+- 为 `examples/ready_valid_fire.rvl` 增加 `ast-json` golden。
+- 为 `examples/guarded_sync_memory.rvl` 增加 `ast-json` golden。
+- 在 CLI integration tests 中比对这两个 golden。
+- 同步 `docs/ast_json_schema.md` 和 `tests/README.md`。
+- 不修改 AST schema、parser 行为、checker 行为或 golden 以外的 payload。
+
+验收：
+
+- ready/valid `.fire` helper gate 和 guarded sync memory gate 的 AST JSON
+  contract 有 checked-in fixture。
+- schema 文档列出当前 current gate AST JSON fixtures。
+
+验证：
+
+```bash
+cargo test -p ravel-cli --test cli
+uv run python -m unittest discover -s tests/python
+git diff --check
+```
+
 ## Phase 2：Checker Hardening
 
 ### P2-01 定义 RHS symbol reference policy（已完成）

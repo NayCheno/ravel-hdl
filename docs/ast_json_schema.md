@@ -9,7 +9,9 @@ The executable fixture is:
 ```text
 tests/golden/ast_counter.json
 tests/golden/ast_ready_valid_pass.json
+tests/golden/ast_ready_valid_fire.json
 tests/golden/ast_ready_valid_when.json
+tests/golden/ast_guarded_sync_memory.json
 tests/golden/ast_single_port_mem.json
 ```
 
@@ -193,9 +195,12 @@ across Windows hosts and Ubuntu containers.
 - Adding fields requires a golden update and a note in this document.
 - Removing or renaming fields should be treated as a breaking change for local
   repair/analysis harnesses.
-- Changes to type encoding, span shape, or memory AST fields must update
-  `tests/golden/ast_counter.json`, `tests/golden/ast_ready_valid_pass.json`,
-  `tests/golden/ast_ready_valid_when.json`, and
+- Changes to type encoding, span shape, stream AST fields, `seq when`, or memory
+  AST fields must update `tests/golden/ast_counter.json`,
+  `tests/golden/ast_ready_valid_pass.json`,
+  `tests/golden/ast_ready_valid_fire.json`,
+  `tests/golden/ast_ready_valid_when.json`,
+  `tests/golden/ast_guarded_sync_memory.json`, and
   `tests/golden/ast_single_port_mem.json`.
 - Advanced examples remain design targets unless parser/checker tests prove
   support.
