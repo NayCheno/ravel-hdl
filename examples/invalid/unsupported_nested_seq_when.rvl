@@ -1,0 +1,19 @@
+module UnsupportedNestedSeqWhen {
+  input clk: clock;
+  input rst: reset;
+  input cond: bit;
+  input en: bit;
+  output y: bit;
+
+  reg r: bit reset 0;
+
+  seq on rising(clk) reset rst {
+    when cond {
+      when en {
+        r := 1;
+      }
+    }
+  }
+
+  drive y = r;
+}

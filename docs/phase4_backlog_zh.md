@@ -1287,6 +1287,30 @@ cargo test -p ravel-cli --test cli
 make validate
 ```
 
+### P6E-34 Lock unsupported seq control-block diagnostics（已完成）
+
+范围：
+
+- 为 nested seq `when`、`else` branch 和 `match` block 增加 invalid fixtures。
+- 锁定当前 parse-phase `RVL0002` JSON diagnostics，避免 future target 被误认为
+  current support。
+- 不修改 parser 以接受这些语法，不实现 control-flow semantics。
+
+验收：
+
+- `examples/invalid/unsupported_nested_seq_when.rvl`、
+  `examples/invalid/unsupported_seq_when_else.rvl` 和
+  `examples/invalid/unsupported_seq_match.rvl` 都有 CLI JSON golden。
+- diagnostics JSON tests 覆盖 code、phase、message、hint、span line。
+- tests docs 明确这些 control blocks 仍是 unsupported 行为。
+
+验证：
+
+```bash
+cargo test -p ravel-cli --test diagnostics_json
+make validate
+```
+
 ## Phase 6+ Parking Lot
 
 以下仍是设计目标，不是下一批实现 gate：

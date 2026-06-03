@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0002",
+      "hint": "Use the current module/port/stream/reg/seq/drive subset.",
+      "message": "could not parse line 13: else {",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/unsupported_seq_when_else.rvl",
+        "line": 13,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "parse"
+}

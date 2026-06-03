@@ -178,6 +178,20 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_unsupported_method_call.json"),
         ),
         (
+            "examples/invalid/unsupported_nested_seq_when.rvl",
+            include_str!(
+                "../../../tests/golden/check_unsupported_nested_seq_when_parse_error.json"
+            ),
+        ),
+        (
+            "examples/invalid/unsupported_seq_match.rvl",
+            include_str!("../../../tests/golden/check_unsupported_seq_match_parse_error.json"),
+        ),
+        (
+            "examples/invalid/unsupported_seq_when_else.rvl",
+            include_str!("../../../tests/golden/check_unsupported_seq_when_else_parse_error.json"),
+        ),
+        (
             "examples/invalid/int_literal_overflow.rvl",
             include_str!("../../../tests/golden/check_int_literal_overflow.json"),
         ),
@@ -1093,6 +1107,47 @@ fn advanced_design_target_examples_report_unsupported_diagnostics() {
         assert_eq!(
             diagnostic["hint"], expected_hint,
             "advanced example: {path}"
+        );
+
+        let span = &diagnostic["span"];
+        assert!(span.is_object(), "RVL0002 should include a source span");
+        assert!(normalized_path(&span["file"]).ends_with(path));
+        assert_eq!(span["line"], expected_line);
+        assert_eq!(span["column"], 1);
+    }
+}
+
+#[test]
+fn unsupported_seq_control_blocks_report_parse_diagnostics() {
+    let cases = [
+        (
+            "examples/invalid/unsupported_nested_seq_when.rvl",
+            12,
+            "could not parse line 12: when en {",
+        ),
+        (
+            "examples/invalid/unsupported_seq_when_else.rvl",
+            13,
+            "could not parse line 13: else {",
+        ),
+        (
+            "examples/invalid/unsupported_seq_match.rvl",
+            10,
+            "could not parse line 10: match state {",
+        ),
+    ];
+
+    for (path, expected_line, expected_message) in cases {
+        let payload = payload_for_relative(path);
+
+        assert_parse_payload_contract(&payload);
+        let diagnostic = &payload["diagnostics"][0];
+        assert_eq!(diagnostic["code"], "RVL0002", "fixture: {path}");
+        assert_eq!(diagnostic["severity"], "Error", "fixture: {path}");
+        assert_eq!(diagnostic["message"], expected_message, "fixture: {path}");
+        assert_eq!(
+            diagnostic["hint"], "Use the current module/port/stream/reg/seq/drive subset.",
+            "fixture: {path}"
         );
 
         let span = &diagnostic["span"];

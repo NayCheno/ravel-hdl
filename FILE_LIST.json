@@ -103,7 +103,10 @@
     "examples/invalid/unsupported_field_access.rvl",
     "examples/invalid/unsupported_field_target.rvl",
     "examples/invalid/unsupported_method_call.rvl",
+    "examples/invalid/unsupported_nested_seq_when.rvl",
     "examples/invalid/unsupported_ready_valid_fire.rvl",
+    "examples/invalid/unsupported_seq_match.rvl",
+    "examples/invalid/unsupported_seq_when_else.rvl",
     "examples/memory_accumulator.rvl",
     "examples/ready_valid_fire.rvl",
     "examples/ready_valid_pass.rvl",
@@ -166,7 +169,10 @@
     "tests/golden/check_unsupported_field_access.json",
     "tests/golden/check_unsupported_field_target.json",
     "tests/golden/check_unsupported_method_call.json",
+    "tests/golden/check_unsupported_nested_seq_when_parse_error.json",
     "tests/golden/check_unsupported_ready_valid_fire.json",
+    "tests/golden/check_unsupported_seq_match_parse_error.json",
+    "tests/golden/check_unsupported_seq_when_else_parse_error.json",
     "tests/golden/binary_helper_lowering.sv",
     "tests/golden/boolean_lowering.sv",
     "tests/golden/comparison_lowering.sv",
@@ -190,5 +196,5 @@
     "tests/python/test_llm_repair_loop.py",
     "tests/python/test_run_benchmarks.py"
   ],
-  "count": 189
+  "count": 195
 }
