@@ -19,6 +19,8 @@ validate: fmt test lint
 	cargo run -p ravel-cli -- check examples/counter.rvl
 	cargo run -p ravel-cli -- ast-json examples/counter.rvl
 	cargo run -p ravel-cli -- emit-sv examples/counter.rvl
+	cargo run -p ravel-cli -- check examples/saturating_add.rvl
+	cargo run -p ravel-cli -- emit-sv examples/saturating_add.rvl
 	uv lock --check
 	uv run python -m unittest discover -s tests/python
 	uv run python scripts/run_benchmarks.py --help

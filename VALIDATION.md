@@ -2,7 +2,7 @@
 
 Generated package date: 2026-06-03.
 
-Last validated: 2026-06-03.
+Last validated: 2026-06-04.
 
 Environment:
 
@@ -34,6 +34,8 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo run -p ravel-cli -- check examples/counter.rvl
 cargo run -p ravel-cli -- ast-json examples/counter.rvl
 cargo run -p ravel-cli -- emit-sv examples/counter.rvl
+cargo run -p ravel-cli -- check examples/saturating_add.rvl
+cargo run -p ravel-cli -- emit-sv examples/saturating_add.rvl
 uv lock --check
 uv run python -m unittest discover -s tests/python
 uv run python scripts/run_benchmarks.py --help
@@ -49,5 +51,7 @@ Known validation gaps:
 - CLI integration tests cover the Phase 0 happy path, JSON diagnostics, AST JSON, and SV emission, but not every failure mode yet.
 - Verilator, Icarus, Yosys, CIRCT, and MLIR tools are not installed in the Phase 0 Docker image and are not required gates.
 
-Current compiler skeleton supports the small MVP subset in `examples/counter.rvl`.
-More advanced examples are included as language-design targets.
+Current compiler skeleton supports the small MVP subset in
+`examples/counter.rvl` and a limited expression/SV gate in
+`examples/saturating_add.rvl`. More advanced protocol, memory, and FSM examples
+are included as language-design targets.
