@@ -80,6 +80,26 @@ git diff --check
 cargo test -p ravel-cli --test cli
 ```
 
+### P1-04 锁定 unterminated module parse diagnostic golden（已完成）
+
+范围：
+
+- 为 parser diagnostic `RVL0004` 增加固定 invalid fixture 和 CLI JSON
+  golden。
+- 将原有临时文件断言改为复用固定 fixture，保持 parse behavior 不变。
+
+验收：
+
+- `tests/golden/` 对 `RVL0004` 有 representative CLI JSON payload。
+- `crates/ravel-cli/tests/diagnostics_json.rs` 通过相对路径比对该 payload。
+
+验证：
+
+```bash
+cargo test -p ravel-cli --test diagnostics_json
+make validate
+```
+
 ## Phase 2：Checker Hardening
 
 ### P2-01 定义 RHS symbol reference policy（已完成）

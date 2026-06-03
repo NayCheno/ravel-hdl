@@ -399,6 +399,10 @@ fn check_json_matches_golden_payloads() {
             "examples/invalid/unterminated_seq.rvl",
             include_str!("../../../tests/golden/check_unterminated_seq_parse_error.json"),
         ),
+        (
+            "examples/invalid/unterminated_module.rvl",
+            include_str!("../../../tests/golden/check_unterminated_module_parse_error.json"),
+        ),
     ];
 
     for (path, golden) in cases {
@@ -1292,12 +1296,7 @@ fn unsupported_seq_control_blocks_report_parse_diagnostics() {
 
 #[test]
 fn unterminated_module_json_reports_parse_phase_diagnostic() {
-    let fixture = write_temp_ravel_file(
-        "unterminated-module",
-        "module Broken {\n  output y: u1;\n  drive y = 0;\n",
-    );
-    let payload = payload_for(&fixture);
-    let _ = std::fs::remove_file(&fixture);
+    let payload = payload_for_relative("examples/invalid/unterminated_module.rvl");
 
     assert_parse_payload_contract(&payload);
     let diagnostic = &payload["diagnostics"][0];

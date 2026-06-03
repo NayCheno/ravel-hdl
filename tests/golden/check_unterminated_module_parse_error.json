@@ -1,0 +1,13 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0004",
+      "hint": "Close the module with `}`.",
+      "message": "unterminated module",
+      "severity": "Error",
+      "span": null
+    }
+  ],
+  "ok": false,
+  "phase": "parse"
+}

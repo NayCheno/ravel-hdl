@@ -1,0 +1,3 @@
+module UnterminatedModule {
+  output y: u1;
+  drive y = 0;
