@@ -17,9 +17,10 @@ counter-class subset: `module`, ports, `reg reset`, `seq`, and `drive`.
   but the SystemVerilog emitter preserves it as a comment only.
 - Function-style expressions such as `zext(...)` and `trunc(...)` are style
   guidance for future expression lowering. The current checker validates their
-  call shape when parsed and checks direct integer literal fit for `bit` / `uN`
-  assignment targets. It also checks simple identifier assignment compatibility,
-  but helpers are not type-checked or lowered by the Phase 0 compiler.
+  call shape and operand types when parsed, infers direct helper-call result
+  types for assignment compatibility, and checks direct integer literal fit for
+  `bit` / `uN` assignment targets. Helpers are not lowered by the Phase 0
+  compiler.
 
 ## Required layout
 

@@ -335,6 +335,7 @@ impl Checker {
             Some(Expr::Ident(rhs)) => {
                 self.check_identifier_assignment_compatibility(lhs, rhs, span)
             }
+            Some(expr) => self.check_inferred_expression_assignment_compatibility(lhs, expr, span),
             _ => {}
         }
     }
@@ -384,6 +385,101 @@ impl Checker {
             Some(span.clone()),
         )
         .with_hint("Use matching signal types or add an explicit width conversion.");
+    }
+
+    fn check_inferred_expression_assignment_compatibility(
+        &mut self,
+        lhs: &str,
+        expr: &Expr,
+        span: &Span,
+    ) {
+        let Some(target_ty) = self.symbols.get(lhs).map(|symbol| symbol.ty.clone()) else {
+            return;
+        };
+        let Some(source_ty) = self.infer_expr_type(expr, span) else {
+            return;
+        };
+        let Some(compatible) = assignment_compatible(&target_ty, &source_ty) else {
+            return;
+        };
+        if compatible {
+            return;
+        }
+
+        self.error(
+            "RVL0620",
+            format!(
+                "cannot assign expression of type {} to `{lhs}` of type {}",
+                type_label(&source_ty),
+                type_label(&target_ty)
+            ),
+            Some(span.clone()),
+        )
+        .with_hint("Use matching signal types or add an explicit width conversion.");
+    }
+
+    fn infer_expr_type(&mut self, expr: &Expr, span: &Span) -> Option<Type> {
+        match expr {
+            Expr::Ident(name) => self.symbols.get(name).map(|symbol| symbol.ty.clone()),
+            Expr::Call { callee, args } if is_width_helper(callee) => {
+                self.infer_width_helper_type(callee, args, span)
+            }
+            _ => None,
+        }
+    }
+
+    fn infer_width_helper_type(
+        &mut self,
+        callee: &str,
+        args: &[Expr],
+        span: &Span,
+    ) -> Option<Type> {
+        let width = width_helper_literal(args)?;
+        let source_ty = self.infer_expr_type(args.first()?, span)?;
+        let source_family = type_family(&source_ty)?;
+
+        match (callee, source_family) {
+            ("zext", TypeFamily::SingleBit | TypeFamily::UInt(_)) => Some(Type::UInt(width)),
+            ("sext", TypeFamily::Int(_)) => Some(Type::Int(width)),
+            ("trunc", TypeFamily::SingleBit | TypeFamily::UInt(_)) => Some(Type::UInt(width)),
+            ("trunc", TypeFamily::Int(_)) => Some(Type::Int(width)),
+            ("zext", _) => {
+                self.report_width_helper_type_error(callee, "unsigned input", &source_ty, span);
+                None
+            }
+            ("sext", _) => {
+                self.report_width_helper_type_error(callee, "signed input", &source_ty, span);
+                None
+            }
+            ("trunc", _) => {
+                self.report_width_helper_type_error(
+                    callee,
+                    "integer or bit input",
+                    &source_ty,
+                    span,
+                );
+                None
+            }
+            _ => None,
+        }
+    }
+
+    fn report_width_helper_type_error(
+        &mut self,
+        callee: &str,
+        expected: &str,
+        actual: &Type,
+        span: &Span,
+    ) {
+        self.error(
+            "RVL0602",
+            format!(
+                "width helper `{callee}` requires {expected}, got type {}",
+                type_label(actual)
+            ),
+            Some(span.clone()),
+        )
+        .with_hint("Use a helper that matches the source signedness or adjust the source type.");
     }
 
     fn check_rhs_symbols(&mut self, rhs_expr: Option<&Expr>, rhs: &str, span: &Span) {
@@ -586,6 +682,13 @@ fn positive_int_literal(value: &str) -> bool {
 
 fn width_helper_hint() -> &'static str {
     "Use `zext(expr, width)`, `sext(expr, width)`, or `trunc(expr, width)` with a positive integer width literal."
+}
+
+fn width_helper_literal(args: &[Expr]) -> Option<u32> {
+    let [_, Expr::IntLiteral(width)] = args else {
+        return None;
+    };
+    width.parse::<u32>().ok().filter(|width| *width > 0)
 }
 
 fn unsigned_target_width(ty: &Type) -> Option<u32> {
@@ -936,6 +1039,77 @@ module BadSeqIdentWidth {
                 "case {name} should report RVL0620, got {diagnostics:#?}"
             );
         }
+    }
+
+    #[test]
+    fn checks_width_helper_operand_type_and_inferred_result_type() {
+        let cases = [
+            (
+                "sext-unsigned-input",
+                "RVL0602",
+                r#"
+module BadSextInput {
+  input a: u8;
+  output y: i9;
+  drive y = sext(a, 9);
+}
+"#,
+            ),
+            (
+                "zext-result-target-mismatch",
+                "RVL0620",
+                r#"
+module BadZextResult {
+  input a: u8;
+  output y: u8;
+  drive y = zext(a, 9);
+}
+"#,
+            ),
+            (
+                "trunc-result-target-mismatch",
+                "RVL0620",
+                r#"
+module BadTruncResult {
+  input a: i9;
+  output y: u8;
+  drive y = trunc(a, 8);
+}
+"#,
+            ),
+        ];
+
+        for (name, expected_code, source) in cases {
+            let diagnostics = diagnostics_for(source);
+            assert!(
+                codes(&diagnostics).contains(&expected_code),
+                "case {name} should report {expected_code}, got {diagnostics:#?}"
+            );
+        }
+    }
+
+    #[test]
+    fn accepts_width_helper_inferred_result_assignment() {
+        let diagnostics = diagnostics_for(
+            r#"
+module WidthHelperResultOk {
+  input a: u8;
+  input b: i8;
+  output y: u9;
+  output z: i9;
+  output w: u4;
+
+  drive y = zext(a, 9);
+  drive z = sext(b, 9);
+  drive w = trunc(a, 4);
+}
+"#,
+        );
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected width helper result assignments to pass, got {diagnostics:#?}"
+        );
     }
 
     #[test]

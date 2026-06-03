@@ -77,6 +77,8 @@
     "examples/invalid/bad_width_helper.rvl",
     "examples/invalid/empty_reset.rvl",
     "examples/invalid/expected_module.rvl",
+    "examples/invalid/helper_operand_type_mismatch.rvl",
+    "examples/invalid/helper_result_width_mismatch.rvl",
     "examples/invalid/identifier_width_mismatch.rvl",
     "examples/invalid/int_literal_overflow.rvl",
     "examples/invalid/missing_drive.rvl",
@@ -106,6 +108,8 @@
     "tests/golden/check_bad_width_helper.json",
     "tests/golden/check_empty_reset.json",
     "tests/golden/check_expected_module_parse_error.json",
+    "tests/golden/check_helper_operand_type_mismatch.json",
+    "tests/golden/check_helper_result_width_mismatch.json",
     "tests/golden/check_identifier_width_mismatch.json",
     "tests/golden/check_int_literal_overflow.json",
     "tests/golden/check_missing_drive.json",
@@ -119,5 +123,5 @@
     "tests/python/test_llm_repair_loop.py",
     "tests/python/test_run_benchmarks.py"
   ],
-  "count": 118
+  "count": 122
 }

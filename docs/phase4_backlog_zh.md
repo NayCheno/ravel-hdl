@@ -513,6 +513,35 @@ cargo test -p ravel-cli --test diagnostics_json
 make validate
 ```
 
+### P6E-08 推导 direct width helper call result type（已完成）
+
+范围：
+
+- 对 parsed RHS 中 direct `zext` / `sext` / `trunc` helper call 推导 result type。
+- `zext` 要求 unsigned-like input，结果为 `u<width>`。
+- `sext` 要求 signed input，结果为 `i<width>`。
+- `trunc` 要求 integer / bit input，结果保留 signedness。
+- 新增 `RVL0602` 用于 helper operand type 错误。
+- 复用 `RVL0620` 报告 helper result type 与 assignment target 不兼容。
+- 不检查 binary/ternary 复杂表达式整体类型，不做 SystemVerilog helper lowering。
+
+验收：
+
+- checker unit tests 覆盖 helper operand type 错误。
+- checker unit tests 覆盖 helper result 与 target mismatch。
+- checker unit tests 覆盖 helper result 与 target compatible。
+- CLI JSON golden 覆盖 `examples/invalid/helper_operand_type_mismatch.rvl`。
+- CLI JSON golden 覆盖 `examples/invalid/helper_result_width_mismatch.rvl`。
+- diagnostics taxonomy 和 LLM generation contract 同步 `RVL0602` 与 helper-result `RVL0620`。
+
+验证：
+
+```bash
+cargo test -p ravel-check
+cargo test -p ravel-cli --test diagnostics_json
+make validate
+```
+
 ## Phase 6+ Parking Lot
 
 以下仍是设计目标，不是下一批实现 gate：

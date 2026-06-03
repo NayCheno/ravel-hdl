@@ -23,7 +23,10 @@
   内建名字，避免误报 `RVL0501`。
 - parsed RHS 中的 `zext` / `sext` / `trunc` 已做最小 call shape check：
   必须写成两个参数，第二个参数必须是正整数字面量；错误使用 `RVL0601`。
-  这仍不是 typed width checking。
+  helper operand signedness/type 错误使用 `RVL0602`。
+- parsed `zext` / `sext` / `trunc` 已能推导最小 result type，并用于 direct
+  helper-call assignment compatibility；helper result 与 target 不兼容时使用
+  `RVL0620`。这仍不是完整 typed width checking。
 - direct integer literal assignment 已对 `bit` / `uN` target 做最小 fit check；
   放不下时报 `RVL0610`。复杂表达式、signed target 和 reset literal 仍未纳入。
 - simple identifier assignment 已做最小 compatibility check；`bit` 和 `u1`
@@ -98,10 +101,11 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 | --- | --- | --- |
 | `RVL0005`-`RVL0009` | parser | assignment RHS expression parse errors, only after expression parser exists |
 | `RVL0601` | checker | parsed width helper call shape errors |
-| `RVL0602`-`RVL0609` | checker | expression name / literal / additional helper shape errors |
+| `RVL0602` | checker | parsed width helper operand type errors |
+| `RVL0603`-`RVL0609` | checker | expression name / literal / additional helper shape errors |
 | `RVL0610` | checker | direct integer literal does not fit `bit` / `uN` assignment target |
 | `RVL0611`-`RVL0619` | checker | width mismatch and explicit conversion errors |
-| `RVL0620` | checker | simple identifier assignment type or width incompatibility |
+| `RVL0620` | checker | simple identifier or helper-result assignment type/width incompatibility |
 | `RVL0621`-`RVL0629` | checker | additional assignment compatibility errors |
 
 新增 code 时必须同步 owning tests、CLI JSON contract/golden、

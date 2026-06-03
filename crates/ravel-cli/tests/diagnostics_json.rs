@@ -162,6 +162,14 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_identifier_width_mismatch.json"),
         ),
         (
+            "examples/invalid/helper_operand_type_mismatch.rvl",
+            include_str!("../../../tests/golden/check_helper_operand_type_mismatch.json"),
+        ),
+        (
+            "examples/invalid/helper_result_width_mismatch.rvl",
+            include_str!("../../../tests/golden/check_helper_result_width_mismatch.json"),
+        ),
+        (
             "examples/invalid/expected_module.rvl",
             include_str!("../../../tests/golden/check_expected_module_parse_error.json"),
         ),
@@ -298,6 +306,60 @@ fn identifier_width_mismatch_json_preserves_assignment_span_and_hint() {
     assert!(
         normalized_path(&span["file"]).ends_with("examples/invalid/identifier_width_mismatch.rvl")
     );
+    assert_eq!(span["line"], 5);
+    assert_eq!(span["column"], 1);
+}
+
+#[test]
+fn helper_operand_type_mismatch_json_preserves_assignment_span_and_hint() {
+    let payload = payload_for(workspace_path(
+        "examples/invalid/helper_operand_type_mismatch.rvl",
+    ));
+
+    assert_check_payload_contract(&payload, false);
+    let diagnostic = &payload["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "RVL0602");
+    assert_eq!(diagnostic["severity"], "Error");
+    assert_eq!(
+        diagnostic["message"],
+        "width helper `sext` requires signed input, got type u8"
+    );
+    assert_eq!(
+        diagnostic["hint"],
+        "Use a helper that matches the source signedness or adjust the source type."
+    );
+
+    let span = &diagnostic["span"];
+    assert!(span.is_object(), "RVL0602 should include a source span");
+    assert!(normalized_path(&span["file"])
+        .ends_with("examples/invalid/helper_operand_type_mismatch.rvl"));
+    assert_eq!(span["line"], 5);
+    assert_eq!(span["column"], 1);
+}
+
+#[test]
+fn helper_result_width_mismatch_json_preserves_assignment_span_and_hint() {
+    let payload = payload_for(workspace_path(
+        "examples/invalid/helper_result_width_mismatch.rvl",
+    ));
+
+    assert_check_payload_contract(&payload, false);
+    let diagnostic = &payload["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "RVL0620");
+    assert_eq!(diagnostic["severity"], "Error");
+    assert_eq!(
+        diagnostic["message"],
+        "cannot assign expression of type u9 to `y` of type u8"
+    );
+    assert_eq!(
+        diagnostic["hint"],
+        "Use matching signal types or add an explicit width conversion."
+    );
+
+    let span = &diagnostic["span"];
+    assert!(span.is_object(), "RVL0620 should include a source span");
+    assert!(normalized_path(&span["file"])
+        .ends_with("examples/invalid/helper_result_width_mismatch.rvl"));
     assert_eq!(span["line"], 5);
     assert_eq!(span["column"], 1);
 }
@@ -724,6 +786,28 @@ module IdentifierWidthMismatch {
   input a: u8;
   output y: u4;
   drive y = a;
+}
+"#,
+        ),
+        (
+            "helper-operand-type-mismatch",
+            "RVL0602",
+            r#"
+module HelperOperandTypeMismatch {
+  input a: u8;
+  output y: i9;
+  drive y = sext(a, 9);
+}
+"#,
+        ),
+        (
+            "helper-result-width-mismatch",
+            "RVL0620",
+            r#"
+module HelperResultWidthMismatch {
+  input a: u8;
+  output y: u8;
+  drive y = zext(a, 9);
 }
 "#,
         ),

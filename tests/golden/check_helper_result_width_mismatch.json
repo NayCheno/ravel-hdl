@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0620",
+      "hint": "Use matching signal types or add an explicit width conversion.",
+      "message": "cannot assign expression of type u9 to `y` of type u8",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/helper_result_width_mismatch.rvl",
+        "line": 5,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}

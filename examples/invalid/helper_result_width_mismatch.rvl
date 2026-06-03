@@ -1,0 +1,6 @@
+module HelperResultWidthMismatch {
+  input a: u8;
+  output y: u8;
+
+  drive y = zext(a, 9);
+}

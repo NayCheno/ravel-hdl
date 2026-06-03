@@ -1,0 +1,6 @@
+module HelperOperandTypeMismatch {
+  input a: u8;
+  output y: i9;
+
+  drive y = sext(a, 9);
+}
