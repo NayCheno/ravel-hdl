@@ -194,3 +194,4 @@ circt-opt --version
 - [x] Phase 1-3 work items 已拆分到 repo-local backlog。
 - [x] Phase 4+ formatter/canonicalizer 与 no-model repair harness work items 已拆分到 repo-local backlog。
 - [x] Phase 4 canonical formatting contract 已文档化；formatter 尚未实现。
+- [x] Phase 4 formatter crate/API 边界已决策为 planned `ravel-format` crate；workspace 尚未新增该 crate。

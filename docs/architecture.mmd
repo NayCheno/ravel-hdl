@@ -3,6 +3,8 @@ flowchart TD
     B --> C[RavelHDL surface/core source]
     C --> D[ravel-parser]
     D --> E[RavelHDL AST]
+    E -. Phase 4 .-> M[ravel-format canonical source]
+    M -. round trip .-> C
     E --> F[ravel-check]
     F --> G[Canonical RavelHDL IR]
     G --> H[SystemVerilog emitter]

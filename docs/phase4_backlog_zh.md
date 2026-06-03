@@ -39,7 +39,7 @@
 git diff --check
 ```
 
-### P4-02 决定 formatter crate/API 边界
+### P4-02 决定 formatter crate/API 边界（已完成）
 
 范围：
 
@@ -51,6 +51,7 @@ git diff --check
 
 - crate/API 边界与现有 `ravel-ast`、`ravel-parser`、`ravel-cli` 分层一致。
 - 没有引入 CLI 行为变化。
+- 架构决策记录在 `docs/02_rust_compiler_architecture_zh.md`：后续实现使用独立 `ravel-format` crate，初始 API 为 AST module -> canonical source string。
 
 验证：
 

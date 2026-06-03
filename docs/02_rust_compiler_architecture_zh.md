@@ -55,6 +55,11 @@ crates/ravel-check
 crates/ravel-ir
   Desugaring and canonical IR placeholder.
 
+crates/ravel-format      Phase 4 planned
+  Source-level canonical formatter.
+  Input is `ravel-ast::Module`; output is canonical RavelHDL source text.
+  It must not own parsing, checking, diagnostics, or CLI policy.
+
 crates/ravel-emit-sv
   SystemVerilog emitter.
 
@@ -64,6 +69,31 @@ crates/ravel-diagnostics
 crates/ravel-cli
   Command line driver.
 ```
+
+## Phase 4 formatter crate/API 决策
+
+formatter 采用独立 `ravel-format` crate，而不是放入 `ravel-cli`、`ravel-parser` 或 `ravel-ir`。
+
+原因：
+
+- `ravel-cli` 只负责命令编排，不应承载可复用的 compiler library 行为。
+- `ravel-parser` 只负责 source -> AST；formatter 是 AST -> source，依赖方向相反。
+- `ravel-ir` 保留给 canonical IR / desugaring，避免把 source pretty-printer 和 IR lowering 混在一起。
+- 独立 crate 让 future CLI、editor integration、tests 和 repair harness 可以共享同一 formatter API。
+
+初始 API 边界：
+
+```rust
+pub fn format_module(module: &ravel_ast::Module) -> String;
+```
+
+约束：
+
+- 只依赖 `ravel-ast`。
+- 不调用 parser、checker、emitter 或 filesystem。
+- 不写回文件，不决定 CLI exit code。
+- 不保留注释或 source trivia，直到 parser/span model 支持该信息。
+- 不解析 RHS expression；raw RHS 只按 `docs/formatting_contract_zh.md` 的规则保留和 trim。
 
 ## 为什么不是一开始接 MLIR/CIRCT API
 
