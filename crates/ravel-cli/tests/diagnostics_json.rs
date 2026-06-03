@@ -1122,36 +1122,42 @@ fn unsupported_seq_control_blocks_report_parse_diagnostics() {
     let cases = [
         (
             "examples/invalid/unsupported_nested_seq_when.rvl",
+            "RVL0005",
             12,
-            "could not parse line 12: when en {",
+            "nested sequential `when` block is not supported at line 12: when en {",
+            "Keep `seq` guards one level deep; combine conditions with `&&` when the expression is supported.",
         ),
         (
             "examples/invalid/unsupported_seq_when_else.rvl",
+            "RVL0006",
             13,
-            "could not parse line 13: else {",
+            "sequential `when` else branch is not supported at line 13: else {",
+            "Use a single supported `when` guard or a supported ternary assignment expression; do not generate `else` blocks yet.",
         ),
         (
             "examples/invalid/unsupported_seq_match.rvl",
+            "RVL0007",
             10,
-            "could not parse line 10: match state {",
+            "sequential `match` block is not supported at line 10: match state {",
+            "Keep FSM and match-style control flow as design targets until parser/checker/emitter support exists.",
         ),
     ];
 
-    for (path, expected_line, expected_message) in cases {
+    for (path, expected_code, expected_line, expected_message, expected_hint) in cases {
         let payload = payload_for_relative(path);
 
         assert_parse_payload_contract(&payload);
         let diagnostic = &payload["diagnostics"][0];
-        assert_eq!(diagnostic["code"], "RVL0002", "fixture: {path}");
+        assert_eq!(diagnostic["code"], expected_code, "fixture: {path}");
         assert_eq!(diagnostic["severity"], "Error", "fixture: {path}");
         assert_eq!(diagnostic["message"], expected_message, "fixture: {path}");
-        assert_eq!(
-            diagnostic["hint"], "Use the current module/port/stream/reg/seq/drive subset.",
-            "fixture: {path}"
-        );
+        assert_eq!(diagnostic["hint"], expected_hint, "fixture: {path}");
 
         let span = &diagnostic["span"];
-        assert!(span.is_object(), "RVL0002 should include a source span");
+        assert!(
+            span.is_object(),
+            "{expected_code} should include a source span"
+        );
         assert!(normalized_path(&span["file"]).ends_with(path));
         assert_eq!(span["line"], expected_line);
         assert_eq!(span["column"], 1);

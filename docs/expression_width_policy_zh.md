@@ -149,7 +149,10 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 
 | Range | Owner | Meaning |
 | --- | --- | --- |
-| `RVL0005`-`RVL0009` | parser | assignment RHS expression parse errors, only after expression parser exists |
+| `RVL0005` | parser | nested sequential `when` block is unsupported |
+| `RVL0006` | parser | sequential `when` else branch is unsupported |
+| `RVL0007` | parser | sequential `match` block is unsupported |
+| `RVL0008`-`RVL0009` | parser | reserved parser diagnostics |
 | `RVL0310` | checker | sequential `when` condition must be bool or one-bit signal |
 | `RVL0601` | checker | parsed width helper call shape errors |
 | `RVL0602` | checker | parsed width helper operand type errors |

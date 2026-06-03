@@ -9,6 +9,12 @@ pub enum ParseError {
     ExpectedModule { line: usize },
     #[error("could not parse line {line}: {text}")]
     BadLine { line: usize, text: String },
+    #[error("nested sequential `when` block is not supported at line {line}: {text}")]
+    UnsupportedNestedSeqWhen { line: usize, text: String },
+    #[error("sequential `when` else branch is not supported at line {line}: {text}")]
+    UnsupportedSeqWhenElse { line: usize, text: String },
+    #[error("sequential `match` block is not supported at line {line}: {text}")]
+    UnsupportedSeqMatch { line: usize, text: String },
     #[error("unterminated seq block")]
     UnterminatedSeq,
     #[error("unterminated module")]
@@ -360,6 +366,33 @@ impl ParseError {
                 Some(Span::line(file, *line)),
                 "Use the current module/port/stream/reg/seq/drive subset.",
             ),
+            ParseError::UnsupportedNestedSeqWhen { line, text } => diagnostic_with_hint(
+                "RVL0005",
+                format!(
+                    "nested sequential `when` block is not supported at line {}: {}",
+                    line, text
+                ),
+                Some(Span::line(file, *line)),
+                "Keep `seq` guards one level deep; combine conditions with `&&` when the expression is supported.",
+            ),
+            ParseError::UnsupportedSeqWhenElse { line, text } => diagnostic_with_hint(
+                "RVL0006",
+                format!(
+                    "sequential `when` else branch is not supported at line {}: {}",
+                    line, text
+                ),
+                Some(Span::line(file, *line)),
+                "Use a single supported `when` guard or a supported ternary assignment expression; do not generate `else` blocks yet.",
+            ),
+            ParseError::UnsupportedSeqMatch { line, text } => diagnostic_with_hint(
+                "RVL0007",
+                format!(
+                    "sequential `match` block is not supported at line {}: {}",
+                    line, text
+                ),
+                Some(Span::line(file, *line)),
+                "Keep FSM and match-style control flow as design targets until parser/checker/emitter support exists.",
+            ),
             ParseError::UnterminatedSeq => diagnostic_with_hint(
                 "RVL0003",
                 "unterminated seq block",
@@ -429,6 +462,15 @@ pub fn parse_module(src: &str, file: &str) -> Result<Module, ParseError> {
         }
 
         if let Some(when) = current_when.as_mut() {
+            if parse_when_header(&line).is_some() {
+                return Err(ParseError::UnsupportedNestedSeqWhen {
+                    line: line_no,
+                    text: line,
+                });
+            }
+            if let Some(error) = unsupported_seq_control_error(&line, line_no) {
+                return Err(error);
+            }
             parse_seq_statement_into(
                 &line,
                 file,
@@ -451,6 +493,9 @@ pub fn parse_module(src: &str, file: &str) -> Result<Module, ParseError> {
                     span: Span::line(file, line_no),
                 });
             } else {
+                if let Some(error) = unsupported_seq_control_error(&line, line_no) {
+                    return Err(error);
+                }
                 parse_seq_statement_into(
                     &line,
                     file,
@@ -776,6 +821,22 @@ fn parse_seq_header(line: &str) -> Option<(String, String)> {
 fn parse_when_header(line: &str) -> Option<&str> {
     let condition = line.strip_prefix("when ")?.strip_suffix(" {")?.trim();
     (!condition.is_empty()).then_some(condition)
+}
+
+fn unsupported_seq_control_error(line: &str, line_no: usize) -> Option<ParseError> {
+    if line == "else {" || line.starts_with("else ") {
+        return Some(ParseError::UnsupportedSeqWhenElse {
+            line: line_no,
+            text: line.to_string(),
+        });
+    }
+    if line.starts_with("match ") && line.ends_with(" {") {
+        return Some(ParseError::UnsupportedSeqMatch {
+            line: line_no,
+            text: line.to_string(),
+        });
+    }
+    None
 }
 
 fn parse_seq_statement_into(
@@ -1137,6 +1198,57 @@ mod tests {
                 assert_eq!(text, "pipeline latency 2 initiation 1 {");
             }
             other => panic!("expected BadLine, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn reports_unsupported_nested_seq_when() {
+        let err = parse_module(
+            include_str!("../../../examples/invalid/unsupported_nested_seq_when.rvl"),
+            "examples/invalid/unsupported_nested_seq_when.rvl",
+        )
+        .expect_err("nested seq when should remain unsupported");
+
+        match err {
+            ParseError::UnsupportedNestedSeqWhen { line, text } => {
+                assert_eq!(line, 12);
+                assert_eq!(text, "when en {");
+            }
+            other => panic!("expected UnsupportedNestedSeqWhen, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn reports_unsupported_seq_when_else() {
+        let err = parse_module(
+            include_str!("../../../examples/invalid/unsupported_seq_when_else.rvl"),
+            "examples/invalid/unsupported_seq_when_else.rvl",
+        )
+        .expect_err("seq when else branch should remain unsupported");
+
+        match err {
+            ParseError::UnsupportedSeqWhenElse { line, text } => {
+                assert_eq!(line, 13);
+                assert_eq!(text, "else {");
+            }
+            other => panic!("expected UnsupportedSeqWhenElse, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn reports_unsupported_seq_match() {
+        let err = parse_module(
+            include_str!("../../../examples/invalid/unsupported_seq_match.rvl"),
+            "examples/invalid/unsupported_seq_match.rvl",
+        )
+        .expect_err("seq match block should remain unsupported");
+
+        match err {
+            ParseError::UnsupportedSeqMatch { line, text } => {
+                assert_eq!(line, 10);
+                assert_eq!(text, "match state {");
+            }
+            other => panic!("expected UnsupportedSeqMatch, got {other:?}"),
         }
     }
 

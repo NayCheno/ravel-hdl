@@ -1,9 +1,9 @@
 {
   "diagnostics": [
     {
-      "code": "RVL0002",
-      "hint": "Use the current module/port/stream/reg/seq/drive subset.",
-      "message": "could not parse line 12: when en {",
+      "code": "RVL0005",
+      "hint": "Keep `seq` guards one level deep; combine conditions with `&&` when the expression is supported.",
+      "message": "nested sequential `when` block is not supported at line 12: when en {",
       "severity": "Error",
       "span": {
         "column": 1,

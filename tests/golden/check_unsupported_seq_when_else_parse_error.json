@@ -1,9 +1,9 @@
 {
   "diagnostics": [
     {
-      "code": "RVL0002",
-      "hint": "Use the current module/port/stream/reg/seq/drive subset.",
-      "message": "could not parse line 13: else {",
+      "code": "RVL0006",
+      "hint": "Use a single supported `when` guard or a supported ternary assignment expression; do not generate `else` blocks yet.",
+      "message": "sequential `when` else branch is not supported at line 13: else {",
       "severity": "Error",
       "span": {
         "column": 1,

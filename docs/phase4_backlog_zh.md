@@ -1292,8 +1292,8 @@ make validate
 范围：
 
 - 为 nested seq `when`、`else` branch 和 `match` block 增加 invalid fixtures。
-- 锁定当前 parse-phase `RVL0002` JSON diagnostics，避免 future target 被误认为
-  current support。
+- 锁定 parse-phase `RVL0005`-`RVL0007` JSON diagnostics，避免 future target 被误
+  认为 current support。
 - 不修改 parser 以接受这些语法，不实现 control-flow semantics。
 
 验收：
@@ -1302,6 +1302,7 @@ make validate
   `examples/invalid/unsupported_seq_when_else.rvl` 和
   `examples/invalid/unsupported_seq_match.rvl` 都有 CLI JSON golden。
 - diagnostics JSON tests 覆盖 code、phase、message、hint、span line。
+- diagnostics taxonomy 和 LLM generation contract 同步 `RVL0005`-`RVL0007`。
 - tests docs 明确这些 control blocks 仍是 unsupported 行为。
 
 验证：
