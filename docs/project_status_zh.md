@@ -200,3 +200,4 @@ circt-opt --version
 - [x] Limited `wire` / `comb` / `assert` canonical renderer 已有 crate-local test 和 `tests/golden/format_limited_wire_comb_assert.rvl`。
 - [x] Counter-class canonical formatting 已有 `parse -> format -> parse` round-trip test。
 - [x] CLI `format` preview command 已覆盖 counter stdout golden 和 invalid-input failure。
+- [x] Benchmark JSONL seed schema 已文档化；当前 runner 仍只输出 placeholder `todo` rows。

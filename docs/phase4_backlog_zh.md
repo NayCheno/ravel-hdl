@@ -141,7 +141,7 @@ make validate
 
 ## Phase 5：LLM Repair Harness Without Model Dependency
 
-### P5-01 文档化 benchmark JSONL schema
+### P5-01 文档化 benchmark JSONL schema（已完成）
 
 范围：
 
@@ -151,6 +151,7 @@ make validate
 验收：
 
 - Python analysis 不需要读脚本源码也能理解 seed output。
+- `docs/benchmark_jsonl_schema.md` 记录当前 `task_id` / `status` seed schema、analysis fallback 和后续 no-model 字段。
 
 验证：
 
