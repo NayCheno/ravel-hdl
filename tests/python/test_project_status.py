@@ -24,6 +24,17 @@ ADVANCED_TARGET_EXAMPLES = {
     "examples/memory_accumulator.rvl",
 }
 
+CURRENT_FORMAT_GOLDENS = {
+    "tests/golden/format_counter.rvl",
+    "tests/golden/format_saturating_add.rvl",
+    "tests/golden/format_ready_valid_pass.rvl",
+    "tests/golden/format_ready_valid_fire.rvl",
+    "tests/golden/format_ready_valid_when.rvl",
+    "tests/golden/format_guarded_sync_memory.rvl",
+    "tests/golden/format_single_port_mem.rvl",
+    "tests/golden/format_limited_wire_comb_assert.rvl",
+}
+
 
 def status_doc() -> str:
     return STATUS_DOC.read_text(encoding="utf-8")
@@ -121,6 +132,21 @@ class ProjectStatusDocTest(unittest.TestCase):
         self.assertIn("脱敏", docker)
         self.assertIn("不调用 EDA 工具或模型 API", benchmark)
         self.assertTrue((ROOT / "config" / "llm_provider.example.toml").is_file())
+
+    def test_formatter_coverage_matches_current_status(self) -> None:
+        doc = status_doc()
+        current = section(doc, "当前支持能力")
+        readiness = section(doc, "Open-Source Readiness Checklist")
+
+        self.assertIn("current limited gate examples", current)
+        self.assertIn("stdout preview", current)
+        self.assertIn("不写回文件", current)
+        self.assertIn("current limited gate stdout goldens", readiness)
+        self.assertIn("idempotence round-trip tests", readiness)
+
+        for golden in sorted(CURRENT_FORMAT_GOLDENS):
+            self.assertTrue((ROOT / golden).is_file(), golden)
+            self.assertIn(golden, readiness)
 
 
 if __name__ == "__main__":

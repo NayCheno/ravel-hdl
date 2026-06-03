@@ -320,6 +320,29 @@ uv run python -m unittest discover -s tests/python
 git diff --check
 ```
 
+### G-14 同步 formatter coverage 状态声明（已完成）
+
+范围：
+
+- 更新 `docs/project_status_zh.md`，把 formatter coverage 从 counter-only 状态
+  同步到 current limited gate examples。
+- 扩展 Python unittest，校验 formatter golden 文件和 CLI stdout preview 边界。
+- 不修改 formatter、CLI、examples 或 golden payload。
+
+验收：
+
+- 如果 project status 丢失 current limited gate format golden 说明，Python
+  unittest 会失败。
+- 如果文档把 format 写成写回文件或 advanced example gate，测试会失败。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_project_status
+uv run python -m unittest discover -s tests/python
+git diff --check
+```
+
 ## Phase 1：Parser / AST Hardening
 
 ### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态（已完成）
