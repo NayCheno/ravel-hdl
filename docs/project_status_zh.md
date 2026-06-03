@@ -195,6 +195,7 @@ circt-opt --version
 - [x] Phase 1-3 work items 已拆分到 repo-local backlog。
 - [x] Phase 4+ formatter/canonicalizer 与 no-model repair harness work items 已拆分到 repo-local backlog。
 - [x] Phase 6 protocol / memory readiness work items 已拆分，且不提升当前支持能力声明。
+- [x] Phase 6 entry criteria 已文档化，明确 protocol / memory 进入条件和非目标。
 - [x] Phase 4 canonical formatting contract 已文档化。
 - [x] Phase 4 formatter crate/API 边界已决策并新增 `ravel-format` crate。
 - [x] Counter-class canonical renderer 已有 crate-local test 和 `tests/golden/format_counter.rvl`。

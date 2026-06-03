@@ -206,7 +206,7 @@ uv run python -m unittest discover -s tests/python
 sync memory、pipeline/QoR hints 变成当前支持能力，也不把 advanced
 examples 升级为 validation gate。
 
-### P6R-01 定义 Phase 6 进入条件
+### P6R-01 定义 Phase 6 进入条件（已完成）
 
 范围：
 
@@ -218,6 +218,7 @@ examples 升级为 validation gate。
 
 - 文档列出 Phase 6 进入条件和非目标。
 - `docs/project_status_zh.md` 仍不宣称 protocol / memory 已支持。
+- `docs/phase6_entry_criteria_zh.md` 记录进入条件、非条件、第一实现切片提交要求和推荐实现顺序。
 
 验证：
 

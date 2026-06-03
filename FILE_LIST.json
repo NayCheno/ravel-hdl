@@ -65,6 +65,7 @@
     "docs/formatting_contract_zh.md",
     "docs/issue_backlog_zh.md",
     "docs/phase4_backlog_zh.md",
+    "docs/phase6_entry_criteria_zh.md",
     "docs/project_status_zh.md",
     "docs/ready_valid_slice_plan_zh.md",
     "docs/source_notes.md",
@@ -111,5 +112,5 @@
     "tests/python/test_llm_repair_loop.py",
     "tests/python/test_run_benchmarks.py"
   ],
-  "count": 110
+  "count": 111
 }
