@@ -54,8 +54,8 @@ docs 同步完成后，才能进入 current support 声明。
   results;
   emitter lowers direct helper-call RHS, supported binary arithmetic helper
   expressions, supported comparison expressions, and supported ternary
-  expressions; `examples/saturating_add.rvl` now has a full-example SV golden;
-  `ast-json` still keeps raw-RHS behavior.
+  expressions, plus supported boolean expressions; `examples/saturating_add.rvl`
+  now has a full-example SV golden; `ast-json` still keeps raw-RHS behavior.
 
 ## 不作为进入条件
 

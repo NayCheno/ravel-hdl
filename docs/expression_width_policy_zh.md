@@ -56,9 +56,9 @@
   compatibility。
 - `ravel-emit-sv` 已 lower direct `zext` / `sext` / `trunc(identifier, width)`
   RHS、supported `+` / `-` binary arithmetic tree 中的 helper calls、
-  supported comparison expressions，以及 supported ternary expressions；
-  boolean operator、enum constant、typed literal、field/method access 和复杂位宽
-  转换仍保持 raw RHS。
+  supported comparison expressions、supported ternary expressions，以及 supported
+  boolean expressions；enum constant、typed literal、field/method access 和复杂
+  位宽转换仍保持 raw RHS。
 - `examples/saturating_add.rvl` 能通过当前 check，且其中 `zext + zext`
   binary sum、`sum > 255` comparison 与 ternary drive RHS 已进入当前
   checker/emitter 小切片；该 example 已有 full-example SystemVerilog golden，

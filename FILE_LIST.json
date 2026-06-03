@@ -136,6 +136,7 @@
     "tests/golden/check_ternary_literal_overflow.json",
     "tests/golden/check_unterminated_seq_parse_error.json",
     "tests/golden/binary_helper_lowering.sv",
+    "tests/golden/boolean_lowering.sv",
     "tests/golden/comparison_lowering.sv",
     "tests/golden/counter.sv",
     "tests/golden/direct_helper_lowering.sv",
@@ -148,5 +149,5 @@
     "tests/python/test_llm_repair_loop.py",
     "tests/python/test_run_benchmarks.py"
   ],
-  "count": 147
+  "count": 148
 }

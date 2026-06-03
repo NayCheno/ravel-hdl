@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use ravel_ast::{BinaryOp, Direction, Expr, Module, Type};
+use ravel_ast::{BinaryOp, Direction, Expr, Module, Type, UnaryOp};
 
 pub fn emit_systemverilog(module: &Module) -> String {
     let symbols = symbol_types(module);
@@ -122,6 +122,8 @@ fn lower_parsed_expr(expr: &Expr, symbols: &HashMap<String, Type>) -> Option<Str
     match expr {
         Expr::Ident(name) => Some(name.clone()),
         Expr::IntLiteral(value) => Some(value.clone()),
+        Expr::BoolLiteral(value) => Some(bool_literal_label(*value).to_string()),
+        Expr::Unary { op, expr } => lower_unary_expr(*op, expr, symbols),
         Expr::Binary { op, lhs, rhs } => lower_binary_expr(*op, lhs, rhs, symbols),
         Expr::Ternary {
             cond,
@@ -132,6 +134,15 @@ fn lower_parsed_expr(expr: &Expr, symbols: &HashMap<String, Type>) -> Option<Str
             lower_width_helper(callee, args, symbols)
         }
         _ => None,
+    }
+}
+
+fn lower_unary_expr(op: UnaryOp, expr: &Expr, symbols: &HashMap<String, Type>) -> Option<String> {
+    match op {
+        UnaryOp::Not => {
+            let expr = lower_parsed_expr(expr, symbols)?;
+            Some(format!("(!{expr})"))
+        }
     }
 }
 
@@ -173,6 +184,8 @@ fn is_supported_binary_op(op: BinaryOp) -> bool {
             | BinaryOp::Le
             | BinaryOp::Gt
             | BinaryOp::Ge
+            | BinaryOp::And
+            | BinaryOp::Or
     )
 }
 
@@ -261,6 +274,14 @@ fn binary_op_label(op: BinaryOp) -> &'static str {
         BinaryOp::Ge => ">=",
         BinaryOp::And => "&&",
         BinaryOp::Or => "||",
+    }
+}
+
+fn bool_literal_label(value: bool) -> &'static str {
+    if value {
+        "1'b1"
+    } else {
+        "1'b0"
     }
 }
 
@@ -476,6 +497,34 @@ mod tests {
         assert_eq!(
             emit_systemverilog(&module),
             include_str!("../../../tests/golden/ternary_lowering.sv")
+        );
+    }
+
+    #[test]
+    fn emits_boolean_lowering_contract() {
+        let module = ravel_parser::parse_module(
+            r#"module BooleanLowering {
+  input a: bit;
+  input b: bit;
+  output y: bool;
+  output z: bool;
+
+  drive y = !a || b;
+  drive z = true && !false;
+}
+"#,
+            "boolean_lowering.rvl",
+        )
+        .expect("boolean lowering source should parse");
+        let diagnostics = ravel_check::check_module(&module);
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected checked boolean lowering before emission, got {diagnostics:#?}"
+        );
+        assert_eq!(
+            emit_systemverilog(&module),
+            include_str!("../../../tests/golden/boolean_lowering.sv")
         );
     }
 }

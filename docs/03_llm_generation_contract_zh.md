@@ -74,9 +74,9 @@ supported `+` / `-` binary helper expressions 已有 SystemVerilog lowering；
 comparison 已有 inferable operand、unsigned contextual integer literal checker
 和 SystemVerilog lowering 小切片；ternary 已有 condition / branch checker、
 unsigned contextual branch literal checker 和 SystemVerilog lowering 小切片。
-boolean operator 已有 checker-only operand 小切片，但 boolean operator
-SystemVerilog lowering、field/method access 或其他 arbitrary nested helper
-expressions 仍不代表完整 typed width checking 或 SystemVerilog lowering 已支持。
+boolean operator 已有 checker 和 SystemVerilog lowering 小切片，但 field/method
+access 或其他 arbitrary nested helper expressions 仍不代表完整 typed width
+checking 或 SystemVerilog lowering 已支持。
 
 ## 评估指标
 

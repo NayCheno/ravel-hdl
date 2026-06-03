@@ -850,6 +850,34 @@ cargo test -p ravel-cli --test diagnostics_json
 make validate
 ```
 
+### P6E-20 Lower supported boolean expressions in SV emitter（已完成）
+
+范围：
+
+- `ravel-emit-sv` lower supported unary `!` 和 binary `&&` / `||` expression
+  trees。
+- `true` / `false` bool literals lower 为 `1'b1` / `1'b0`。
+- Boolean expression 子节点复用当前 parsed expression lowering：identifier、
+  integer literal、bool literal、direct helper call、supported binary arithmetic、
+  supported comparison、supported ternary，以及 nested supported boolean
+  expressions。
+- 不 lower field access、method call 或 arbitrary helper nesting。
+
+验收：
+
+- `ravel-emit-sv` golden 覆盖 boolean lowering。
+- CLI `emit-sv` integration test 覆盖同一 golden。
+- project status、canonical profile、test docs 和 expression width policy 同步
+  boolean lowering 边界。
+
+验证：
+
+```bash
+cargo test -p ravel-emit-sv
+cargo test -p ravel-cli --test cli
+make validate
+```
+
 ## Phase 6+ Parking Lot
 
 以下仍是设计目标，不是下一批实现 gate：

@@ -276,6 +276,36 @@ fn emit_sv_ternary_lowering_matches_golden() {
 }
 
 #[test]
+fn emit_sv_boolean_lowering_matches_golden() {
+    let temp_dir = temp_dir("boolean-lowering");
+    let source_path = temp_dir.join("boolean_lowering.rvl");
+    std::fs::write(
+        &source_path,
+        r#"module BooleanLowering {
+  input a: bit;
+  input b: bit;
+  output y: bool;
+  output z: bool;
+
+  drive y = !a || b;
+  drive z = true && !false;
+}
+"#,
+    )
+    .expect("boolean lowering fixture should be written");
+
+    let output = run("ravel", &["emit-sv", source_path.to_str().unwrap()]);
+
+    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
+    assert_eq!(
+        stdout(&output),
+        include_str!("../../../tests/golden/boolean_lowering.sv")
+    );
+
+    let _ = std::fs::remove_dir_all(temp_dir);
+}
+
+#[test]
 fn emit_sv_counter_writes_output_file() {
     let temp_dir = temp_dir("emit-sv");
     let output_path = temp_dir.join("nested").join("counter.sv");

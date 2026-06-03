@@ -19,7 +19,7 @@ Current automated seed coverage:
 - parser unit tests for internal seed `Expr` parser and serde-skipped parsed RHS fields; module AST JSON still stores raw RHS strings;
 - AST unit tests for internal `Expr` identifier reference traversal;
 - checker diagnostics tests for missing drives, empty reset values, invalid seq targets, duplicate symbols, parsed/fallback RHS symbol references, width helper shape/type/direction errors, direct helper-call result compatibility, binary arithmetic exact-match type inference, comparison operand and unsigned contextual literal checking, ternary condition/branch and unsigned contextual literal checking, boolean operator operand checking, direct integer literal fit, simple identifier assignment compatibility, and clock/reset type errors;
-- CLI integration tests for `check`, `check --json`, `emit-sv` stdout/file output, `examples/saturating_add.rvl`, direct helper-call, binary helper-call, comparison lowering, ternary lowering, invalid `emit-sv`, `ast-json`, and `format`;
+- CLI integration tests for `check`, `check --json`, `emit-sv` stdout/file output, `examples/saturating_add.rvl`, direct helper-call, binary helper-call, comparison lowering, ternary lowering, boolean lowering, invalid `emit-sv`, `ast-json`, and `format`;
 - AST JSON schema documentation and golden fixture for `examples/counter.rvl`;
 - diagnostics JSON contract tests for ok payloads, parse-phase errors, spanless diagnostics, spanned diagnostics, RHS symbol references, width helper shape/type/direction errors, direct helper-call result compatibility, binary arithmetic operand mismatch, comparison operand mismatch, comparison literal overflow, ternary condition mismatch, ternary branch mismatch, ternary literal overflow, boolean operator operand mismatch, direct integer literal fit, simple identifier assignment compatibility, and the current checker code taxonomy;
 - diagnostics JSON golden fixtures for ok, checker-error, empty-reset, and parser-error payloads, including current parser code coverage;
@@ -28,7 +28,7 @@ Current automated seed coverage:
 - Python unittest coverage for benchmark JSONL harness placeholder output, no-model compiler-check rows, repair-loop replay prompt assembly, redacted provider config parsing, and analysis status summaries;
 - benchmark JSONL seed schema documented in `docs/benchmark_jsonl_schema.md`;
 - canonical source formatting golden and round-trip tests for counter-class and limited `wire` / `comb` / `assert` source via `ravel-format`;
-- SystemVerilog golden tests for `examples/counter.rvl`, `examples/saturating_add.rvl`, direct helper-call lowering, binary helper-call lowering, comparison lowering, ternary lowering, and the limited `wire` / `comb` / `assert` emitter contract.
+- SystemVerilog golden tests for `examples/counter.rvl`, `examples/saturating_add.rvl`, direct helper-call lowering, binary helper-call lowering, comparison lowering, ternary lowering, boolean lowering, and the limited `wire` / `comb` / `assert` emitter contract.
 
 Current `wire` / `comb` coverage proves only the limited seed surface: declared
 wire targets, duplicate-LHS checks, and simple `always_comb` emission. Current
@@ -40,7 +40,8 @@ a synthesizable advanced-example gate.
 covers supported `+` / `-` binary helper expressions only.
 `tests/golden/comparison_lowering.sv` covers supported comparison lowering only.
 `tests/golden/ternary_lowering.sv` covers supported ternary lowering only;
+`tests/golden/boolean_lowering.sv` covers supported boolean lowering only;
 `tests/golden/saturating_add.sv` covers the current full saturating-add
 expression gate;
-boolean operators, field access, method calls, and arbitrary helper nesting
-remain outside the current emitter gate.
+field access, method calls, and arbitrary helper nesting remain outside the
+current emitter gate.
