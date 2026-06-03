@@ -197,6 +197,28 @@ cargo test -p ravel-cli --test diagnostics_json
 make validate
 ```
 
+### P2-06 锁定 declaration/reset diagnostics goldens（已完成）
+
+范围：
+
+- 为 duplicate declaration diagnostic `RVL0101` 增加 representative invalid
+  fixture 和 CLI JSON golden。
+- 复用已有 empty reset `RVL0102` fixture/golden，不修改 reset checker 语义。
+- 不扩展 declaration syntax，也不改变 symbol table ownership rules。
+
+验收：
+
+- `tests/golden/` 对 `RVL0101`-`RVL0102` 均有 representative CLI JSON payload。
+- `crates/ravel-cli/tests/diagnostics_json.rs` 通过相对路径比对这些 payload。
+- tests docs 和 project status 同步 declaration/reset diagnostics coverage。
+
+验证：
+
+```bash
+cargo test -p ravel-cli --test diagnostics_json
+make validate
+```
+
 ## Phase 3：SystemVerilog Emitter Hardening
 
 ### P3-01 覆盖 `emit-sv -o` CLI 行为（已完成）

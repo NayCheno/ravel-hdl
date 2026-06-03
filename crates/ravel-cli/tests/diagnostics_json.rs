@@ -146,6 +146,10 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_ready_valid_pass.json"),
         ),
         (
+            "examples/invalid/duplicate_symbol.rvl",
+            include_str!("../../../tests/golden/check_duplicate_symbol.json"),
+        ),
+        (
             "examples/invalid/missing_drive.rvl",
             include_str!("../../../tests/golden/check_missing_drive.json"),
         ),
@@ -402,6 +406,24 @@ fn check_json_matches_golden_payloads() {
         let expected: Value = serde_json::from_str(golden).expect("golden JSON should parse");
         assert_eq!(actual, expected, "golden mismatch for {path}");
     }
+}
+
+#[test]
+fn duplicate_symbol_json_preserves_source_span_and_hint() {
+    let payload = payload_for(workspace_path("examples/invalid/duplicate_symbol.rvl"));
+
+    assert_check_payload_contract(&payload, false);
+    let diagnostic = &payload["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "RVL0101");
+    assert_eq!(diagnostic["severity"], "Error");
+    assert_eq!(diagnostic["message"], "duplicate declaration of `y`");
+    assert_eq!(diagnostic["hint"], "First declaration appears near line 2.");
+
+    let span = &diagnostic["span"];
+    assert!(span.is_object(), "RVL0101 should include a source span");
+    assert!(normalized_path(&span["file"]).ends_with("examples/invalid/duplicate_symbol.rvl"));
+    assert_eq!(span["line"], 3);
+    assert_eq!(span["column"], 1);
 }
 
 #[test]

@@ -1,0 +1,6 @@
+module DuplicateSymbol {
+  output y: u1;
+  wire y: u1;
+
+  drive y = 0;
+}
