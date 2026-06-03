@@ -247,6 +247,30 @@ uv run python -m unittest discover -s tests/python
 git diff --check
 ```
 
+### G-11 校验 Docker Ubuntu 24.04 baseline（已完成）
+
+范围：
+
+- 新增 Python unittest，校验 `Dockerfile` 使用 `ubuntu:24.04`。
+- 校验 Rust stable、rustfmt、clippy、uv 和 Phase 0 apt package baseline。
+- 校验 Dockerfile 不安装 Verilator、Icarus、Yosys、firtool、CIRCT 或 MLIR。
+- 校验 `.dockerignore` 排除 host artifacts、waveforms、JSONL 和真实 provider
+  secret config，同时保留 checked-in SV goldens。
+- 不修改 Dockerfile、compiler、examples 或 golden payload。
+
+验收：
+
+- 如果 Docker baseline 偏离 Ubuntu 24.04 / Rust stable / uv，Python unittest 会失败。
+- 如果真实 LLM provider config 可能进入 Docker build context，测试会失败。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_docker_baseline
+uv run python -m unittest discover -s tests/python
+git diff --check
+```
+
 ## Phase 1：Parser / AST Hardening
 
 ### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态（已完成）
