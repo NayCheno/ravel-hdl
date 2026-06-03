@@ -160,7 +160,7 @@ git diff --check
 uv run python -m unittest discover -s tests/python
 ```
 
-### P5-02 增加 no-model compiler-check runner
+### P5-02 增加 no-model compiler-check runner（已完成）
 
 范围：
 
@@ -172,6 +172,7 @@ uv run python -m unittest discover -s tests/python
 
 - seed unittest 覆盖 ok 和 checker-error 两类结果。
 - 不要求 Verilator/Yosys/CIRCT。
+- `scripts/run_benchmarks.py --mode check` 调用本地 `ravel check --json`，输出 task id、source path、compiler status 和 diagnostic codes。
 
 验证：
 

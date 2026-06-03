@@ -1,7 +1,7 @@
-task_id,category,description,required_features
-counter_001,state,"8-bit counter with enable and synchronous reset",reg seq drive
-satadd_001,comb,"8-bit saturating add with 9-bit intermediate sum",wire comb width
-arbiter_001,fsm,"two-input fixed-priority arbiter with mutual exclusion assertion",fsm assert
-pipe_001,pipeline,"ready/valid add-one pipeline with latency 2",ready_valid pipeline
-fifo_001,protocol,"synchronous FIFO with ready/valid input and output",ready_valid memory
-memacc_001,memory,"accumulate a range of memory words after start",memory fsm
+task_id,category,description,required_features,source_path
+counter_001,state,"8-bit counter with enable and synchronous reset",reg seq drive,examples/counter.rvl
+satadd_001,comb,"8-bit saturating add with 9-bit intermediate sum",wire comb width,examples/saturating_add.rvl
+arbiter_001,fsm,"two-input fixed-priority arbiter with mutual exclusion assertion",fsm assert,examples/fsm_arbiter.rvl
+pipe_001,pipeline,"ready/valid add-one pipeline with latency 2",ready_valid pipeline,examples/ready_valid_pipeline.rvl
+fifo_001,protocol,"synchronous FIFO with ready/valid input and output",ready_valid memory,examples/sync_fifo.rvl
+memacc_001,memory,"accumulate a range of memory words after start",memory fsm,examples/memory_accumulator.rvl

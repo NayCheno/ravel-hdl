@@ -10,7 +10,7 @@ gate.
 ## Current Seed Output
 
 `scripts/run_benchmarks.py` reads `benchmarks/seed_tasks.csv` and emits one JSON
-object per line:
+object per line. The default mode is still placeholder-only:
 
 ```json
 {"task_id": "counter_001", "status": "todo"}
@@ -21,10 +21,35 @@ Current fields:
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `task_id` | string | yes | Task id copied from the seed task CSV. |
-| `status` | string | yes | Current runner status. The seed runner only emits `todo`. |
+| `status` | string | yes | Current runner status. Default mode emits `todo`. |
 
-The current runner intentionally does not read source files, call `ravel`, call
+The default runner intentionally does not read source files, call `ravel`, call
 an LLM, or run EDA tools.
+
+## No-Model Check Mode
+
+`scripts/run_benchmarks.py --mode check` runs local compiler checks only:
+
+```bash
+uv run python scripts/run_benchmarks.py --mode check
+```
+
+This mode uses each task's `source_path` and invokes:
+
+```bash
+cargo run -q -p ravel-cli -- check <source_path> --json
+```
+
+It emits rows with additional fields:
+
+| Field | Type | Required in check mode | Meaning |
+| --- | --- | --- | --- |
+| `category` | string | yes | Task category from the CSV, or empty string if absent. |
+| `source_path` | string | yes | RavelHDL source evaluated by local compiler check. |
+| `ok` | boolean | yes | `ok` field from `ravel check --json`, or `false` for runner failures. |
+| `phase` | string or null | yes | `parse` / `check` from diagnostics JSON, or null for runner failures. |
+| `diagnostic_codes` | array of strings | yes | Diagnostic code list extracted from diagnostics JSON. |
+| `error` | string | only on runner failure | Local process or JSON decoding error. |
 
 ## Current Analysis Behavior
 
@@ -45,15 +70,10 @@ Current status:
 | Status | Produced by current runner | Meaning |
 | --- | --- | --- |
 | `todo` | yes | Placeholder row; no compiler/model/tool evaluation has run. |
+| `check_pass` | yes, in check mode | `ravel check --json` succeeded with no diagnostics. |
+| `check_failed` | yes, in check mode | Parser/checker returned diagnostics. |
+| `runner_failed` | yes, in check mode | Local file/process/JSON error before a compiler result was produced. |
 | `unknown` | analysis fallback only | Input row did not include a `status` field. |
-
-Reserved future no-model statuses:
-
-| Status | Planned producer | Meaning |
-| --- | --- | --- |
-| `check_pass` | local compiler-check runner | `ravel check --json` succeeded with no diagnostics. |
-| `check_failed` | local compiler-check runner | Parser/checker returned diagnostics. |
-| `runner_failed` | Python harness | Local file/process error before a compiler result was produced. |
 
 Model and EDA statuses should be introduced only when the corresponding runner
 exists and has tests. Do not add vendor/model-specific values speculatively.
@@ -65,11 +85,6 @@ stable:
 
 | Field | Type | Phase | Meaning |
 | --- | --- | --- | --- |
-| `category` | string | planned | Task category from `benchmarks/seed_tasks.csv`. |
-| `source_path` | string | planned | RavelHDL source evaluated by the no-model runner. |
-| `ok` | boolean | planned | Whether the compiler accepted the source. |
-| `phase` | string or null | planned | `parse` / `check` phase from diagnostics JSON, when available. |
-| `diagnostic_codes` | array of strings | planned | Stable diagnostic codes such as `RVL0201`. |
 | `diagnostics` | array | planned | Full compiler diagnostics JSON payload, if retained. |
 | `elapsed_ms` | integer | planned | Local runner wall-clock time for the task. |
 

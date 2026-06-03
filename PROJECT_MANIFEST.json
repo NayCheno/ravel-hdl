@@ -23,7 +23,7 @@
     "assert skeleton exists but the v0.1 SystemVerilog emitter preserves assertions as comments only",
     "raw RHS symbol scanning is conservative: it catches ordinary undeclared identifiers but does not parse expressions or check widths/types",
     "ravel-format can render counter-class and limited wire/comb/assert ASTs to canonical source; CLI format is preview-only stdout and does not write files",
-    "Python benchmark, analysis, and repair-loop scripts are harness skeletons"
+    "Python benchmark runner can emit placeholder todo rows or no-model local compiler-check JSONL; analysis and repair-loop scripts remain harness skeletons"
   ],
   "development_baseline": {
     "host": "Windows host with Docker Desktop is recommended",
