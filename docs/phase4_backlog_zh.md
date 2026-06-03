@@ -994,6 +994,38 @@ cargo test -p ravel-cli --test diagnostics_json
 make validate
 ```
 
+### P6E-25 Add assignment target refs and field target diagnostics（已完成）
+
+范围：
+
+- 在 `ravel-ast` 中增加 assignment target ref AST，用于 `drive` / `comb` /
+  `seq` LHS 的 internal target representation。
+- `ravel-parser` 对 LHS `ident(.field)*` 填充 serde-skipped target ref；AST
+  JSON 仍只暴露 raw `lhs` string。
+- `ravel-check` 对 parsed LHS field target 报告 `RVL0604`，避免当作未声明
+  flat symbol 或重复 drive/assignment 处理。
+- 不实现 field-level symbols，不实现 field ownership rules，不实现 `stream`
+  语法，不实现 field access SystemVerilog lowering。
+
+验收：
+
+- `ravel-ast` unit test 覆盖 target ref label / field detection。
+- `ravel-parser` unit test 覆盖 LHS field target ref。
+- checker unit test 覆盖 unsupported field assignment target。
+- CLI JSON golden 覆盖 `examples/invalid/unsupported_field_target.rvl`。
+- diagnostics taxonomy、LLM contract、project status、test docs 和 ready/valid
+  slice plan 同步 `RVL0604` 边界。
+
+验证：
+
+```bash
+cargo test -p ravel-ast
+cargo test -p ravel-parser
+cargo test -p ravel-check
+cargo test -p ravel-cli --test diagnostics_json
+make validate
+```
+
 ## Phase 6+ Parking Lot
 
 以下仍是设计目标，不是下一批实现 gate：

@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0604",
+      "hint": "Use a flat signal target for now; stream field ownership will be enabled in a later ready/valid slice.",
+      "message": "field assignment target `in.ready` is not supported in the current checker slice",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/unsupported_field_target.rvl",
+        "line": 6,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}

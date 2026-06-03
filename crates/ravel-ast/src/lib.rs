@@ -48,6 +48,12 @@ pub enum Expr {
     },
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum TargetRef {
+    Ident(String),
+    FieldAccess { base: Box<TargetRef>, field: String },
+}
+
 impl Expr {
     pub fn identifier_refs(&self) -> Vec<&str> {
         let mut refs = Vec::new();
@@ -80,6 +86,19 @@ impl Expr {
                 }
             }
         }
+    }
+}
+
+impl TargetRef {
+    pub fn label(&self) -> String {
+        match self {
+            TargetRef::Ident(name) => name.clone(),
+            TargetRef::FieldAccess { base, field } => format!("{}.{field}", base.label()),
+        }
+    }
+
+    pub fn has_field_access(&self) -> bool {
+        matches!(self, TargetRef::FieldAccess { .. })
     }
 }
 
@@ -161,6 +180,8 @@ pub struct Wire {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Drive {
     pub lhs: String,
+    #[serde(skip)]
+    pub lhs_target: Option<TargetRef>,
     pub rhs: String,
     #[serde(skip)]
     pub rhs_expr: Option<Expr>,
@@ -170,6 +191,8 @@ pub struct Drive {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CombAssign {
     pub lhs: String,
+    #[serde(skip)]
+    pub lhs_target: Option<TargetRef>,
     pub rhs: String,
     #[serde(skip)]
     pub rhs_expr: Option<Expr>,
@@ -179,6 +202,8 @@ pub struct CombAssign {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SeqAssign {
     pub lhs: String,
+    #[serde(skip)]
+    pub lhs_target: Option<TargetRef>,
     pub rhs: String,
     #[serde(skip)]
     pub rhs_expr: Option<Expr>,
@@ -242,6 +267,10 @@ mod tests {
         Box::new(expr)
     }
 
+    fn boxed_target(target: TargetRef) -> Box<TargetRef> {
+        Box::new(target)
+    }
+
     #[test]
     fn expression_identifier_refs_skip_literals_and_callees() {
         let expr = Expr::Ternary {
@@ -268,5 +297,20 @@ mod tests {
             expr.identifier_refs(),
             vec!["overflow", "stream", "sum", "carry"]
         );
+    }
+
+    #[test]
+    fn target_ref_labels_field_paths() {
+        let target = TargetRef::FieldAccess {
+            base: boxed_target(TargetRef::FieldAccess {
+                base: boxed_target(TargetRef::Ident("out".to_string())),
+                field: "payload".to_string(),
+            }),
+            field: "valid".to_string(),
+        };
+
+        assert_eq!(target.label(), "out.payload.valid");
+        assert!(target.has_field_access());
+        assert!(!TargetRef::Ident("out".to_string()).has_field_access());
     }
 }

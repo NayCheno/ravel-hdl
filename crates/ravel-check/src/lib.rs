@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
-use ravel_ast::{BinaryOp, Direction, Expr, Module, Type, UnaryOp};
+use ravel_ast::{BinaryOp, Direction, Expr, Module, TargetRef, Type, UnaryOp};
 use ravel_diagnostics::Diagnostic;
 use ravel_span::Span;
 
@@ -133,6 +133,9 @@ impl Checker {
         for seq in &module.seqs {
             let mut locally_assigned = HashSet::<String>::new();
             for assign in &seq.assigns {
+                if self.report_unsupported_field_target(assign.lhs_target.as_ref(), &assign.span) {
+                    continue;
+                }
                 match self.symbols.get(&assign.lhs).map(|s| s.kind.clone()) {
                     Some(SymbolKind::Reg) => {}
                     Some(_) => {
@@ -191,6 +194,9 @@ impl Checker {
         let mut assigned = HashSet::<String>::new();
         for comb in &module.combs {
             for assign in &comb.assigns {
+                if self.report_unsupported_field_target(assign.lhs_target.as_ref(), &assign.span) {
+                    continue;
+                }
                 match self.symbols.get(&assign.lhs).map(|s| s.kind.clone()) {
                     Some(SymbolKind::Wire) => {}
                     Some(SymbolKind::Output) => {
@@ -249,6 +255,9 @@ impl Checker {
 
         let mut driven = HashMap::<String, Span>::new();
         for drive in &module.drives {
+            if self.report_unsupported_field_target(drive.lhs_target.as_ref(), &drive.span) {
+                continue;
+            }
             match self.symbols.get(&drive.lhs).map(|s| s.kind.clone()) {
                 Some(SymbolKind::Output) | Some(SymbolKind::Wire) => {}
                 Some(SymbolKind::Input) => {
@@ -904,6 +913,28 @@ impl Checker {
         );
     }
 
+    fn report_unsupported_field_target(&mut self, target: Option<&TargetRef>, span: &Span) -> bool {
+        let Some(target) = target else {
+            return false;
+        };
+        if !target.has_field_access() {
+            return false;
+        }
+
+        self.error(
+            "RVL0604",
+            format!(
+                "field assignment target `{}` is not supported in the current checker slice",
+                target.label()
+            ),
+            Some(span.clone()),
+        )
+        .with_hint(
+            "Use a flat signal target for now; stream field ownership will be enabled in a later ready/valid slice.",
+        );
+        true
+    }
+
     fn check_width_helper_shape(&mut self, callee: &str, args: &[Expr], span: &Span) {
         if args.len() != 2 {
             self.error(
@@ -1378,6 +1409,26 @@ module UnsupportedFieldAccess {
         assert!(
             codes(&diagnostics).contains(&"RVL0603"),
             "expected unsupported field access diagnostic, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_unsupported_field_assignment_target() {
+        let diagnostics = diagnostics_for(
+            r#"
+module UnsupportedFieldTarget {
+  input in: bit;
+  output y: bit;
+
+  drive y = in;
+  drive in.ready = y;
+}
+"#,
+        );
+
+        assert!(
+            codes(&diagnostics).contains(&"RVL0604"),
+            "expected unsupported field target diagnostic, got {diagnostics:#?}"
         );
     }
 

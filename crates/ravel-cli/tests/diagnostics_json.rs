@@ -158,6 +158,10 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_unsupported_field_access.json"),
         ),
         (
+            "examples/invalid/unsupported_field_target.rvl",
+            include_str!("../../../tests/golden/check_unsupported_field_target.json"),
+        ),
+        (
             "examples/invalid/int_literal_overflow.rvl",
             include_str!("../../../tests/golden/check_int_literal_overflow.json"),
         ),
@@ -335,6 +339,34 @@ fn unsupported_field_access_json_preserves_assignment_span_and_hint() {
         normalized_path(&span["file"]).ends_with("examples/invalid/unsupported_field_access.rvl")
     );
     assert_eq!(span["line"], 5);
+    assert_eq!(span["column"], 1);
+}
+
+#[test]
+fn unsupported_field_target_json_preserves_assignment_span_and_hint() {
+    let payload = payload_for(workspace_path(
+        "examples/invalid/unsupported_field_target.rvl",
+    ));
+
+    assert_check_payload_contract(&payload, false);
+    let diagnostic = &payload["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "RVL0604");
+    assert_eq!(diagnostic["severity"], "Error");
+    assert_eq!(
+        diagnostic["message"],
+        "field assignment target `in.ready` is not supported in the current checker slice"
+    );
+    assert_eq!(
+        diagnostic["hint"],
+        "Use a flat signal target for now; stream field ownership will be enabled in a later ready/valid slice."
+    );
+
+    let span = &diagnostic["span"];
+    assert!(span.is_object(), "RVL0604 should include a source span");
+    assert!(
+        normalized_path(&span["file"]).ends_with("examples/invalid/unsupported_field_target.rvl")
+    );
+    assert_eq!(span["line"], 6);
     assert_eq!(span["column"], 1);
 }
 
@@ -1180,6 +1212,18 @@ module UnsupportedFieldAccess {
   input in: bit;
   output y: bit;
   drive y = in.ready;
+}
+"#,
+        ),
+        (
+            "unsupported-field-target",
+            "RVL0604",
+            r#"
+module UnsupportedFieldTarget {
+  input in: bit;
+  output y: bit;
+  drive y = in;
+  drive in.ready = y;
 }
 "#,
         ),

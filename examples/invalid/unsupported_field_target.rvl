@@ -1,0 +1,7 @@
+module UnsupportedFieldTarget {
+  input in: bit;
+  output y: bit;
+
+  drive y = in;
+  drive in.ready = y;
+}

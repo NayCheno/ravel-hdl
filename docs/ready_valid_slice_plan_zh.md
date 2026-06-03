@@ -13,9 +13,10 @@ pass gate。
 - 当前 AST 没有 stream/bundle port。
 - 当前 checker 只知道 flat symbol：input、output、wire、reg。
 - 当前 emitter 只能输出 flat SystemVerilog `logic` ports。
-- 当前 expression policy 已有 field access AST foundation 和 `RVL0603`
-  unsupported diagnostic；还没有 field-level symbol、ready/valid checker 或
-  lowering，例如 `in.valid` / `out.ready` 仍不是 current gate。
+- 当前 expression policy 已有 field access / target AST foundation、`RVL0603`
+  RHS unsupported diagnostic 和 `RVL0604` LHS unsupported diagnostic；还没有
+  field-level symbol、ready/valid checker 或 lowering，例如 `in.valid` /
+  `out.ready` 仍不是 current gate。
 
 ## 第一垂直切片决策
 

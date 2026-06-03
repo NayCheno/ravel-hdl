@@ -577,9 +577,11 @@ fn parse_drive(line: &str, file: &str, line_no: usize) -> Result<Option<Drive>, 
         line: line_no,
         text: line.to_string(),
     })?;
+    let lhs = lhs.trim();
     let rhs = rhs.trim();
     Ok(Some(Drive {
-        lhs: lhs.trim().to_string(),
+        lhs: lhs.to_string(),
+        lhs_target: parse_target_ref(lhs),
         rhs: rhs.to_string(),
         rhs_expr: parse_module_rhs_expr(rhs),
         span: Span::line(file, line_no),
@@ -616,9 +618,11 @@ fn parse_seq_assign(line: &str, file: &str, line_no: usize) -> Result<SeqAssign,
         line: line_no,
         text: line.to_string(),
     })?;
+    let lhs = lhs.trim();
     let rhs = rhs.trim();
     Ok(SeqAssign {
-        lhs: lhs.trim().to_string(),
+        lhs: lhs.to_string(),
+        lhs_target: parse_target_ref(lhs),
         rhs: rhs.to_string(),
         rhs_expr: parse_module_rhs_expr(rhs),
         span: Span::line(file, line_no),
@@ -634,9 +638,11 @@ fn parse_comb_assign(line: &str, file: &str, line_no: usize) -> Result<CombAssig
         line: line_no,
         text: line.to_string(),
     })?;
+    let lhs = lhs.trim();
     let rhs = rhs.trim();
     Ok(CombAssign {
-        lhs: lhs.trim().to_string(),
+        lhs: lhs.to_string(),
+        lhs_target: parse_target_ref(lhs),
         rhs: rhs.to_string(),
         rhs_expr: parse_module_rhs_expr(rhs),
         span: Span::line(file, line_no),
@@ -645,6 +651,27 @@ fn parse_comb_assign(line: &str, file: &str, line_no: usize) -> Result<CombAssig
 
 fn parse_module_rhs_expr(rhs: &str) -> Option<Expr> {
     parse_expr(rhs).ok()
+}
+
+fn parse_target_ref(target: &str) -> Option<TargetRef> {
+    let mut parts = target.split('.');
+    let first = parts.next()?.trim();
+    if !is_ident(first) {
+        return None;
+    }
+
+    let mut target = TargetRef::Ident(first.to_string());
+    for field in parts {
+        let field = field.trim();
+        if !is_ident(field) {
+            return None;
+        }
+        target = TargetRef::FieldAccess {
+            base: Box::new(target),
+            field: field.to_string(),
+        };
+    }
+    Some(target)
 }
 
 fn is_ident(s: &str) -> bool {
@@ -825,6 +852,24 @@ mod tests {
             module.drives[0].rhs_expr,
             Some(Expr::FieldAccess {
                 base: boxed(Expr::Ident("in".to_string())),
+                field: "ready".to_string(),
+            })
+        );
+    }
+
+    #[test]
+    fn parsed_module_carries_field_access_lhs_target() {
+        let module = parse_module(
+            "module FieldTarget {\n  input ready: bit;\n\n  drive in.ready = ready;\n}\n",
+            "field_target.rvl",
+        )
+        .expect("module parser should preserve field target AST");
+
+        assert_eq!(module.drives[0].lhs, "in.ready");
+        assert_eq!(
+            module.drives[0].lhs_target,
+            Some(TargetRef::FieldAccess {
+                base: Box::new(TargetRef::Ident("in".to_string())),
                 field: "ready".to_string(),
             })
         );
