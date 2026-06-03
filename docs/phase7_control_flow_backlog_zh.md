@@ -1,0 +1,204 @@
+# Phase 7 Control-Flow Backlog
+
+本文把 Phase 6+ parking lot 中的 sequential control-flow 目标拆成可独立提交的
+issue-sized tasks。本文档不改变当前支持能力：截至本文建立时，RavelHDL 只支持
+`seq` 内一层 `when expr { ... }` guard；`else`、nested `when` 和 `match` 仍是
+unsupported design targets，并由 `RVL0005`-`RVL0007` diagnostics 锁定。
+
+权威状态仍以 `docs/project_status_zh.md`、`PROJECT_MANIFEST.json` 和实际
+CLI/tests 为准。任何条目只有在 grammar、AST/parser、checker、formatter、
+emitter、CLI/golden tests 和文档一起落地后，才能从 design target 升级为
+current support。
+
+## Entry Criteria
+
+进入本 backlog 前必须保持：
+
+- `examples/ready_valid_when.rvl` 继续作为当前 one-level seq `when` gate；
+- `examples/invalid/unsupported_nested_seq_when.rvl`、
+  `examples/invalid/unsupported_seq_when_else.rvl` 和
+  `examples/invalid/unsupported_seq_match.rvl` 继续锁定 unsupported behavior；
+- 不引入 CIRCT/MLIR、Verilator 或 Yosys 作为当前 validation gate；
+- 不把 ready/valid pipeline、FIFO、FSM 或 memory accumulator 绑定到本阶段；
+- 每个功能切片提交前运行对应 owner tests，必要时再运行 `make validate`。
+
+## Phase 7A：One-Level `when else` 设计冻结
+
+### P7A-01 冻结 one-level `when else` 语义
+
+范围：
+
+- 决定 `when expr { ... } else { ... }` 是否只允许出现在 `seq` reset-else 分支。
+- 决定 true branch 和 else branch 中相同 register assignment 是否视为互斥合法。
+- 决定 top-level seq assignment 与 guarded branch assignment 的冲突规则。
+- 决定 sync memory read/write 是否允许出现在 else branch，若允许则复用当前
+  one-level `when` 内的 memory operation rules。
+
+验收：
+
+- 新增或更新设计文档，明确上述行为和 non-goals。
+- `RVL0006` 的未来处理策略明确：要么移除 unsupported else diagnostic，要么只保留给
+  `else if`、nested else 或其他仍 unsupported 形态。
+- 不修改 parser/checker/emitter。
+
+验证：
+
+```bash
+git diff --check
+uv run python -m unittest tests.python.test_file_list
+```
+
+## Phase 7B：One-Level `when else` 最小垂直切片
+
+### P7B-01 实现 AST/parser 支持
+
+范围：
+
+- 为 `SeqWhen` 增加 else branch 的显式 AST 表示。
+- parser 接受一层 `when expr { ... } else { ... }`。
+- 继续拒绝 nested `when`、`match`、`else if` 和悬空 `else`。
+- 更新 grammar 中的 current core syntax。
+
+验收：
+
+- parser unit tests 覆盖 accepted one-level else、unsupported nested when、
+  unsupported match、unsupported dangling else。
+- `ast-json` golden 覆盖含 else branch 的最小示例。
+- 当前 unsupported fixtures 按新的 diagnostic policy 调整，不留下误导性 failing
+  fixture。
+
+验证：
+
+```bash
+cargo test -p ravel-parser
+cargo test -p ravel-cli --test cli
+```
+
+### P7B-02 接入 checker semantics
+
+范围：
+
+- 对 true branch 和 else branch 中的普通 seq assignment 复用现有 target、RHS symbol、
+  RHS type inference 和 assignment compatibility checks。
+- 对 else branch 中的 sync memory read/write 复用现有 `RVL0801`-`RVL0807` checks，或在
+  P7A-01 明确后先拒绝。
+- 明确同一 `when else` 两个互斥 branch 中的同一 register assignment 策略。
+
+验收：
+
+- checker unit tests 覆盖 branch-local duplicate assignment、cross-branch assignment、
+  top-level assignment conflict 和 bad condition。
+- CLI JSON golden 覆盖至少一个 else branch diagnostic。
+- 不引入完整 control-flow dataflow analysis。
+
+验证：
+
+```bash
+cargo test -p ravel-check
+cargo test -p ravel-cli --test diagnostics_json
+```
+
+### P7B-03 接入 SystemVerilog emitter 和 formatter
+
+范围：
+
+- emitter 将 one-level `when else` lower 为 reset-else 分支中的
+  `if (...) begin ... end else begin ... end`。
+- formatter 输出 canonical one-level `when ... else ...` block。
+- 不支持 `else if` pretty-printing。
+
+验收：
+
+- 新增 `tests/golden/*.sv` 和 `tests/golden/format_*.rvl`。
+- CLI `emit-sv` 和 `format` tests 覆盖新示例。
+- `make validate` 通过。
+
+验证：
+
+```bash
+cargo test -p ravel-emit-sv
+cargo test -p ravel-format
+cargo test -p ravel-cli --test cli
+make validate
+```
+
+### P7B-04 升级状态文档和 benchmark graduation matrix
+
+范围：
+
+- 在 `docs/project_status_zh.md`、`PROJECT_MANIFEST.json`、
+  `docs/expression_width_policy_zh.md`、`docs/ready_valid_slice_plan_zh.md` 和
+  `docs/diagnostics_coverage_zh.md` 中同步 one-level `when else` current support。
+- benchmark graduation criteria 只允许新增明确的 minimal gate，不推广 FSM、pipeline、
+  FIFO 或 memory accumulator。
+
+验收：
+
+- 文档不再把 one-level `when else` 写成 unsupported，但仍明确 nested `when` 和 `match`
+  unsupported。
+- `FILE_LIST.json` 与新增示例/golden 同步。
+
+验证：
+
+```bash
+uv run python -m unittest discover -s tests/python
+make validate
+```
+
+## Phase 7C：Nested `when` 后续切片
+
+### P7C-01 冻结 nested `when` 语义
+
+范围：
+
+- 决定 nested branch 的 assignment ownership、reset interaction 和 memory op ownership。
+- 明确是否先支持 formatter/parser skeleton，或必须作为 checker/emitter 垂直切片同时落地。
+
+验收：
+
+- 新增设计记录和 issue-sized acceptance criteria。
+- `RVL0005` 在实现前继续保持 unsupported diagnostic。
+
+### P7C-02 实现 nested `when` 最小垂直切片
+
+范围：
+
+- 只支持 `seq` 内有限深度或自然递归的 nested `when`。
+- 支持 ordinary seq assignments；memory operations 是否纳入由 P7C-01 决定。
+- 不实现 `match` 或 FSM lowering。
+
+验收：
+
+- parser/checker/emitter/formatter/golden tests 成套落地。
+- unsupported diagnostics 更新后仍覆盖剩余 unsupported control-flow forms。
+
+## Phase 7D：`match` / FSM 仍为后续研究目标
+
+### P7D-01 定义 `match` 与 FSM graduation criteria
+
+范围：
+
+- 明确 `match` 是否仅用于 enum/state dispatch。
+- 明确 enum、state register、transition、default branch 和 exhaustiveness 的最小模型。
+- 明确与 future CIRCT/MLIR backend 的关系，但不把 CIRCT/MLIR 作为实现依赖。
+
+验收：
+
+- `RVL0007` 在实现前继续保持 unsupported diagnostic。
+- FSM examples 仍不作为 pass gate，直到 parser/checker/emitter/golden tests 全部落地。
+
+## Validation Policy
+
+Docs-only backlog updates:
+
+```bash
+git diff --check
+uv run python -m unittest tests.python.test_file_list
+```
+
+Parser/checker/emitter behavior updates must add owner tests and run the relevant
+commands listed above. Any feature graduation commit should finish with:
+
+```bash
+make validate
+```

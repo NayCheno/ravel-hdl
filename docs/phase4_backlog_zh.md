@@ -1448,7 +1448,8 @@ make validate
 以下仍是设计目标，不是下一批实现 gate：
 
 - ready/valid pipeline / FIFO / registered backpressure scheduling；
-- `else` / nested `when` / `match` control blocks；
+- `else` / nested `when` / `match` control blocks，后续 issue-sized tasks 已拆到
+  `docs/phase7_control_flow_backlog_zh.md`；
 - memory accumulator、memory method-call surface 和 ready/valid memory integration；
 - pipeline/QoR hints；
 - Verilator/Yosys gates；

@@ -66,6 +66,7 @@
     "docs/issue_backlog_zh.md",
     "docs/phase4_backlog_zh.md",
     "docs/phase6_entry_criteria_zh.md",
+    "docs/phase7_control_flow_backlog_zh.md",
     "docs/project_status_zh.md",
     "docs/ready_valid_slice_plan_zh.md",
     "docs/source_notes.md",
@@ -279,5 +280,5 @@
     "tests/python/test_validation_doc.py",
     "uv.lock"
   ],
-  "count": 278
+  "count": 279
 }

@@ -1299,6 +1299,8 @@ Phase 4+ 和 Phase 6 readiness 的下一批 issue-sized tasks 已拆到
 已经是 limited gates；以下仍是后续 advanced targets：
 
 - ready/valid pipeline / FIFO / registered backpressure scheduling；
+- `else` / nested `when` / `match` control-flow follow-up 已拆到
+  `docs/phase7_control_flow_backlog_zh.md`，但仍是 unsupported design targets；
 - memory accumulator、memory method-call surface、ready-valid memory integration；
 - pipeline/QoR hints；
 - Verilator/Yosys gates；
