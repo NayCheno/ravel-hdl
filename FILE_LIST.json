@@ -57,6 +57,7 @@
     "docs/10_mlir_circt_backend_strategy_zh.md",
     "docs/architecture.mmd",
     "docs/ast_json_schema.md",
+    "docs/formatting_contract_zh.md",
     "docs/issue_backlog_zh.md",
     "docs/phase4_backlog_zh.md",
     "docs/project_status_zh.md",
@@ -99,5 +100,5 @@
     "tests/python/test_analyze_results.py",
     "tests/python/test_run_benchmarks.py"
   ],
-  "count": 98
+  "count": 99
 }

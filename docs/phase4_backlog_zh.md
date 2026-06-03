@@ -19,7 +19,7 @@
 
 ## Phase 4：Formatter / Canonicalizer
 
-### P4-01 定义 canonical source formatting contract
+### P4-01 定义 canonical source formatting contract（已完成）
 
 范围：
 
@@ -31,6 +31,7 @@
 
 - 文档包含 counter-class subset 和 limited `wire` / `comb` / `assert` 的格式例子。
 - 文档明确 advanced examples 不是 formatter gate。
+- `docs/formatting_contract_zh.md` 记录 canonical source 的 category 顺序、raw RHS 策略和非目标。
 
 验证：
 

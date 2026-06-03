@@ -1,0 +1,172 @@
+# RavelHDL Canonical Formatting Contract
+
+更新时间：2026-06-03。
+
+本文定义 Phase 4 formatter / canonicalizer 的初始输出契约。它是未来实现和 golden tests 的依据，不代表 formatter 已经实现。
+
+## 目标
+
+- 让 LLM 和人类生成的 Phase 0 / limited seed source 可以被重写成稳定、可 diff、可 review 的 canonical source。
+- 为后续 `ravel format <file.rvl>`、round-trip tests 和 prompt examples 提供单一格式标准。
+- 保持 formatter 行为可预测：只格式化已解析 AST，不修复语义错误，不引入新语言功能。
+
+## 输入边界
+
+formatter 的输入应是 parser 已经接受的 AST：
+
+- counter-class subset：`module`、ports、`reg reset`、`seq`、`drive`。
+- limited seed surface：`wire`、`comb`、`assert` 的当前 parser/AST skeleton。
+
+formatter 不负责接受 parser 不支持的 surface syntax。`ready_valid_pipeline.rvl`、`sync_fifo.rvl`、`memory_accumulator.rvl` 等 advanced examples 不是 Phase 4 初始 formatter gate。
+
+## 全局格式
+
+- 使用 LF 换行，文件末尾保留一个换行。
+- 缩进使用两个空格，不使用 tab。
+- `module Name {` 独占一行，结束 `}` 独占一行。
+- 顶层 item 按固定 category 输出，不按原始源码位置交错输出。
+- 非空 category 之间保留一个空行。
+- 行尾不保留空格。
+- formatter 不保留注释。comment preservation 需要单独设计 span/trivia model，不能混入 Phase 4 初始实现。
+
+## 顶层 category 顺序
+
+canonical source 按以下顺序输出：
+
+1. `input` / `output` ports，保持 AST 中 port 顺序；
+2. `reg ... reset ...;`，保持 AST 中 reg 顺序；
+3. `wire ...;`，保持 AST 中 wire 顺序；
+4. `comb { ... }` blocks，保持 AST 中 comb block 顺序；
+5. `seq on rising(clk) reset rst { ... }` blocks，保持 AST 中 seq block 顺序；
+6. `drive ... = ...;` declarations，保持 AST 中 drive 顺序；
+7. `assert ...;` declarations，保持 AST 中 assertion 顺序。
+
+该顺序是 formatter contract，不改变 checker 语义。后续如果 parser 保留原始 item order，需要通过单独 issue 决定是否保留 source order。
+
+## Item 格式
+
+Ports：
+
+```ravel
+  input clk: clock;
+  input rst: reset;
+  output value: u8;
+```
+
+Registers：
+
+```ravel
+  reg count: u8 reset 0;
+```
+
+Wires：
+
+```ravel
+  wire tmp: u8;
+```
+
+Comb blocks：
+
+```ravel
+  comb {
+    tmp = a;
+  }
+```
+
+Seq blocks：
+
+```ravel
+  seq on rising(clk) reset rst {
+    count := en ? count + 1 : count;
+  }
+```
+
+Drives：
+
+```ravel
+  drive value = count;
+```
+
+Assertions：
+
+```ravel
+  assert never tmp == 8'hff;
+```
+
+## Raw RHS 策略
+
+当前 AST 仍把 RHS expression 保存为 raw string。formatter 初始版本只能：
+
+- 对 `lhs` 和 `rhs` 两端做 trim；
+- 在 assignment operator 周围使用单个空格；
+- 保留 RHS 内部文本，不重排 token，不换行，不折叠括号；
+- 不 lower `zext` / `sext` / `trunc`；
+- 不做宽度、类型、latch 或综合检查。
+
+RHS 内部表达式格式化必须等待表达式 parser 和 typed expression AST 出现后再做。
+
+## Counter-Class 示例
+
+```ravel
+module Counter {
+  input clk: clock;
+  input rst: reset;
+  input en: bit;
+  output value: u8;
+
+  reg count: u8 reset 0;
+
+  seq on rising(clk) reset rst {
+    count := en ? count + 1 : count;
+  }
+
+  drive value = count;
+}
+```
+
+## Limited Surface 示例
+
+```ravel
+module LimitedSurface {
+  input clk: clock;
+  input rst: reset;
+  input a: u8;
+  output y: u8;
+
+  reg acc: u8 reset 0;
+
+  wire tmp: u8;
+
+  comb {
+    tmp = a;
+  }
+
+  seq on rising(clk) reset rst {
+    acc := tmp;
+  }
+
+  drive y = acc;
+
+  assert never tmp == 8'hff;
+}
+```
+
+`assert` 在这里仍只是 parser/AST skeleton。formatter 输出 `assert` 行不代表 formal assertion lowering 或可综合验证。
+
+## 初始测试要求
+
+Phase 4 formatter 实现时至少应补：
+
+- counter-class golden formatting test；
+- limited `wire` / `comb` / `assert` golden formatting test；
+- `parse -> format -> parse` round-trip test；
+- invalid input 不产生 formatted source 的 CLI test；
+- 文档同步，明确 formatter 不提升 advanced examples 支持状态。
+
+## 非目标
+
+- 不保留注释、空行数量或原始 item 交错顺序。
+- 不写回文件作为初始 CLI 默认行为。
+- 不新增 Makefile target。
+- 不解析或格式化 RHS expression 内部结构。
+- 不把 advanced examples 作为 formatter pass/fail gate。

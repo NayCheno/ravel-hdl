@@ -193,3 +193,4 @@ circt-opt --version
 - [x] Python benchmark / analysis harness JSONL 输出和 status summary 有 seed unittest 覆盖。
 - [x] Phase 1-3 work items 已拆分到 repo-local backlog。
 - [x] Phase 4+ formatter/canonicalizer 与 no-model repair harness work items 已拆分到 repo-local backlog。
+- [x] Phase 4 canonical formatting contract 已文档化；formatter 尚未实现。
