@@ -1066,8 +1066,8 @@ make validate
 
 - 增加 `stream name: input|output ready_valid<T>;` AST/parser surface。
 - 为 declared stream 注册 `.valid` / `.ready` / `.data` field-level symbols。
-- checker 使用 `RVL0701`-`RVL0704` 覆盖 unknown field、wrong direction、
-  missing module-owned field drive 和 bare stream RHS。
+- checker 使用 `RVL0701`-`RVL0705` 覆盖 unknown field、wrong direction、
+  missing module-owned field drive、bare stream RHS 和 duplicate field drive。
 - emitter 将 stream ports flatten 为 `stream_field` SystemVerilog ports，并 lower
   declared stream field RHS/LHS。
 - formatter 支持 canonical stream declarations。
@@ -1093,6 +1093,30 @@ cargo test -p ravel-check
 cargo test -p ravel-emit-sv
 cargo test -p ravel-format
 cargo test -p ravel-cli --test cli
+cargo test -p ravel-cli --test diagnostics_json
+make validate
+```
+
+### P6E-28 Add duplicate ready/valid field drive diagnostic（已完成）
+
+范围：
+
+- 对 declared stream field 的重复 `drive` 使用 dedicated protocol diagnostic
+  `RVL0705`。
+- 普通 output/wire 的重复 drive 继续使用既有 `RVL0203`。
+- 不改变 ready/valid passthrough semantics，不实现 pipeline/FIFO/`fire` helper。
+
+验收：
+
+- checker unit test 覆盖 duplicate stream field drive。
+- CLI JSON golden 覆盖 `examples/invalid/duplicate_ready_valid_drive.rvl`。
+- diagnostics taxonomy、project status、ready/valid slice plan 和 tests docs 同步
+  `RVL0705`。
+
+验证：
+
+```bash
+cargo test -p ravel-check
 cargo test -p ravel-cli --test diagnostics_json
 make validate
 ```

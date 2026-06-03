@@ -32,7 +32,7 @@
 - `ravel-check` 对 assignment RHS 优先使用 parsed RHS refs，并在 `rhs_expr`
   缺失时回退到 raw scanner；`zext`、`sext`、`trunc`、`true`、`false` 被视作
   内建名字，避免误报 `RVL0501`。declared ready/valid stream fields 使用
-  `RVL0701`-`RVL0704` 表达 protocol diagnostics；其他 field access 目前使用
+  `RVL0701`-`RVL0705` 表达 protocol diagnostics；其他 field access 目前使用
   `RVL0603`、method call 使用 `RVL0605` 明确诊断，不再落回 raw identifier
   scanner。
 - parsed RHS 中的 `zext` / `sext` / `trunc` 已做最小 call shape check：
@@ -160,7 +160,7 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 | `RVL0617`-`RVL0619` | checker | remaining width mismatch and explicit conversion errors |
 | `RVL0620` | checker | identifier, helper-result, binary arithmetic result, comparison result, ternary result, or boolean result assignment type/width incompatibility |
 | `RVL0621`-`RVL0629` | checker | additional assignment compatibility errors |
-| `RVL0701`-`RVL0704` | checker | limited ready/valid stream field diagnostics |
+| `RVL0701`-`RVL0705` | checker | limited ready/valid stream field diagnostics |
 
 新增 code 时必须同步 owning tests、CLI JSON contract/golden、
 `prompts/diagnostics_json_contract.md` 和 repair prompt 文本。

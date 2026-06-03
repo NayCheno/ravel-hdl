@@ -65,6 +65,7 @@ Current Phase 0 code taxonomy:
 | `RVL0702` | checker | ready/valid stream field is driven from the wrong direction or assignment surface |
 | `RVL0703` | checker | module-owned ready/valid stream field is missing a drive |
 | `RVL0704` | checker | bare ready/valid stream is used where a scalar field is required |
+| `RVL0705` | checker | ready/valid stream field is driven more than once |
 
 Code stability policy:
 

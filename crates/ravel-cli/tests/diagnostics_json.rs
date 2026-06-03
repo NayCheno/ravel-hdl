@@ -234,6 +234,10 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_missing_ready_valid_drive.json"),
         ),
         (
+            "examples/invalid/duplicate_ready_valid_drive.rvl",
+            include_str!("../../../tests/golden/check_duplicate_ready_valid_drive.json"),
+        ),
+        (
             "examples/invalid/expected_module.rvl",
             include_str!("../../../tests/golden/check_expected_module_parse_error.json"),
         ),
@@ -301,6 +305,33 @@ fn missing_ready_valid_drive_json_uses_spanless_diagnostic_shape() {
         "Add `drive out.data = <expr>;` at module scope."
     );
     assert_eq!(diagnostic["span"], Value::Null);
+}
+
+#[test]
+fn duplicate_ready_valid_drive_json_preserves_assignment_span_and_hint() {
+    let payload = payload_for(workspace_path(
+        "examples/invalid/duplicate_ready_valid_drive.rvl",
+    ));
+
+    assert_check_payload_contract(&payload, false);
+    let diagnostic = &payload["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "RVL0705");
+    assert_eq!(diagnostic["severity"], "Error");
+    assert_eq!(
+        diagnostic["message"],
+        "stream field `out.valid` is driven more than once"
+    );
+    assert_eq!(
+        diagnostic["hint"],
+        "Previous stream field drive appears near line 6."
+    );
+
+    let span = &diagnostic["span"];
+    assert!(span.is_object(), "RVL0705 should include a source span");
+    assert!(normalized_path(&span["file"])
+        .ends_with("examples/invalid/duplicate_ready_valid_drive.rvl"));
+    assert_eq!(span["line"], 7);
+    assert_eq!(span["column"], 1);
 }
 
 #[test]
@@ -1344,6 +1375,20 @@ module BareReadyValidStreamRhs {
   stream out: output ready_valid<u32>;
   drive in.ready = out.ready;
   drive out.valid = in;
+  drive out.data = in.data;
+}
+"#,
+        ),
+        (
+            "duplicate-ready-valid-field-drive",
+            "RVL0705",
+            r#"
+module DuplicateReadyValidFieldDrive {
+  stream in: input ready_valid<u32>;
+  stream out: output ready_valid<u32>;
+  drive in.ready = out.ready;
+  drive out.valid = in.valid;
+  drive out.valid = in.valid;
   drive out.data = in.data;
 }
 "#,

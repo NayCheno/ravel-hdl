@@ -355,15 +355,30 @@ impl Checker {
             }
 
             if let Some(previous) = driven.insert(drive.lhs.clone(), drive.span.clone()) {
-                self.error(
-                    "RVL0203",
-                    format!("target `{}` is driven more than once", drive.lhs),
-                    Some(drive.span.clone()),
-                )
-                .with_hint(format!(
-                    "Previous drive appears near line {}.",
-                    previous.line
-                ));
+                if matches!(
+                    self.symbols.get(&drive.lhs).map(|symbol| &symbol.kind),
+                    Some(SymbolKind::StreamField { .. })
+                ) {
+                    self.error(
+                        "RVL0705",
+                        format!("stream field `{}` is driven more than once", drive.lhs),
+                        Some(drive.span.clone()),
+                    )
+                    .with_hint(format!(
+                        "Previous stream field drive appears near line {}.",
+                        previous.line
+                    ));
+                } else {
+                    self.error(
+                        "RVL0203",
+                        format!("target `{}` is driven more than once", drive.lhs),
+                        Some(drive.span.clone()),
+                    )
+                    .with_hint(format!(
+                        "Previous drive appears near line {}.",
+                        previous.line
+                    ));
+                }
             }
         }
 
@@ -1636,6 +1651,32 @@ module ReadyValidWrongDirectionDrive {
         assert!(
             codes(&diagnostics).contains(&"RVL0702"),
             "expected wrong-direction stream field diagnostic, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_duplicate_ready_valid_field_drive() {
+        let diagnostics = diagnostics_for(
+            r#"
+module DuplicateReadyValidFieldDrive {
+  stream in: input ready_valid<u32>;
+  stream out: output ready_valid<u32>;
+
+  drive in.ready = out.ready;
+  drive out.valid = in.valid;
+  drive out.valid = in.valid;
+  drive out.data = in.data;
+}
+"#,
+        );
+
+        assert!(
+            codes(&diagnostics).contains(&"RVL0705"),
+            "expected duplicate stream field drive diagnostic, got {diagnostics:#?}"
+        );
+        assert!(
+            !codes(&diagnostics).contains(&"RVL0203"),
+            "ready/valid stream duplicates should use RVL0705, got {diagnostics:#?}"
         );
     }
 

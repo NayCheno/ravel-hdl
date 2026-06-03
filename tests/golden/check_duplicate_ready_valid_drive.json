@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0705",
+      "hint": "Previous stream field drive appears near line 6.",
+      "message": "stream field `out.valid` is driven more than once",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/duplicate_ready_valid_drive.rvl",
+        "line": 7,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}
