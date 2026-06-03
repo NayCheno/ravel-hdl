@@ -124,6 +124,14 @@ fn check_json_ok_payload_has_empty_diagnostics() {
 }
 
 #[test]
+fn ready_valid_check_json_ok_payload_has_empty_diagnostics() {
+    let payload = payload_for(workspace_path("examples/ready_valid_pass.rvl"));
+
+    assert_check_payload_contract(&payload, true);
+    assert_eq!(payload["diagnostics"].as_array().unwrap().len(), 0);
+}
+
+#[test]
 fn check_json_matches_golden_payloads() {
     let cases = [
         (

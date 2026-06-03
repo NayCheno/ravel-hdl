@@ -626,6 +626,30 @@ uv run python -m unittest tests.python.test_diagnostics_coverage_matrix
 git diff --check
 ```
 
+### P2-24 要求 diagnostics matrix 每行有可机检 owner（已完成）
+
+范围：
+
+- 为 ready/valid ok payload 增加命名 CLI JSON owner test。
+- 扩展 diagnostics coverage matrix Python unittest，要求 diagnostics rows 和
+  non-error rows 至少包含一个反引号标出的 CLI test function。
+- 更新 non-error payload matrix owner；`golden table` 只保留为补充说明。
+- 不修改 compiler 行为，不新增 golden。
+
+验收：
+
+- 新增 matrix row 时，如果只有泛化 owner 描述，Python consistency test 会失败。
+- `examples/ready_valid_pass.rvl` 的 ok `check --json` payload 有直接空
+  diagnostics 断言。
+
+验证：
+
+```bash
+cargo fmt --all --check
+cargo test -p ravel-cli --test diagnostics_json
+uv run python -m unittest tests.python.test_diagnostics_coverage_matrix
+```
+
 ## Phase 3：SystemVerilog Emitter Hardening
 
 ### P3-01 覆盖 `emit-sv -o` CLI 行为（已完成）

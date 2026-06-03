@@ -12,8 +12,9 @@
 fixture/golden 路径存在、显式 golden payload 的 diagnostic code 与矩阵一致，
 确认这些 golden 已注册到 CLI golden table，并确认矩阵中的 diagnostic code
 已记录在 `prompts/diagnostics_json_contract.md`。本矩阵 owner 栏中反引号标出的
-CLI diagnostics test function 也会被检查为真实存在。Non-error payload rows
-同样会检查路径、CLI golden table 注册和 ok/empty diagnostics payload shape。
+CLI diagnostics test function 也会被检查为真实存在，并且每一行至少需要一个
+可机检的 owner function。Non-error payload rows 同样会检查路径、CLI golden
+table 注册和 ok/empty diagnostics payload shape。
 Checker taxonomy smoke test 也会被检查为覆盖本矩阵的 checker code 集合，并且
 只使用已签入的 `examples/invalid/` fixtures。
 
@@ -27,6 +28,8 @@ Checker taxonomy smoke test 也会被检查为覆盖本矩阵的 checker code �
 - 改变 code taxonomy 时，同步 `prompts/diagnostics_json_contract.md`。
 - 新增矩阵 code 时，确保 prompt contract taxonomy 覆盖该 code 或对应 range。
 - owner 栏使用反引号写 CLI test function 时，必须写真实函数名。
+- 每个 diagnostics 和 non-error matrix row 至少保留一个反引号标出的 CLI
+  owner test function；`golden table` 只能作为补充说明。
 - Non-error payload rows 也需要保持 fixture/golden 路径和 CLI golden table 同步。
 - `checker_json_covers_current_code_taxonomy` 需要与 Checker Diagnostics code
   集合同步，并复用固定 invalid fixtures。
@@ -104,7 +107,7 @@ Checker taxonomy smoke test 也会被检查为覆盖本矩阵的 checker code �
 | Payload | Fixture | Golden payload | Owner |
 | --- | --- | --- | --- |
 | ok check payload | `examples/counter.rvl` | `tests/golden/check_counter.json` | `check_json_ok_payload_has_empty_diagnostics`; golden table |
-| ready/valid ok check payload | `examples/ready_valid_pass.rvl` | `tests/golden/check_ready_valid_pass.json` | golden table |
+| ready/valid ok check payload | `examples/ready_valid_pass.rvl` | `tests/golden/check_ready_valid_pass.json` | `ready_valid_check_json_ok_payload_has_empty_diagnostics`; golden table |
 
 ## Known Coverage Notes
 

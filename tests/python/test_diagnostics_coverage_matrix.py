@@ -205,6 +205,18 @@ class DiagnosticsCoverageMatrixTest(unittest.TestCase):
 
         self.assertEqual(missing, [])
 
+    def test_matrix_rows_have_machine_checkable_owner_tests(self) -> None:
+        missing: list[str] = []
+        for code, _, _, owner_tests in diagnostic_rows():
+            if not owner_tests:
+                missing.append(code)
+        for _, golden_paths, owner_tests in non_error_rows():
+            if not owner_tests:
+                label = ", ".join(golden_paths) or "non-error row"
+                missing.append(label)
+
+        self.assertEqual(missing, [])
+
     def test_non_error_golden_payloads_are_ok_with_empty_diagnostics(self) -> None:
         mismatches: list[str] = []
         for _, golden_paths, _ in non_error_rows():
