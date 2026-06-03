@@ -531,6 +531,20 @@ fn ast_json_ready_valid_pass_matches_golden() {
 }
 
 #[test]
+fn ast_json_saturating_add_matches_golden() {
+    let output = run_from_workspace("ravel", &["ast-json", "examples/saturating_add.rvl"]);
+
+    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
+    let actual: Value = serde_json::from_slice(&output.stdout).expect("stdout should be JSON");
+    let expected: Value = serde_json::from_str(include_str!(
+        "../../../tests/golden/ast_saturating_add.json"
+    ))
+    .expect("golden JSON should parse");
+
+    assert_eq!(actual, expected);
+}
+
+#[test]
 fn ast_json_ready_valid_fire_matches_golden() {
     let output = run_from_workspace("ravel", &["ast-json", "examples/ready_valid_fire.rvl"]);
 

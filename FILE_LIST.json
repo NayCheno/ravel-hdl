@@ -167,6 +167,7 @@
     "tests/golden/ast_ready_valid_fire.json",
     "tests/golden/ast_ready_valid_pass.json",
     "tests/golden/ast_ready_valid_when.json",
+    "tests/golden/ast_saturating_add.json",
     "tests/golden/ast_single_port_mem.json",
     "tests/golden/binary_helper_lowering.sv",
     "tests/golden/boolean_lowering.sv",
@@ -273,5 +274,5 @@
     "tests/python/test_validation_doc.py",
     "uv.lock"
   ],
-  "count": 272
+  "count": 273
 }

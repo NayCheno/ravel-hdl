@@ -12,6 +12,7 @@ tests/golden/ast_ready_valid_pass.json
 tests/golden/ast_ready_valid_fire.json
 tests/golden/ast_ready_valid_when.json
 tests/golden/ast_guarded_sync_memory.json
+tests/golden/ast_saturating_add.json
 tests/golden/ast_single_port_mem.json
 ```
 
@@ -200,7 +201,8 @@ across Windows hosts and Ubuntu containers.
   `tests/golden/ast_ready_valid_pass.json`,
   `tests/golden/ast_ready_valid_fire.json`,
   `tests/golden/ast_ready_valid_when.json`,
-  `tests/golden/ast_guarded_sync_memory.json`, and
+  `tests/golden/ast_guarded_sync_memory.json`,
+  `tests/golden/ast_saturating_add.json`, and
   `tests/golden/ast_single_port_mem.json`.
 - Advanced examples remain design targets unless parser/checker tests prove
   support.
