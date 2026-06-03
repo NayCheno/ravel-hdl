@@ -52,6 +52,7 @@ Current Phase 0 code taxonomy:
 | `RVL0602` | checker | parsed width helper operand type errors |
 | `RVL0603` | checker | parsed field access is unsupported until field-level symbols and lowering exist |
 | `RVL0604` | checker | parsed field assignment targets are unsupported until field-level symbols and ownership checks exist |
+| `RVL0605` | checker | parsed method calls are unsupported until memory semantics and lowering exist |
 | `RVL0610` | checker | integer literal does not fit assignment/comparison/ternary `bit` / `uN` context width, or decimal reset `bit` / `uN` / `iN` context width |
 | `RVL0611` | checker | width helper direction does not match widening/narrowing semantics |
 | `RVL0612` | checker | binary arithmetic operands do not have matching integer types |

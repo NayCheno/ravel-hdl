@@ -940,7 +940,7 @@ make validate
 
 - 在 `ravel-ast::Expr` 增加 field access AST node。
 - `ravel_parser::parse_expr` 可解析 `in.valid` / `out.ready` 这类 field
-  access expression，并保持 method call 例如 `ram.read(addr)` 不支持。
+  access expression；method call foundation 留给后续独立切片。
 - `Expr::identifier_refs` 对 field access 只收集 base identifier，不把 field
   name 当作普通 symbol。
 - 此切片只提供 parser foundation；后续 P6E-24 让 module RHS 保留 field
@@ -950,8 +950,8 @@ make validate
 
 验收：
 
-- `ravel-parser` unit tests 覆盖 field access expression AST 和 method call
-  仍 unsupported。
+- `ravel-parser` unit tests 覆盖 field access expression AST，并记录 method call
+  尚未进入该切片。
 - `ravel-ast` unit test 覆盖 field access identifier reference traversal。
 - `ravel-check` / `ravel-emit-sv` 保持当前 unsupported boundary。
 - project status、expression width policy、ready/valid slice plan 和 tests docs
@@ -1015,6 +1015,40 @@ make validate
 - CLI JSON golden 覆盖 `examples/invalid/unsupported_field_target.rvl`。
 - diagnostics taxonomy、LLM contract、project status、test docs 和 ready/valid
   slice plan 同步 `RVL0604` 边界。
+
+验证：
+
+```bash
+cargo test -p ravel-ast
+cargo test -p ravel-parser
+cargo test -p ravel-check
+cargo test -p ravel-cli --test diagnostics_json
+make validate
+```
+
+### P6E-26 Add method-call Expr foundation and unsupported diagnostics（已完成）
+
+范围：
+
+- 在 `ravel-ast::Expr` 增加 method-call AST node，例如 `ram.read(addr)`。
+- `ravel-parser` 对 RHS method call 保留 serde-skipped parsed expression；
+  `ast-json` 仍只暴露 raw RHS string。
+- `Expr::identifier_refs` 对 method call 收集 receiver 和 args 中的 identifier，
+  不把 method name 当作普通 symbol。
+- `ravel-check` 对 parsed RHS method call 报告 `RVL0605`，避免 raw scanner
+  误把 method name 当作未声明符号。
+- 不实现 memory declaration，不实现 method semantics，不实现 memory checker，
+  不实现 method-call SystemVerilog lowering。
+
+验收：
+
+- `ravel-ast` unit test 覆盖 method-call identifier reference traversal。
+- `ravel-parser` unit tests 覆盖 method-call expression AST 和 module RHS
+  carrying parsed method call。
+- checker unit test 覆盖 unsupported method-call diagnostic。
+- CLI JSON golden 覆盖 `examples/invalid/unsupported_method_call.rvl`。
+- diagnostics taxonomy、expression policy、project status、test docs 和 sync
+  memory slice plan 同步 `RVL0605` 边界。
 
 验证：
 

@@ -42,6 +42,11 @@ pub enum Expr {
         base: Box<Expr>,
         field: String,
     },
+    MethodCall {
+        receiver: Box<Expr>,
+        method: String,
+        args: Vec<Expr>,
+    },
     Call {
         callee: String,
         args: Vec<Expr>,
@@ -80,6 +85,12 @@ impl Expr {
                 when_false.collect_identifier_refs(refs);
             }
             Expr::FieldAccess { base, .. } => base.collect_identifier_refs(refs),
+            Expr::MethodCall { receiver, args, .. } => {
+                receiver.collect_identifier_refs(refs);
+                for arg in args {
+                    arg.collect_identifier_refs(refs);
+                }
+            }
             Expr::Call { args, .. } => {
                 for arg in args {
                     arg.collect_identifier_refs(refs);
@@ -283,6 +294,11 @@ mod tests {
                         base: boxed(Expr::Ident("stream".to_string())),
                         field: "data".to_string(),
                     },
+                    Expr::MethodCall {
+                        receiver: boxed(Expr::Ident("ram".to_string())),
+                        method: "read".to_string(),
+                        args: vec![Expr::Ident("addr".to_string())],
+                    },
                     Expr::Binary {
                         op: BinaryOp::Add,
                         lhs: boxed(Expr::Ident("sum".to_string())),
@@ -295,7 +311,7 @@ mod tests {
 
         assert_eq!(
             expr.identifier_refs(),
-            vec!["overflow", "stream", "sum", "carry"]
+            vec!["overflow", "stream", "ram", "addr", "sum", "carry"]
         );
     }
 

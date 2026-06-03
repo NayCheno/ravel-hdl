@@ -1,0 +1,7 @@
+module UnsupportedMethodCall {
+  input ram: u8;
+  input addr: u4;
+  output y: u8;
+
+  drive y = ram.read(addr);
+}

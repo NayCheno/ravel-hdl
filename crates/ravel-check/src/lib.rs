@@ -886,6 +886,17 @@ impl Checker {
                 self.check_expr_symbols(base, span, reported);
                 self.report_unsupported_field_access(base, field, span);
             }
+            Expr::MethodCall {
+                receiver,
+                method,
+                args,
+            } => {
+                self.check_expr_symbols(receiver, span, reported);
+                for arg in args {
+                    self.check_expr_symbols(arg, span, reported);
+                }
+                self.report_unsupported_method_call(receiver, method, span);
+            }
             Expr::Call { callee, args } => {
                 if is_width_helper(callee) {
                     self.check_width_helper_shape(callee, args, span);
@@ -910,6 +921,20 @@ impl Checker {
         )
         .with_hint(
             "Use a flat signal name for now; stream field semantics will be enabled in a later ready/valid slice.",
+        );
+    }
+
+    fn report_unsupported_method_call(&mut self, receiver: &Expr, method: &str, span: &Span) {
+        self.error(
+            "RVL0605",
+            format!(
+                "method call `{}` is not supported in the current checker slice",
+                method_call_label(receiver, method)
+            ),
+            Some(span.clone()),
+        )
+        .with_hint(
+            "Use a flat signal expression for now; memory method semantics will be enabled in a later sync-memory slice.",
         );
     }
 
@@ -1116,6 +1141,16 @@ fn field_access_label(base: &Expr, field: &str) -> String {
             format!("{}.{}", field_access_label(base, parent), field)
         }
         _ => format!("<expr>.{field}"),
+    }
+}
+
+fn method_call_label(receiver: &Expr, method: &str) -> String {
+    match receiver {
+        Expr::Ident(name) => format!("{name}.{method}"),
+        Expr::FieldAccess { base, field } => {
+            format!("{}.{}", field_access_label(base, field), method)
+        }
+        _ => format!("<expr>.{method}"),
     }
 }
 
@@ -1429,6 +1464,30 @@ module UnsupportedFieldTarget {
         assert!(
             codes(&diagnostics).contains(&"RVL0604"),
             "expected unsupported field target diagnostic, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_unsupported_method_call_expression() {
+        let diagnostics = diagnostics_for(
+            r#"
+module UnsupportedMethodCall {
+  input ram: u8;
+  input addr: u4;
+  output y: u8;
+
+  drive y = ram.read(addr);
+}
+"#,
+        );
+
+        assert!(
+            codes(&diagnostics).contains(&"RVL0605"),
+            "expected unsupported method call diagnostic, got {diagnostics:#?}"
+        );
+        assert!(
+            !codes(&diagnostics).contains(&"RVL0501"),
+            "method names should not be reported as undeclared symbols, got {diagnostics:#?}"
         );
     }
 

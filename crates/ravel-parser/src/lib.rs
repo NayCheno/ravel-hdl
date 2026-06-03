@@ -250,10 +250,19 @@ impl ExprParser {
                     token: token.text(),
                 });
             };
-            expr = Expr::FieldAccess {
-                base: Box::new(expr),
-                field,
-            };
+            if self.take_symbol("(") {
+                let args = self.parse_argument_list()?;
+                expr = Expr::MethodCall {
+                    receiver: Box::new(expr),
+                    method: field,
+                    args,
+                };
+            } else {
+                expr = Expr::FieldAccess {
+                    base: Box::new(expr),
+                    field,
+                };
+            }
         }
         Ok(expr)
     }
@@ -268,16 +277,7 @@ impl ExprParser {
             ExprToken::Ident(name) if name == "false" => Ok(Expr::BoolLiteral(false)),
             ExprToken::Ident(name) => {
                 if self.take_symbol("(") {
-                    let mut args = Vec::new();
-                    if !self.check_symbol(")") {
-                        loop {
-                            args.push(self.parse_ternary()?);
-                            if !self.take_symbol(",") {
-                                break;
-                            }
-                        }
-                    }
-                    self.expect_symbol(")")?;
+                    let args = self.parse_argument_list()?;
                     Ok(Expr::Call { callee: name, args })
                 } else {
                     Ok(Expr::Ident(name))
@@ -293,6 +293,20 @@ impl ExprParser {
                 token: other.text(),
             }),
         }
+    }
+
+    fn parse_argument_list(&mut self) -> Result<Vec<Expr>, ExprParseError> {
+        let mut args = Vec::new();
+        if !self.check_symbol(")") {
+            loop {
+                args.push(self.parse_ternary()?);
+                if !self.take_symbol(",") {
+                    break;
+                }
+            }
+        }
+        self.expect_symbol(")")?;
+        Ok(args)
     }
 
     fn peek(&self) -> Option<&ExprToken> {
@@ -858,6 +872,25 @@ mod tests {
     }
 
     #[test]
+    fn parsed_module_carries_method_call_rhs_expr() {
+        let module = parse_module(
+            "module MethodCall {\n  input ram: u8;\n  input addr: u4;\n  output y: u8;\n\n  drive y = ram.read(addr);\n}\n",
+            "method_call.rvl",
+        )
+        .expect("module parser should preserve method call AST");
+
+        assert_eq!(module.drives[0].rhs, "ram.read(addr)");
+        assert_eq!(
+            module.drives[0].rhs_expr,
+            Some(Expr::MethodCall {
+                receiver: boxed(Expr::Ident("ram".to_string())),
+                method: "read".to_string(),
+                args: vec![Expr::Ident("addr".to_string())],
+            })
+        );
+    }
+
+    #[test]
     fn parsed_module_carries_field_access_lhs_target() {
         let module = parse_module(
             "module FieldTarget {\n  input ready: bit;\n\n  drive in.ready = ready;\n}\n",
@@ -994,13 +1027,22 @@ mod tests {
     }
 
     #[test]
-    fn expression_parser_rejects_method_call_until_memory_slice() {
-        let err = parse_expr("ram.read(addr)").expect_err("method calls are not in the Expr slice");
+    fn parses_method_call_expression_ast() {
+        let expr = parse_expr("ram.read(addr, idx + 1)").expect("method call should parse");
 
         assert_eq!(
-            err,
-            ExprParseError::TrailingToken {
-                token: "(".to_string(),
+            expr,
+            Expr::MethodCall {
+                receiver: boxed(Expr::Ident("ram".to_string())),
+                method: "read".to_string(),
+                args: vec![
+                    Expr::Ident("addr".to_string()),
+                    Expr::Binary {
+                        op: BinaryOp::Add,
+                        lhs: boxed(Expr::Ident("idx".to_string())),
+                        rhs: boxed(Expr::IntLiteral("1".to_string())),
+                    },
+                ],
             }
         );
     }

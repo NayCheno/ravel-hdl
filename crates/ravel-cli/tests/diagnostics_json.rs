@@ -162,6 +162,10 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_unsupported_field_target.json"),
         ),
         (
+            "examples/invalid/unsupported_method_call.rvl",
+            include_str!("../../../tests/golden/check_unsupported_method_call.json"),
+        ),
+        (
             "examples/invalid/int_literal_overflow.rvl",
             include_str!("../../../tests/golden/check_int_literal_overflow.json"),
         ),
@@ -365,6 +369,34 @@ fn unsupported_field_target_json_preserves_assignment_span_and_hint() {
     assert!(span.is_object(), "RVL0604 should include a source span");
     assert!(
         normalized_path(&span["file"]).ends_with("examples/invalid/unsupported_field_target.rvl")
+    );
+    assert_eq!(span["line"], 6);
+    assert_eq!(span["column"], 1);
+}
+
+#[test]
+fn unsupported_method_call_json_preserves_assignment_span_and_hint() {
+    let payload = payload_for(workspace_path(
+        "examples/invalid/unsupported_method_call.rvl",
+    ));
+
+    assert_check_payload_contract(&payload, false);
+    let diagnostic = &payload["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "RVL0605");
+    assert_eq!(diagnostic["severity"], "Error");
+    assert_eq!(
+        diagnostic["message"],
+        "method call `ram.read` is not supported in the current checker slice"
+    );
+    assert_eq!(
+        diagnostic["hint"],
+        "Use a flat signal expression for now; memory method semantics will be enabled in a later sync-memory slice."
+    );
+
+    let span = &diagnostic["span"];
+    assert!(span.is_object(), "RVL0605 should include a source span");
+    assert!(
+        normalized_path(&span["file"]).ends_with("examples/invalid/unsupported_method_call.rvl")
     );
     assert_eq!(span["line"], 6);
     assert_eq!(span["column"], 1);
@@ -1224,6 +1256,18 @@ module UnsupportedFieldTarget {
   output y: bit;
   drive y = in;
   drive in.ready = y;
+}
+"#,
+        ),
+        (
+            "unsupported-method-call",
+            "RVL0605",
+            r#"
+module UnsupportedMethodCall {
+  input ram: u8;
+  input addr: u4;
+  output y: u8;
+  drive y = ram.read(addr);
 }
 "#,
         ),

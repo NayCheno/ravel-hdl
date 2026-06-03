@@ -13,7 +13,9 @@ unsupported parse-phase diagnostics 测试锁定。
 - 当前 checker 不检查 address width、data width、read/write collision 或 port
   conflict。
 - 当前 emitter 没有 RAM pattern。
-- 当前 expression policy 尚未实现 method call，例如 `data.read(rptr)`。
+- 当前 expression policy 已能把 `data.read(rptr)` 这类 method call 保存为
+  internal Expr AST，并用 `RVL0605` 报告 unsupported；memory semantics 和
+  lowering 仍未实现。
 
 ## 第一垂直切片决策
 

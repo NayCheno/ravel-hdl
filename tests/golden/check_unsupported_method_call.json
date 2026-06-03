@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0605",
+      "hint": "Use a flat signal expression for now; memory method semantics will be enabled in a later sync-memory slice.",
+      "message": "method call `ram.read` is not supported in the current checker slice",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/unsupported_method_call.rvl",
+        "line": 6,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}
