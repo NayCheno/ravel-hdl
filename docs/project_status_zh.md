@@ -208,7 +208,7 @@ circt-opt --version
 - [x] `wire` / `comb` / `assert` v0.1 状态已冻结：`wire` / `comb` 是 limited seed surface，`assert` 是 parser/comment skeleton。
 - [x] Diagnostics JSON contract tests / golden fixtures 覆盖 ok、parse-phase error、spanless、spanned payload 和当前 checker code taxonomy。
 - [x] Declaration/reset diagnostics `RVL0101`-`RVL0102` 已有 invalid fixtures、CLI JSON goldens 和 span/hint tests。
-- [x] RHS undeclared symbol diagnostic `RVL0501` 已有 checker tests、invalid fixture、CLI JSON golden 和 seq RHS CLI test；checker 优先使用 parsed RHS refs，缺失时回退 raw scanner。
+- [x] RHS undeclared symbol diagnostic `RVL0501` 已有 checker tests、drive/comb invalid fixtures、CLI JSON goldens 和 seq RHS CLI test；checker 优先使用 parsed RHS refs，缺失时回退 raw scanner。
 - [x] Width helper diagnostics `RVL0601` / `RVL0602` / `RVL0611` 已有 checker unit tests、invalid fixtures 和 CLI JSON golden；当前仍不做完整 typed width checking 或 compound helper lowering。
 - [x] Binary arithmetic diagnostic `RVL0612` 已覆盖 `+` / `-` exact-match operand type inference 和 CLI JSON golden。
 - [x] Comparison diagnostic `RVL0613` 已覆盖 operand exact-match type inference 和 CLI JSON golden。

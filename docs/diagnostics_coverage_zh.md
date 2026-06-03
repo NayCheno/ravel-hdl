@@ -56,7 +56,7 @@
 | `RVL0403` | `comb` assignment targets an input | `examples/invalid/comb_input_target.rvl` | `tests/golden/check_comb_input_target.json` | checker taxonomy test |
 | `RVL0404` | `comb` assignment target is undeclared | `examples/invalid/comb_undeclared_target.rvl` | `tests/golden/check_comb_undeclared_target.json` | checker taxonomy test |
 | `RVL0405` | `comb` wire target is assigned more than once | `examples/invalid/comb_duplicate_wire_target.rvl` | `tests/golden/check_comb_duplicate_wire_target.json` | checker taxonomy test |
-| `RVL0501` | RHS references an undeclared symbol | `examples/invalid/undeclared_rhs_symbol.rvl`; seq temp fixture in diagnostics JSON tests | `tests/golden/check_undeclared_rhs_symbol.json` | `undeclared_rhs_symbol_json_preserves_assignment_span`; checker RHS reference tests |
+| `RVL0501` | RHS references an undeclared symbol | `examples/invalid/undeclared_rhs_symbol.rvl`; `examples/invalid/comb_undeclared_rhs_symbol.rvl`; seq temp fixture in diagnostics JSON tests | `tests/golden/check_undeclared_rhs_symbol.json`; `tests/golden/check_comb_undeclared_rhs_symbol.json` | `undeclared_rhs_symbol_json_preserves_assignment_span`; checker RHS reference tests |
 | `RVL0601` | width helper call shape is invalid | `examples/invalid/bad_width_helper.rvl` | `tests/golden/check_bad_width_helper.json` | `bad_width_helper_json_preserves_assignment_span_and_hint` |
 | `RVL0602` | width helper operand type is invalid | `examples/invalid/helper_operand_type_mismatch.rvl` | `tests/golden/check_helper_operand_type_mismatch.json` | `helper_operand_type_mismatch_json_preserves_assignment_span_and_hint` |
 | `RVL0603` | unsupported non-stream RHS field access | `examples/invalid/unsupported_field_access.rvl` | `tests/golden/check_unsupported_field_access.json` | `unsupported_field_access_json_preserves_assignment_span_and_hint` |
@@ -93,9 +93,9 @@
 
 ## Known Coverage Notes
 
-- `RVL0501` has a fixed drive-RHS fixture/golden plus a temporary seq-RHS
-  fixture in `undeclared_rhs_symbol_json_preserves_assignment_span`; keep both
-  surfaces covered before changing RHS reference diagnostics.
+- `RVL0501` has fixed drive-RHS and comb-RHS fixtures/goldens plus a temporary
+  seq-RHS fixture in `undeclared_rhs_symbol_json_preserves_assignment_span`;
+  keep all three surfaces covered before changing RHS reference diagnostics.
 - `RVL0610` and `RVL0620` intentionally have multiple representative fixtures
   because one code covers several expression-context checks.
 - `examples/memory_accumulator.rvl` remains an advanced design target; its golden

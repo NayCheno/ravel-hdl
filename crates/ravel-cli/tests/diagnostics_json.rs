@@ -234,6 +234,10 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_undeclared_rhs_symbol.json"),
         ),
         (
+            "examples/invalid/comb_undeclared_rhs_symbol.rvl",
+            include_str!("../../../tests/golden/check_comb_undeclared_rhs_symbol.json"),
+        ),
+        (
             "examples/invalid/bad_sync_memory.rvl",
             include_str!("../../../tests/golden/check_bad_sync_memory.json"),
         ),
@@ -1143,29 +1147,32 @@ fn boolean_result_assignment_mismatch_json_preserves_assignment_span_and_hint() 
 
 #[test]
 fn undeclared_rhs_symbol_json_preserves_assignment_span() {
-    let fixed_payload = payload_for(workspace_path("examples/invalid/undeclared_rhs_symbol.rvl"));
-    assert_check_payload_contract(&fixed_payload, false);
+    let fixed_cases = [
+        ("examples/invalid/undeclared_rhs_symbol.rvl", 4),
+        ("examples/invalid/comb_undeclared_rhs_symbol.rvl", 6),
+    ];
 
-    let fixed_diagnostic = &fixed_payload["diagnostics"][0];
-    assert_eq!(fixed_diagnostic["code"], "RVL0501");
-    assert_eq!(
-        fixed_diagnostic["message"],
-        "expression references undeclared symbol `missing`"
-    );
-    assert_eq!(
-        fixed_diagnostic["hint"],
-        "Declare `missing` or replace it with a declared signal."
-    );
+    for (path, expected_line) in fixed_cases {
+        let payload = payload_for(workspace_path(path));
 
-    let fixed_span = &fixed_diagnostic["span"];
-    assert!(
-        fixed_span.is_object(),
-        "RVL0501 should include a source span"
-    );
-    assert!(normalized_path(&fixed_span["file"])
-        .ends_with("examples/invalid/undeclared_rhs_symbol.rvl"));
-    assert_eq!(fixed_span["line"], 4);
-    assert_eq!(fixed_span["column"], 1);
+        assert_check_payload_contract(&payload, false);
+        let diagnostic = &payload["diagnostics"][0];
+        assert_eq!(diagnostic["code"], "RVL0501");
+        assert_eq!(
+            diagnostic["message"],
+            "expression references undeclared symbol `missing`"
+        );
+        assert_eq!(
+            diagnostic["hint"],
+            "Declare `missing` or replace it with a declared signal."
+        );
+
+        let span = &diagnostic["span"];
+        assert!(span.is_object(), "RVL0501 should include a source span");
+        assert!(normalized_path(&span["file"]).ends_with(path));
+        assert_eq!(span["line"], expected_line);
+        assert_eq!(span["column"], 1);
+    }
 
     let cases = [
         (

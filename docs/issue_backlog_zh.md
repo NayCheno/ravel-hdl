@@ -281,6 +281,29 @@ cargo test -p ravel-cli --test diagnostics_json
 make validate
 ```
 
+### P2-09 锁定 `comb` RHS undeclared symbol diagnostic golden（已完成）
+
+范围：
+
+- 为 `RVL0501` 增加 fixed comb-RHS invalid fixture 和 CLI JSON golden。
+- 保留已有 fixed drive-RHS fixture 和 seq-RHS 临时 fixture 覆盖，不改变 RHS
+  reference checker 语义。
+- 同步 diagnostics coverage matrix、tests docs 和 project status。
+
+验收：
+
+- `RVL0501` 在 CLI diagnostics test 中覆盖 drive、comb 和 seq 三个当前 RHS
+  检查入口。
+- `tests/golden/` 对 fixed drive-RHS 和 comb-RHS payload 均有 representative
+  JSON。
+
+验证：
+
+```bash
+cargo test -p ravel-cli --test diagnostics_json
+make validate
+```
+
 ## Phase 3：SystemVerilog Emitter Hardening
 
 ### P3-01 覆盖 `emit-sv -o` CLI 行为（已完成）

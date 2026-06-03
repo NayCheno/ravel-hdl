@@ -1,0 +1,10 @@
+module CombUndeclaredRhsSymbol {
+  output y: u1;
+  wire tmp: u1;
+
+  comb {
+    tmp = missing;
+  }
+
+  drive y = tmp;
+}
