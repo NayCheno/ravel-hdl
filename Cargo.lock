@@ -171,6 +171,7 @@ dependencies = [
  "clap",
  "ravel-ast",
  "ravel-check",
+ "ravel-diagnostics",
  "ravel-emit-sv",
  "ravel-parser",
  "serde_json",
@@ -206,6 +207,7 @@ name = "ravel-parser"
 version = "0.1.0"
 dependencies = [
  "ravel-ast",
+ "ravel-diagnostics",
  "ravel-span",
  "thiserror",
 ]

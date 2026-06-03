@@ -1,4 +1,5 @@
 use ravel_ast::*;
+use ravel_diagnostics::Diagnostic;
 use ravel_span::Span;
 use thiserror::Error;
 
@@ -12,6 +13,48 @@ pub enum ParseError {
     UnterminatedSeq,
     #[error("unterminated module")]
     UnterminatedModule,
+}
+
+impl ParseError {
+    pub fn to_diagnostic(&self, file: &str) -> Diagnostic {
+        match self {
+            ParseError::ExpectedModule { line } => diagnostic_with_hint(
+                "RVL0001",
+                "expected `module Name {` before any module items",
+                Some(Span::line(file, *line)),
+                "Start the file with `module Name {`.",
+            ),
+            ParseError::BadLine { line, text } => diagnostic_with_hint(
+                "RVL0002",
+                format!("could not parse line {}: {}", line, text),
+                Some(Span::line(file, *line)),
+                "Use the Phase 0 module/port/reg/seq/drive subset.",
+            ),
+            ParseError::UnterminatedSeq => diagnostic_with_hint(
+                "RVL0003",
+                "unterminated seq block",
+                None,
+                "Close the current `seq` block with `}`.",
+            ),
+            ParseError::UnterminatedModule => diagnostic_with_hint(
+                "RVL0004",
+                "unterminated module",
+                None,
+                "Close the module with `}`.",
+            ),
+        }
+    }
+}
+
+fn diagnostic_with_hint(
+    code: impl Into<String>,
+    message: impl Into<String>,
+    span: Option<Span>,
+    hint: impl Into<String>,
+) -> Diagnostic {
+    let mut diagnostic = Diagnostic::error(code, message, span);
+    diagnostic.with_hint(hint);
+    diagnostic
 }
 
 pub fn parse_module(src: &str, file: &str) -> Result<Module, ParseError> {
@@ -339,5 +382,25 @@ mod tests {
             }
             other => panic!("expected BadLine, got {other:?}"),
         }
+    }
+
+    #[test]
+    fn maps_parse_error_to_repairable_diagnostic() {
+        let diagnostic = ParseError::BadLine {
+            line: 6,
+            text: "stream in: input ready_valid<u32>;".to_string(),
+        }
+        .to_diagnostic("examples/ready_valid_pipeline.rvl");
+
+        assert_eq!(diagnostic.code, "RVL0002");
+        assert_eq!(
+            diagnostic.message,
+            "could not parse line 6: stream in: input ready_valid<u32>;"
+        );
+        assert_eq!(diagnostic.span.unwrap().line, 6);
+        assert_eq!(
+            diagnostic.hint.as_deref(),
+            Some("Use the Phase 0 module/port/reg/seq/drive subset.")
+        );
     }
 }

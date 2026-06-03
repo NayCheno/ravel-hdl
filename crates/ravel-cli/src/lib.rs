@@ -2,6 +2,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use clap::{Parser, Subcommand};
+use ravel_diagnostics::Diagnostic;
 
 #[derive(Parser, Debug)]
 #[command(name = "ravel")]
@@ -32,15 +33,19 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     let cli = Cli::parse();
     match cli.command {
         Command::Check { file, json } => {
-            let module = load_module(&file)?;
+            let src = fs::read_to_string(&file)?;
+            let file_name = file.to_string_lossy().to_string();
+            let module = match ravel_parser::parse_module(&src, &file_name) {
+                Ok(module) => module,
+                Err(err) if json => {
+                    print_check_json(false, "parse", vec![err.to_diagnostic(&file_name)])?;
+                    return Ok(());
+                }
+                Err(err) => return Err(Box::new(err)),
+            };
             let diagnostics = ravel_check::check_module(&module);
             if json {
-                let payload = serde_json::json!({
-                    "ok": diagnostics.is_empty(),
-                    "phase": "check",
-                    "diagnostics": diagnostics,
-                });
-                println!("{}", serde_json::to_string_pretty(&payload)?);
+                print_check_json(diagnostics.is_empty(), "check", diagnostics)?;
             } else if diagnostics.is_empty() {
                 println!("ok");
             } else {
@@ -76,6 +81,20 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             println!("{}", serde_json::to_string_pretty(&module)?);
         }
     }
+    Ok(())
+}
+
+fn print_check_json(
+    ok: bool,
+    phase: &str,
+    diagnostics: Vec<Diagnostic>,
+) -> Result<(), serde_json::Error> {
+    let payload = serde_json::json!({
+        "ok": ok,
+        "phase": phase,
+        "diagnostics": diagnostics,
+    });
+    println!("{}", serde_json::to_string_pretty(&payload)?);
     Ok(())
 }
 
