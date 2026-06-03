@@ -93,6 +93,7 @@ Phase 3：SystemVerilog emitter hardening。
 ## Docker Ubuntu 24.04 开发方式
 
 Docker 镜像只负责提供一致的 Ubuntu 24.04 Rust/Python 开发与验证环境，不承担项目架构职责。
+`make validate` 会导出平台相关的 `UV_PROJECT_ENVIRONMENT`，避免 Windows 宿主机和 Ubuntu 容器在 bind mount 上复用同一个 `.venv`。
 
 Host commands（Windows PowerShell）：
 
@@ -183,5 +184,5 @@ circt-opt --version
 - [x] Diagnostics JSON contract tests / golden fixtures 覆盖 ok、parse-phase error、spanless、spanned payload 和当前 checker code taxonomy。
 - [x] CI workflow 覆盖 Rust gate、counter CLI gate 和 Python help gate。
 - [x] Python harness 依赖通过 `pyproject.toml` / `uv.lock` 锁定。
-- [x] Python benchmark harness JSONL 输出有 seed unittest 覆盖。
+- [x] Python benchmark / analysis harness JSONL 输出和 status summary 有 seed unittest 覆盖。
 - [ ] issue tracker 拆分 Phase 1-3 work items。

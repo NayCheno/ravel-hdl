@@ -24,7 +24,7 @@ def main(path: str | Path) -> None:
         if line.strip()
     ]
     by_status = Counter(row.get("status", "unknown") for row in rows)
-    print(dict(by_status))
+    print(json.dumps(dict(by_status), sort_keys=True))
 
 
 if __name__ == "__main__":

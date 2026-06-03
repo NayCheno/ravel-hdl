@@ -21,5 +21,5 @@ Current automated seed coverage:
 - AST JSON golden fixture for `examples/counter.rvl`;
 - diagnostics JSON contract tests for ok payloads, parse-phase errors, spanless diagnostics, spanned diagnostics, and the current checker code taxonomy;
 - diagnostics JSON golden fixtures for ok, checker-error, and parser-error payloads;
-- Python unittest coverage for benchmark JSONL harness output;
+- Python unittest coverage for benchmark JSONL harness output and analysis status summaries;
 - SystemVerilog golden test for `examples/counter.rvl`.

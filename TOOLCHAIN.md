@@ -61,6 +61,10 @@ The Python harness is tracked by `pyproject.toml` and `uv.lock`. It currently
 has no third-party dependencies; future benchmark or model-client dependencies
 should be added through uv and committed with an updated lockfile.
 
+`make validate` exports a platform-specific `UV_PROJECT_ENVIRONMENT` so a
+Windows host and the Ubuntu container do not share the same virtual environment
+directory on the bind-mounted workspace.
+
 ## Optional Future Hardware Tools
 
 These tools are useful for later simulation, synthesis, and CIRCT backend work,

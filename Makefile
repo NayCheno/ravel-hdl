@@ -2,6 +2,9 @@
 
 DOCKER_IMAGE ?= ravel-hdl-dev:ubuntu24.04
 HOST_WORKDIR ?= $(shell pwd -W 2>/dev/null || pwd)
+UV_ENV_PLATFORM ?= $(shell uname -s 2>/dev/null || echo local)
+UV_PROJECT_ENVIRONMENT ?= .venv-$(UV_ENV_PLATFORM)
+export UV_PROJECT_ENVIRONMENT
 
 fmt:
 	cargo fmt --all --check
