@@ -268,6 +268,48 @@ mod tests {
         assert_eq!(reparsed, module);
     }
 
+    fn assert_format_is_parseable_and_idempotent(source: &str, file: &str) {
+        let module = ravel_parser::parse_module(source, file)
+            .unwrap_or_else(|err| panic!("{file} should parse before formatting: {err:?}"));
+        let formatted = format_module(&module);
+        let reparsed = ravel_parser::parse_module(&formatted, file)
+            .unwrap_or_else(|err| panic!("formatted {file} should parse: {err:?}"));
+
+        assert_eq!(format_module(&reparsed), formatted);
+    }
+
+    #[test]
+    fn round_trips_current_limited_examples_through_format_and_parse() {
+        for (source, file) in [
+            (
+                include_str!("../../../examples/saturating_add.rvl"),
+                "examples/saturating_add.rvl",
+            ),
+            (
+                include_str!("../../../examples/ready_valid_pass.rvl"),
+                "examples/ready_valid_pass.rvl",
+            ),
+            (
+                include_str!("../../../examples/ready_valid_fire.rvl"),
+                "examples/ready_valid_fire.rvl",
+            ),
+            (
+                include_str!("../../../examples/ready_valid_when.rvl"),
+                "examples/ready_valid_when.rvl",
+            ),
+            (
+                include_str!("../../../examples/guarded_sync_memory.rvl"),
+                "examples/guarded_sync_memory.rvl",
+            ),
+            (
+                include_str!("../../../examples/single_port_mem.rvl"),
+                "examples/single_port_mem.rvl",
+            ),
+        ] {
+            assert_format_is_parseable_and_idempotent(source, file);
+        }
+    }
+
     #[test]
     fn formats_limited_wire_comb_assert_golden_source() {
         let module = ravel_parser::parse_module(

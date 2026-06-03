@@ -139,6 +139,32 @@ cargo test --workspace
 make validate
 ```
 
+### P4-07 扩展 current limited gate formatter round-trip 覆盖（已完成）
+
+范围：
+
+- 为当前 limited gate examples 增加 `parse -> format -> parse -> format`
+  幂等测试。
+- 覆盖 `examples/saturating_add.rvl`、`examples/ready_valid_pass.rvl`、
+  `examples/ready_valid_fire.rvl`、`examples/ready_valid_when.rvl`、
+  `examples/guarded_sync_memory.rvl` 和 `examples/single_port_mem.rvl`。
+- 不新增 formatter 语义，不改变 canonical source golden，不扩大 advanced
+  examples 支持范围。
+
+验收：
+
+- 当前 limited gate examples 的 formatted source 可重新解析。
+- 二次 formatting 输出保持稳定。
+- ready/valid pipeline、FIFO、memory accumulator 等 advanced examples 不进入
+  formatter round-trip gate。
+
+验证：
+
+```bash
+cargo test -p ravel-format
+git diff --check
+```
+
 ## Phase 5：LLM Repair Harness Without Model Dependency
 
 ### P5-01 文档化 benchmark JSONL schema（已完成）
