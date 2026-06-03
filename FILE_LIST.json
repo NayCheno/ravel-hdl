@@ -59,6 +59,7 @@
     "docs/10_mlir_circt_backend_strategy_zh.md",
     "docs/architecture.mmd",
     "docs/ast_json_schema.md",
+    "docs/benchmark_graduation_criteria_zh.md",
     "docs/benchmark_jsonl_schema.md",
     "docs/expression_width_policy_zh.md",
     "docs/formatting_contract_zh.md",
@@ -110,5 +111,5 @@
     "tests/python/test_llm_repair_loop.py",
     "tests/python/test_run_benchmarks.py"
   ],
-  "count": 109
+  "count": 110
 }

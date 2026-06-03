@@ -306,7 +306,7 @@ git diff --check
 git diff --check
 ```
 
-### P6R-06 定义 advanced benchmark graduation criteria
+### P6R-06 定义 advanced benchmark graduation criteria（已完成）
 
 范围：
 
@@ -318,6 +318,7 @@ git diff --check
 
 - `benchmarks/seed_tasks.csv` 中的每类任务都有 graduation checklist。
 - README / status docs 仍区分 current support 与 research target。
+- `docs/benchmark_graduation_criteria_zh.md` 记录每个 seed task 的当前状态、升级阻塞项、验证要求和 JSONL compatibility 规则。
 
 验证：
 

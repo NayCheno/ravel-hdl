@@ -7,6 +7,10 @@ harness. It is a Phase 5 no-model contract: it does not imply that a model API,
 Verilator/Yosys, CIRCT/MLIR, or advanced examples are wired into the current
 gate.
 
+Benchmark JSONL rows are run evidence, not support declarations. Graduation
+criteria for advanced tasks are tracked separately in
+`docs/benchmark_graduation_criteria_zh.md`.
+
 ## Current Seed Output
 
 `scripts/run_benchmarks.py` reads `benchmarks/seed_tasks.csv` and emits one JSON
