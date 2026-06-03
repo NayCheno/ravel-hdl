@@ -57,6 +57,11 @@ def format_golden_for(example_path: str) -> str:
     return f"tests/golden/format_{stem}.rvl"
 
 
+def sv_golden_for(example_path: str) -> str:
+    stem = Path(example_path).stem
+    return f"tests/golden/{stem}.sv"
+
+
 def ast_json_golden_for(example_path: str) -> str:
     stem = Path(example_path).stem
     return f"tests/golden/ast_{stem}.json"
@@ -158,6 +163,24 @@ class ExampleStatusTest(unittest.TestCase):
             elif status == "advanced_design_target":
                 self.assertFalse((ROOT / golden).exists(), golden)
                 self.assertNotIn(f'"format", "{path}"', cli_test)
+
+    def test_current_gates_have_sv_golden_coverage(self) -> None:
+        cli_test = CLI_TEST.read_text(encoding="utf-8")
+
+        for entry in example_entries():
+            path = entry["path"]
+            status = entry["status"]
+            assert isinstance(path, str)
+            golden = sv_golden_for(path)
+
+            if status in {"phase0_mvp_gate", "limited_current_gate"}:
+                self.assertTrue((ROOT / golden).is_file(), golden)
+                self.assertIn(f'"{path}"', cli_test)
+                include_path = re.escape(f"../../../{golden}")
+                self.assertRegex(cli_test, rf'include_str!\(\s*"{include_path}"\s*\)')
+            elif status == "advanced_design_target":
+                self.assertFalse((ROOT / golden).exists(), golden)
+                self.assertNotIn(f'include_str!("../../../{golden}")', cli_test)
 
     def test_current_gates_have_ast_json_golden_coverage(self) -> None:
         cli_test = CLI_TEST.read_text(encoding="utf-8")

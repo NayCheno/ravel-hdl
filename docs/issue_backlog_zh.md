@@ -422,6 +422,32 @@ uv run python -m unittest discover -s tests/python
 git diff --check
 ```
 
+### G-18 校验 examples 状态索引与 SystemVerilog golden 覆盖一致（已完成）
+
+范围：
+
+- 扩展 Python unittest，从 `examples/status.json` 推导 current gates。
+- 校验 `phase0_mvp_gate` 和 `limited_current_gate` 均有
+  `tests/golden/<stem>.sv`。
+- 校验 current gates 已被 `ravel-cli` `emit-sv` golden tests 引用。
+- 校验 `advanced_design_target` 不存在同名 SV golden，也不进入 CLI `emit-sv`
+  gate。
+- 不修改 compiler、examples 源码或 golden payload。
+
+验收：
+
+- 如果新增 current gate 但忘记补 SV golden / CLI `emit-sv` test，Python
+  unittest 会失败。
+- `examples/counter.rvl` 作为 `phase0_mvp_gate` 也受该检查保护。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_example_status
+uv run python -m unittest discover -s tests/python
+git diff --check
+```
+
 ## Phase 1：Parser / AST Hardening
 
 ### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态（已完成）
