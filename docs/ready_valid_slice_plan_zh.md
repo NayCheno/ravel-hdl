@@ -120,7 +120,7 @@ foundation 之上接入 field-level symbols、checker 和 lowering 测试。
 当前第一切片已覆盖：
 
 - parser unit test：`stream in: input ready_valid<u32>;`；
-- AST JSON CLI test：`streams` top-level field；
+- AST JSON CLI test 和 golden：`streams` top-level field；
 - checker diagnostics：missing module-owned field drive、drive wrong direction、
   unknown field、bare stream RHS、duplicate field drive、unsupported `.fire`
   helper；

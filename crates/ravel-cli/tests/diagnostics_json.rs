@@ -142,6 +142,10 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_counter.json"),
         ),
         (
+            "examples/ready_valid_pass.rvl",
+            include_str!("../../../tests/golden/check_ready_valid_pass.json"),
+        ),
+        (
             "examples/invalid/missing_drive.rvl",
             include_str!("../../../tests/golden/check_missing_drive.json"),
         ),

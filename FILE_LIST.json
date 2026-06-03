@@ -123,6 +123,7 @@
     "tests/README.md",
     "tests/fixtures/repair_missing_drive_replay.json",
     "tests/golden/ast_counter.json",
+    "tests/golden/ast_ready_valid_pass.json",
     "tests/golden/check_counter.json",
     "tests/golden/check_bad_width_helper.json",
     "tests/golden/check_boolean_binary_operand_mismatch.json",
@@ -144,6 +145,7 @@
     "tests/golden/check_missing_ready_valid_drive.json",
     "tests/golden/check_memory_accumulator_parse_error.json",
     "tests/golden/check_ready_valid_parse_error.json",
+    "tests/golden/check_ready_valid_pass.json",
     "tests/golden/check_reset_literal_overflow.json",
     "tests/golden/check_signed_reset_literal_overflow.json",
     "tests/golden/check_sync_fifo_parse_error.json",
@@ -171,5 +173,5 @@
     "tests/python/test_llm_repair_loop.py",
     "tests/python/test_run_benchmarks.py"
   ],
-  "count": 170
+  "count": 172
 }

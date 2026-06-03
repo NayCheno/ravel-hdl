@@ -1082,6 +1082,8 @@ make validate
 - `examples/ready_valid_pass.rvl` 通过 `check` 与 `emit-sv`。
 - `tests/golden/ready_valid_pass.sv` 和
   `tests/golden/format_ready_valid_pass.rvl` 锁定输出。
+- `tests/golden/check_ready_valid_pass.json` 和
+  `tests/golden/ast_ready_valid_pass.json` 锁定 JSON contracts。
 - CLI tests 覆盖 check/emit/format；diagnostics JSON tests 覆盖 `RVL070x`。
 - advanced `ready_valid_pipeline.rvl` / `sync_fifo.rvl` 仍作为 unsupported parse
   diagnostics，不升级为 pass gate。

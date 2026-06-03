@@ -1,0 +1,81 @@
+{
+  "name": "ReadyValidPass",
+  "ports": [],
+  "streams": [
+    {
+      "name": "in",
+      "direction": "Input",
+      "payload_ty": {
+        "UInt": 32
+      },
+      "span": {
+        "file": "examples/ready_valid_pass.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 2,
+        "column": 1
+      }
+    },
+    {
+      "name": "out",
+      "direction": "Output",
+      "payload_ty": {
+        "UInt": 32
+      },
+      "span": {
+        "file": "examples/ready_valid_pass.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 3,
+        "column": 1
+      }
+    }
+  ],
+  "regs": [],
+  "wires": [],
+  "combs": [],
+  "seqs": [],
+  "drives": [
+    {
+      "lhs": "in.ready",
+      "rhs": "out.ready",
+      "span": {
+        "file": "examples/ready_valid_pass.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 5,
+        "column": 1
+      }
+    },
+    {
+      "lhs": "out.valid",
+      "rhs": "in.valid",
+      "span": {
+        "file": "examples/ready_valid_pass.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 6,
+        "column": 1
+      }
+    },
+    {
+      "lhs": "out.data",
+      "rhs": "in.data",
+      "span": {
+        "file": "examples/ready_valid_pass.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 7,
+        "column": 1
+      }
+    }
+  ],
+  "assertions": [],
+  "span": {
+    "file": "examples/ready_valid_pass.rvl",
+    "start": 0,
+    "end": 0,
+    "line": 1,
+    "column": 1
+  }
+}
