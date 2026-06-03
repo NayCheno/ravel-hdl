@@ -134,7 +134,7 @@ cargo test --workspace
 
 ## Phase 3：SystemVerilog Emitter Hardening
 
-### P3-01 覆盖 `emit-sv -o` CLI 行为
+### P3-01 覆盖 `emit-sv -o` CLI 行为（已完成）
 
 范围：
 

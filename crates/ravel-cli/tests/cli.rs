@@ -1,5 +1,6 @@
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde_json::Value;
 
@@ -44,6 +45,16 @@ fn stdout(output: &Output) -> String {
 
 fn stderr(output: &Output) -> String {
     String::from_utf8(output.stderr.clone()).expect("stderr should be UTF-8")
+}
+
+fn temp_dir(stem: &str) -> PathBuf {
+    let suffix = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .expect("system clock should be after Unix epoch")
+        .as_nanos();
+    let path = std::env::temp_dir().join(format!("ravel-cli-{stem}-{suffix}"));
+    std::fs::create_dir_all(&path).expect("temporary directory should be created");
+    path
 }
 
 #[test]
@@ -114,6 +125,30 @@ fn emit_sv_counter_matches_golden() {
         stdout(&output),
         include_str!("../../../tests/golden/counter.sv")
     );
+}
+
+#[test]
+fn emit_sv_counter_writes_output_file() {
+    let temp_dir = temp_dir("emit-sv");
+    let output_path = temp_dir.join("nested").join("counter.sv");
+    let output = run_from_workspace(
+        "ravel",
+        &[
+            "emit-sv",
+            "examples/counter.rvl",
+            "--output",
+            output_path.to_str().unwrap(),
+        ],
+    );
+
+    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
+    assert_eq!(stdout(&output), "");
+    assert_eq!(
+        std::fs::read_to_string(&output_path).expect("SV output file should be written"),
+        include_str!("../../../tests/golden/counter.sv")
+    );
+
+    let _ = std::fs::remove_dir_all(temp_dir);
 }
 
 #[test]
