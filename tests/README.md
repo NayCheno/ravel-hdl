@@ -27,7 +27,7 @@ Current automated seed coverage:
 - diagnostics coverage matrix consistency checked by Python unittest for explicit fixture/golden paths, matrix fixture/golden pair registration in the CLI golden table, all checked-in `check_*.json` goldens, golden diagnostic codes, prompt-contract taxonomy coverage, required backticked CLI owner test names, non-error ok payload rows, and checker taxonomy smoke coverage;
 - diagnostics code stability policy documented in `prompts/diagnostics_json_contract.md`, with new-code updates tied to owning tests and JSON goldens;
 - advanced design target examples covered as unsupported parse/check diagnostics, not current pass gates;
-- Python unittest coverage for benchmark JSONL harness placeholder output, no-model compiler-check rows, repair-loop replay prompt assembly, redacted provider config parsing, and analysis status summaries;
+- Python unittest coverage for benchmark JSONL harness placeholder output, no-model compiler-check rows, repair-loop replay prompt assembly, redacted provider config parsing, checked example provider config metadata, and analysis status summaries;
 - Python unittest coverage for `FILE_LIST.json` consistency against `git ls-files`;
 - benchmark JSONL seed schema documented in `docs/benchmark_jsonl_schema.md`;
 - canonical source formatting golden and round-trip tests for counter-class and limited `wire` / `comb` / `assert` source via `ravel-format`;

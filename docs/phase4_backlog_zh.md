@@ -222,6 +222,28 @@ uv run python scripts/llm_repair_loop.py --config config/llm_provider.example.to
 make validate
 ```
 
+### P5-05 锁定 LLM provider example config 验证入口（已完成）
+
+范围：
+
+- 为仓库内 `config/llm_provider.example.toml` 增加直接 Python unittest。
+- 通过 `scripts/llm_repair_loop.py --config ... --print-config` 验证 example
+  config 可解析。
+- 断言 example config 暴露 `base_url`、`model`，且 `api_key` 为空并标记为未配置。
+- 不引入 vendor SDK，不调用模型 API。
+
+验收：
+
+- 用户复制 example config 前，CI 可以证明示例文件仍符合预留 schema。
+- 后续真实 provider 集成仍必须作为单独切片实现。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_llm_repair_loop
+git diff --check
+```
+
 ## Phase 6 Readiness：Protocol / Memory 前置切片
 
 以下任务只做进入 Phase 6 前的工程准备。P6R 条目本身不把 ready/valid、
