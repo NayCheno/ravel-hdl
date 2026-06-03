@@ -17,14 +17,14 @@ RavelHDL 是一门人类可读、LLM 易生成、编译器可严格检查的硬�
 
 - 解析单个 `module`。
 - 解析 `input` / `output` port、`reg ... reset ...`、`seq on rising(clk) reset rst { ... }`、`drive ... = ...;`。
-- 对重复符号、未驱动输出、非法 `:=` 目标、重复 seq assignment、clock/reset 类型做基础检查。
+- 对重复符号、未驱动输出、非法 `:=` 目标、重复 seq assignment、clock/reset 类型、raw RHS 未声明标识符做基础检查。
 - 输出简单 SystemVerilog，包括 port declaration、register declaration、`always_ff` reset branch 和 continuous assign。
 - `ravel` 与 `ravelc` 两个 binary 共享同一 CLI driver。
 - Python benchmark / analysis / repair-loop 脚本是 harness skeleton，支持 `--help` 基线验证。
 
 已有但仅为有限骨架的能力：
 
-- `wire` / `comb` 是 v0.1 limited seed surface：parser/AST 接收 `wire name: type;` 和 `comb { lhs = rhs; }`，checker 只检查 LHS 是否为已声明 wire、是否重复赋值、是否错误赋给 output/reg/input，SystemVerilog emitter 生成 wire declaration 和 `always_comb`。RHS 仍是 raw string，没有 RHS 符号扫描、宽度/类型检查、函数 lower、latch 分析或综合 gate。
+- `wire` / `comb` 是 v0.1 limited seed surface：parser/AST 接收 `wire name: type;` 和 `comb { lhs = rhs; }`，checker 检查 LHS 是否为已声明 wire、是否重复赋值、是否错误赋给 output/reg/input，并对 RHS 做保守未声明标识符扫描；SystemVerilog emitter 生成 wire declaration 和 `always_comb`。RHS 仍是 raw string，没有表达式 parser、宽度/类型检查、函数 lower、latch 分析或综合 gate。
 - `assert` 目前只是 parser/AST skeleton；checker 不检查 property 语义，SystemVerilog emitter 仅保留为注释，不等价于 formal assertion 支持，也不是当前 validation gate。
 - `tests/golden/counter.sv` 覆盖 counter-class subset；`tests/golden/limited_wire_comb_assert.sv` 只锁定 limited emitter contract，不代表 formal assertion lowering 或 advanced example 可综合。
 
@@ -73,7 +73,7 @@ Phase 2：checker hardening。
 
 - 为 duplicate symbol、missing drive、bad reg assignment、clock/reset 类型错误补 diagnostics tests。
 - 保持 diagnostics JSON 稳定，服务后续 LLM repair loop。
-- 暂不引入表达式 parser 或位宽检查。
+- 已加入 raw RHS 未声明标识符的保守 scanner；暂不引入表达式 parser 或位宽检查。
 
 Phase 3：SystemVerilog emitter hardening。
 
@@ -186,6 +186,7 @@ circt-opt --version
 - [x] `wire` / `comb` / `assert` v0.1 状态已冻结：`wire` / `comb` 是 limited seed surface，`assert` 是 parser/comment skeleton。
 - [x] Diagnostics JSON contract tests / golden fixtures 覆盖 ok、parse-phase error、spanless、spanned payload 和当前 checker code taxonomy。
 - [x] Empty reset diagnostic `RVL0102` 已有 invalid fixture、CLI JSON golden 和 span/hint test。
+- [x] Raw RHS undeclared symbol diagnostic `RVL0501` 已有 checker 和 CLI JSON tests。
 - [x] Diagnostics code stability policy 已文档化，新增 code 需要同步 owning tests、CLI JSON contract/golden 和 repair prompt contract。
 - [x] CI workflow 覆盖 Rust gate、counter CLI gate 和 Python help gate。
 - [x] Python harness 依赖通过 `pyproject.toml` / `uv.lock` 锁定。

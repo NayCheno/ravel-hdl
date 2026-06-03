@@ -215,6 +215,45 @@ fn bad_reg_assignment_json_preserves_source_span() {
 }
 
 #[test]
+fn undeclared_rhs_symbol_json_preserves_assignment_span() {
+    let cases = [
+        (
+            "drive-rhs-unknown",
+            "module UnknownDriveRhs {\n  output y: u1;\n\n  drive y = missing;\n}\n",
+            4,
+        ),
+        (
+            "seq-rhs-unknown",
+            "module UnknownSeqRhs {\n  input clk: clock;\n  input rst: reset;\n  output y: u1;\n  reg r: u1 reset 0;\n\n  seq on rising(clk) reset rst {\n    r := missing;\n  }\n\n  drive y = r;\n}\n",
+            8,
+        ),
+    ];
+
+    for (name, source, expected_line) in cases {
+        let fixture = write_temp_ravel_file(name, source);
+        let payload = payload_for(&fixture);
+        let _ = std::fs::remove_file(&fixture);
+
+        assert_check_payload_contract(&payload, false);
+        let diagnostic = &payload["diagnostics"][0];
+        assert_eq!(diagnostic["code"], "RVL0501");
+        assert_eq!(
+            diagnostic["message"],
+            "expression references undeclared symbol `missing`"
+        );
+        assert_eq!(
+            diagnostic["hint"],
+            "Declare `missing` or replace it with a declared signal."
+        );
+
+        let span = &diagnostic["span"];
+        assert!(span.is_object(), "RVL0501 should include a source span");
+        assert_eq!(span["line"], expected_line);
+        assert_eq!(span["column"], 1);
+    }
+}
+
+#[test]
 fn advanced_example_json_reports_parse_phase_diagnostic() {
     let payload = payload_for(workspace_path("examples/ready_valid_pipeline.rvl"));
 
@@ -530,6 +569,16 @@ module CombDuplicateWireTarget {
     tmp = 1;
   }
   drive y = tmp;
+}
+"#,
+        ),
+        (
+            "rhs-undeclared-symbol",
+            "RVL0501",
+            r#"
+module RhsUndeclaredSymbol {
+  output y: u1;
+  drive y = missing;
 }
 "#,
         ),

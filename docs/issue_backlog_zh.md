@@ -82,7 +82,7 @@ cargo test -p ravel-cli --test cli
 
 ## Phase 2：Checker Hardening
 
-### P2-01 定义 RHS symbol reference policy
+### P2-01 定义 RHS symbol reference policy（已完成）
 
 范围：
 
@@ -90,10 +90,17 @@ cargo test -p ravel-cli --test cli
 - 如果实现，只做保守 scanner，不引入完整表达式 parser。
 - 同步 diagnostics code taxonomy 和 invalid-input tests。
 
+决策：
+
+- v0.1 对 `drive`、`seq :=`、limited `comb =` 的 RHS 做保守未声明标识符扫描。
+- 该检查只识别普通 identifier token，忽略 `zext` / `sext` / `trunc`、布尔字面量和数值字面量。
+- 新增 diagnostic code `RVL0501`；不检查 reset expression、assert property、位宽、类型或函数语义。
+
 验收：
 
 - 对 `drive y = missing;`、`r := missing;` 的行为有明确测试和文档。
 - 没有把位宽检查、类型推导混入此 issue。
+- `examples/saturating_add.rvl` 继续证明 helper-style raw expressions 不被当作未声明符号。
 
 验证：
 
@@ -133,7 +140,7 @@ make validate
 验收：
 
 - 新增 diagnostics 时有明确更新 checklist。
-- 现有 `RVL0001`-`RVL0405` 不被无理由重编号。
+- 现有 `RVL0001`-`RVL0501` 不被无理由重编号。
 - `prompts/diagnostics_json_contract.md` 记录 code stability policy 和新增/修改 diagnostics checklist。
 
 验证：

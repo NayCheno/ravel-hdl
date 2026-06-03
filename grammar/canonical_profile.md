@@ -10,8 +10,9 @@ counter-class subset: `module`, ports, `reg reset`, `seq`, and `drive`.
 
 - `wire` / `comb` are a v0.1 limited seed surface. The compiler accepts wire
   declarations and `comb` assignments to declared wires, checks only the LHS
-  target class and duplicate assignment, and emits simple `always_comb` blocks.
-  RHS expressions remain raw text.
+  target class, duplicate assignment, and conservative undeclared RHS
+  identifiers, then emits simple `always_comb` blocks. RHS expressions remain
+  raw text.
 - `assert` is not part of default v0.1 generation. The parser/AST accept it,
   but the SystemVerilog emitter preserves it as a comment only.
 - Function-style expressions such as `zext(...)` and `trunc(...)` are style

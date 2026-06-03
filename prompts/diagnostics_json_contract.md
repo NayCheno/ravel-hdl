@@ -47,6 +47,7 @@ Current Phase 0 code taxonomy:
 | `RVL0201`-`RVL0205` | checker | module-scope `drive` and output-drive errors |
 | `RVL0301`-`RVL0308` | checker | sequential block clock/reset and `:=` assignment errors |
 | `RVL0401`-`RVL0405` | checker | limited `comb` assignment errors |
+| `RVL0501` | checker | conservative raw-RHS undeclared symbol reference |
 
 Code stability policy:
 
@@ -61,8 +62,8 @@ Code stability policy:
   tests and prompts.
 - Parser codes stay in the `RVL000x` range. Checker codes use the existing
   topic ranges while they fit; introduce a new documented checker range when a
-  new checker topic does not belong to declarations, drives, seq blocks, or
-  limited comb assignments.
+  new checker topic does not belong to declarations, drives, seq blocks,
+  limited comb assignments, or raw RHS symbol references.
 
 Diagnostics change checklist:
 

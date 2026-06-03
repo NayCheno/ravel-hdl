@@ -16,10 +16,10 @@ The seed package includes golden output for the counter example and a basic
 Current automated seed coverage:
 
 - parser unit tests for the counter-class Phase 0 subset, limited `wire` / `comb` / `assert` skeleton syntax, and parse diagnostic mapping;
-- checker diagnostics tests for missing drives, empty reset values, invalid seq targets, duplicate symbols, and clock/reset type errors;
+- checker diagnostics tests for missing drives, empty reset values, invalid seq targets, duplicate symbols, conservative RHS symbol references, and clock/reset type errors;
 - CLI integration tests for `check`, `check --json`, `emit-sv` stdout/file output, invalid `emit-sv`, and `ast-json`;
 - AST JSON schema documentation and golden fixture for `examples/counter.rvl`;
-- diagnostics JSON contract tests for ok payloads, parse-phase errors, spanless diagnostics, spanned diagnostics, and the current checker code taxonomy;
+- diagnostics JSON contract tests for ok payloads, parse-phase errors, spanless diagnostics, spanned diagnostics, RHS symbol references, and the current checker code taxonomy;
 - diagnostics JSON golden fixtures for ok, checker-error, empty-reset, and parser-error payloads, including current parser code coverage;
 - diagnostics code stability policy documented in `prompts/diagnostics_json_contract.md`, with new-code updates tied to owning tests and JSON goldens;
 - Python unittest coverage for benchmark JSONL harness output and analysis status summaries;

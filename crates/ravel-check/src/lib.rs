@@ -28,6 +28,7 @@ pub fn check_module(module: &Module) -> Vec<Diagnostic> {
     cx.check_seq_blocks(module);
     cx.check_comb_blocks(module);
     cx.check_drives(module);
+    cx.check_rhs_references(module);
     cx.check_clock_reset(module);
     cx.diagnostics
 }
@@ -274,6 +275,43 @@ impl Checker {
         }
     }
 
+    fn check_rhs_references(&mut self, module: &Module) {
+        for seq in &module.seqs {
+            for assign in &seq.assigns {
+                self.check_rhs_symbols(&assign.rhs, &assign.span);
+            }
+        }
+
+        for comb in &module.combs {
+            for assign in &comb.assigns {
+                self.check_rhs_symbols(&assign.rhs, &assign.span);
+            }
+        }
+
+        for drive in &module.drives {
+            self.check_rhs_symbols(&drive.rhs, &drive.span);
+        }
+    }
+
+    fn check_rhs_symbols(&mut self, rhs: &str, span: &Span) {
+        let mut reported = HashSet::<String>::new();
+        for ident in rhs_identifiers(rhs) {
+            if is_rhs_builtin(ident) || self.symbols.contains_key(ident) {
+                continue;
+            }
+            if reported.insert(ident.to_string()) {
+                self.error(
+                    "RVL0501",
+                    format!("expression references undeclared symbol `{ident}`"),
+                    Some(span.clone()),
+                )
+                .with_hint(format!(
+                    "Declare `{ident}` or replace it with a declared signal."
+                ));
+            }
+        }
+    }
+
     fn check_clock_reset(&mut self, module: &Module) {
         for seq in &module.seqs {
             let clock_ty = self.symbols.get(&seq.clock).map(|symbol| symbol.ty.clone());
@@ -332,6 +370,55 @@ impl Checker {
     }
 }
 
+fn rhs_identifiers(expr: &str) -> Vec<&str> {
+    let bytes = expr.as_bytes();
+    let mut identifiers = Vec::new();
+    let mut i = 0;
+
+    while i < bytes.len() {
+        let c = bytes[i] as char;
+
+        if c.is_ascii_digit() {
+            i += 1;
+            while i < bytes.len() {
+                let next = bytes[i] as char;
+                if next.is_ascii_alphanumeric() || next == '_' || next == '\'' {
+                    i += 1;
+                } else {
+                    break;
+                }
+            }
+            continue;
+        }
+
+        if is_ident_start(c) {
+            let start = i;
+            i += 1;
+            while i < bytes.len() && is_ident_continue(bytes[i] as char) {
+                i += 1;
+            }
+            identifiers.push(&expr[start..i]);
+            continue;
+        }
+
+        i += 1;
+    }
+
+    identifiers
+}
+
+fn is_ident_start(c: char) -> bool {
+    c.is_ascii_alphabetic() || c == '_'
+}
+
+fn is_ident_continue(c: char) -> bool {
+    c.is_ascii_alphanumeric() || c == '_'
+}
+
+fn is_rhs_builtin(ident: &str) -> bool {
+    matches!(ident, "zext" | "sext" | "trunc" | "true" | "false")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -374,6 +461,53 @@ mod tests {
         ));
 
         assert!(codes(&diagnostics).contains(&"RVL0303"));
+    }
+
+    #[test]
+    fn reports_undeclared_drive_rhs_symbol() {
+        let diagnostics = diagnostics_for(
+            r#"
+module UnknownDriveRhs {
+  output y: u1;
+
+  drive y = missing;
+}
+"#,
+        );
+
+        assert!(codes(&diagnostics).contains(&"RVL0501"));
+    }
+
+    #[test]
+    fn reports_undeclared_seq_rhs_symbol() {
+        let diagnostics = diagnostics_for(
+            r#"
+module UnknownSeqRhs {
+  input clk: clock;
+  input rst: reset;
+  output y: u1;
+  reg r: u1 reset 0;
+
+  seq on rising(clk) reset rst {
+    r := missing;
+  }
+
+  drive y = r;
+}
+"#,
+        );
+
+        assert!(codes(&diagnostics).contains(&"RVL0501"));
+    }
+
+    #[test]
+    fn accepts_declared_rhs_symbols_and_width_helpers() {
+        let diagnostics = diagnostics_for(include_str!("../../../examples/saturating_add.rvl"));
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected no diagnostics, got {diagnostics:#?}"
+        );
     }
 
     #[test]
