@@ -1,0 +1,8 @@
+module DriveRegister {
+  output y: u1;
+
+  reg r: u1 reset 0;
+
+  drive r = 0;
+  drive y = r;
+}

@@ -150,6 +150,22 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_missing_drive.json"),
         ),
         (
+            "examples/invalid/drive_input.rvl",
+            include_str!("../../../tests/golden/check_drive_input.json"),
+        ),
+        (
+            "examples/invalid/duplicate_drive.rvl",
+            include_str!("../../../tests/golden/check_duplicate_drive.json"),
+        ),
+        (
+            "examples/invalid/drive_register.rvl",
+            include_str!("../../../tests/golden/check_drive_register.json"),
+        ),
+        (
+            "examples/invalid/drive_undeclared.rvl",
+            include_str!("../../../tests/golden/check_drive_undeclared.json"),
+        ),
+        (
             "examples/invalid/empty_reset.rvl",
             include_str!("../../../tests/golden/check_empty_reset.json"),
         ),

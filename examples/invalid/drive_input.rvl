@@ -1,0 +1,7 @@
+module DriveInput {
+  input a: u1;
+  output y: u1;
+
+  drive a = 0;
+  drive y = a;
+}

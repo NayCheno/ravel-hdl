@@ -1,0 +1,6 @@
+module DuplicateDrive {
+  output y: u1;
+
+  drive y = 0;
+  drive y = 1;
+}

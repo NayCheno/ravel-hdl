@@ -150,7 +150,29 @@ git diff --check
 cargo test --workspace
 ```
 
-### P2-04 锁定 seq / clock / reset diagnostics goldens（已完成）
+### P2-04 锁定 module-scope `drive` diagnostics goldens（已完成）
+
+范围：
+
+- 为 module-scope `drive` diagnostics `RVL0201`-`RVL0205` 增加或复用
+  representative invalid fixtures 和 CLI JSON golden。
+- 不修改 `drive` checker 语义，不改变 ready/valid stream field diagnostics
+  `RVL0702` / `RVL0705` 的归属。
+
+验收：
+
+- `tests/golden/` 对 `RVL0201`-`RVL0205` 均有 representative CLI JSON payload。
+- `crates/ravel-cli/tests/diagnostics_json.rs` 通过相对路径比对这些 payload。
+- tests docs 同步当前 drive diagnostics coverage。
+
+验证：
+
+```bash
+cargo test -p ravel-cli --test diagnostics_json
+make validate
+```
+
+### P2-05 锁定 seq / clock / reset diagnostics goldens（已完成）
 
 范围：
 

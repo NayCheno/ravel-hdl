@@ -1,0 +1,6 @@
+module DriveUndeclared {
+  output y: u1;
+
+  drive missing = 0;
+  drive y = 0;
+}

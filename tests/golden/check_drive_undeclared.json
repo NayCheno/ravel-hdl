@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0205",
+      "hint": "Declare it as an `output` or `wire`.",
+      "message": "drive target `missing` is not declared",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/drive_undeclared.rvl",
+        "line": 4,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}
