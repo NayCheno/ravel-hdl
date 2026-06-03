@@ -68,7 +68,7 @@ docs 同步完成后，才能进入 current support 声明。
   still keeps raw-RHS behavior.
 - Minimal ready/valid passthrough is implemented and gated by
   `examples/ready_valid_pass.rvl`, `tests/golden/ready_valid_pass.sv`, formatter
-  golden coverage, and `RVL0701`-`RVL0705` diagnostics tests.
+  golden coverage, and `RVL0701`-`RVL0706` diagnostics tests.
 
 ## 不作为进入条件
 

@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0706",
+      "hint": "Use explicit `.valid` and `.ready` fields in the current passthrough slice.",
+      "message": "ready/valid fire helper `in.fire` is not supported yet",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/unsupported_ready_valid_fire.rvl",
+        "line": 6,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}

@@ -1066,8 +1066,9 @@ make validate
 
 - 增加 `stream name: input|output ready_valid<T>;` AST/parser surface。
 - 为 declared stream 注册 `.valid` / `.ready` / `.data` field-level symbols。
-- checker 使用 `RVL0701`-`RVL0705` 覆盖 unknown field、wrong direction、
-  missing module-owned field drive、bare stream RHS 和 duplicate field drive。
+- checker 使用 `RVL0701`-`RVL0706` 覆盖 unknown field、wrong direction、
+  missing module-owned field drive、bare stream RHS、duplicate field drive 和
+  unsupported `.fire` helper。
 - emitter 将 stream ports flatten 为 `stream_field` SystemVerilog ports，并 lower
   declared stream field RHS/LHS。
 - formatter 支持 canonical stream declarations。
@@ -1112,6 +1113,30 @@ make validate
 - CLI JSON golden 覆盖 `examples/invalid/duplicate_ready_valid_drive.rvl`。
 - diagnostics taxonomy、project status、ready/valid slice plan 和 tests docs 同步
   `RVL0705`。
+
+验证：
+
+```bash
+cargo test -p ravel-check
+cargo test -p ravel-cli --test diagnostics_json
+make validate
+```
+
+### P6E-29 Add unsupported ready/valid fire diagnostic（已完成）
+
+范围：
+
+- 对 declared ready/valid stream 上的 `.fire` reference 使用 dedicated
+  unsupported diagnostic `RVL0706`。
+- `.fire` 仍不是合法表达式，不进行 `valid && ready` lowering。
+- 不改变 ready/valid passthrough semantics，不实现 pipeline/FIFO/`fire` helper。
+
+验收：
+
+- checker unit test 覆盖 `.fire` reference。
+- CLI JSON golden 覆盖 `examples/invalid/unsupported_ready_valid_fire.rvl`。
+- diagnostics taxonomy、project status、ready/valid slice plan 和 tests docs 同步
+  `RVL0706`。
 
 验证：
 

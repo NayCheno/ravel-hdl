@@ -238,6 +238,10 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_duplicate_ready_valid_drive.json"),
         ),
         (
+            "examples/invalid/unsupported_ready_valid_fire.rvl",
+            include_str!("../../../tests/golden/check_unsupported_ready_valid_fire.json"),
+        ),
+        (
             "examples/invalid/expected_module.rvl",
             include_str!("../../../tests/golden/check_expected_module_parse_error.json"),
         ),
@@ -331,6 +335,33 @@ fn duplicate_ready_valid_drive_json_preserves_assignment_span_and_hint() {
     assert!(normalized_path(&span["file"])
         .ends_with("examples/invalid/duplicate_ready_valid_drive.rvl"));
     assert_eq!(span["line"], 7);
+    assert_eq!(span["column"], 1);
+}
+
+#[test]
+fn unsupported_ready_valid_fire_json_preserves_assignment_span_and_hint() {
+    let payload = payload_for(workspace_path(
+        "examples/invalid/unsupported_ready_valid_fire.rvl",
+    ));
+
+    assert_check_payload_contract(&payload, false);
+    let diagnostic = &payload["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "RVL0706");
+    assert_eq!(diagnostic["severity"], "Error");
+    assert_eq!(
+        diagnostic["message"],
+        "ready/valid fire helper `in.fire` is not supported yet"
+    );
+    assert_eq!(
+        diagnostic["hint"],
+        "Use explicit `.valid` and `.ready` fields in the current passthrough slice."
+    );
+
+    let span = &diagnostic["span"];
+    assert!(span.is_object(), "RVL0706 should include a source span");
+    assert!(normalized_path(&span["file"])
+        .ends_with("examples/invalid/unsupported_ready_valid_fire.rvl"));
+    assert_eq!(span["line"], 6);
     assert_eq!(span["column"], 1);
 }
 
@@ -1389,6 +1420,19 @@ module DuplicateReadyValidFieldDrive {
   drive in.ready = out.ready;
   drive out.valid = in.valid;
   drive out.valid = in.valid;
+  drive out.data = in.data;
+}
+"#,
+        ),
+        (
+            "unsupported-ready-valid-fire-helper",
+            "RVL0706",
+            r#"
+module UnsupportedReadyValidFire {
+  stream in: input ready_valid<u32>;
+  stream out: output ready_valid<u32>;
+  drive in.ready = out.ready;
+  drive out.valid = in.fire;
   drive out.data = in.data;
 }
 "#,

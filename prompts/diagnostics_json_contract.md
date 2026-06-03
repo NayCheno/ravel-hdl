@@ -66,6 +66,7 @@ Current Phase 0 code taxonomy:
 | `RVL0703` | checker | module-owned ready/valid stream field is missing a drive |
 | `RVL0704` | checker | bare ready/valid stream is used where a scalar field is required |
 | `RVL0705` | checker | ready/valid stream field is driven more than once |
+| `RVL0706` | checker | ready/valid `.fire` helper is referenced before fire semantics are supported |
 
 Code stability policy:
 

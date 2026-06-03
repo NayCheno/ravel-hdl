@@ -100,6 +100,7 @@
     "examples/invalid/unsupported_field_access.rvl",
     "examples/invalid/unsupported_field_target.rvl",
     "examples/invalid/unsupported_method_call.rvl",
+    "examples/invalid/unsupported_ready_valid_fire.rvl",
     "examples/memory_accumulator.rvl",
     "examples/ready_valid_pass.rvl",
     "examples/ready_valid_pipeline.rvl",
@@ -150,6 +151,7 @@
     "tests/golden/check_unsupported_field_access.json",
     "tests/golden/check_unsupported_field_target.json",
     "tests/golden/check_unsupported_method_call.json",
+    "tests/golden/check_unsupported_ready_valid_fire.json",
     "tests/golden/binary_helper_lowering.sv",
     "tests/golden/boolean_lowering.sv",
     "tests/golden/comparison_lowering.sv",
@@ -166,5 +168,5 @@
     "tests/python/test_llm_repair_loop.py",
     "tests/python/test_run_benchmarks.py"
   ],
-  "count": 165
+  "count": 167
 }

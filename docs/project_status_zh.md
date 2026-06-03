@@ -1,6 +1,6 @@
 # RavelHDL Phase 0 项目状态
 
-更新时间：2026-06-03。
+更新时间：2026-06-04。
 
 ## 项目定位
 
@@ -29,7 +29,7 @@ RavelHDL 是一门人类可读、LLM 易生成、编译器可严格检查的硬�
 - `tests/golden/counter.sv` 覆盖 counter-class subset；`tests/golden/limited_wire_comb_assert.sv` 只锁定 limited emitter contract，不代表 formal assertion lowering 或 advanced example 可综合。
 - `ravel-format` library crate 已能把 counter-class 和 limited `wire` / `comb` / `assert` AST 渲染为 canonical source；CLI `format` 目前只做 stdout preview，不写回文件。
 - `ravel-ast` / `ravel-parser` 已有 internal seed `Expr` AST、assignment target ref AST、identifier reference walker 和 `parse_expr` API；assignment AST nodes 会在可解析时携带 serde-skipped parsed RHS 和 target refs。`parse_expr` 已有 field access 和 method-call AST foundation；declared ready/valid stream fields 已进入 minimal passthrough slice，其他 RHS field access 报告 `RVL0603`，其他 LHS field target 报告 `RVL0604`，RHS method call 报告 `RVL0605`。`ast-json` 仍只暴露 raw RHS 和 raw LHS，checker 已优先使用 parsed RHS refs、验证 `zext` / `sext` / `trunc` call shape、operand type 和 width direction、推导 direct helper-call result type 以检查 assignment compatibility、检查 direct integer literal 是否能放入 `bit` / `uN` assignment target、检查十进制 reset literal 是否能放入 `bit` / `uN` / `iN` register、检查 simple identifier assignment compatibility、推导 exact-match binary arithmetic result type、检查 comparison operands 和 unsigned contextual integer literals、检查 ternary condition / branch types 以及 ternary unsigned contextual integer literals、检查 boolean operator operands，并保留 raw fallback；emitter 已 lower direct `zext` / `sext` / `trunc(identifier, width)` RHS、supported `+` / `-` binary helper expressions、supported comparison expressions、supported ternary expressions、supported boolean expressions 和 declared ready/valid stream fields，其余 RHS 仍保持 raw string 或被 checker 拒绝。`examples/saturating_add.rvl` 已有 checked SystemVerilog golden gate。
-- `stream name: input|output ready_valid<T>;` 的 minimal register-free passthrough 已支持：checker 注册 `.valid` / `.ready` / `.data` field-level symbols，使用 `RVL0701`-`RVL0705` 报告 unknown field、wrong direction、missing module-owned field drive、bare stream RHS 和 duplicate field drive；SystemVerilog emitter flatten 为 `stream_field` ports。当前 gate 是 `examples/ready_valid_pass.rvl`，不是 pipeline/FIFO gate。
+- `stream name: input|output ready_valid<T>;` 的 minimal register-free passthrough 已支持：checker 注册 `.valid` / `.ready` / `.data` field-level symbols，使用 `RVL0701`-`RVL0706` 报告 unknown field、wrong direction、missing module-owned field drive、bare stream RHS、duplicate field drive 和 unsupported `.fire` helper；SystemVerilog emitter flatten 为 `stream_field` ports。当前 gate 是 `examples/ready_valid_pass.rvl`，不是 pipeline/FIFO/`fire` gate。
 
 ## 当前不支持能力
 

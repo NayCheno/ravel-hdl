@@ -1079,6 +1079,18 @@ impl Checker {
     }
 
     fn report_unknown_stream_field(&mut self, label: &str, span: &Span) {
+        if is_ready_valid_fire_field(label) {
+            self.error(
+                "RVL0706",
+                format!("ready/valid fire helper `{label}` is not supported yet"),
+                Some(span.clone()),
+            )
+            .with_hint(
+                "Use explicit `.valid` and `.ready` fields in the current passthrough slice.",
+            );
+            return;
+        }
+
         self.error(
             "RVL0701",
             format!("stream field `{label}` is not declared"),
@@ -1339,6 +1351,10 @@ fn target_root_ident(target: &TargetRef) -> Option<&str> {
         TargetRef::Ident(name) => Some(name),
         TargetRef::FieldAccess { base, .. } => target_root_ident(base),
     }
+}
+
+fn is_ready_valid_fire_field(label: &str) -> bool {
+    label.split('.').next_back() == Some("fire")
 }
 
 fn unsigned_target_width(ty: &Type) -> Option<u32> {
@@ -1698,6 +1714,31 @@ module UnknownReadyValidField {
         assert!(
             codes(&diagnostics).contains(&"RVL0701"),
             "expected unknown stream field diagnostic, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_unsupported_ready_valid_fire_helper() {
+        let diagnostics = diagnostics_for(
+            r#"
+module UnsupportedReadyValidFire {
+  stream in: input ready_valid<u32>;
+  stream out: output ready_valid<u32>;
+
+  drive in.ready = out.ready;
+  drive out.valid = in.fire;
+  drive out.data = in.data;
+}
+"#,
+        );
+
+        assert!(
+            codes(&diagnostics).contains(&"RVL0706"),
+            "expected unsupported ready/valid fire diagnostic, got {diagnostics:#?}"
+        );
+        assert!(
+            !codes(&diagnostics).contains(&"RVL0701"),
+            "ready/valid fire should use RVL0706, got {diagnostics:#?}"
         );
     }
 

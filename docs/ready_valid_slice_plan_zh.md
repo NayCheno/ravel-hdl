@@ -1,6 +1,6 @@
 # Ready/Valid Primitive 最小切片计划
 
-更新时间：2026-06-03。
+更新时间：2026-06-04。
 
 本文记录 Phase 6 ready/valid primitive 的第一垂直切片。当前已实现
 `stream ... ready_valid<T>` 的 minimal passthrough gate；advanced ready/valid
@@ -14,9 +14,9 @@ pipeline/FIFO examples 仍应作为 unsupported diagnostics 测试，而不是 p
   parse-phase `RVL0002`；`examples/sync_fifo.rvl` 当前在 `param DEPTH ...` 行返回
   parse-phase `RVL0002`。
 - AST 已有 `StreamPort`，但只覆盖 `ready_valid<T>` stream port declaration。
-- checker 已注册 field-level symbols，并用 `RVL0701`-`RVL0705` 检查 unknown
+- checker 已注册 field-level symbols，并用 `RVL0701`-`RVL0706` 检查 unknown
   field、wrong direction/misplaced assignment、missing module-owned field drive、
-  bare stream RHS 和 duplicate field drive。
+  bare stream RHS、duplicate field drive 和 unsupported `.fire` helper。
 - emitter 已把 declared stream fields flatten 为 `stream_field` SystemVerilog
   ports/signals，并 lower RHS/LHS field access。
 - method-call AST foundation 仍只有 `RVL0605` unsupported diagnostic，属于后续
@@ -78,6 +78,8 @@ input-direction fields。
 - 每个 module-owned stream field 必须 at least once driven；重复 stream field
   drive 使用 `RVL0705`；
 - RHS 中的 stream field reference 必须解析到已声明 field；
+- `stream.fire` 当前是 unsupported helper，使用 `RVL0706`，不能静默当作
+  unknown field 或合法 one-bit expression；
 - `ready_valid<T>` 的 payload type 必须能映射到 flat SV logic declaration；
 - 不检查 liveness、deadlock、backpressure fairness 或 throughput。
 
@@ -120,7 +122,8 @@ foundation 之上接入 field-level symbols、checker 和 lowering 测试。
 - parser unit test：`stream in: input ready_valid<u32>;`；
 - AST JSON CLI test：`streams` top-level field；
 - checker diagnostics：missing module-owned field drive、drive wrong direction、
-  unknown field、bare stream RHS、duplicate field drive；
+  unknown field、bare stream RHS、duplicate field drive、unsupported `.fire`
+  helper；
 - emitter golden：ready/valid passthrough flattened SV；
 - CLI invalid test：advanced syntax outside the first slice still fails with
   diagnostics；
