@@ -45,8 +45,9 @@ docs 同步完成后，才能进入 current support 声明。
   available, checker uses parsed RHS references with raw fallback, validates
   width helper call shape, operand types, and width direction, infers direct
   helper-call result types for assignment compatibility, and checks direct
-  integer literal fit for `bit` / `uN` assignment targets, simple identifier
-  assignment compatibility, exact-match binary arithmetic result types for
+  integer literal fit for `bit` / `uN` assignment targets and decimal reset
+  literals, simple identifier assignment compatibility, exact-match binary
+  arithmetic result types for
   `+` / `-`, comparison operand types with one-bit results, and unsigned
   contextual integer literals in comparisons, plus ternary condition/branch
   type checking and unsigned contextual integer literals in ternary branches;

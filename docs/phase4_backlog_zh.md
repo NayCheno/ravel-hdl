@@ -473,6 +473,7 @@ make validate
 - 当前只检查 `bit` / `uN` assignment target。
 - 新增 `RVL0610` 用于整数字面量无法放入目标位宽。
 - 不检查复杂表达式、signed target、reset literal、隐式扩展/截断或 helper lowering。
+  十进制 reset literal 后续由 P6E-21 单独补齐。
 
 验收：
 
@@ -683,7 +684,7 @@ make validate
 - 复用 `RVL0610` 报告 comparison literal 放不进已知 operand width。
 - 支持 literal 在左侧或右侧，例如 `0 < sum` 和 `sum > 255`。
 - 不处理 signed literal、reset literal、ternary literal context、boolean operator
-  或 comparison SV lowering。
+  或 comparison SV lowering；十进制 reset literal 后续由 P6E-21 单独补齐。
 
 验收：
 
@@ -875,6 +876,33 @@ make validate
 ```bash
 cargo test -p ravel-emit-sv
 cargo test -p ravel-cli --test cli
+make validate
+```
+
+### P6E-21 Check decimal reset literal width（已完成）
+
+范围：
+
+- `ravel-check` 对 `reg name: bit/uN reset <decimal>;` 的十进制 reset
+  literal 做最小 fit check。
+- 复用 `RVL0610` 报告 reset literal 无法放入 register width。
+- 不解析非十进制 reset literal，不实现 arbitrary reset expression，也不检查
+  signed reset target。
+
+验收：
+
+- checker unit tests 覆盖 reset literal overflow 和 non-decimal reset literal
+  ignored-for-now 行为。
+- CLI JSON golden 覆盖
+  `examples/invalid/reset_literal_overflow.rvl`。
+- diagnostics taxonomy、project status、test docs、expression width policy 和
+  prompt contract 同步 reset literal checker 边界。
+
+验证：
+
+```bash
+cargo test -p ravel-check
+cargo test -p ravel-cli --test diagnostics_json
 make validate
 ```
 

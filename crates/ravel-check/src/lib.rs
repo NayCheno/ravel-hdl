@@ -76,6 +76,7 @@ impl Checker {
                 )
                 .with_hint("Use `reg name: type reset value;`.");
             }
+            self.check_reset_literal_fit(&reg.name, &reg.ty, &reg.reset, &reg.span);
             self.define(
                 reg.name.clone(),
                 Symbol {
@@ -83,6 +84,30 @@ impl Checker {
                     ty: reg.ty.clone(),
                     span: reg.span.clone(),
                 },
+            );
+        }
+    }
+
+    fn check_reset_literal_fit(&mut self, name: &str, ty: &Type, reset: &str, span: &Span) {
+        let value = reset.trim();
+        if value.is_empty() || !decimal_int_literal(value) {
+            return;
+        }
+        let Some(width) = unsigned_target_width(ty) else {
+            return;
+        };
+
+        if !int_literal_fits_unsigned_width(value, width) {
+            self.error(
+                "RVL0610",
+                format!(
+                    "integer literal `{value}` does not fit reset value for `{name}` of type {}",
+                    type_label(ty)
+                ),
+                Some(span.clone()),
+            )
+            .with_hint(
+                "Use a literal within the register width or increase the register type width.",
             );
         }
     }
@@ -1016,6 +1041,10 @@ fn positive_int_literal(value: &str) -> bool {
     value.parse::<u32>().is_ok_and(|width| width > 0)
 }
 
+fn decimal_int_literal(value: &str) -> bool {
+    !value.is_empty() && value.chars().all(|c| c.is_ascii_digit())
+}
+
 fn width_helper_hint() -> &'static str {
     "Use `zext(expr, width)`, `sext(expr, width)`, or `trunc(expr, width)` with a positive integer width literal."
 }
@@ -1382,6 +1411,56 @@ module BadSeqLiteral {
                 "case {name} should report RVL0610, got {diagnostics:#?}"
             );
         }
+    }
+
+    #[test]
+    fn reports_integer_literal_that_does_not_fit_reset_value() {
+        let diagnostics = diagnostics_for(
+            r#"
+module ResetLiteralOverflow {
+  input clk: clock;
+  input rst: reset;
+  output y: bit;
+  reg r: u1 reset 2;
+
+  seq on rising(clk) reset rst {
+    r := 0;
+  }
+
+  drive y = r;
+}
+"#,
+        );
+
+        assert!(
+            codes(&diagnostics).contains(&"RVL0610"),
+            "expected reset literal overflow, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn ignores_non_decimal_reset_literals_for_now() {
+        let diagnostics = diagnostics_for(
+            r#"
+module ResetNonDecimalLiteral {
+  input clk: clock;
+  input rst: reset;
+  output y: bit;
+  reg r: u1 reset 1'b0;
+
+  seq on rising(clk) reset rst {
+    r := 0;
+  }
+
+  drive y = r;
+}
+"#,
+        );
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected non-decimal reset literal to stay outside this checker slice, got {diagnostics:#?}"
+        );
     }
 
     #[test]

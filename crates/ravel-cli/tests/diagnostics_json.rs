@@ -158,6 +158,10 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_int_literal_overflow.json"),
         ),
         (
+            "examples/invalid/reset_literal_overflow.rvl",
+            include_str!("../../../tests/golden/check_reset_literal_overflow.json"),
+        ),
+        (
             "examples/invalid/identifier_width_mismatch.rvl",
             include_str!("../../../tests/golden/check_identifier_width_mismatch.json"),
         ),
@@ -319,6 +323,32 @@ fn int_literal_overflow_json_preserves_assignment_span_and_hint() {
     assert!(span.is_object(), "RVL0610 should include a source span");
     assert!(normalized_path(&span["file"]).ends_with("examples/invalid/int_literal_overflow.rvl"));
     assert_eq!(span["line"], 4);
+    assert_eq!(span["column"], 1);
+}
+
+#[test]
+fn reset_literal_overflow_json_preserves_register_span_and_hint() {
+    let payload = payload_for(workspace_path(
+        "examples/invalid/reset_literal_overflow.rvl",
+    ));
+
+    assert_check_payload_contract(&payload, false);
+    let diagnostic = &payload["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "RVL0610");
+    assert_eq!(diagnostic["severity"], "Error");
+    assert_eq!(
+        diagnostic["message"],
+        "integer literal `2` does not fit reset value for `r` of type u1"
+    );
+    assert_eq!(
+        diagnostic["hint"],
+        "Use a literal within the register width or increase the register type width."
+    );
+
+    let span = &diagnostic["span"];
+    assert!(span.is_object(), "RVL0610 should include a source span");
+    assert!(normalized_path(&span["file"]).ends_with("examples/invalid/reset_literal_overflow.rvl"));
+    assert_eq!(span["line"], 5);
     assert_eq!(span["column"], 1);
 }
 
@@ -1086,6 +1116,22 @@ module BadWidthHelperShape {
 module IntLiteralOverflow {
   output y: u1;
   drive y = 2;
+}
+"#,
+        ),
+        (
+            "reset-literal-overflow",
+            "RVL0610",
+            r#"
+module ResetLiteralOverflow {
+  input clk: clock;
+  input rst: reset;
+  output y: bit;
+  reg r: u1 reset 2;
+  seq on rising(clk) reset rst {
+    r := 0;
+  }
+  drive y = r;
 }
 "#,
         ),

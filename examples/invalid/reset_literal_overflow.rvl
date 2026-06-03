@@ -1,0 +1,12 @@
+module ResetLiteralOverflow {
+  input clk: clock;
+  input rst: reset;
+  output y: bit;
+  reg r: u1 reset 2;
+
+  seq on rising(clk) reset rst {
+    r := 0;
+  }
+
+  drive y = r;
+}
