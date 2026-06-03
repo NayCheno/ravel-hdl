@@ -17,9 +17,10 @@
   when available；`ast-json` 仍只暴露 raw RHS string。checker 和 emitter 还没有
   接入 parsed RHS。
 - `Expr::identifier_refs` 已能遍历 identifier references，并跳过 helper call
-  callee；checker 仍未从 raw RHS scanner 迁移到该 API。
-- `ravel-check` 只做保守 RHS identifier scanner；`zext`、`sext`、`trunc`、
-  `true`、`false` 被视作内建名字，避免误报 `RVL0501`。
+  callee。
+- `ravel-check` 对 assignment RHS 优先使用 parsed RHS refs，并在 `rhs_expr`
+  缺失时回退到 raw scanner；`zext`、`sext`、`trunc`、`true`、`false` 被视作
+  内建名字，避免误报 `RVL0501`。
 - `ravel-emit-sv` 的 `lower_expr` 当前原样返回 RHS；不会 lower helper、enum
   constant、typed literal 或位宽转换。
 - `examples/saturating_add.rvl` 能通过当前 check，但这只证明 raw RHS 中的

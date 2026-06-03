@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
-use ravel_ast::{Direction, Module, Type};
+use ravel_ast::{Direction, Expr, Module, Type};
 use ravel_diagnostics::Diagnostic;
 use ravel_span::Span;
 
@@ -278,37 +278,73 @@ impl Checker {
     fn check_rhs_references(&mut self, module: &Module) {
         for seq in &module.seqs {
             for assign in &seq.assigns {
-                self.check_rhs_symbols(&assign.rhs, &assign.span);
+                self.check_rhs_symbols(assign.rhs_expr.as_ref(), &assign.rhs, &assign.span);
             }
         }
 
         for comb in &module.combs {
             for assign in &comb.assigns {
-                self.check_rhs_symbols(&assign.rhs, &assign.span);
+                self.check_rhs_symbols(assign.rhs_expr.as_ref(), &assign.rhs, &assign.span);
             }
         }
 
         for drive in &module.drives {
-            self.check_rhs_symbols(&drive.rhs, &drive.span);
+            self.check_rhs_symbols(drive.rhs_expr.as_ref(), &drive.rhs, &drive.span);
         }
     }
 
-    fn check_rhs_symbols(&mut self, rhs: &str, span: &Span) {
+    fn check_rhs_symbols(&mut self, rhs_expr: Option<&Expr>, rhs: &str, span: &Span) {
         let mut reported = HashSet::<String>::new();
+        if let Some(expr) = rhs_expr {
+            self.check_expr_symbols(expr, span, &mut reported);
+            return;
+        }
+
         for ident in rhs_identifiers(rhs) {
-            if is_rhs_builtin(ident) || self.symbols.contains_key(ident) {
-                continue;
+            self.check_rhs_ident(ident, span, &mut reported);
+        }
+    }
+
+    fn check_expr_symbols(&mut self, expr: &Expr, span: &Span, reported: &mut HashSet<String>) {
+        match expr {
+            Expr::Ident(name) => self.check_rhs_ident(name, span, reported),
+            Expr::IntLiteral(_) | Expr::BoolLiteral(_) => {}
+            Expr::Unary { expr, .. } => self.check_expr_symbols(expr, span, reported),
+            Expr::Binary { lhs, rhs, .. } => {
+                self.check_expr_symbols(lhs, span, reported);
+                self.check_expr_symbols(rhs, span, reported);
             }
-            if reported.insert(ident.to_string()) {
-                self.error(
-                    "RVL0501",
-                    format!("expression references undeclared symbol `{ident}`"),
-                    Some(span.clone()),
-                )
-                .with_hint(format!(
-                    "Declare `{ident}` or replace it with a declared signal."
-                ));
+            Expr::Ternary {
+                cond,
+                when_true,
+                when_false,
+            } => {
+                self.check_expr_symbols(cond, span, reported);
+                self.check_expr_symbols(when_true, span, reported);
+                self.check_expr_symbols(when_false, span, reported);
             }
+            Expr::Call { callee, args } => {
+                self.check_rhs_ident(callee, span, reported);
+                for arg in args {
+                    self.check_expr_symbols(arg, span, reported);
+                }
+            }
+        }
+    }
+
+    fn check_rhs_ident(&mut self, ident: &str, span: &Span, reported: &mut HashSet<String>) {
+        if is_rhs_builtin(ident) || self.symbols.contains_key(ident) {
+            return;
+        }
+        if reported.insert(ident.to_string()) {
+            self.error(
+                "RVL0501",
+                format!("expression references undeclared symbol `{ident}`"),
+                Some(span.clone()),
+            )
+            .with_hint(format!(
+                "Declare `{ident}` or replace it with a declared signal."
+            ));
         }
     }
 
@@ -507,6 +543,54 @@ module UnknownSeqRhs {
         assert!(
             diagnostics.is_empty(),
             "expected no diagnostics, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn rhs_check_prefers_parsed_expression_refs_when_available() {
+        let mut module = ravel_parser::parse_module(
+            r#"
+module ParsedRhsRefs {
+  input a: u1;
+  output y: u1;
+
+  drive y = a;
+}
+"#,
+            "test.rvl",
+        )
+        .expect("fixture should parse");
+        module.drives[0].rhs = "missing".to_string();
+
+        let diagnostics = check_module(&module);
+
+        assert!(
+            !codes(&diagnostics).contains(&"RVL0501"),
+            "checker should use parsed rhs_expr before raw fallback, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_undeclared_rhs_call_callee() {
+        let diagnostics = diagnostics_for(
+            r#"
+module UnknownCallCallee {
+  input a: u1;
+  output y: u1;
+
+  drive y = foo(a);
+}
+"#,
+        );
+
+        assert!(codes(&diagnostics).contains(&"RVL0501"));
+        assert_eq!(
+            diagnostics
+                .iter()
+                .find(|diagnostic| diagnostic.code == "RVL0501")
+                .expect("RVL0501 should be reported")
+                .message,
+            "expression references undeclared symbol `foo`"
         );
     }
 

@@ -18,7 +18,7 @@ Current automated seed coverage:
 - parser unit tests for the counter-class Phase 0 subset, limited `wire` / `comb` / `assert` skeleton syntax, and parse diagnostic mapping;
 - parser unit tests for internal seed `Expr` parser and serde-skipped parsed RHS fields; module AST JSON still stores raw RHS strings;
 - AST unit tests for internal `Expr` identifier reference traversal;
-- checker diagnostics tests for missing drives, empty reset values, invalid seq targets, duplicate symbols, conservative RHS symbol references, and clock/reset type errors;
+- checker diagnostics tests for missing drives, empty reset values, invalid seq targets, duplicate symbols, parsed/fallback RHS symbol references, and clock/reset type errors;
 - CLI integration tests for `check`, `check --json`, `emit-sv` stdout/file output, invalid `emit-sv`, `ast-json`, and `format`;
 - AST JSON schema documentation and golden fixture for `examples/counter.rvl`;
 - diagnostics JSON contract tests for ok payloads, parse-phase errors, spanless diagnostics, spanned diagnostics, RHS symbol references, and the current checker code taxonomy;

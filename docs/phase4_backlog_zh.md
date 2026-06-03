@@ -396,6 +396,29 @@ cargo test -p ravel-cli --test cli
 make validate
 ```
 
+### P6E-04 将 RHS symbol check 接到 parsed RHS refs（已完成）
+
+范围：
+
+- `ravel-check` 在 `rhs_expr` 可用时使用 parsed Expr references。
+- `rhs_expr` 缺失时保留 raw RHS scanner fallback。
+- 非内建 call callee 仍报告 `RVL0501`，避免因为迁移到 Expr AST 放宽行为。
+- 不做位宽检查、类型检查或 helper lowering。
+
+验收：
+
+- checker unit tests 覆盖 parsed-RHS priority。
+- checker unit tests 覆盖 unknown call callee 仍报 `RVL0501`。
+- CLI JSON diagnostics contract 不变。
+
+验证：
+
+```bash
+cargo test -p ravel-check
+cargo test -p ravel-cli --test diagnostics_json
+make validate
+```
+
 ## Phase 6+ Parking Lot
 
 以下仍是设计目标，不是下一批实现 gate：

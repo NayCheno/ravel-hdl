@@ -47,7 +47,7 @@ Current Phase 0 code taxonomy:
 | `RVL0201`-`RVL0205` | checker | module-scope `drive` and output-drive errors |
 | `RVL0301`-`RVL0308` | checker | sequential block clock/reset and `:=` assignment errors |
 | `RVL0401`-`RVL0405` | checker | limited `comb` assignment errors |
-| `RVL0501` | checker | conservative raw-RHS undeclared symbol reference |
+| `RVL0501` | checker | RHS undeclared symbol reference; parsed RHS refs are used when available, with raw scanner fallback |
 
 Code stability policy:
 
