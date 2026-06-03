@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0002",
+      "hint": "Use the current module/port/stream/reg/seq/drive subset.",
+      "message": "could not parse line 11: memory ram: sync_mem<u32, depth=65536, read_latency=1, ports=1>;",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/memory_accumulator.rvl",
+        "line": 11,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "parse"
+}

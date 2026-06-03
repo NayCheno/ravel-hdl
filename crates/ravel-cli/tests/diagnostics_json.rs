@@ -242,12 +242,24 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_unsupported_ready_valid_fire.json"),
         ),
         (
+            "examples/fsm_arbiter.rvl",
+            include_str!("../../../tests/golden/check_fsm_arbiter_parse_error.json"),
+        ),
+        (
             "examples/invalid/expected_module.rvl",
             include_str!("../../../tests/golden/check_expected_module_parse_error.json"),
         ),
         (
+            "examples/memory_accumulator.rvl",
+            include_str!("../../../tests/golden/check_memory_accumulator_parse_error.json"),
+        ),
+        (
             "examples/ready_valid_pipeline.rvl",
             include_str!("../../../tests/golden/check_ready_valid_parse_error.json"),
+        ),
+        (
+            "examples/sync_fifo.rvl",
+            include_str!("../../../tests/golden/check_sync_fifo_parse_error.json"),
         ),
         (
             "examples/invalid/unterminated_seq.rvl",

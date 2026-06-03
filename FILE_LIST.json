@@ -134,6 +134,7 @@
     "tests/golden/check_duplicate_ready_valid_drive.json",
     "tests/golden/check_empty_reset.json",
     "tests/golden/check_expected_module_parse_error.json",
+    "tests/golden/check_fsm_arbiter_parse_error.json",
     "tests/golden/check_helper_operand_type_mismatch.json",
     "tests/golden/check_helper_result_width_mismatch.json",
     "tests/golden/check_helper_width_direction_mismatch.json",
@@ -141,9 +142,11 @@
     "tests/golden/check_int_literal_overflow.json",
     "tests/golden/check_missing_drive.json",
     "tests/golden/check_missing_ready_valid_drive.json",
+    "tests/golden/check_memory_accumulator_parse_error.json",
     "tests/golden/check_ready_valid_parse_error.json",
     "tests/golden/check_reset_literal_overflow.json",
     "tests/golden/check_signed_reset_literal_overflow.json",
+    "tests/golden/check_sync_fifo_parse_error.json",
     "tests/golden/check_ternary_branch_type_mismatch.json",
     "tests/golden/check_ternary_condition_type_mismatch.json",
     "tests/golden/check_ternary_literal_overflow.json",
@@ -168,5 +171,5 @@
     "tests/python/test_llm_repair_loop.py",
     "tests/python/test_run_benchmarks.py"
   ],
-  "count": 167
+  "count": 170
 }
