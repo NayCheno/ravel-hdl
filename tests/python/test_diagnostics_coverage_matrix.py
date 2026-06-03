@@ -12,6 +12,10 @@ PATH_REF = re.compile(r"`((?:examples|tests/golden)/[^`]+)`")
 CODE_ROW = re.compile(r"^\|\s*`(RVL\d{4})`\s*\|")
 CODE_RANGE_REF = re.compile(r"`(RVL(\d{4})(?:`-`RVL(\d{4}))?)`")
 OWNER_TEST_REF = re.compile(r"`([a-z][a-z0-9_]+)`")
+TAXONOMY_CASE = re.compile(
+    r'\(\s*"((?:examples|tests/golden)/[^"]+)"\s*,\s*"(RVL\d{4})"\s*,?\s*\)',
+    re.MULTILINE,
+)
 
 
 def explicit_paths(cell: str) -> list[str]:
@@ -22,25 +26,51 @@ def explicit_paths(cell: str) -> list[str]:
     ]
 
 
+def parse_diagnostic_row(line: str) -> tuple[str, list[str], list[str], list[str]] | None:
+    match = CODE_ROW.match(line)
+    if not match:
+        return None
+
+    cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+    if len(cells) != 5:
+        raise AssertionError(f"diagnostics matrix row should have 5 cells: {line}")
+
+    return (
+        match.group(1),
+        explicit_paths(cells[2]),
+        explicit_paths(cells[3]),
+        OWNER_TEST_REF.findall(cells[4]),
+    )
+
+
 def diagnostic_rows() -> list[tuple[str, list[str], list[str], list[str]]]:
     rows: list[tuple[str, list[str], list[str], list[str]]] = []
     for line in MATRIX.read_text(encoding="utf-8").splitlines():
-        match = CODE_ROW.match(line)
-        if not match:
+        row = parse_diagnostic_row(line)
+        if row is None:
+            continue
+        rows.append(row)
+
+    return rows
+
+
+def diagnostic_rows_in_section(
+    section_heading: str,
+) -> list[tuple[str, list[str], list[str], list[str]]]:
+    rows: list[tuple[str, list[str], list[str], list[str]]] = []
+    in_section = False
+    for line in MATRIX.read_text(encoding="utf-8").splitlines():
+        if line == section_heading:
+            in_section = True
+            continue
+        if in_section and line.startswith("## "):
+            break
+        if not in_section:
             continue
 
-        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
-        if len(cells) != 5:
-            raise AssertionError(f"diagnostics matrix row should have 5 cells: {line}")
-
-        rows.append(
-            (
-                match.group(1),
-                explicit_paths(cells[2]),
-                explicit_paths(cells[3]),
-                OWNER_TEST_REF.findall(cells[4]),
-            )
-        )
+        row = parse_diagnostic_row(line)
+        if row is not None:
+            rows.append(row)
     return rows
 
 
@@ -85,6 +115,35 @@ def prompt_contract_codes() -> set[str]:
         for number in range(start, end + 1):
             codes.add(f"{start_code}{number:04d}")
     return codes
+
+
+def rust_function_body(source: str, function_name: str) -> str:
+    marker = f"fn {function_name}()"
+    start = source.find(marker)
+    if start == -1:
+        raise AssertionError(f"missing Rust test function: {function_name}")
+
+    brace_start = source.find("{", start)
+    if brace_start == -1:
+        raise AssertionError(f"missing Rust test function body: {function_name}")
+
+    depth = 0
+    for index in range(brace_start, len(source)):
+        char = source[index]
+        if char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+            if depth == 0:
+                return source[brace_start : index + 1]
+
+    raise AssertionError(f"unterminated Rust test function body: {function_name}")
+
+
+def checker_taxonomy_cases() -> list[tuple[str, str]]:
+    test_source = DIAGNOSTICS_JSON_TEST.read_text(encoding="utf-8")
+    body = rust_function_body(test_source, "checker_json_covers_current_code_taxonomy")
+    return TAXONOMY_CASE.findall(body)
 
 
 class DiagnosticsCoverageMatrixTest(unittest.TestCase):
@@ -159,6 +218,27 @@ class DiagnosticsCoverageMatrixTest(unittest.TestCase):
                     mismatches.append(f"{path}: diagnostics is not empty")
 
         self.assertEqual(mismatches, [])
+
+    def test_checker_taxonomy_smoke_covers_checker_matrix_codes(self) -> None:
+        matrix_codes = {
+            code for code, _, _, _ in diagnostic_rows_in_section("## Checker Diagnostics")
+        }
+        taxonomy_codes = {code for _, code in checker_taxonomy_cases()}
+
+        self.assertEqual(sorted(matrix_codes - taxonomy_codes), [])
+        self.assertEqual(sorted(taxonomy_codes - matrix_codes), [])
+
+    def test_checker_taxonomy_smoke_uses_fixed_invalid_fixtures(self) -> None:
+        non_invalid_paths: list[str] = []
+        missing_paths: list[str] = []
+        for path, code in checker_taxonomy_cases():
+            if not path.startswith("examples/invalid/"):
+                non_invalid_paths.append(f"{code}: {path}")
+            if not (ROOT / path).is_file():
+                missing_paths.append(f"{code}: {path}")
+
+        self.assertEqual(non_invalid_paths, [])
+        self.assertEqual(missing_paths, [])
 
 
 if __name__ == "__main__":

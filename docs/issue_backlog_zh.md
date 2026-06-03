@@ -578,6 +578,29 @@ cargo fmt --all --check
 cargo test -p ravel-cli --test diagnostics_json
 ```
 
+### P2-23 校验 checker taxonomy smoke 与 coverage matrix 一致（已完成）
+
+范围：
+
+- 扩展 diagnostics coverage matrix Python unittest，解析
+  `checker_json_covers_current_code_taxonomy` 的 fixture/code table。
+- 校验 taxonomy smoke 覆盖 Checker Diagnostics 矩阵中的 code 集合，且没有矩阵外
+  checker code。
+- 校验 taxonomy smoke 只引用已签入的 `examples/invalid/` fixed fixtures。
+
+验收：
+
+- 新增 checker diagnostic code 时，如果只更新矩阵而忘记 taxonomy smoke，Python
+  consistency test 会失败。
+- taxonomy smoke 不会退回 inline temporary source 或未签入输入。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_diagnostics_coverage_matrix
+git diff --check
+```
+
 ## Phase 3：SystemVerilog Emitter Hardening
 
 ### P3-01 覆盖 `emit-sv -o` CLI 行为（已完成）
