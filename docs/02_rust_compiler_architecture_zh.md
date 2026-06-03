@@ -55,7 +55,7 @@ crates/ravel-check
 crates/ravel-ir
   Desugaring and canonical IR placeholder.
 
-crates/ravel-format      Phase 4 planned
+crates/ravel-format
   Source-level canonical formatter.
   Input is `ravel-ast::Module`; output is canonical RavelHDL source text.
   It must not own parsing, checking, diagnostics, or CLI policy.

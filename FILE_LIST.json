@@ -38,6 +38,8 @@
     "crates/ravel-diagnostics/src/lib.rs",
     "crates/ravel-emit-sv/Cargo.toml",
     "crates/ravel-emit-sv/src/lib.rs",
+    "crates/ravel-format/Cargo.toml",
+    "crates/ravel-format/src/lib.rs",
     "crates/ravel-ir/Cargo.toml",
     "crates/ravel-ir/src/lib.rs",
     "crates/ravel-parser/Cargo.toml",
@@ -96,9 +98,11 @@
     "tests/golden/check_ready_valid_parse_error.json",
     "tests/golden/check_unterminated_seq_parse_error.json",
     "tests/golden/counter.sv",
+    "tests/golden/format_counter.rvl",
+    "tests/golden/format_limited_wire_comb_assert.rvl",
     "tests/golden/limited_wire_comb_assert.sv",
     "tests/python/test_analyze_results.py",
     "tests/python/test_run_benchmarks.py"
   ],
-  "count": 99
+  "count": 103
 }

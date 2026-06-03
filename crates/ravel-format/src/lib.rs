@@ -1,0 +1,208 @@
+use ravel_ast::{Direction, Module, Type};
+
+pub fn format_module(module: &Module) -> String {
+    let mut out = String::new();
+    let mut wrote_group = false;
+
+    out.push_str(&format!("module {} {{\n", module.name.trim()));
+
+    write_group(
+        &mut out,
+        &mut wrote_group,
+        !module.ports.is_empty(),
+        |out| {
+            for port in &module.ports {
+                let direction = match port.direction {
+                    Direction::Input => "input",
+                    Direction::Output => "output",
+                };
+                out.push_str(&format!(
+                    "  {} {}: {};\n",
+                    direction,
+                    port.name.trim(),
+                    format_type(&port.ty)
+                ));
+            }
+        },
+    );
+
+    write_group(&mut out, &mut wrote_group, !module.regs.is_empty(), |out| {
+        for reg in &module.regs {
+            out.push_str(&format!(
+                "  reg {}: {} reset {};\n",
+                reg.name.trim(),
+                format_type(&reg.ty),
+                reg.reset.trim()
+            ));
+        }
+    });
+
+    write_group(
+        &mut out,
+        &mut wrote_group,
+        !module.wires.is_empty(),
+        |out| {
+            for wire in &module.wires {
+                out.push_str(&format!(
+                    "  wire {}: {};\n",
+                    wire.name.trim(),
+                    format_type(&wire.ty)
+                ));
+            }
+        },
+    );
+
+    write_group(
+        &mut out,
+        &mut wrote_group,
+        !module.combs.is_empty(),
+        |out| {
+            for (index, comb) in module.combs.iter().enumerate() {
+                if index > 0 {
+                    out.push('\n');
+                }
+                out.push_str("  comb {\n");
+                for assign in &comb.assigns {
+                    out.push_str(&format!(
+                        "    {} = {};\n",
+                        assign.lhs.trim(),
+                        assign.rhs.trim()
+                    ));
+                }
+                out.push_str("  }\n");
+            }
+        },
+    );
+
+    write_group(&mut out, &mut wrote_group, !module.seqs.is_empty(), |out| {
+        for (index, seq) in module.seqs.iter().enumerate() {
+            if index > 0 {
+                out.push('\n');
+            }
+            out.push_str(&format!(
+                "  seq on rising({}) reset {} {{\n",
+                seq.clock.trim(),
+                seq.reset.trim()
+            ));
+            for assign in &seq.assigns {
+                out.push_str(&format!(
+                    "    {} := {};\n",
+                    assign.lhs.trim(),
+                    assign.rhs.trim()
+                ));
+            }
+            out.push_str("  }\n");
+        }
+    });
+
+    write_group(
+        &mut out,
+        &mut wrote_group,
+        !module.drives.is_empty(),
+        |out| {
+            for drive in &module.drives {
+                out.push_str(&format!(
+                    "  drive {} = {};\n",
+                    drive.lhs.trim(),
+                    drive.rhs.trim()
+                ));
+            }
+        },
+    );
+
+    write_group(
+        &mut out,
+        &mut wrote_group,
+        !module.assertions.is_empty(),
+        |out| {
+            for assertion in &module.assertions {
+                out.push_str(&format!("  assert {};\n", assertion.property.trim()));
+            }
+        },
+    );
+
+    out.push_str("}\n");
+    out
+}
+
+fn write_group(
+    out: &mut String,
+    wrote_group: &mut bool,
+    should_write: bool,
+    write: impl FnOnce(&mut String),
+) {
+    if !should_write {
+        return;
+    }
+
+    if *wrote_group {
+        out.push('\n');
+    }
+    write(out);
+    *wrote_group = true;
+}
+
+fn format_type(ty: &Type) -> String {
+    match ty {
+        Type::Bit => "bit".to_string(),
+        Type::Bool => "bool".to_string(),
+        Type::Clock => "clock".to_string(),
+        Type::Reset => "reset".to_string(),
+        Type::UInt(width) => format!("u{width}"),
+        Type::Int(width) => format!("i{width}"),
+        Type::Custom(name) | Type::Raw(name) => name.trim().to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn formats_counter_golden_source() {
+        let module = ravel_parser::parse_module(
+            include_str!("../../../examples/counter.rvl"),
+            "examples/counter.rvl",
+        )
+        .expect("counter example should parse");
+
+        assert_eq!(
+            format_module(&module),
+            include_str!("../../../tests/golden/format_counter.rvl")
+        );
+    }
+
+    #[test]
+    fn formats_limited_wire_comb_assert_golden_source() {
+        let module = ravel_parser::parse_module(
+            r#"module LimitedSurface {
+  input clk: clock;
+  input rst: reset;
+  input a: u8;
+  output y: u8;
+
+  wire tmp: u8;
+  reg acc: u8 reset 0;
+
+  comb {
+    tmp = a;
+  }
+
+  seq on rising(clk) reset rst {
+    acc := tmp;
+  }
+
+  assert never tmp == 8'hff;
+  drive y = acc;
+}
+"#,
+            "limited_surface.rvl",
+        )
+        .expect("limited wire/comb/assert source should parse");
+
+        assert_eq!(
+            format_module(&module),
+            include_str!("../../../tests/golden/format_limited_wire_comb_assert.rvl")
+        );
+    }
+}

@@ -2,7 +2,7 @@
 
 更新时间：2026-06-03。
 
-本文定义 Phase 4 formatter / canonicalizer 的初始输出契约。它是未来实现和 golden tests 的依据，不代表 formatter 已经实现。
+本文定义 Phase 4 formatter / canonicalizer 的初始输出契约。它是 formatter 实现和 golden tests 的依据；当前实现状态以 `docs/project_status_zh.md` 为准。
 
 ## 目标
 

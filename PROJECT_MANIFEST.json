@@ -22,6 +22,7 @@
     "wire/comb limited seed surface exists: declarations, LHS checks, and simple always_comb emission; expressions are still raw strings and width/function lowering is not implemented",
     "assert skeleton exists but the v0.1 SystemVerilog emitter preserves assertions as comments only",
     "raw RHS symbol scanning is conservative: it catches ordinary undeclared identifiers but does not parse expressions or check widths/types",
+    "ravel-format can render counter-class and limited wire/comb/assert ASTs to canonical source, but no CLI format command exists yet",
     "Python benchmark, analysis, and repair-loop scripts are harness skeletons"
   ],
   "development_baseline": {

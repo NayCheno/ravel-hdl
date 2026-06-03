@@ -1,0 +1,11 @@
+[package]
+name = "ravel-format"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+ravel-ast = { path = "../ravel-ast" }
+
+[dev-dependencies]
+ravel-parser = { path = "../ravel-parser" }

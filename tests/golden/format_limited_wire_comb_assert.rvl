@@ -1,0 +1,22 @@
+module LimitedSurface {
+  input clk: clock;
+  input rst: reset;
+  input a: u8;
+  output y: u8;
+
+  reg acc: u8 reset 0;
+
+  wire tmp: u8;
+
+  comb {
+    tmp = a;
+  }
+
+  seq on rising(clk) reset rst {
+    acc := tmp;
+  }
+
+  drive y = acc;
+
+  assert never tmp == 8'hff;
+}

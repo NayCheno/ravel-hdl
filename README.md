@@ -83,6 +83,7 @@ Advanced examples such as `ready_valid_pipeline.rvl` and `sync_fifo.rvl` are lan
 │   ├── ravel-parser/              minimal source parser
 │   ├── ravel-check/               semantic checks
 │   ├── ravel-ir/                  desugaring/canonical IR placeholder
+│   ├── ravel-format/              canonical source formatter
 │   ├── ravel-emit-sv/             SystemVerilog backend
 │   ├── ravel-diagnostics/         diagnostic data model
 │   └── ravel-cli/                 command-line driver

@@ -195,6 +195,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "ravel-format"
+version = "0.1.0"
+dependencies = [
+ "ravel-ast",
+ "ravel-parser",
+]
+
+[[package]]
 name = "ravel-ir"
 version = "0.1.0"
 dependencies = [

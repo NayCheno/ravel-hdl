@@ -51,7 +51,7 @@ git diff --check
 
 - crate/API 边界与现有 `ravel-ast`、`ravel-parser`、`ravel-cli` 分层一致。
 - 没有引入 CLI 行为变化。
-- 架构决策记录在 `docs/02_rust_compiler_architecture_zh.md`：后续实现使用独立 `ravel-format` crate，初始 API 为 AST module -> canonical source string。
+- 架构决策记录在 `docs/02_rust_compiler_architecture_zh.md`：实现使用独立 `ravel-format` crate，初始 API 为 AST module -> canonical source string。
 
 验证：
 
@@ -60,7 +60,7 @@ cargo fmt --all --check
 cargo test --workspace
 ```
 
-### P4-03 实现 counter-class canonical renderer
+### P4-03 实现 counter-class canonical renderer（已完成）
 
 范围：
 
@@ -72,6 +72,7 @@ cargo test --workspace
 
 - `examples/counter.rvl` 格式化输出稳定。
 - renderer 单元测试覆盖 counter-class subset。
+- `ravel-format::format_module` 已通过 `tests/golden/format_counter.rvl` 锁定 counter-class 输出。
 
 验证：
 
@@ -117,7 +118,7 @@ make validate
 cargo test --workspace
 ```
 
-### P4-06 覆盖 limited `wire` / `comb` / `assert` formatting
+### P4-06 覆盖 limited `wire` / `comb` / `assert` formatting（已完成）
 
 范围：
 
@@ -127,6 +128,7 @@ cargo test --workspace
 验收：
 
 - limited surface golden 不暗示 width/type checking 或 assertion lowering。
+- `tests/golden/format_limited_wire_comb_assert.rvl` 锁定当前 limited surface 的 canonical source 输出。
 
 验证：
 
