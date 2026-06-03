@@ -62,8 +62,10 @@ Raw-expression arithmetic tasks:
 - expression parser/checker tests;
 - direct helper lowering tests for `zext` / `sext` / `trunc`;
 - binary arithmetic exact-match checker tests for `+` / `-`;
-- compound expression lowering tests proving helper calls inside binary /
-  ternary expressions are not raw passthrough.
+- binary arithmetic helper lowering tests proving helper calls inside `+` / `-`
+  expressions are not raw passthrough;
+- comparison / ternary expression tests before the full `saturating_add` example
+  can become an SV gate.
 
 FSM tasks:
 

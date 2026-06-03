@@ -69,9 +69,10 @@ diagnostic code 是 repair contract：已有 code 不应为了重新分组而重
 
 表达式 AST、位宽检查、`zext` / `sext` / `trunc` lowering 的计划边界记录在
 `docs/expression_width_policy_zh.md`。在对应 parser/checker/emitter/tests
-完全落地前，direct `zext` / `sext` / `trunc(identifier, width)` RHS 已有
-SystemVerilog lowering；helper calls inside binary / ternary / nested expressions
-仍不代表完整 typed width checking 或 SystemVerilog lowering 已支持。
+完全落地前，direct `zext` / `sext` / `trunc(identifier, width)` RHS 和
+supported `+` / `-` binary helper expressions 已有 SystemVerilog lowering；
+comparison、boolean operator、ternary 或其他 nested helper expressions 仍不代表
+完整 typed width checking 或 SystemVerilog lowering 已支持。
 
 ## 评估指标
 

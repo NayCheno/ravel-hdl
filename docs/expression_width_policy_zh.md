@@ -15,7 +15,8 @@
   saturating-add style RHS 的最小 `Expr` AST。
 - `parse_module` 会在 assignment AST nodes 上保存 serde-skipped parsed RHS
   when available；`ast-json` 仍只暴露 raw RHS string。checker 已优先使用
-  parsed RHS；emitter 只在 direct helper-call lowering 中使用 parsed RHS。
+  parsed RHS；emitter 只在 direct helper-call 和 supported binary arithmetic
+  lowering 中使用 parsed RHS。
 - `Expr::identifier_refs` 已能遍历 identifier references，并跳过 helper call
   callee。
 - `ravel-check` 对 assignment RHS 优先使用 parsed RHS refs，并在 `rhs_expr`
@@ -39,11 +40,12 @@
   会继续用于 assignment compatibility，target mismatch 仍使用 `RVL0620`。
   comparison、boolean operator 和 ternary 仍未纳入 typed checking。
 - `ravel-emit-sv` 已 lower direct `zext` / `sext` / `trunc(identifier, width)`
-  RHS；binary / ternary 内部 helper、enum constant、typed literal 和复杂位宽
+  RHS，以及 supported `+` / `-` binary arithmetic tree 中的 helper calls；
+  comparison、boolean operator、ternary、enum constant、typed literal 和复杂位宽
   转换仍保持 raw RHS。
-- `examples/saturating_add.rvl` 能通过当前 check，但它包含 binary / ternary
-  helper expression、comparison 和 ternary；这仍不代表该 example 已成为
-  synthesizable gate。
+- `examples/saturating_add.rvl` 能通过当前 check，且其中 `zext + zext`
+  binary sum 已进入当前 checker/emitter 小切片；但它仍包含 comparison 和
+  ternary helper expression，这仍不代表该 example 已成为 synthesizable gate。
 
 ## 决策
 

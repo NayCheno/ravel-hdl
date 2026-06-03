@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use ravel_ast::{Direction, Expr, Module, Type};
+use ravel_ast::{BinaryOp, Direction, Expr, Module, Type};
 
 pub fn emit_systemverilog(module: &Module) -> String {
     let symbols = symbol_types(module);
@@ -120,11 +120,29 @@ fn lower_assignment_expr(
 
 fn lower_parsed_expr(expr: &Expr, symbols: &HashMap<String, Type>) -> Option<String> {
     match expr {
+        Expr::Ident(name) => Some(name.clone()),
+        Expr::IntLiteral(value) => Some(value.clone()),
+        Expr::Binary { op, lhs, rhs } => lower_binary_arithmetic(*op, lhs, rhs, symbols),
         Expr::Call { callee, args } if is_width_helper(callee) => {
             lower_width_helper(callee, args, symbols)
         }
         _ => None,
     }
+}
+
+fn lower_binary_arithmetic(
+    op: BinaryOp,
+    lhs: &Expr,
+    rhs: &Expr,
+    symbols: &HashMap<String, Type>,
+) -> Option<String> {
+    if !matches!(op, BinaryOp::Add | BinaryOp::Sub) {
+        return None;
+    }
+
+    let lhs = lower_parsed_expr(lhs, symbols)?;
+    let rhs = lower_parsed_expr(rhs, symbols)?;
+    Some(format!("({lhs} {} {rhs})", binary_op_label(op)))
 }
 
 fn lower_width_helper(
@@ -198,6 +216,21 @@ fn sv_type_width(ty: &Type) -> Option<u32> {
 
 fn is_width_helper(callee: &str) -> bool {
     matches!(callee, "zext" | "sext" | "trunc")
+}
+
+fn binary_op_label(op: BinaryOp) -> &'static str {
+    match op {
+        BinaryOp::Add => "+",
+        BinaryOp::Sub => "-",
+        BinaryOp::Eq => "==",
+        BinaryOp::NotEq => "!=",
+        BinaryOp::Lt => "<",
+        BinaryOp::Le => "<=",
+        BinaryOp::Gt => ">",
+        BinaryOp::Ge => ">=",
+        BinaryOp::And => "&&",
+        BinaryOp::Or => "||",
+    }
 }
 
 fn lower_expr(expr: &str) -> String {
@@ -295,6 +328,38 @@ mod tests {
         assert_eq!(
             emit_systemverilog(&module),
             include_str!("../../../tests/golden/direct_helper_lowering.sv")
+        );
+    }
+
+    #[test]
+    fn emits_binary_helper_lowering_contract() {
+        let module = ravel_parser::parse_module(
+            r#"module BinaryHelperLowering {
+  input a: u8;
+  input b: u8;
+  output y: u9;
+
+  wire sum: u9;
+
+  comb {
+    sum = zext(a, 9) + zext(b, 9);
+  }
+
+  drive y = sum;
+}
+"#,
+            "binary_helper_lowering.rvl",
+        )
+        .expect("binary helper lowering source should parse");
+        let diagnostics = ravel_check::check_module(&module);
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected checked binary helper lowering before emission, got {diagnostics:#?}"
+        );
+        assert_eq!(
+            emit_systemverilog(&module),
+            include_str!("../../../tests/golden/binary_helper_lowering.sv")
         );
     }
 }

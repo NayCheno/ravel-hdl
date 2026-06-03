@@ -618,6 +618,32 @@ cargo test -p ravel-cli --test diagnostics_json
 make validate
 ```
 
+### P6E-12 Lower binary arithmetic helper expressions in SV emitter（已完成）
+
+范围：
+
+- `ravel-emit-sv` lower supported `+` / `-` binary arithmetic expression trees。
+- Binary operands 复用当前 parsed expression lowering：identifier、integer
+  literal、direct `zext` / `sext` / `trunc(identifier, width)`。
+- 输出使用括号包住 binary arithmetic expression，避免 precedence ambiguity。
+- 不 lower comparison、boolean operator、ternary、unary 或 arbitrary nested
+  helper expressions，不把 `saturating_add` 升级为 SV gate。
+
+验收：
+
+- `ravel-emit-sv` golden 覆盖 binary helper lowering。
+- CLI `emit-sv` integration test 覆盖同一 golden。
+- project status、canonical profile、test docs 和 benchmark graduation criteria
+  明确 binary lowering 与 comparison/ternary lowering 的边界。
+
+验证：
+
+```bash
+cargo test -p ravel-emit-sv
+cargo test -p ravel-cli --test cli
+make validate
+```
+
 ## Phase 6+ Parking Lot
 
 以下仍是设计目标，不是下一批实现 gate：

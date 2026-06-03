@@ -23,8 +23,9 @@ counter-class subset: `module`, ports, `reg reset`, `seq`, and `drive`.
   arithmetic `+` / `-` has exact-match checker inference for integer-like
   operands, but comparison, boolean operators, and ternary expressions are still
   outside the typed-checking gate. Direct `zext` / `sext` /
-  `trunc(identifier, width)` RHS forms are lowered by the SV emitter; helper
-  calls inside binary or ternary expressions are still outside the emitter gate.
+  `trunc(identifier, width)` RHS forms and supported `+` / `-` binary helper
+  expressions are lowered by the SV emitter; helper calls inside comparison,
+  boolean, or ternary expressions are still outside the emitter gate.
 
 ## Required layout
 
@@ -76,8 +77,9 @@ y = a + b;
 
 when width behavior matters.
 
-Do not use helper calls inside compound expressions in current validation gates
-until expression parsing, type checking, and lowering cover those forms.
+Do not use helper calls inside comparison, boolean, or ternary expressions in
+current validation gates until expression parsing, type checking, and lowering
+cover those forms.
 
 The planned expression and width-checking boundary is recorded in
 `docs/expression_width_policy_zh.md`; it is a design prerequisite for later
