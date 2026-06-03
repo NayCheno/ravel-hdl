@@ -200,6 +200,127 @@ make validate
 uv run python -m unittest discover -s tests/python
 ```
 
+## Phase 6 Readiness：Protocol / Memory 前置切片
+
+以下任务只做进入 Phase 6 前的工程准备。它们不把 ready/valid、
+sync memory、pipeline/QoR hints 变成当前支持能力，也不把 advanced
+examples 升级为 validation gate。
+
+### P6R-01 定义 Phase 6 进入条件
+
+范围：
+
+- 明确 protocol / memory primitive 开始实现前必须满足的测试、文档和诊断契约。
+- 记录必须先完成 expression AST / width policy 决策，避免在 raw RHS 字符串上堆协议语义。
+- 明确 Verilator/Yosys/CIRCT 仍是可选后续 gate，不是进入条件。
+
+验收：
+
+- 文档列出 Phase 6 进入条件和非目标。
+- `docs/project_status_zh.md` 仍不宣称 protocol / memory 已支持。
+
+验证：
+
+```bash
+git diff --check
+```
+
+### P6R-02 锁定 advanced examples 的 unsupported diagnostics
+
+范围：
+
+- 为 FSM、ready/valid pipeline、FIFO、memory accumulator 等 advanced examples 增加 CLI JSON diagnostics tests。
+- 只验证它们当前稳定地返回 parse/check diagnostics，不要求通过。
+- 不修改 parser 以接受新语法。
+
+验收：
+
+- advanced examples 的失败模式有测试记录。
+- 测试名称明确说明这些 examples 是 design targets，不是 current gates。
+
+验证：
+
+```bash
+cargo test -p ravel-cli --test diagnostics_json
+make validate
+```
+
+### P6R-03 决定 expression AST / width policy 最小边界
+
+范围：
+
+- 记录是否先实现 expression parser、typed expression AST、width checker，还是只做更保守的 raw-expression policy。
+- 明确 `zext` / `sext` / `trunc` helper 的语义、错误码范围和 SV lowering 入口。
+- 不在此任务实现 parser/checker/emitter。
+
+验收：
+
+- 有一页设计决策说明：表达式语法、类型/位宽规则、diagnostics code 范围、golden test 需求。
+- 后续 protocol / memory task 可以引用该决策。
+
+验证：
+
+```bash
+git diff --check
+```
+
+### P6R-04 设计 ready/valid primitive 的最小垂直切片
+
+范围：
+
+- 只定义第一个可交付切片的语法、AST 节点、checker 规则、SV 输出和 CLI/golden tests。
+- 切片必须小到一个 PR 可完成，例如单一 `stream` port declaration 或单一 `fire` helper，不同时实现完整 pipeline。
+- 明确 reset、backpressure、data/valid 对齐暂不纳入第一切片，除非测试覆盖。
+
+验收：
+
+- 有明确 grammar / parser / checker / emitter / tests / docs checklist。
+- 不把 pipeline、FIFO 或 memory example 纳入同一切片。
+
+验证：
+
+```bash
+git diff --check
+```
+
+### P6R-05 设计 sync memory primitive 的最小垂直切片
+
+范围：
+
+- 只定义一个 minimal sync memory primitive 的 surface/core 形态、read latency 语义和 SV pattern。
+- 先明确单端口还是双端口、read-first/write-first 行为、初始化是否支持。
+- 不同时实现 ready/valid protocol 或 QoR hints。
+
+验收：
+
+- 有 memory primitive 的 grammar / checker / emitter / golden test checklist。
+- 文档明确哪些 memory accumulator 示例仍是 future target。
+
+验证：
+
+```bash
+git diff --check
+```
+
+### P6R-06 定义 advanced benchmark graduation criteria
+
+范围：
+
+- 规定一个 advanced example 何时可以从 design target 升级为 compiler gate。
+- 最低要求包括 parse/check tests、SV golden 或 simulation gate、docs/status 更新和 diagnostics behavior。
+- 明确 benchmark JSONL status 不等价于语言支持声明。
+
+验收：
+
+- `benchmarks/seed_tasks.csv` 中的每类任务都有 graduation checklist。
+- README / status docs 仍区分 current support 与 research target。
+
+验证：
+
+```bash
+git diff --check
+```
+
 ## Phase 6+ Parking Lot
 
 以下仍是设计目标，不是下一批实现 gate：

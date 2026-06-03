@@ -214,7 +214,9 @@ make validate
 
 ## Parking Lot：Phase 4+
 
-Phase 4+ 的下一批 issue-sized tasks 已拆到 `docs/phase4_backlog_zh.md`。以下能力仍保持设计目标状态，不是当前 Phase 4-5 gate：
+Phase 4+ 和 Phase 6 readiness 的下一批 issue-sized tasks 已拆到
+`docs/phase4_backlog_zh.md`。以下能力仍保持设计目标状态，不是当前
+Phase 4-6 readiness gate：
 
 - ready/valid stream；
 - sync memory primitive；
