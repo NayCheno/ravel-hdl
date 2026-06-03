@@ -81,6 +81,20 @@ fn normalized_path(value: &Value) -> String {
     value.as_str().unwrap_or_default().replace('\\', "/")
 }
 
+fn diagnostic_codes(payload: &Value) -> Vec<String> {
+    payload["diagnostics"]
+        .as_array()
+        .expect("diagnostics should be an array")
+        .iter()
+        .map(|diagnostic| {
+            diagnostic["code"]
+                .as_str()
+                .expect("diagnostic code should be a string")
+                .to_string()
+        })
+        .collect()
+}
+
 fn write_temp_ravel_file(stem: &str, source: &str) -> PathBuf {
     let suffix = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -166,4 +180,297 @@ fn unterminated_module_json_reports_parse_phase_diagnostic() {
     assert_eq!(diagnostic["message"], "unterminated module");
     assert_eq!(diagnostic["hint"], "Close the module with `}`.");
     assert_eq!(diagnostic["span"], Value::Null);
+}
+
+#[test]
+fn checker_json_covers_current_code_taxonomy() {
+    let cases = [
+        (
+            "duplicate-symbol",
+            "RVL0101",
+            r#"
+module DuplicateSymbol {
+  input a: bit;
+  output a: bit;
+  drive a = 0;
+}
+"#,
+        ),
+        (
+            "empty-register-reset",
+            "RVL0102",
+            r#"
+module EmptyRegisterReset {
+  output y: u1;
+  reg r: u1 reset ;
+  drive y = r;
+}
+"#,
+        ),
+        (
+            "missing-output-drive",
+            "RVL0201",
+            r#"
+module MissingOutputDrive {
+  output y: u1;
+}
+"#,
+        ),
+        (
+            "drive-input",
+            "RVL0202",
+            r#"
+module DriveInput {
+  input a: u1;
+  output y: u1;
+  drive a = 0;
+  drive y = a;
+}
+"#,
+        ),
+        (
+            "duplicate-drive",
+            "RVL0203",
+            r#"
+module DuplicateDrive {
+  output y: u1;
+  drive y = 0;
+  drive y = 1;
+}
+"#,
+        ),
+        (
+            "drive-register",
+            "RVL0204",
+            r#"
+module DriveRegister {
+  output y: u1;
+  reg r: u1 reset 0;
+  drive r = 0;
+  drive y = r;
+}
+"#,
+        ),
+        (
+            "drive-undeclared",
+            "RVL0205",
+            r#"
+module DriveUndeclared {
+  output y: u1;
+  drive missing = 0;
+  drive y = 0;
+}
+"#,
+        ),
+        (
+            "bad-clock-type",
+            "RVL0301",
+            r#"
+module BadClockType {
+  input clk: bit;
+  input rst: reset;
+  output y: u1;
+  reg r: u1 reset 0;
+  seq on rising(clk) reset rst {
+    r := r;
+  }
+  drive y = r;
+}
+"#,
+        ),
+        (
+            "missing-clock",
+            "RVL0302",
+            r#"
+module MissingClock {
+  input rst: reset;
+  output y: u1;
+  reg r: u1 reset 0;
+  seq on rising(clk) reset rst {
+    r := r;
+  }
+  drive y = r;
+}
+"#,
+        ),
+        (
+            "seq-output-target",
+            "RVL0303",
+            r#"
+module SeqOutputTarget {
+  input clk: clock;
+  input rst: reset;
+  output y: u1;
+  seq on rising(clk) reset rst {
+    y := 0;
+  }
+  drive y = 0;
+}
+"#,
+        ),
+        (
+            "seq-undeclared-target",
+            "RVL0304",
+            r#"
+module SeqUndeclaredTarget {
+  input clk: clock;
+  input rst: reset;
+  output y: u1;
+  seq on rising(clk) reset rst {
+    missing := 0;
+  }
+  drive y = 0;
+}
+"#,
+        ),
+        (
+            "duplicate-seq-assignment",
+            "RVL0305",
+            r#"
+module DuplicateSeqAssignment {
+  input clk: clock;
+  input rst: reset;
+  output y: u1;
+  reg r: u1 reset 0;
+  seq on rising(clk) reset rst {
+    r := r;
+    r := 0;
+  }
+  drive y = r;
+}
+"#,
+        ),
+        (
+            "multi-seq-assignment",
+            "RVL0306",
+            r#"
+module MultiSeqAssignment {
+  input clk: clock;
+  input rst: reset;
+  output y: u1;
+  reg r: u1 reset 0;
+  seq on rising(clk) reset rst {
+    r := r;
+  }
+  seq on rising(clk) reset rst {
+    r := 0;
+  }
+  drive y = r;
+}
+"#,
+        ),
+        (
+            "bad-reset-type",
+            "RVL0307",
+            r#"
+module BadResetType {
+  input clk: clock;
+  input rst: bit;
+  output y: u1;
+  reg r: u1 reset 0;
+  seq on rising(clk) reset rst {
+    r := r;
+  }
+  drive y = r;
+}
+"#,
+        ),
+        (
+            "missing-reset",
+            "RVL0308",
+            r#"
+module MissingReset {
+  input clk: clock;
+  output y: u1;
+  reg r: u1 reset 0;
+  seq on rising(clk) reset rst {
+    r := r;
+  }
+  drive y = r;
+}
+"#,
+        ),
+        (
+            "comb-output-target",
+            "RVL0401",
+            r#"
+module CombOutputTarget {
+  output y: u1;
+  comb {
+    y = 0;
+  }
+  drive y = 0;
+}
+"#,
+        ),
+        (
+            "comb-register-target",
+            "RVL0402",
+            r#"
+module CombRegisterTarget {
+  output y: u1;
+  reg r: u1 reset 0;
+  comb {
+    r = 0;
+  }
+  drive y = r;
+}
+"#,
+        ),
+        (
+            "comb-input-target",
+            "RVL0403",
+            r#"
+module CombInputTarget {
+  input a: u1;
+  output y: u1;
+  comb {
+    a = 0;
+  }
+  drive y = a;
+}
+"#,
+        ),
+        (
+            "comb-undeclared-target",
+            "RVL0404",
+            r#"
+module CombUndeclaredTarget {
+  output y: u1;
+  comb {
+    missing = 0;
+  }
+  drive y = 0;
+}
+"#,
+        ),
+        (
+            "comb-duplicate-wire-target",
+            "RVL0405",
+            r#"
+module CombDuplicateWireTarget {
+  output y: u1;
+  wire tmp: u1;
+  comb {
+    tmp = 0;
+    tmp = 1;
+  }
+  drive y = tmp;
+}
+"#,
+        ),
+    ];
+
+    for (name, expected_code, source) in cases {
+        let fixture = write_temp_ravel_file(name, source);
+        let payload = payload_for(&fixture);
+        let _ = std::fs::remove_file(&fixture);
+
+        assert_check_payload_contract(&payload, false);
+        let codes = diagnostic_codes(&payload);
+        assert!(
+            codes.iter().any(|code| code == expected_code),
+            "case `{name}` should include {expected_code}, got {codes:?}\nsource:\n{source}"
+        );
+    }
 }

@@ -48,9 +48,9 @@ Current Phase 0 code taxonomy:
 | `RVL0301`-`RVL0308` | checker | sequential block clock/reset and `:=` assignment errors |
 | `RVL0401`-`RVL0405` | checker | limited `comb` assignment errors |
 
-The parser code range is now covered by CLI JSON tests. The checker code
-range is seed-scale and may grow, but existing codes should not be casually
-renumbered because repair prompts and tests consume them.
+The parser code range and current checker code taxonomy are covered by CLI JSON
+tests. The checker code range is seed-scale and may grow, but existing codes
+should not be casually renumbered because repair prompts and tests consume them.
 
 LLM repair prompts should consume this JSON payload instead of raw compiler
 logs. A later compact repair-specific schema may be introduced explicitly, but
