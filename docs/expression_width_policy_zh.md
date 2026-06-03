@@ -20,8 +20,8 @@
   checks 落地。
 - `parse_module` 会在 assignment AST nodes 上保存 serde-skipped parsed RHS
   when available；`ast-json` 仍只暴露 raw RHS string。checker 已优先使用
-  parsed RHS；declared ready/valid stream field access 已进入 minimal passthrough
-  slice，其他 field access 当前报告 `RVL0603`，含 method call 的 RHS 当前报告
+  parsed RHS；declared ready/valid stream field access 和 RHS `.fire` helper
+  已进入 minimal passthrough slice，其他 field access 当前报告 `RVL0603`，含 method call 的 RHS 当前报告
   `RVL0605`，直到对应 field-level symbols / checker、sync memory method-call
   semantics / lowering 落地。emitter 只在当前 supported expression lowering
   slice 中使用 parsed RHS。
@@ -32,7 +32,8 @@
 - `ravel-check` 对 assignment RHS 优先使用 parsed RHS refs，并在 `rhs_expr`
   缺失时回退到 raw scanner；`zext`、`sext`、`trunc`、`true`、`false` 被视作
   内建名字，避免误报 `RVL0501`。declared ready/valid stream fields 使用
-  `RVL0701`-`RVL0706` 表达 protocol diagnostics；其他 field access 目前使用
+  `RVL0701`-`RVL0706` 表达 protocol diagnostics；`.fire` 仅能出现在 RHS；
+  其他 field access 目前使用
   `RVL0603`、method call 使用 `RVL0605` 明确诊断，不再落回 raw identifier
   scanner。
 - parsed RHS 中的 `zext` / `sext` / `trunc` 已做最小 call shape check：
@@ -72,8 +73,8 @@
 - `ravel-emit-sv` 已 lower direct `zext` / `sext` / `trunc(identifier, width)`
   RHS、supported `+` / `-` binary arithmetic tree 中的 helper calls、
   supported comparison expressions、supported ternary expressions、supported
-  boolean expressions、declared ready/valid stream fields，以及 single-port
-  sync memory read/write；enum constant、typed literal、非 stream field access、
+  boolean expressions、declared ready/valid stream fields、RHS `.fire` helper，
+  以及 single-port sync memory read/write；enum constant、typed literal、非 stream field access、
   method access 和复杂位宽转换仍保持 raw RHS 或被 checker 拒绝。
 - `examples/saturating_add.rvl` 能通过当前 check，且其中 `zext + zext`
   binary sum、`sum > 255` comparison 与 ternary drive RHS 已进入当前
@@ -112,7 +113,7 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 - non-stream field access checker / lowering；
 - method call semantics / lowering，例如 `data.read(addr)`、`data.write(addr, data)`；
 - enum declaration / enum literal resolution；
-- stream `fire` helper；
+- `when in.fire` / protocol scheduling；
 - memory method-call surface、memory accumulator 或 FIFO integration；
 - constant folding 和 algebraic rewrite；
 - assertion property language。
@@ -160,7 +161,7 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 | `RVL0617`-`RVL0619` | checker | remaining width mismatch and explicit conversion errors |
 | `RVL0620` | checker | identifier, helper-result, binary arithmetic result, comparison result, ternary result, or boolean result assignment type/width incompatibility |
 | `RVL0621`-`RVL0629` | checker | additional assignment compatibility errors |
-| `RVL0701`-`RVL0706` | checker | limited ready/valid stream field diagnostics, including unsupported `.fire` helper references |
+| `RVL0701`-`RVL0706` | checker | limited ready/valid stream field diagnostics, including invalid `.fire` target/context |
 | `RVL0801`-`RVL0807` | checker | limited single-port sync memory diagnostics |
 
 新增 code 时必须同步 owning tests、CLI JSON contract/golden、
@@ -182,12 +183,13 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 
 在这些测试和文档到位之前，不应把 memory accumulator、FIFO 或 pipeline
 examples 升级为当前支持能力。ready/valid 当前只支持
-`examples/ready_valid_pass.rvl` 这类 register-free passthrough；memory 当前只
-支持 `examples/single_port_mem.rvl` 这类 single-port read-first core syntax。
+`examples/ready_valid_pass.rvl` 这类 register-free passthrough 和
+`examples/ready_valid_fire.rvl` 这类 RHS helper；memory 当前只支持
+`examples/single_port_mem.rvl` 这类 single-port read-first core syntax。
 
 Ready/valid 的第一垂直切片计划见 `docs/ready_valid_slice_plan_zh.md`。该计划
 已有 field access / target AST foundation、`RVL0603` RHS diagnostic 和 `RVL0604`
 LHS diagnostic；method-call AST foundation 也已有 `RVL0605` unsupported diagnostic。
-当前 minimal ready/valid passthrough 已具备 field-level symbol、ownership check
-和 lowering 支持；后续 pipeline/FIFO 仍不能通过 ad hoc raw-string replacement
-实现 stream field 语义。
+当前 minimal ready/valid passthrough 已具备 field-level symbol、ownership check、
+RHS `.fire` helper 和 lowering 支持；后续 pipeline/FIFO 仍不能通过 ad hoc
+raw-string replacement 实现 stream field 语义。

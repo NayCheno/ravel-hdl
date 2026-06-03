@@ -3,6 +3,7 @@ module UnsupportedReadyValidFire {
   stream out: output ready_valid<u32>;
 
   drive in.ready = out.ready;
-  drive out.valid = in.fire;
+  drive out.valid = in.valid;
   drive out.data = in.data;
+  drive out.fire = in.valid;
 }

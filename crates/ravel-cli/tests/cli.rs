@@ -85,6 +85,15 @@ fn ravel_check_ready_valid_pass_returns_ok() {
 }
 
 #[test]
+fn ravel_check_ready_valid_fire_returns_ok() {
+    let source = workspace_path("examples/ready_valid_fire.rvl");
+    let output = run("ravel", &["check", source.to_str().unwrap()]);
+
+    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
+    assert_eq!(stdout(&output), "ok\n");
+}
+
+#[test]
 fn ravel_check_single_port_mem_returns_ok() {
     let source = workspace_path("examples/single_port_mem.rvl");
     let output = run("ravel", &["check", source.to_str().unwrap()]);
@@ -166,6 +175,18 @@ fn emit_sv_ready_valid_pass_matches_golden() {
     assert_eq!(
         stdout(&output),
         include_str!("../../../tests/golden/ready_valid_pass.sv")
+    );
+}
+
+#[test]
+fn emit_sv_ready_valid_fire_matches_golden() {
+    let source = workspace_path("examples/ready_valid_fire.rvl");
+    let output = run("ravel", &["emit-sv", source.to_str().unwrap()]);
+
+    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
+    assert_eq!(
+        stdout(&output),
+        include_str!("../../../tests/golden/ready_valid_fire.sv")
     );
 }
 

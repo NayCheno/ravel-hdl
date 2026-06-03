@@ -940,6 +940,9 @@ impl Checker {
 
     fn infer_field_access_type(&self, base: &Expr, field: &str) -> Option<Type> {
         let label = field_access_label(base, field);
+        if self.is_declared_ready_valid_fire_field(&label) {
+            return Some(Type::Bit);
+        }
         self.symbols.get(&label).map(|symbol| symbol.ty.clone())
     }
 
@@ -1357,6 +1360,9 @@ impl Checker {
             }
             Expr::FieldAccess { base, field } => {
                 let label = field_access_label(base, field);
+                if self.is_declared_ready_valid_fire_field(&label) {
+                    return;
+                }
                 if self.symbols.contains_key(&label) {
                     return;
                 }
@@ -1467,11 +1473,11 @@ impl Checker {
         if is_ready_valid_fire_field(label) {
             self.error(
                 "RVL0706",
-                format!("ready/valid fire helper `{label}` is not supported yet"),
+                format!("ready/valid fire helper `{label}` can only be used as an RHS expression"),
                 Some(span.clone()),
             )
             .with_hint(
-                "Use explicit `.valid` and `.ready` fields in the current passthrough slice.",
+                "Use `stream.fire` on the RHS, or drive `.valid`, `.ready`, and `.data` explicitly.",
             );
             return;
         }
@@ -1552,6 +1558,10 @@ impl Checker {
 
     fn is_known_stream_target_root(&self, target: &TargetRef) -> bool {
         target_root_ident(target).is_some_and(|root| self.stream_names.contains(root))
+    }
+
+    fn is_declared_ready_valid_fire_field(&self, label: &str) -> bool {
+        ready_valid_fire_stream(label).is_some_and(|stream| self.stream_names.contains(stream))
     }
 
     fn check_clock_reset(&mut self, module: &Module) {
@@ -1749,8 +1759,14 @@ fn target_root_ident(target: &TargetRef) -> Option<&str> {
     }
 }
 
+fn ready_valid_fire_stream(label: &str) -> Option<&str> {
+    label
+        .strip_suffix(".fire")
+        .filter(|stream| !stream.is_empty())
+}
+
 fn is_ready_valid_fire_field(label: &str) -> bool {
-    label.split('.').next_back() == Some("fire")
+    ready_valid_fire_stream(label).is_some()
 }
 
 fn unsigned_target_width(ty: &Type) -> Option<u32> {
@@ -2130,27 +2146,51 @@ module UnknownReadyValidField {
     }
 
     #[test]
-    fn reports_unsupported_ready_valid_fire_helper() {
+    fn accepts_ready_valid_fire_rhs_helper() {
         let diagnostics = diagnostics_for(
             r#"
-module UnsupportedReadyValidFire {
+module ReadyValidFire {
   stream in: input ready_valid<u32>;
   stream out: output ready_valid<u32>;
+  output fired: bit;
 
   drive in.ready = out.ready;
   drive out.valid = in.fire;
   drive out.data = in.data;
+  drive fired = out.fire;
+}
+"#,
+        );
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected ready/valid fire RHS helper to pass, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_ready_valid_fire_assignment_target() {
+        let diagnostics = diagnostics_for(
+            r#"
+module ReadyValidFireTarget {
+  stream in: input ready_valid<u32>;
+  stream out: output ready_valid<u32>;
+
+  drive in.ready = out.ready;
+  drive out.valid = in.valid;
+  drive out.data = in.data;
+  drive out.fire = in.valid;
 }
 "#,
         );
 
         assert!(
             codes(&diagnostics).contains(&"RVL0706"),
-            "expected unsupported ready/valid fire diagnostic, got {diagnostics:#?}"
+            "expected ready/valid fire target diagnostic, got {diagnostics:#?}"
         );
         assert!(
             !codes(&diagnostics).contains(&"RVL0701"),
-            "ready/valid fire should use RVL0706, got {diagnostics:#?}"
+            "ready/valid fire target should use RVL0706, got {diagnostics:#?}"
         );
     }
 

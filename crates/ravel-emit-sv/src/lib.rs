@@ -275,9 +275,25 @@ fn lower_ternary_expr(
 
 fn lower_field_access(base: &Expr, field: &str, symbols: &HashMap<String, Type>) -> Option<String> {
     let label = field_access_label(base, field)?;
+    if let Some(lowered) = lower_ready_valid_fire(&label, symbols) {
+        return Some(lowered);
+    }
     symbols
         .contains_key(&label)
         .then(|| lower_field_label(&label))
+}
+
+fn lower_ready_valid_fire(label: &str, symbols: &HashMap<String, Type>) -> Option<String> {
+    let stream = label.strip_suffix(".fire")?;
+    let valid = format!("{stream}.valid");
+    let ready = format!("{stream}.ready");
+    (symbols.contains_key(&valid) && symbols.contains_key(&ready)).then(|| {
+        format!(
+            "({} && {})",
+            lower_field_label(&valid),
+            lower_field_label(&ready)
+        )
+    })
 }
 
 fn field_access_label(base: &Expr, field: &str) -> Option<String> {
@@ -471,6 +487,25 @@ mod tests {
         assert_eq!(
             emit_systemverilog(&module),
             include_str!("../../../tests/golden/ready_valid_pass.sv")
+        );
+    }
+
+    #[test]
+    fn emits_ready_valid_fire_golden_systemverilog() {
+        let module = ravel_parser::parse_module(
+            include_str!("../../../examples/ready_valid_fire.rvl"),
+            "examples/ready_valid_fire.rvl",
+        )
+        .expect("ready/valid fire example should parse");
+        let diagnostics = ravel_check::check_module(&module);
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected checked ready_valid_fire before emission, got {diagnostics:#?}"
+        );
+        assert_eq!(
+            emit_systemverilog(&module),
+            include_str!("../../../tests/golden/ready_valid_fire.sv")
         );
     }
 

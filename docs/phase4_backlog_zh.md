@@ -1142,6 +1142,9 @@ make validate
 - diagnostics taxonomy、project status、ready/valid slice plan 和 tests docs 同步
   `RVL0706`。
 
+注：P6E-31 已将 RHS `.fire` helper 升级为 supported 小切片；`RVL0706`
+现在保留给 `.fire` assignment target 或其他非 RHS context。
+
 验证：
 
 ```bash
@@ -1187,11 +1190,40 @@ cargo test -p ravel-cli --test diagnostics_json
 make validate
 ```
 
+### P6E-31 Implement ready/valid `.fire` RHS helper（已完成）
+
+范围：
+
+- 对 declared ready/valid stream 的 RHS `stream.fire` 推导为 one-bit helper。
+- emitter 将 `stream.fire` lower 为 `stream_valid && stream_ready`。
+- `.fire` 不是 field target；`drive stream.fire = ...;` 继续使用 `RVL0706`。
+- 不实现 `when in.fire`、pipeline stage、FIFO、protocol scheduling、liveness
+  check 或 memory coupling。
+
+验收：
+
+- `examples/ready_valid_fire.rvl` 通过 `check` 和 `emit-sv`。
+- `tests/golden/ready_valid_fire.sv` 锁定 RHS `.fire` lowering。
+- checker unit tests 覆盖 supported RHS helper 和 invalid `.fire` target。
+- CLI JSON golden 覆盖 `examples/invalid/unsupported_ready_valid_fire.rvl`。
+- project status、diagnostics taxonomy、ready/valid plan 和 tests docs 同步当前
+  limited support。
+
+验证：
+
+```bash
+cargo test -p ravel-check
+cargo test -p ravel-emit-sv
+cargo test -p ravel-cli --test cli
+cargo test -p ravel-cli --test diagnostics_json
+make validate
+```
+
 ## Phase 6+ Parking Lot
 
 以下仍是设计目标，不是下一批实现 gate：
 
-- ready/valid pipeline / FIFO / `fire` helper；
+- ready/valid pipeline / FIFO / `when in.fire`；
 - memory accumulator、memory method-call surface 和 ready/valid memory integration；
 - pipeline/QoR hints；
 - Verilator/Yosys gates；

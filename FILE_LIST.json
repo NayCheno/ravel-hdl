@@ -103,6 +103,7 @@
     "examples/invalid/unsupported_method_call.rvl",
     "examples/invalid/unsupported_ready_valid_fire.rvl",
     "examples/memory_accumulator.rvl",
+    "examples/ready_valid_fire.rvl",
     "examples/ready_valid_pass.rvl",
     "examples/ready_valid_pipeline.rvl",
     "examples/saturating_add.rvl",
@@ -166,6 +167,7 @@
     "tests/golden/comparison_lowering.sv",
     "tests/golden/counter.sv",
     "tests/golden/direct_helper_lowering.sv",
+    "tests/golden/ready_valid_fire.sv",
     "tests/golden/ready_valid_pass.sv",
     "tests/golden/saturating_add.sv",
     "tests/golden/single_port_mem.sv",
@@ -179,5 +181,5 @@
     "tests/python/test_llm_repair_loop.py",
     "tests/python/test_run_benchmarks.py"
   ],
-  "count": 178
+  "count": 180
 }

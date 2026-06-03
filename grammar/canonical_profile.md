@@ -31,8 +31,9 @@ counter-class subset: `module`, ports, `reg reset`, `seq`, and `drive`.
   with `bool` results. Direct `zext` / `sext` / `trunc(identifier, width)` RHS
   forms and supported `+` / `-` binary helper expressions are lowered by the SV
   emitter, as are supported comparison expressions, ternary expressions, and
-  boolean expressions, plus declared ready/valid stream fields in the minimal
-  passthrough slice and the single-port sync memory read/write slice.
+  boolean expressions, plus declared ready/valid stream fields and RHS
+  `.fire` helper in the minimal passthrough slice, and the single-port sync
+  memory read/write slice.
   Non-stream field access and method calls have parser/unsupported diagnostic
   foundations, but memory method-call surface and arbitrary helper nesting are
   still outside the emitter gate.
@@ -41,6 +42,9 @@ counter-class subset: `module`, ports, `reg reset`, `seq`, and `drive`.
   when en;` and `read ram[addr] -> reg;` inside `seq`; do not generate
   `ram.read(...)`, `ram.write(...)`, FIFO, or ready/valid memory integration by
   default.
+- `stream.fire` may be used only as an RHS expression on declared ready/valid
+  streams. Do not generate `drive stream.fire = ...;`, `when stream.fire`,
+  pipeline stages, or FIFO control by default.
 
 ## Required layout
 

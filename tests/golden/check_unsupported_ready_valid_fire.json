@@ -2,14 +2,14 @@
   "diagnostics": [
     {
       "code": "RVL0706",
-      "hint": "Use explicit `.valid` and `.ready` fields in the current passthrough slice.",
-      "message": "ready/valid fire helper `in.fire` is not supported yet",
+      "hint": "Use `stream.fire` on the RHS, or drive `.valid`, `.ready`, and `.data` explicitly.",
+      "message": "ready/valid fire helper `out.fire` can only be used as an RHS expression",
       "severity": "Error",
       "span": {
         "column": 1,
         "end": 0,
         "file": "examples/invalid/unsupported_ready_valid_fire.rvl",
-        "line": 6,
+        "line": 8,
         "start": 0
       }
     }

@@ -2,23 +2,25 @@
 
 更新时间：2026-06-04。
 
-本文记录 Phase 6 ready/valid primitive 的第一垂直切片。当前已实现
-`stream ... ready_valid<T>` 的 minimal passthrough gate；advanced ready/valid
-pipeline/FIFO examples 仍应作为 unsupported diagnostics 测试，而不是 pass gate。
+本文记录 Phase 6 ready/valid primitive 的第一垂直切片和紧随其后的
+RHS `.fire` helper 小切片。当前已实现 `stream ... ready_valid<T>` 的 minimal
+passthrough gate 与 `stream.fire` RHS lowering；advanced ready/valid pipeline/FIFO
+examples 仍应作为 unsupported diagnostics 测试，而不是 pass gate。
 
 ## 当前状态
 
 - `examples/ready_valid_pass.rvl` 当前作为 minimal ready/valid passthrough
-  compiler gate。
+  compiler gate；`examples/ready_valid_fire.rvl` 当前作为 RHS `.fire` helper gate。
 - `examples/ready_valid_pipeline.rvl` 当前在 `pipeline latency ...` 行返回
   parse-phase `RVL0002`；`examples/sync_fifo.rvl` 当前在 `param DEPTH ...` 行返回
   parse-phase `RVL0002`。
 - AST 已有 `StreamPort`，但只覆盖 `ready_valid<T>` stream port declaration。
 - checker 已注册 field-level symbols，并用 `RVL0701`-`RVL0706` 检查 unknown
   field、wrong direction/misplaced assignment、missing module-owned field drive、
-  bare stream RHS、duplicate field drive 和 unsupported `.fire` helper。
+  bare stream RHS、duplicate field drive 和 `.fire` 非 RHS 用法。
 - emitter 已把 declared stream fields flatten 为 `stream_field` SystemVerilog
-  ports/signals，并 lower RHS/LHS field access。
+  ports/signals，lower RHS/LHS field access，并把 RHS `stream.fire` lower 为
+  `stream_valid && stream_ready`。
 - method-call AST foundation 仍只有 `RVL0605` unsupported diagnostic，属于后续
   memory slice 前置工作。
 
@@ -27,7 +29,8 @@ pipeline/FIFO examples 仍应作为 unsupported diagnostics 测试，而不是 p
 第一个 ready/valid 实现切片只覆盖 stream port declaration 和 field-level
 drive/check/emission，目标是一个 combinational passthrough 或 register-free
 adapter。它已由 `examples/ready_valid_pass.rvl`、SV/formatter golden 和 CLI tests
-锁定。它不实现 FIFO、pipeline、`fire` helper 或 memory。
+锁定。后续 `.fire` RHS helper 已作为独立小切片补齐。它们仍不实现 FIFO、
+pipeline、`when in.fire` 或 memory。
 
 推荐最小 source shape：
 
@@ -78,8 +81,10 @@ input-direction fields。
 - 每个 module-owned stream field 必须 at least once driven；重复 stream field
   drive 使用 `RVL0705`；
 - RHS 中的 stream field reference 必须解析到已声明 field；
-- `stream.fire` 当前是 unsupported helper，使用 `RVL0706`，不能静默当作
-  unknown field 或合法 one-bit expression；
+- RHS `stream.fire` 是合法 one-bit helper，等价于
+  `stream.valid && stream.ready`；
+- `.fire` 不是 field target；`drive stream.fire = ...;` 等非 RHS 用法使用
+  `RVL0706`；
 - `ready_valid<T>` 的 payload type 必须能映射到 flat SV logic declaration；
 - 不检查 liveness、deadlock、backpressure fairness 或 throughput。
 
@@ -100,13 +105,13 @@ output logic [31:0] out_data
 ```
 
 RHS/LHS field access lowering 使用同一映射：`stream.field` -> `stream_field`。
+RHS `stream.fire` lower 为 `stream_valid && stream_ready`。
 Field access 不得用 ad hoc string replace 隐藏实现；第一切片已在 parser
 foundation 之上接入 field-level symbols、checker 和 lowering 测试。
 
 ## Non-Goals
 
 - `when in.fire`；
-- `fire` helper lowering；
 - pipeline stage insertion；
 - skid buffer / FIFO generation；
 - memory coupling；
@@ -122,9 +127,8 @@ foundation 之上接入 field-level symbols、checker 和 lowering 测试。
 - parser unit test：`stream in: input ready_valid<u32>;`；
 - AST JSON CLI test 和 golden：`streams` top-level field；
 - checker diagnostics：missing module-owned field drive、drive wrong direction、
-  unknown field、bare stream RHS、duplicate field drive、unsupported `.fire`
-  helper；
-- emitter golden：ready/valid passthrough flattened SV；
+  unknown field、bare stream RHS、duplicate field drive、`.fire` invalid target；
+- emitter golden：ready/valid passthrough flattened SV 和 `.fire` RHS lowering；
 - CLI invalid test：advanced syntax outside the first slice still fails with
   diagnostics；
 - docs/status update：只把该最小 slice 标为 supported，不宣传 FIFO/pipeline。

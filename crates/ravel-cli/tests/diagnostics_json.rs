@@ -383,7 +383,7 @@ fn bad_sync_memory_json_preserves_declaration_span_and_hint() {
 }
 
 #[test]
-fn unsupported_ready_valid_fire_json_preserves_assignment_span_and_hint() {
+fn ready_valid_fire_target_json_preserves_assignment_span_and_hint() {
     let payload = payload_for(workspace_path(
         "examples/invalid/unsupported_ready_valid_fire.rvl",
     ));
@@ -394,18 +394,18 @@ fn unsupported_ready_valid_fire_json_preserves_assignment_span_and_hint() {
     assert_eq!(diagnostic["severity"], "Error");
     assert_eq!(
         diagnostic["message"],
-        "ready/valid fire helper `in.fire` is not supported yet"
+        "ready/valid fire helper `out.fire` can only be used as an RHS expression"
     );
     assert_eq!(
         diagnostic["hint"],
-        "Use explicit `.valid` and `.ready` fields in the current passthrough slice."
+        "Use `stream.fire` on the RHS, or drive `.valid`, `.ready`, and `.data` explicitly."
     );
 
     let span = &diagnostic["span"];
     assert!(span.is_object(), "RVL0706 should include a source span");
     assert!(normalized_path(&span["file"])
         .ends_with("examples/invalid/unsupported_ready_valid_fire.rvl"));
-    assert_eq!(span["line"], 6);
+    assert_eq!(span["line"], 8);
     assert_eq!(span["column"], 1);
 }
 
@@ -1491,15 +1491,16 @@ module DuplicateReadyValidFieldDrive {
 "#,
         ),
         (
-            "unsupported-ready-valid-fire-helper",
+            "unsupported-ready-valid-fire-target",
             "RVL0706",
             r#"
 module UnsupportedReadyValidFire {
   stream in: input ready_valid<u32>;
   stream out: output ready_valid<u32>;
   drive in.ready = out.ready;
-  drive out.valid = in.fire;
+  drive out.valid = in.valid;
   drive out.data = in.data;
+  drive out.fire = in.valid;
 }
 "#,
         ),

@@ -66,7 +66,7 @@ Current Phase 0 code taxonomy:
 | `RVL0703` | checker | module-owned ready/valid stream field is missing a drive |
 | `RVL0704` | checker | bare ready/valid stream is used where a scalar field is required |
 | `RVL0705` | checker | ready/valid stream field is driven more than once |
-| `RVL0706` | checker | ready/valid `.fire` helper is referenced before fire semantics are supported |
+| `RVL0706` | checker | ready/valid `.fire` helper is used as an assignment target or other unsupported context |
 | `RVL0801` | checker | sync memory declaration parameter or element type is outside the first supported slice |
 | `RVL0802` | checker | memory operation target is missing, not a memory, or used as a scalar expression |
 | `RVL0803` | checker | sync memory address expression is not unsigned or too narrow for depth |

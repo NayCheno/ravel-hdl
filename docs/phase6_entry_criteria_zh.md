@@ -17,14 +17,16 @@ Phase 6 开始前，当前支持能力仍以 `docs/project_status_zh.md` 为准�
 - `ast-json` 仍暴露 raw RHS string，但 checker / emitter 已有 parsed RHS
   expression 小切片；
 - ready/valid pipeline/FIFO、memory accumulator 等 advanced examples 仍是 design
-  targets；`examples/single_port_mem.rvl` 是当前 limited sync memory gate。
+  targets；`examples/ready_valid_pass.rvl` 和 `examples/ready_valid_fire.rvl`
+  是当前 limited ready/valid gates；`examples/single_port_mem.rvl` 是当前
+  limited sync memory gate。
 
 任何 Phase 6 功能只有在对应 grammar、AST/parser、checker、emitter、tests 和
 docs 同步完成后，才能进入 current support 声明。
 
 ## 必须满足的进入条件
 
-开始后续 ready/valid 扩展（pipeline/FIFO/`fire`）或 sync memory 前，至少需要：
+开始后续 ready/valid 扩展（pipeline/FIFO）或 sync memory 前，至少需要：
 
 - `make validate` 在当前基线通过；
 - advanced examples 的 unsupported diagnostics 已有测试锁定；
@@ -63,13 +65,18 @@ docs 同步完成后，才能进入 current support 声明。
   emitter lowers direct helper-call RHS, supported binary arithmetic helper
   expressions, supported comparison expressions, and supported ternary
   expressions, plus supported boolean expressions, declared ready/valid
-  stream fields, and single-port sync memory read/write; `examples/saturating_add.rvl`,
-  `examples/ready_valid_pass.rvl`, and `examples/single_port_mem.rvl` now have
+  stream fields, RHS `.fire` helper, and single-port sync memory read/write;
+  `examples/saturating_add.rvl`,
+  `examples/ready_valid_pass.rvl`, `examples/ready_valid_fire.rvl`, and
+  `examples/single_port_mem.rvl` now have
   full-example SV goldens; `ast-json`
   still keeps raw-RHS behavior.
 - Minimal ready/valid passthrough is implemented and gated by
   `examples/ready_valid_pass.rvl`, `tests/golden/ready_valid_pass.sv`, formatter
   golden coverage, and `RVL0701`-`RVL0706` diagnostics tests.
+- Ready/valid RHS `.fire` helper is implemented and gated by
+  `examples/ready_valid_fire.rvl`, `tests/golden/ready_valid_fire.sv`, checker
+  tests, CLI tests, and `RVL0706` invalid-target diagnostics.
 
 ## 不作为进入条件
 
