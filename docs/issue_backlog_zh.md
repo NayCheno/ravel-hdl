@@ -105,6 +105,30 @@ uv run python -m unittest discover -s tests/python
 git diff --check
 ```
 
+### G-05 从 manifest 派生 limited gate consistency checks（已完成）
+
+范围：
+
+- 将 manifest limited gate consistency tests 从手写 gate list 改为解析
+  `PROJECT_MANIFEST.json` 的 `implemented_but_limited` 字段。
+- 保留当前 expected gate baseline，防止已支持 gate 被误删。
+- 对 manifest 新增的 `examples/*.rvl` gate 自动套用 SV golden 和
+  `make validate` 覆盖检查。
+
+验收：
+
+- 新增 manifest limited gate 时，如果缺少 SV golden、CLI golden test 或
+  `make validate` 命令，Python unittest 会失败。
+- 当前 gate 集合被误删时，Python unittest 会失败。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_project_manifest
+uv run python -m unittest discover -s tests/python
+git diff --check
+```
+
 ## Phase 1：Parser / AST Hardening
 
 ### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态（已完成）

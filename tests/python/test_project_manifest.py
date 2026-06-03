@@ -9,7 +9,7 @@ MANIFEST = ROOT / "PROJECT_MANIFEST.json"
 CLI_TEST = ROOT / "crates" / "ravel-cli" / "tests" / "cli.rs"
 MAKEFILE = ROOT / "Makefile"
 PATH_REF = re.compile(r"\b((?:docs|examples)/[A-Za-z0-9_./-]+)")
-LIMITED_GATE_EXAMPLES = {
+EXPECTED_LIMITED_GATE_EXAMPLES = {
     "examples/saturating_add.rvl",
     "examples/ready_valid_pass.rvl",
     "examples/ready_valid_fire.rvl",
@@ -49,6 +49,17 @@ def all_manifest_strings(payload: object) -> list[str]:
             strings.extend(all_manifest_strings(value))
         return strings
     return []
+
+
+def manifest_limited_gate_examples() -> set[str]:
+    gates: set[str] = set()
+    for text in string_list(manifest(), "implemented_but_limited"):
+        gates.update(
+            path
+            for path in PATH_REF.findall(text)
+            if path.startswith("examples/") and path.endswith(".rvl")
+        )
+    return gates
 
 
 class ProjectManifestTest(unittest.TestCase):
@@ -103,17 +114,16 @@ class ProjectManifestTest(unittest.TestCase):
         self.assertEqual(sorted(set(missing)), [])
 
     def test_limited_gate_examples_are_present(self) -> None:
-        payload = manifest()
-        text = "\n".join(all_manifest_strings(payload))
+        gates = manifest_limited_gate_examples()
 
-        for gate in sorted(LIMITED_GATE_EXAMPLES):
-            self.assertIn(gate, text)
+        self.assertTrue(EXPECTED_LIMITED_GATE_EXAMPLES.issubset(gates))
+        for gate in sorted(gates):
             self.assertTrue((ROOT / gate).is_file(), gate)
 
     def test_limited_gate_examples_have_cli_sv_golden_tests(self) -> None:
         cli_test_source = CLI_TEST.read_text(encoding="utf-8")
 
-        for gate in sorted(LIMITED_GATE_EXAMPLES):
+        for gate in sorted(manifest_limited_gate_examples()):
             stem = Path(gate).stem
             golden = f"tests/golden/{stem}.sv"
 
@@ -124,7 +134,7 @@ class ProjectManifestTest(unittest.TestCase):
     def test_limited_gate_examples_are_in_make_validate(self) -> None:
         makefile = MAKEFILE.read_text(encoding="utf-8")
 
-        for gate in sorted(LIMITED_GATE_EXAMPLES):
+        for gate in sorted(manifest_limited_gate_examples()):
             self.assertIn(f"cargo run -p ravel-cli -- check {gate}", makefile)
             self.assertIn(f"cargo run -p ravel-cli -- emit-sv {gate}", makefile)
 
