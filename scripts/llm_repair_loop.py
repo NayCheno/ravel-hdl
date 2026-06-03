@@ -11,9 +11,25 @@ from __future__ import annotations
 import argparse
 import json
 import subprocess
+import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
+
+
+@dataclass
+class ProviderConfig:
+    base_url: str
+    model: str
+    api_key: str
+
+    def public_payload(self) -> dict[str, object]:
+        return {
+            "base_url": self.base_url,
+            "model": self.model,
+            "api_key": "<redacted>" if self.api_key else "",
+            "api_key_configured": bool(self.api_key),
+        }
 
 
 @dataclass
@@ -72,6 +88,28 @@ def run_ravel_check(ravelc: str, source_path: Path) -> CheckResult:
 
 def call_model(prompt: str) -> str:
     raise NotImplementedError("Connect your model client here.")
+
+
+def config_string(
+    table: dict[str, object], field: str, allow_empty: bool = False
+) -> str:
+    value = table.get(field)
+    if not isinstance(value, str) or (not allow_empty and not value.strip()):
+        raise ValueError(f"provider config must include string field `{field}`")
+    return value
+
+
+def load_provider_config(config_path: Path) -> ProviderConfig:
+    with config_path.open("rb") as config_file:
+        payload = tomllib.load(config_file)
+    provider = payload.get("provider")
+    if not isinstance(provider, dict):
+        raise ValueError("provider config must include a [provider] table")
+    return ProviderConfig(
+        base_url=config_string(provider, "base_url"),
+        model=config_string(provider, "model"),
+        api_key=config_string(provider, "api_key", allow_empty=True),
+    )
 
 
 def build_repair_prompt(
@@ -173,6 +211,19 @@ def parse_args() -> argparse.Namespace:
         help="Replay one fixed repair fixture without calling a model API.",
     )
     parser.add_argument(
+        "--config",
+        type=Path,
+        help=(
+            "Load an LLM provider config TOML for future model-client "
+            "integration. Current modes still do not call a model API."
+        ),
+    )
+    parser.add_argument(
+        "--print-config",
+        action="store_true",
+        help="Validate --config and print redacted provider metadata.",
+    )
+    parser.add_argument(
         "--version",
         action="version",
         version="ravel llm repair harness 0.1.0",
@@ -182,6 +233,27 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> None:
     args = parse_args()
+    provider_config = None
+    if args.config:
+        try:
+            provider_config = load_provider_config(args.config)
+        except (OSError, ValueError, tomllib.TOMLDecodeError) as exc:
+            raise SystemExit(f"error: {exc}") from exc
+    if args.print_config:
+        if provider_config is None:
+            raise SystemExit("error: --print-config requires --config")
+        print(
+            json.dumps(
+                {
+                    "mode": "config",
+                    "provider": provider_config.public_payload(),
+                },
+                ensure_ascii=False,
+                indent=2,
+                sort_keys=True,
+            )
+        )
+        return
     if args.replay:
         try:
             result = run_replay_fixture(args.replay)

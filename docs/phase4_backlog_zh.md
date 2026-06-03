@@ -200,6 +200,28 @@ make validate
 uv run python -m unittest discover -s tests/python
 ```
 
+### P5-04 预留 LLM provider config schema（已完成）
+
+范围：
+
+- 新增 `config/llm_provider.example.toml`，包含 `base_url`、`model`、`api_key` 字段。
+- `config/llm_provider.toml` 作为用户本地真实配置，加入 gitignore / dockerignore。
+- `scripts/llm_repair_loop.py` 增加 `--config ... --print-config`，只验证 TOML 并脱敏打印 provider metadata。
+- 不引入 vendor SDK，不调用模型 API，不改变 replay 模式。
+
+验收：
+
+- Python unittest 覆盖 provider config 解析和 `api_key` 脱敏输出。
+- 文档明确这是后续真实模型集成入口，不是 current support。
+
+验证：
+
+```bash
+uv run python -m unittest discover -s tests/python
+uv run python scripts/llm_repair_loop.py --config config/llm_provider.example.toml --print-config
+make validate
+```
+
 ## Phase 6 Readiness：Protocol / Memory 前置切片
 
 以下任务只做进入 Phase 6 前的工程准备。它们不把 ready/valid、

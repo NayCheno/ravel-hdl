@@ -61,6 +61,16 @@ The Python harness is tracked by `pyproject.toml` and `uv.lock`. It currently
 has no third-party dependencies; future benchmark or model-client dependencies
 should be added through uv and committed with an updated lockfile.
 
+The repair harness reserves an optional provider config shape for future model
+integration. Copy `config/llm_provider.example.toml` to
+`config/llm_provider.toml` and fill `base_url`, `model`, and `api_key` when a
+real model-client slice exists. The real config file is gitignored and
+dockerignored; current validation can only parse and print redacted metadata:
+
+```bash
+uv run python scripts/llm_repair_loop.py --config config/llm_provider.example.toml --print-config
+```
+
 `make validate` exports a platform-specific `UV_PROJECT_ENVIRONMENT` so a
 Windows host and the Ubuntu container do not share the same virtual environment
 directory on the bind-mounted workspace.

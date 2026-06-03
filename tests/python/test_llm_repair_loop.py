@@ -1,6 +1,7 @@
 import json
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -34,6 +35,46 @@ class LlmRepairLoopTest(unittest.TestCase):
         self.assertIn('"code": "RVL0201"', prompt)
         self.assertNotIn("stderr", prompt.lower())
         self.assertIn("drive value = count;", payload["model_response"])
+
+    def test_provider_config_prints_redacted_metadata(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            config = Path(temp_dir) / "llm_provider.toml"
+            config.write_text(
+                "\n".join(
+                    [
+                        "[provider]",
+                        'base_url = "https://llm.example/v1"',
+                        'model = "ravel-test-model"',
+                        'api_key = "secret-token"',
+                    ]
+                ),
+                encoding="utf-8",
+            )
+
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPT),
+                    "--config",
+                    str(config),
+                    "--print-config",
+                ],
+                cwd=ROOT,
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=False,
+            )
+
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        payload = json.loads(proc.stdout)
+        provider = payload["provider"]
+
+        self.assertEqual(payload["mode"], "config")
+        self.assertEqual(provider["base_url"], "https://llm.example/v1")
+        self.assertEqual(provider["model"], "ravel-test-model")
+        self.assertEqual(provider["api_key"], "<redacted>")
+        self.assertEqual(provider["api_key_configured"], True)
 
 
 if __name__ == "__main__":

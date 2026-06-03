@@ -20,7 +20,7 @@ RavelHDL 是一门人类可读、LLM 易生成、编译器可严格检查的硬�
 - 对重复符号、未驱动输出、非法 `:=` 目标、重复 seq assignment、clock/reset 类型、raw RHS 未声明标识符做基础检查。
 - 输出简单 SystemVerilog，包括 port declaration、register declaration、`always_ff` reset branch 和 continuous assign。
 - `ravel` 与 `ravelc` 两个 binary 共享同一 CLI driver；`format` 子命令可预览 canonical source 到 stdout。
-- Python benchmark / analysis / repair-loop 脚本是 harness skeleton；benchmark runner 支持 placeholder mode 和 no-model local check mode，repair-loop 支持 fixed diagnostics JSON replay。
+- Python benchmark / analysis / repair-loop 脚本是 harness skeleton；benchmark runner 支持 placeholder mode 和 no-model local check mode，repair-loop 支持 fixed diagnostics JSON replay，并能解析脱敏的 provider config 占位配置。
 
 已有但仅为有限骨架的能力：
 
@@ -90,7 +90,7 @@ Phase 3：SystemVerilog emitter hardening。
 - `benchmarks/seed_tasks.csv` 包含 counter、saturating add、arbiter、pipeline、FIFO、memory accumulator 等任务类别。
 - 只有 counter-class subset 可作为当前 compiler validation gate。
 - 其他任务用于定义研究目标、baseline prompt 和后续 issue，不用于 Phase 0 pass/fail。
-- Python scripts 当前输出占位结果、运行 no-model local compiler checks、replay fixed diagnostics JSON，或分析已有 JSONL；不调用 EDA 工具或模型 API。Python harness 已由 `pyproject.toml` / `uv.lock` 锁定，当前无第三方依赖。
+- Python scripts 当前输出占位结果、运行 no-model local compiler checks、replay fixed diagnostics JSON、解析脱敏 provider config，或分析已有 JSONL；不调用 EDA 工具或模型 API。Python harness 已由 `pyproject.toml` / `uv.lock` 锁定，当前无第三方依赖。
 
 ## Docker Ubuntu 24.04 开发方式
 
@@ -129,6 +129,11 @@ make validate
 - CIRCT/MLIR；
 - Verilator、Icarus、Yosys；
 - vendor model SDK。
+
+LLM provider 配置目前只是后续真实模型集成的占位 schema。真实配置文件
+`config/llm_provider.toml` 被 gitignore / dockerignore，示例文件是
+`config/llm_provider.example.toml`，字段为 `base_url`、`model`、`api_key`。
+当前 harness 只支持解析并脱敏打印，不调用模型 API。
 
 这些工具可以作为后续可选工具链加入，但不能成为 Phase 0 validation gate。
 
@@ -206,6 +211,7 @@ circt-opt --version
 - [x] Benchmark JSONL seed schema 已文档化，覆盖 placeholder `todo` 和 no-model check rows。
 - [x] Benchmark runner no-model check mode 已覆盖 check-pass 和 check-failed seed rows。
 - [x] Repair-loop replay fixture 已覆盖 diagnostics JSON prompt assembly，且不调用模型 API。
+- [x] LLM provider config 示例已预留 `base_url` / `model` / `api_key`，当前只做脱敏解析验证，不调用模型 API。
 - [x] Advanced design target examples 已作为 unsupported diagnostics 测试锁定，不作为当前 pass gate。
 - [x] Expression AST / width policy 边界已文档化；checker 已接入 parsed RHS references，当前仍未实现位宽检查或 helper lowering。
 - [x] Ready/valid primitive 的第一垂直切片计划已文档化；当前仍未实现 `stream` 语法。

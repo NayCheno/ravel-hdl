@@ -24,6 +24,7 @@
     "VALIDATION.md",
     "benchmarks/benchmark_plan.md",
     "benchmarks/seed_tasks.csv",
+    "config/llm_provider.example.toml",
     "crates/ravel-ast/Cargo.toml",
     "crates/ravel-ast/src/lib.rs",
     "crates/ravel-check/Cargo.toml",
@@ -112,5 +113,5 @@
     "tests/python/test_llm_repair_loop.py",
     "tests/python/test_run_benchmarks.py"
   ],
-  "count": 111
+  "count": 112
 }
