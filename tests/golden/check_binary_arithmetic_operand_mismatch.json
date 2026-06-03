@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0612",
+      "hint": "Use explicit `zext`/`sext`/`trunc` so both operands have the same signedness and width.",
+      "message": "binary `+` operands must have matching integer types, got u9 and u8",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/binary_arithmetic_operand_mismatch.rvl",
+        "line": 8,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}

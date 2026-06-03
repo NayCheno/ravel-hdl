@@ -1,0 +1,12 @@
+module BinaryArithmeticOperandMismatch {
+  input a: u8;
+  input b: u8;
+  output y: u9;
+  wire sum: u9;
+
+  comb {
+    sum = zext(a, 9) + zext(b, 8);
+  }
+
+  drive y = sum;
+}

@@ -590,6 +590,34 @@ cargo test -p ravel-cli --test cli
 make validate
 ```
 
+### P6E-11 Infer binary arithmetic expression types（已完成）
+
+范围：
+
+- `ravel-check` 对 parsed `+` / `-` binary arithmetic RHS 做 exact-match
+  type inference。
+- 两侧 operand 必须是同 signedness、同宽度的 integer-like 类型。
+- 新增 `RVL0612` 用于 binary arithmetic operand type/width mismatch。
+- binary arithmetic result type 继续用于 assignment compatibility；target
+  mismatch 复用 `RVL0620`。
+- 不检查 comparison、boolean operator、ternary、`Custom` / `Raw` 类型，不改变
+  SV emitter 的 compound expression fallback。
+
+验收：
+
+- checker unit tests 覆盖 binary arithmetic pass、operand mismatch 和 result
+  assignment mismatch。
+- CLI JSON golden 覆盖 `examples/invalid/binary_arithmetic_operand_mismatch.rvl`。
+- diagnostics taxonomy、project status 和 expression width policy 同步 `RVL0612`。
+
+验证：
+
+```bash
+cargo test -p ravel-check
+cargo test -p ravel-cli --test diagnostics_json
+make validate
+```
+
 ## Phase 6+ Parking Lot
 
 以下仍是设计目标，不是下一批实现 gate：

@@ -174,6 +174,10 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_helper_width_direction_mismatch.json"),
         ),
         (
+            "examples/invalid/binary_arithmetic_operand_mismatch.rvl",
+            include_str!("../../../tests/golden/check_binary_arithmetic_operand_mismatch.json"),
+        ),
+        (
             "examples/invalid/expected_module.rvl",
             include_str!("../../../tests/golden/check_expected_module_parse_error.json"),
         ),
@@ -392,6 +396,33 @@ fn helper_width_direction_mismatch_json_preserves_assignment_span_and_hint() {
     assert!(normalized_path(&span["file"])
         .ends_with("examples/invalid/helper_width_direction_mismatch.rvl"));
     assert_eq!(span["line"], 5);
+    assert_eq!(span["column"], 1);
+}
+
+#[test]
+fn binary_arithmetic_operand_mismatch_json_preserves_assignment_span_and_hint() {
+    let payload = payload_for(workspace_path(
+        "examples/invalid/binary_arithmetic_operand_mismatch.rvl",
+    ));
+
+    assert_check_payload_contract(&payload, false);
+    let diagnostic = &payload["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "RVL0612");
+    assert_eq!(diagnostic["severity"], "Error");
+    assert_eq!(
+        diagnostic["message"],
+        "binary `+` operands must have matching integer types, got u9 and u8"
+    );
+    assert_eq!(
+        diagnostic["hint"],
+        "Use explicit `zext`/`sext`/`trunc` so both operands have the same signedness and width."
+    );
+
+    let span = &diagnostic["span"];
+    assert!(span.is_object(), "RVL0612 should include a source span");
+    assert!(normalized_path(&span["file"])
+        .ends_with("examples/invalid/binary_arithmetic_operand_mismatch.rvl"));
+    assert_eq!(span["line"], 8);
     assert_eq!(span["column"], 1);
 }
 
@@ -850,6 +881,22 @@ module HelperWidthDirectionMismatch {
   input a: u8;
   output y: u4;
   drive y = zext(a, 4);
+}
+"#,
+        ),
+        (
+            "binary-arithmetic-operand-mismatch",
+            "RVL0612",
+            r#"
+module BinaryArithmeticOperandMismatch {
+  input a: u8;
+  input b: u8;
+  output y: u9;
+  wire sum: u9;
+  comb {
+    sum = zext(a, 9) + zext(b, 8);
+  }
+  drive y = sum;
 }
 "#,
         ),

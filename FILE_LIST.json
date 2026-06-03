@@ -75,6 +75,7 @@
     "examples/fsm_arbiter.rvl",
     "examples/invalid/bad_reg_assignment.rvl",
     "examples/invalid/bad_width_helper.rvl",
+    "examples/invalid/binary_arithmetic_operand_mismatch.rvl",
     "examples/invalid/empty_reset.rvl",
     "examples/invalid/expected_module.rvl",
     "examples/invalid/helper_operand_type_mismatch.rvl",
@@ -107,6 +108,7 @@
     "tests/golden/ast_counter.json",
     "tests/golden/check_counter.json",
     "tests/golden/check_bad_width_helper.json",
+    "tests/golden/check_binary_arithmetic_operand_mismatch.json",
     "tests/golden/check_empty_reset.json",
     "tests/golden/check_expected_module_parse_error.json",
     "tests/golden/check_helper_operand_type_mismatch.json",
@@ -126,5 +128,5 @@
     "tests/python/test_llm_repair_loop.py",
     "tests/python/test_run_benchmarks.py"
   ],
-  "count": 125
+  "count": 127
 }

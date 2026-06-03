@@ -1,6 +1,6 @@
 # Expression AST / Width Policy 决策
 
-更新时间：2026-06-03。
+更新时间：2026-06-04。
 
 本文是 Phase 6 readiness 的设计边界记录，不实现新语法或新 checker
 行为。当前编译器仍以 `docs/project_status_zh.md` 为能力清单。
@@ -14,8 +14,8 @@
 - `ravel_parser::parse_expr` 已有 seed internal API，可解析 counter 和
   saturating-add style RHS 的最小 `Expr` AST。
 - `parse_module` 会在 assignment AST nodes 上保存 serde-skipped parsed RHS
-  when available；`ast-json` 仍只暴露 raw RHS string。checker 和 emitter 还没有
-  接入 parsed RHS。
+  when available；`ast-json` 仍只暴露 raw RHS string。checker 已优先使用
+  parsed RHS；emitter 只在 direct helper-call lowering 中使用 parsed RHS。
 - `Expr::identifier_refs` 已能遍历 identifier references，并跳过 helper call
   callee。
 - `ravel-check` 对 assignment RHS 优先使用 parsed RHS refs，并在 `rhs_expr`
@@ -34,11 +34,16 @@
 - simple identifier assignment 已做最小 compatibility check；`bit` 和 `u1`
   视作兼容，`uN` / `iN` 要求同 signedness 和同宽度，错误使用 `RVL0620`。
   `Custom` / `Raw` 类型和复杂表达式仍未纳入。
+- binary arithmetic `+` / `-` 已做最小 exact-match type inference：两侧必须是
+  同 signedness、同宽度的 integer-like 类型，错误使用 `RVL0612`；result type
+  会继续用于 assignment compatibility，target mismatch 仍使用 `RVL0620`。
+  comparison、boolean operator 和 ternary 仍未纳入 typed checking。
 - `ravel-emit-sv` 已 lower direct `zext` / `sext` / `trunc(identifier, width)`
   RHS；binary / ternary 内部 helper、enum constant、typed literal 和复杂位宽
   转换仍保持 raw RHS。
 - `examples/saturating_add.rvl` 能通过当前 check，但它包含 binary / ternary
-  helper expression；这仍不代表该 example 已成为 synthesizable gate。
+  helper expression、comparison 和 ternary；这仍不代表该 example 已成为
+  synthesizable gate。
 
 ## 决策
 
@@ -107,8 +112,9 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 | `RVL0603`-`RVL0609` | checker | expression name / literal / additional helper shape errors |
 | `RVL0610` | checker | direct integer literal does not fit `bit` / `uN` assignment target |
 | `RVL0611` | checker | width helper direction does not match widening/narrowing semantics |
-| `RVL0612`-`RVL0619` | checker | width mismatch and explicit conversion errors |
-| `RVL0620` | checker | simple identifier or helper-result assignment type/width incompatibility |
+| `RVL0612` | checker | binary arithmetic operand type/width mismatch |
+| `RVL0613`-`RVL0619` | checker | width mismatch and explicit conversion errors |
+| `RVL0620` | checker | identifier, helper-result, or binary arithmetic result assignment type/width incompatibility |
 | `RVL0621`-`RVL0629` | checker | additional assignment compatibility errors |
 
 新增 code 时必须同步 owning tests、CLI JSON contract/golden、

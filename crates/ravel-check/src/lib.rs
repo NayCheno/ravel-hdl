@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
-use ravel_ast::{Direction, Expr, Module, Type};
+use ravel_ast::{BinaryOp, Direction, Expr, Module, Type};
 use ravel_diagnostics::Diagnostic;
 use ravel_span::Span;
 
@@ -424,8 +424,52 @@ impl Checker {
             Expr::Call { callee, args } if is_width_helper(callee) => {
                 self.infer_width_helper_type(callee, args, span)
             }
+            Expr::Binary { op, lhs, rhs } => self.infer_binary_expr_type(*op, lhs, rhs, span),
             _ => None,
         }
+    }
+
+    fn infer_binary_expr_type(
+        &mut self,
+        op: BinaryOp,
+        lhs: &Expr,
+        rhs: &Expr,
+        span: &Span,
+    ) -> Option<Type> {
+        match op {
+            BinaryOp::Add | BinaryOp::Sub => self.infer_binary_arithmetic_type(op, lhs, rhs, span),
+            _ => None,
+        }
+    }
+
+    fn infer_binary_arithmetic_type(
+        &mut self,
+        op: BinaryOp,
+        lhs: &Expr,
+        rhs: &Expr,
+        span: &Span,
+    ) -> Option<Type> {
+        let lhs_ty = self.infer_expr_type(lhs, span)?;
+        let rhs_ty = self.infer_expr_type(rhs, span)?;
+
+        if let Some(result_ty) = arithmetic_result_type(&lhs_ty, &rhs_ty) {
+            return Some(result_ty);
+        }
+
+        self.error(
+            "RVL0612",
+            format!(
+                "binary `{}` operands must have matching integer types, got {} and {}",
+                binary_op_label(op),
+                type_label(&lhs_ty),
+                type_label(&rhs_ty)
+            ),
+            Some(span.clone()),
+        )
+        .with_hint(
+            "Use explicit `zext`/`sext`/`trunc` so both operands have the same signedness and width.",
+        );
+        None
     }
 
     fn infer_width_helper_type(
@@ -780,6 +824,30 @@ fn assignment_compatible(target: &Type, source: &Type) -> Option<bool> {
         | (TypeFamily::Clock, TypeFamily::Clock)
         | (TypeFamily::Reset, TypeFamily::Reset) => Some(true),
         _ => Some(false),
+    }
+}
+
+fn arithmetic_result_type(lhs: &Type, rhs: &Type) -> Option<Type> {
+    match (type_family(lhs)?, type_family(rhs)?) {
+        (TypeFamily::SingleBit, TypeFamily::SingleBit) => Some(Type::Bit),
+        (TypeFamily::UInt(lhs), TypeFamily::UInt(rhs)) if lhs == rhs => Some(Type::UInt(lhs)),
+        (TypeFamily::Int(lhs), TypeFamily::Int(rhs)) if lhs == rhs => Some(Type::Int(lhs)),
+        _ => None,
+    }
+}
+
+fn binary_op_label(op: BinaryOp) -> &'static str {
+    match op {
+        BinaryOp::Add => "+",
+        BinaryOp::Sub => "-",
+        BinaryOp::Eq => "==",
+        BinaryOp::NotEq => "!=",
+        BinaryOp::Lt => "<",
+        BinaryOp::Le => "<=",
+        BinaryOp::Gt => ">",
+        BinaryOp::Ge => ">=",
+        BinaryOp::And => "&&",
+        BinaryOp::Or => "||",
     }
 }
 
@@ -1232,6 +1300,71 @@ module WidthHelperResultOk {
         assert!(
             diagnostics.is_empty(),
             "expected width helper result assignments to pass, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn accepts_binary_arithmetic_inferred_result_assignment() {
+        let diagnostics = diagnostics_for(
+            r#"
+module BinaryArithmeticResultOk {
+  input a: u8;
+  input b: u8;
+  output y: u9;
+
+  drive y = zext(a, 9) + zext(b, 9);
+}
+"#,
+        );
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected binary arithmetic result assignment to pass, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_binary_arithmetic_assignment_mismatch() {
+        let diagnostics = diagnostics_for(
+            r#"
+module BinaryArithmeticAssignmentMismatch {
+  input a: u8;
+  input b: u8;
+  output y: u8;
+
+  drive y = zext(a, 9) + zext(b, 9);
+}
+"#,
+        );
+
+        assert!(
+            codes(&diagnostics).contains(&"RVL0620"),
+            "expected binary arithmetic assignment mismatch, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_binary_arithmetic_operand_mismatch() {
+        let diagnostics = diagnostics_for(
+            r#"
+module BinaryArithmeticOperandMismatch {
+  input a: u8;
+  input b: u8;
+  output y: u9;
+  wire sum: u9;
+
+  comb {
+    sum = zext(a, 9) + zext(b, 8);
+  }
+
+  drive y = sum;
+}
+"#,
+        );
+
+        assert!(
+            codes(&diagnostics).contains(&"RVL0612"),
+            "expected binary arithmetic operand mismatch, got {diagnostics:#?}"
         );
     }
 

@@ -19,10 +19,12 @@ counter-class subset: `module`, ports, `reg reset`, `seq`, and `drive`.
   guidance for future expression lowering. The current checker validates their
   call shape, operand types, and widening/narrowing direction when parsed,
   infers direct helper-call result types for assignment compatibility, and
-  checks direct integer literal fit for `bit` / `uN` assignment targets. Direct
-  `zext` / `sext` / `trunc(identifier, width)` RHS forms are lowered by the SV
-  emitter; helper calls inside binary or ternary expressions are still outside
-  the current gate.
+  checks direct integer literal fit for `bit` / `uN` assignment targets. Binary
+  arithmetic `+` / `-` has exact-match checker inference for integer-like
+  operands, but comparison, boolean operators, and ternary expressions are still
+  outside the typed-checking gate. Direct `zext` / `sext` /
+  `trunc(identifier, width)` RHS forms are lowered by the SV emitter; helper
+  calls inside binary or ternary expressions are still outside the emitter gate.
 
 ## Required layout
 
