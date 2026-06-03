@@ -8,12 +8,17 @@
 除非另有说明，所有 golden payload 都由
 `crates/ravel-cli/tests/diagnostics_json.rs::check_json_matches_golden_payloads`
 通过相对路径比对。更细的 span/hint 断言放在同一 test file 的命名测试中。
+`tests/python/test_diagnostics_coverage_matrix.py` 会检查本矩阵中显式写出的
+fixture/golden 路径存在、显式 golden payload 的 diagnostic code 与矩阵一致，
+并确认这些 golden 已注册到 CLI golden table。
 
 ## 维护规则
 
 - 新增或修改 diagnostic code 时，同步 parser/checker owning tests。
 - 用户可见 JSON payload 变化时，同步 `examples/invalid/` fixture、
   `tests/golden/check_*.json` 和 `check_json_matches_golden_payloads`。
+- 更新本矩阵时，优先写出具体 fixture/golden 路径；只有多 fixture 汇总行才使用
+  `check_*` wildcard 说明。
 - 改变 code taxonomy 时，同步 `prompts/diagnostics_json_contract.md`。
 - advanced examples 的 parse/check goldens 只表示当前 unsupported behavior，
   不表示对应高级功能已经支持。

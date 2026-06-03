@@ -430,6 +430,28 @@ cargo test -p ravel-cli --test diagnostics_json
 make validate
 ```
 
+### P2-16 增加 diagnostics coverage matrix consistency test（已完成）
+
+范围：
+
+- 增加 Python unittest，检查 `docs/diagnostics_coverage_zh.md` 中显式列出的
+  fixture/golden 路径存在。
+- 检查显式 golden payload 的 diagnostic code 与矩阵 code 一致。
+- 检查显式 golden payload 已注册到 CLI golden table。
+- 不解析 wildcard 汇总行，不新增 Makefile target。
+
+验收：
+
+- `uv run python -m unittest discover -s tests/python` 覆盖该一致性检查。
+- diagnostics matrix 的维护规则说明自动检查边界。
+
+验证：
+
+```bash
+uv run python -m unittest discover -s tests/python
+make validate
+```
+
 ## Phase 3：SystemVerilog Emitter Hardening
 
 ### P3-01 覆盖 `emit-sv -o` CLI 行为（已完成）
