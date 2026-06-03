@@ -658,6 +658,33 @@ fn missing_ready_valid_drive_json_uses_spanless_diagnostic_shape() {
 }
 
 #[test]
+fn bare_ready_valid_stream_rhs_json_preserves_assignment_span_and_hint() {
+    let payload = payload_for(workspace_path(
+        "examples/invalid/bare_ready_valid_stream_rhs.rvl",
+    ));
+
+    assert_check_payload_contract(&payload, false);
+    let diagnostic = &payload["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "RVL0704");
+    assert_eq!(diagnostic["severity"], "Error");
+    assert_eq!(
+        diagnostic["message"],
+        "bare stream `in` cannot be used as a scalar expression"
+    );
+    assert_eq!(
+        diagnostic["hint"],
+        "Reference an explicit ready/valid field such as `.valid`, `.ready`, or `.data`."
+    );
+
+    let span = &diagnostic["span"];
+    assert!(span.is_object(), "RVL0704 should include a source span");
+    assert!(normalized_path(&span["file"])
+        .ends_with("examples/invalid/bare_ready_valid_stream_rhs.rvl"));
+    assert_eq!(span["line"], 6);
+    assert_eq!(span["column"], 1);
+}
+
+#[test]
 fn duplicate_ready_valid_drive_json_preserves_assignment_span_and_hint() {
     let payload = payload_for(workspace_path(
         "examples/invalid/duplicate_ready_valid_drive.rvl",
