@@ -224,9 +224,10 @@ make validate
 
 ## Phase 6 Readiness：Protocol / Memory 前置切片
 
-以下任务只做进入 Phase 6 前的工程准备。它们不把 ready/valid、
+以下任务只做进入 Phase 6 前的工程准备。P6R 条目本身不把 ready/valid、
 sync memory、pipeline/QoR hints 变成当前支持能力，也不把 advanced
-examples 升级为 validation gate。
+examples 升级为 validation gate；后续 P6E 条目只有在对应 grammar、checker、
+emitter、tests 和 status docs 都完成后，才能毕业为 narrow current gate。
 
 ### P6R-01 定义 Phase 6 进入条件（已完成）
 
@@ -353,8 +354,11 @@ git diff --check
 
 ## Phase 6 Implementation Foundations
 
-以下任务开始进入 Phase 6 的前置实现，但仍不把 ready/valid、sync memory、
-pipeline/QoR hints 升级为当前支持能力。
+以下任务从 expression foundation 逐步进入 Phase 6 的前置实现和少量垂直切片。
+已完成且具备 tests/status docs 的 ready/valid passthrough、RHS `.fire` helper、
+one-level seq `when` guard、single-port sync memory 和 guarded sync memory 是
+当前 narrow gates；pipeline、FIFO、memory accumulator、method-call memory
+surface、ready/valid memory integration 和 QoR hints 仍不是当前支持能力。
 
 ### P6E-01 增加 internal seed Expr AST 和 parser API（已完成）
 
@@ -1070,12 +1074,13 @@ make validate
 - 为 declared stream 注册 `.valid` / `.ready` / `.data` field-level symbols。
 - checker 使用 `RVL0701`-`RVL0706` 覆盖 unknown field、wrong direction、
   missing module-owned field drive、bare stream RHS、duplicate field drive 和
-  unsupported `.fire` helper。
+  当时的 unsupported `.fire` helper boundary。
 - emitter 将 stream ports flatten 为 `stream_field` SystemVerilog ports，并 lower
   declared stream field RHS/LHS。
 - formatter 支持 canonical stream declarations。
-- 不实现 pipeline、FIFO、`fire` helper、memory coupling、backpressure liveness 或
-  simulation/synthesis gate。
+- 本切片不实现 pipeline、FIFO、RHS `.fire` helper、memory coupling、
+  backpressure liveness 或 simulation/synthesis gate；RHS `.fire` helper 后续由
+  P6E-31 单独毕业。
 
 验收：
 
@@ -1109,7 +1114,8 @@ make validate
 - 对 declared stream field 的重复 `drive` 使用 dedicated protocol diagnostic
   `RVL0705`。
 - 普通 output/wire 的重复 drive 继续使用既有 `RVL0203`。
-- 不改变 ready/valid passthrough semantics，不实现 pipeline/FIFO/`fire` helper。
+- 不改变 ready/valid passthrough semantics；本切片不实现 pipeline/FIFO/RHS
+  `.fire` helper，RHS `.fire` helper 后续由 P6E-31 单独毕业。
 
 验收：
 
@@ -1130,10 +1136,13 @@ make validate
 
 范围：
 
-- 对 declared ready/valid stream 上的 `.fire` reference 使用 dedicated
-  unsupported diagnostic `RVL0706`。
-- `.fire` 仍不是合法表达式，不进行 `valid && ready` lowering。
-- 不改变 ready/valid passthrough semantics，不实现 pipeline/FIFO/`fire` helper。
+- 在该历史切片中，对 declared ready/valid stream 上的 `.fire` reference 使用
+  dedicated unsupported diagnostic `RVL0706`。
+- P6E-31 之后，RHS `stream.fire` 已是 supported helper 并 lower 为
+  `stream_valid && stream_ready`；`RVL0706` 当前保留给 `.fire` assignment
+  target 或其他非 RHS context。
+- 不改变 ready/valid passthrough semantics，不实现 pipeline/FIFO/protocol
+  scheduling。
 
 验收：
 
