@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0610",
+      "hint": "Use a literal within the register width or increase the register type width.",
+      "message": "integer literal `128` does not fit reset value for `r` of type i8",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/signed_reset_literal_overflow.rvl",
+        "line": 5,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}

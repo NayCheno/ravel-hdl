@@ -887,7 +887,7 @@ make validate
   literal 做最小 fit check。
 - 复用 `RVL0610` 报告 reset literal 无法放入 register width。
 - 不解析非十进制 reset literal，不实现 arbitrary reset expression，也不检查
-  signed reset target。
+  signed reset target。signed reset target 后续由 P6E-22 单独补齐。
 
 验收：
 
@@ -897,6 +897,34 @@ make validate
   `examples/invalid/reset_literal_overflow.rvl`。
 - diagnostics taxonomy、project status、test docs、expression width policy 和
   prompt contract 同步 reset literal checker 边界。
+
+验证：
+
+```bash
+cargo test -p ravel-check
+cargo test -p ravel-cli --test diagnostics_json
+make validate
+```
+
+### P6E-22 Check signed decimal reset literal width（已完成）
+
+范围：
+
+- `ravel-check` 对 `reg name: iN reset <signed-decimal>;` 的十进制 signed
+  reset literal 做最小 fit check。
+- 负数 reset literal 对 `bit` / `uN` register 也复用 `RVL0610` 报告不适配。
+- 不扩展 RHS expression parser，不实现 signed assignment/comparison/ternary
+  literal context，不解析非十进制 reset literal，也不实现 arbitrary reset
+  expression。
+
+验收：
+
+- checker unit tests 覆盖 signed reset overflow、signed reset bounds 和 unsigned
+  negative reset overflow。
+- CLI JSON golden 覆盖
+  `examples/invalid/signed_reset_literal_overflow.rvl`。
+- diagnostics taxonomy、project status、canonical profile、test docs、
+  expression width policy 和 prompt contract 同步 signed reset checker 边界。
 
 验证：
 

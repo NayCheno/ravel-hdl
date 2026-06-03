@@ -46,7 +46,7 @@ docs 同步完成后，才能进入 current support 声明。
   width helper call shape, operand types, and width direction, infers direct
   helper-call result types for assignment compatibility, and checks direct
   integer literal fit for `bit` / `uN` assignment targets and decimal reset
-  literals, simple identifier assignment compatibility, exact-match binary
+  literals for `bit` / `uN` / `iN` registers, simple identifier assignment compatibility, exact-match binary
   arithmetic result types for
   `+` / `-`, comparison operand types with one-bit results, and unsigned
   contextual integer literals in comparisons, plus ternary condition/branch

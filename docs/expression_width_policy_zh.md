@@ -33,9 +33,10 @@
 - direct integer literal assignment 已对 `bit` / `uN` target 做最小 fit check；
   comparison 中的 unsigned contextual integer literal 也会按已知 operand width
   检查；ternary branch 中的 unsigned contextual integer literal 也会按另一侧
-  已知 branch width 检查；十进制 reset literal 也会按 `bit` / `uN` register
-  width 检查；放不下时报 `RVL0610`。signed target、非十进制 reset literal、
-  arbitrary reset expression 和其他 expression literal contexts 仍未纳入。
+  已知 branch width 检查；十进制 reset literal 也会按 `bit` / `uN` / `iN`
+  register width 检查；放不下时报 `RVL0610`。signed assignment/comparison/
+  ternary target、非十进制 reset literal、arbitrary reset expression 和其他
+  expression literal contexts 仍未纳入。
 - simple identifier assignment 已做最小 compatibility check；`bit` 和 `u1`
   视作兼容，`uN` / `iN` 要求同 signedness 和同宽度，错误使用 `RVL0620`。
   `Custom` / `Raw` 类型和复杂表达式仍未纳入。
@@ -132,7 +133,7 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 | `RVL0601` | checker | parsed width helper call shape errors |
 | `RVL0602` | checker | parsed width helper operand type errors |
 | `RVL0603`-`RVL0609` | checker | expression name / literal / additional helper shape errors |
-| `RVL0610` | checker | integer literal does not fit assignment, comparison, ternary, or decimal reset `bit` / `uN` context |
+| `RVL0610` | checker | integer literal does not fit assignment/comparison/ternary `bit` / `uN` context, or decimal reset `bit` / `uN` / `iN` context |
 | `RVL0611` | checker | width helper direction does not match widening/narrowing semantics |
 | `RVL0612` | checker | binary arithmetic operand type/width mismatch |
 | `RVL0613` | checker | comparison operand type/width mismatch |

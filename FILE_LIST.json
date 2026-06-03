@@ -90,6 +90,7 @@
     "examples/invalid/int_literal_overflow.rvl",
     "examples/invalid/missing_drive.rvl",
     "examples/invalid/reset_literal_overflow.rvl",
+    "examples/invalid/signed_reset_literal_overflow.rvl",
     "examples/invalid/ternary_branch_type_mismatch.rvl",
     "examples/invalid/ternary_condition_type_mismatch.rvl",
     "examples/invalid/ternary_literal_overflow.rvl",
@@ -133,6 +134,7 @@
     "tests/golden/check_missing_drive.json",
     "tests/golden/check_ready_valid_parse_error.json",
     "tests/golden/check_reset_literal_overflow.json",
+    "tests/golden/check_signed_reset_literal_overflow.json",
     "tests/golden/check_ternary_branch_type_mismatch.json",
     "tests/golden/check_ternary_condition_type_mismatch.json",
     "tests/golden/check_ternary_literal_overflow.json",
@@ -151,5 +153,5 @@
     "tests/python/test_llm_repair_loop.py",
     "tests/python/test_run_benchmarks.py"
   ],
-  "count": 150
+  "count": 152
 }

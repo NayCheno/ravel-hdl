@@ -90,14 +90,14 @@ impl Checker {
 
     fn check_reset_literal_fit(&mut self, name: &str, ty: &Type, reset: &str, span: &Span) {
         let value = reset.trim();
-        if value.is_empty() || !decimal_int_literal(value) {
+        if value.is_empty() || !signed_decimal_int_literal(value) {
             return;
         }
-        let Some(width) = unsigned_target_width(ty) else {
+        let Some(fits) = reset_literal_fits_type(value, ty) else {
             return;
         };
 
-        if !int_literal_fits_unsigned_width(value, width) {
+        if !fits {
             self.error(
                 "RVL0610",
                 format!(
@@ -1041,8 +1041,9 @@ fn positive_int_literal(value: &str) -> bool {
     value.parse::<u32>().is_ok_and(|width| width > 0)
 }
 
-fn decimal_int_literal(value: &str) -> bool {
-    !value.is_empty() && value.chars().all(|c| c.is_ascii_digit())
+fn signed_decimal_int_literal(value: &str) -> bool {
+    let digits = value.strip_prefix('-').unwrap_or(value);
+    !digits.is_empty() && digits.chars().all(|c| c.is_ascii_digit())
 }
 
 fn width_helper_hint() -> &'static str {
@@ -1062,6 +1063,22 @@ fn unsigned_target_width(ty: &Type) -> Option<u32> {
         Type::UInt(width) => Some(*width),
         _ => None,
     }
+}
+
+fn reset_literal_fits_type(value: &str, ty: &Type) -> Option<bool> {
+    match ty {
+        Type::Bit => Some(int_literal_fits_unsigned_reset_width(value, 1)),
+        Type::UInt(width) => Some(int_literal_fits_unsigned_reset_width(value, *width)),
+        Type::Int(width) => Some(int_literal_fits_signed_width(value, *width)),
+        _ => None,
+    }
+}
+
+fn int_literal_fits_unsigned_reset_width(value: &str, width: u32) -> bool {
+    if value.starts_with('-') {
+        return false;
+    }
+    int_literal_fits_unsigned_width(value, width)
 }
 
 fn assignment_compatible(target: &Type, source: &Type) -> Option<bool> {
@@ -1170,6 +1187,21 @@ fn int_literal_fits_unsigned_width(value: &str, width: u32) -> bool {
         return true;
     }
     value <= ((1u128 << width) - 1)
+}
+
+fn int_literal_fits_signed_width(value: &str, width: u32) -> bool {
+    let Ok(value) = value.parse::<i128>() else {
+        return false;
+    };
+    if width == 0 {
+        return false;
+    }
+    if width >= 128 {
+        return true;
+    }
+    let min = -(1i128 << (width - 1));
+    let max = (1i128 << (width - 1)) - 1;
+    (min..=max).contains(&value)
 }
 
 fn type_label(ty: &Type) -> String {
@@ -1435,6 +1467,83 @@ module ResetLiteralOverflow {
         assert!(
             codes(&diagnostics).contains(&"RVL0610"),
             "expected reset literal overflow, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_signed_integer_literal_that_does_not_fit_reset_value() {
+        let diagnostics = diagnostics_for(
+            r#"
+module SignedResetLiteralOverflow {
+  input clk: clock;
+  input rst: reset;
+  output y: i8;
+  reg r: i8 reset 128;
+
+  seq on rising(clk) reset rst {
+    r := r;
+  }
+
+  drive y = r;
+}
+"#,
+        );
+
+        assert!(
+            codes(&diagnostics).contains(&"RVL0610"),
+            "expected signed reset literal overflow, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn accepts_signed_reset_literal_bounds() {
+        let diagnostics = diagnostics_for(
+            r#"
+module SignedResetLiteralBounds {
+  input clk: clock;
+  input rst: reset;
+  output y: i8;
+  reg lo: i8 reset -128;
+  reg hi: i8 reset 127;
+
+  seq on rising(clk) reset rst {
+    lo := lo;
+    hi := hi;
+  }
+
+  drive y = lo;
+}
+"#,
+        );
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected signed reset literal bounds to pass, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_negative_reset_literal_for_unsigned_register() {
+        let diagnostics = diagnostics_for(
+            r#"
+module UnsignedNegativeResetLiteral {
+  input clk: clock;
+  input rst: reset;
+  output y: u8;
+  reg r: u8 reset -1;
+
+  seq on rising(clk) reset rst {
+    r := r;
+  }
+
+  drive y = r;
+}
+"#,
+        );
+
+        assert!(
+            codes(&diagnostics).contains(&"RVL0610"),
+            "expected unsigned negative reset literal overflow, got {diagnostics:#?}"
         );
     }
 

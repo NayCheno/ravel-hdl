@@ -22,7 +22,7 @@ counter-class subset: `module`, ports, `reg reset`, `seq`, and `drive`.
   widening/narrowing direction when parsed, infers direct helper-call result
   types for assignment compatibility, checks direct integer literal fit for
   `bit` / `uN` assignment targets, and checks decimal `reg reset` literals for
-  `bit` / `uN` registers. Binary arithmetic `+` / `-` has exact-match checker
+  `bit` / `uN` / `iN` registers. Binary arithmetic `+` / `-` has exact-match checker
   inference for integer-like operands, and comparison operands are checked with
   one-bit results when both operands are inferable or one side is an unsigned
   contextual integer literal. Ternary expressions are checked when the

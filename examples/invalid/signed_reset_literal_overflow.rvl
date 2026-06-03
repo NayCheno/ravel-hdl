@@ -1,0 +1,12 @@
+module SignedResetLiteralOverflow {
+  input clk: clock;
+  input rst: reset;
+  output y: i8;
+  reg r: i8 reset 128;
+
+  seq on rising(clk) reset rst {
+    r := r;
+  }
+
+  drive y = r;
+}
