@@ -467,6 +467,64 @@ fn missing_drive_json_uses_spanless_diagnostic_shape() {
 }
 
 #[test]
+fn drive_target_diagnostics_json_preserve_assignment_spans_and_hints() {
+    let cases = [
+        (
+            "examples/invalid/drive_input.rvl",
+            "RVL0202",
+            "cannot drive input `a`",
+            None,
+            5,
+        ),
+        (
+            "examples/invalid/duplicate_drive.rvl",
+            "RVL0203",
+            "target `y` is driven more than once",
+            Some("Previous drive appears near line 4."),
+            5,
+        ),
+        (
+            "examples/invalid/drive_register.rvl",
+            "RVL0204",
+            "cannot `drive` register `r`",
+            Some("Use `:=` inside `seq` to update registers."),
+            6,
+        ),
+        (
+            "examples/invalid/drive_undeclared.rvl",
+            "RVL0205",
+            "drive target `missing` is not declared",
+            Some("Declare it as an `output` or `wire`."),
+            4,
+        ),
+    ];
+
+    for (path, expected_code, expected_message, expected_hint, expected_line) in cases {
+        let payload = payload_for(workspace_path(path));
+
+        assert_check_payload_contract(&payload, false);
+        let diagnostic = &payload["diagnostics"][0];
+        assert_eq!(diagnostic["code"], expected_code, "fixture: {path}");
+        assert_eq!(diagnostic["severity"], "Error", "fixture: {path}");
+        assert_eq!(diagnostic["message"], expected_message, "fixture: {path}");
+
+        match expected_hint {
+            Some(hint) => assert_eq!(diagnostic["hint"], hint, "fixture: {path}"),
+            None => assert_eq!(diagnostic["hint"], Value::Null, "fixture: {path}"),
+        }
+
+        let span = &diagnostic["span"];
+        assert!(
+            span.is_object(),
+            "{expected_code} should include a source span"
+        );
+        assert!(normalized_path(&span["file"]).ends_with(path));
+        assert_eq!(span["line"], expected_line);
+        assert_eq!(span["column"], 1);
+    }
+}
+
+#[test]
 fn missing_ready_valid_drive_json_uses_spanless_diagnostic_shape() {
     let payload = payload_for(workspace_path(
         "examples/invalid/missing_ready_valid_drive.rvl",

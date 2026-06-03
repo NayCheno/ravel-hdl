@@ -38,10 +38,10 @@
 | `RVL0101` | duplicate declaration | `examples/invalid/duplicate_symbol.rvl` | `tests/golden/check_duplicate_symbol.json` | `duplicate_symbol_json_preserves_source_span_and_hint`; checker duplicate-symbol unit test |
 | `RVL0102` | register reset value is empty | `examples/invalid/empty_reset.rvl` | `tests/golden/check_empty_reset.json` | `empty_reset_json_preserves_source_span_and_hint` |
 | `RVL0201` | output is not driven | `examples/invalid/missing_drive.rvl` | `tests/golden/check_missing_drive.json` | `missing_drive_json_uses_spanless_diagnostic_shape` |
-| `RVL0202` | module-scope `drive` targets an input | `examples/invalid/drive_input.rvl` | `tests/golden/check_drive_input.json` | checker taxonomy test |
-| `RVL0203` | module-scope target is driven more than once | `examples/invalid/duplicate_drive.rvl` | `tests/golden/check_duplicate_drive.json` | checker taxonomy test |
-| `RVL0204` | module-scope `drive` targets a register | `examples/invalid/drive_register.rvl` | `tests/golden/check_drive_register.json` | checker taxonomy test |
-| `RVL0205` | module-scope `drive` target is undeclared | `examples/invalid/drive_undeclared.rvl` | `tests/golden/check_drive_undeclared.json` | checker taxonomy test |
+| `RVL0202` | module-scope `drive` targets an input | `examples/invalid/drive_input.rvl` | `tests/golden/check_drive_input.json` | `drive_target_diagnostics_json_preserve_assignment_spans_and_hints` |
+| `RVL0203` | module-scope target is driven more than once | `examples/invalid/duplicate_drive.rvl` | `tests/golden/check_duplicate_drive.json` | `drive_target_diagnostics_json_preserve_assignment_spans_and_hints` |
+| `RVL0204` | module-scope `drive` targets a register | `examples/invalid/drive_register.rvl` | `tests/golden/check_drive_register.json` | `drive_target_diagnostics_json_preserve_assignment_spans_and_hints` |
+| `RVL0205` | module-scope `drive` target is undeclared | `examples/invalid/drive_undeclared.rvl` | `tests/golden/check_drive_undeclared.json` | `drive_target_diagnostics_json_preserve_assignment_spans_and_hints` |
 | `RVL0301` | sequential clock is not `clock` | `examples/invalid/bad_clock_type.rvl` | `tests/golden/check_bad_clock_type.json` | checker clock/reset unit test |
 | `RVL0302` | sequential clock is undeclared | `examples/invalid/missing_clock.rvl` | `tests/golden/check_missing_clock.json` | checker taxonomy test |
 | `RVL0303` | `seq` assignment target is not a register | `examples/invalid/bad_reg_assignment.rvl` | `tests/golden/check_bad_reg_assignment.json` | `bad_reg_assignment_json_preserves_source_span` |
