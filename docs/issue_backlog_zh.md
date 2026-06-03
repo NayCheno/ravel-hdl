@@ -264,15 +264,16 @@ git diff --check
 范围：
 
 - 为 `RVL0501` 增加 fixed drive-RHS invalid fixture 和 CLI JSON golden。
-- 保留 diagnostics JSON test 中的 seq-RHS 临时 fixture 覆盖，不改变 RHS
+- seq-RHS coverage 已升级为 fixed invalid fixture 和 CLI JSON golden，不改变 RHS
   reference checker 语义。
 - 同步 diagnostics coverage matrix、tests docs 和 project status。
 
 验收：
 
-- `tests/golden/` 对 `RVL0501` 有 representative CLI JSON payload。
+- `tests/golden/` 对 drive-RHS 和 seq-RHS `RVL0501` 有 representative CLI JSON
+  payload。
 - `undeclared_rhs_symbol_json_preserves_assignment_span` 同时覆盖 fixed drive
-  fixture 和 seq RHS 临时 fixture。
+  fixture 和 fixed seq fixture。
 
 验证：
 
@@ -286,7 +287,7 @@ make validate
 范围：
 
 - 为 `RVL0501` 增加 fixed comb-RHS invalid fixture 和 CLI JSON golden。
-- 保留已有 fixed drive-RHS fixture 和 seq-RHS 临时 fixture 覆盖，不改变 RHS
+- 保留已有 fixed drive-RHS fixture 和 fixed seq-RHS fixture 覆盖，不改变 RHS
   reference checker 语义。
 - 同步 diagnostics coverage matrix、tests docs 和 project status。
 
@@ -294,8 +295,8 @@ make validate
 
 - `RVL0501` 在 CLI diagnostics test 中覆盖 drive、comb 和 seq 三个当前 RHS
   检查入口。
-- `tests/golden/` 对 fixed drive-RHS 和 comb-RHS payload 均有 representative
-  JSON。
+- `tests/golden/` 对 fixed drive-RHS、comb-RHS 和 seq-RHS payload 均有
+  representative JSON。
 
 验证：
 
