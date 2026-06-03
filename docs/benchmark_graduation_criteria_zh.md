@@ -35,13 +35,13 @@
 | `counter_001` | current compiler gate | 已覆盖 parser/checker/SV/CLI validation |
 | `satadd_001` | current limited expression/SV gate | 已覆盖 parser/checker/SV/CLI validation；不代表完整表达式系统 |
 | `arbiter_001` | design target, parse diagnostic | enum/FSM state modeling、expression parser、assertion policy |
-| `pipe_001` | design target, parse diagnostic | ready/valid slice、field access semantics/lowering、pipeline semantics |
-| `fifo_001` | design target, parse diagnostic | ready/valid slice、sync memory slice、FIFO semantics |
+| `pipe_001` | design target, parse diagnostic | pipeline semantics、`fire` helper、registered/backpressure behavior |
+| `fifo_001` | design target, parse diagnostic | sync memory slice、FIFO semantics、ready/valid+memory integration |
 | `memacc_001` | design target, parse diagnostic | sync memory slice、method/core memory syntax、expression checking |
 
 ## Suggested Upgrade Order
 
-1. A small ready/valid passthrough fixture before `pipe_001`.
+1. `examples/ready_valid_pass.rvl` 已作为 small ready/valid passthrough gate；`pipe_001` 仍需 pipeline semantics。
 2. A small single-port memory fixture before `memacc_001`.
 3. FIFO only after ready/valid and memory slices both have gates.
 4. FSM/arbiter after enum/state modeling and assertion policy are explicit.

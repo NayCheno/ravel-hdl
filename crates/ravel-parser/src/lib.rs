@@ -358,7 +358,7 @@ impl ParseError {
                 "RVL0002",
                 format!("could not parse line {}: {}", line, text),
                 Some(Span::line(file, *line)),
-                "Use the Phase 0 module/port/reg/seq/drive subset.",
+                "Use the current module/port/stream/reg/seq/drive subset.",
             ),
             ParseError::UnterminatedSeq => diagnostic_with_hint(
                 "RVL0003",
@@ -436,6 +436,8 @@ pub fn parse_module(src: &str, file: &str) -> Result<Module, ParseError> {
         let m = module.as_mut().unwrap();
         if let Some(port) = parse_port(&line, file, line_no)? {
             m.ports.push(port);
+        } else if let Some(stream) = parse_stream(&line, file, line_no)? {
+            m.streams.push(stream);
         } else if let Some(reg) = parse_reg(&line, file, line_no)? {
             m.regs.push(reg);
         } else if let Some(wire) = parse_wire(&line, file, line_no)? {
@@ -518,6 +520,55 @@ fn parse_port(line: &str, file: &str, line_no: usize) -> Result<Option<Port>, Pa
         ty: Type::parse(ty),
         span: Span::line(file, line_no),
     }))
+}
+
+fn parse_stream(line: &str, file: &str, line_no: usize) -> Result<Option<StreamPort>, ParseError> {
+    let Some(rest) = line.strip_prefix("stream ") else {
+        return Ok(None);
+    };
+    let rest = rest.strip_suffix(';').ok_or_else(|| ParseError::BadLine {
+        line: line_no,
+        text: line.to_string(),
+    })?;
+    let (name, after_name) = rest.split_once(':').ok_or_else(|| ParseError::BadLine {
+        line: line_no,
+        text: line.to_string(),
+    })?;
+    let name = name.trim();
+    if !is_ident(name) {
+        return Err(ParseError::BadLine {
+            line: line_no,
+            text: line.to_string(),
+        });
+    }
+
+    let after_name = after_name.trim();
+    let (direction, ty) = if let Some(rest) = after_name.strip_prefix("input ") {
+        (Direction::Input, rest)
+    } else if let Some(rest) = after_name.strip_prefix("output ") {
+        (Direction::Output, rest)
+    } else {
+        return Err(ParseError::BadLine {
+            line: line_no,
+            text: line.to_string(),
+        });
+    };
+    let payload_ty = parse_ready_valid_payload(ty).ok_or_else(|| ParseError::BadLine {
+        line: line_no,
+        text: line.to_string(),
+    })?;
+
+    Ok(Some(StreamPort {
+        name: name.to_string(),
+        direction,
+        payload_ty,
+        span: Span::line(file, line_no),
+    }))
+}
+
+fn parse_ready_valid_payload(ty: &str) -> Option<Type> {
+    let payload = ty.trim().strip_prefix("ready_valid<")?.strip_suffix('>')?;
+    Some(Type::parse(payload))
 }
 
 fn parse_reg(line: &str, file: &str, line_no: usize) -> Result<Option<Reg>, ParseError> {
@@ -719,6 +770,7 @@ mod tests {
 
         assert_eq!(module.name, "Counter");
         assert_eq!(module.ports.len(), 4);
+        assert!(module.streams.is_empty());
         assert_eq!(module.regs.len(), 1);
         assert_eq!(module.seqs.len(), 1);
         assert_eq!(module.drives.len(), 1);
@@ -762,17 +814,34 @@ mod tests {
     }
 
     #[test]
-    fn reports_bad_line_for_unsupported_stream_syntax() {
+    fn parses_ready_valid_stream_ports() {
+        let module = parse_module(
+            "module ReadyValidPass {\n  stream in: input ready_valid<u32>;\n  stream out: output ready_valid<u32>;\n\n  drive in.ready = out.ready;\n  drive out.valid = in.valid;\n  drive out.data = in.data;\n}\n",
+            "ready_valid_pass.rvl",
+        )
+        .expect("minimal ready/valid stream ports should parse");
+
+        assert_eq!(module.streams.len(), 2);
+        assert_eq!(module.streams[0].name, "in");
+        assert_eq!(module.streams[0].direction, Direction::Input);
+        assert_eq!(module.streams[0].payload_ty, Type::UInt(32));
+        assert_eq!(module.streams[1].name, "out");
+        assert_eq!(module.streams[1].direction, Direction::Output);
+        assert_eq!(module.streams[1].payload_ty, Type::UInt(32));
+    }
+
+    #[test]
+    fn reports_bad_line_for_unsupported_pipeline_syntax_after_stream_ports() {
         let err = parse_module(
             include_str!("../../../examples/ready_valid_pipeline.rvl"),
             "examples/ready_valid_pipeline.rvl",
         )
-        .expect_err("advanced stream syntax is not in the Phase 0 parser");
+        .expect_err("advanced pipeline syntax is not in the ready/valid passthrough slice");
 
         match err {
             ParseError::BadLine { line, text } => {
-                assert_eq!(line, 6);
-                assert_eq!(text, "stream in: input ready_valid<u32>;");
+                assert_eq!(line, 9);
+                assert_eq!(text, "pipeline latency 2 initiation 1 {");
             }
             other => panic!("expected BadLine, got {other:?}"),
         }
@@ -1141,7 +1210,7 @@ mod tests {
 
         assert_eq!(
             diagnostic.hint.as_deref(),
-            Some("Use the Phase 0 module/port/reg/seq/drive subset.")
+            Some("Use the current module/port/stream/reg/seq/drive subset.")
         );
         assert_eq!(
             diagnostic.span.expect("BadLine should include a span").line,

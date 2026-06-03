@@ -1,0 +1,13 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0703",
+      "hint": "Add `drive out.data = <expr>;` at module scope.",
+      "message": "module-owned stream field `out.data` is not driven",
+      "severity": "Error",
+      "span": null
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}

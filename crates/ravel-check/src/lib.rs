@@ -10,6 +10,7 @@ enum SymbolKind {
     Output,
     Wire,
     Reg,
+    StreamField { direction: Direction },
 }
 
 #[derive(Clone, Debug)]
@@ -22,6 +23,7 @@ struct Symbol {
 pub fn check_module(module: &Module) -> Vec<Diagnostic> {
     let mut cx = Checker {
         symbols: HashMap::new(),
+        stream_names: HashSet::new(),
         diagnostics: Vec::new(),
     };
     cx.collect_symbols(module);
@@ -36,6 +38,7 @@ pub fn check_module(module: &Module) -> Vec<Diagnostic> {
 
 struct Checker {
     symbols: HashMap<String, Symbol>,
+    stream_names: HashSet<String>,
     diagnostics: Vec<Diagnostic>,
 }
 
@@ -54,6 +57,31 @@ impl Checker {
                     span: port.span.clone(),
                 },
             );
+        }
+
+        for stream in &module.streams {
+            if self.symbols.contains_key(&stream.name) || self.stream_names.contains(&stream.name) {
+                self.error(
+                    "RVL0101",
+                    format!("duplicate declaration of `{}`", stream.name),
+                    Some(stream.span.clone()),
+                );
+                continue;
+            }
+            self.stream_names.insert(stream.name.clone());
+
+            for (field, direction, ty) in
+                ready_valid_fields(stream.direction.clone(), &stream.payload_ty)
+            {
+                self.define(
+                    format!("{}.{}", stream.name, field),
+                    Symbol {
+                        kind: SymbolKind::StreamField { direction },
+                        ty,
+                        span: stream.span.clone(),
+                    },
+                );
+            }
         }
 
         for wire in &module.wires {
@@ -138,6 +166,17 @@ impl Checker {
                 }
                 match self.symbols.get(&assign.lhs).map(|s| s.kind.clone()) {
                     Some(SymbolKind::Reg) => {}
+                    Some(SymbolKind::StreamField { .. }) => {
+                        self.error(
+                            "RVL0702",
+                            format!(
+                                "stream field `{}` must be driven at module scope",
+                                assign.lhs
+                            ),
+                            Some(assign.span.clone()),
+                        )
+                        .with_hint("Use `drive stream.field = expr;` for ready/valid fields.");
+                    }
                     Some(_) => {
                         self.error(
                             "RVL0303",
@@ -224,6 +263,17 @@ impl Checker {
                             Some(assign.span.clone()),
                         );
                     }
+                    Some(SymbolKind::StreamField { .. }) => {
+                        self.error(
+                            "RVL0702",
+                            format!(
+                                "stream field `{}` must be driven at module scope",
+                                assign.lhs
+                            ),
+                            Some(assign.span.clone()),
+                        )
+                        .with_hint("Use `drive stream.field = expr;` for ready/valid fields.");
+                    }
                     None => {
                         self.error(
                             "RVL0404",
@@ -252,6 +302,11 @@ impl Checker {
             .filter(|p| matches!(p.direction, Direction::Output))
             .map(|p| p.name.clone())
             .collect();
+        let stream_outputs: Vec<String> = module
+            .streams
+            .iter()
+            .flat_map(module_owned_stream_fields)
+            .collect();
 
         let mut driven = HashMap::<String, Span>::new();
         for drive in &module.drives {
@@ -259,7 +314,21 @@ impl Checker {
                 continue;
             }
             match self.symbols.get(&drive.lhs).map(|s| s.kind.clone()) {
-                Some(SymbolKind::Output) | Some(SymbolKind::Wire) => {}
+                Some(SymbolKind::Output)
+                | Some(SymbolKind::Wire)
+                | Some(SymbolKind::StreamField {
+                    direction: Direction::Output,
+                }) => {}
+                Some(SymbolKind::StreamField {
+                    direction: Direction::Input,
+                }) => {
+                    self.error(
+                        "RVL0702",
+                        format!("cannot drive input-direction stream field `{}`", drive.lhs),
+                        Some(drive.span.clone()),
+                    )
+                    .with_hint("Drive only module-owned ready/valid fields.");
+                }
                 Some(SymbolKind::Input) => {
                     self.error(
                         "RVL0202",
@@ -306,6 +375,17 @@ impl Checker {
                     None,
                 )
                 .with_hint(format!("Add `drive {} = <expr>;` at module scope.", output));
+            }
+        }
+
+        for field in stream_outputs {
+            if !driven.contains_key(&field) {
+                self.error(
+                    "RVL0703",
+                    format!("module-owned stream field `{field}` is not driven"),
+                    None,
+                )
+                .with_hint(format!("Add `drive {field} = <expr>;` at module scope."));
             }
         }
     }
@@ -456,6 +536,7 @@ impl Checker {
         match expr {
             Expr::Ident(name) => self.symbols.get(name).map(|symbol| symbol.ty.clone()),
             Expr::BoolLiteral(_) => Some(Type::Bool),
+            Expr::FieldAccess { base, field } => self.infer_field_access_type(base, field),
             Expr::Call { callee, args } if is_width_helper(callee) => {
                 self.infer_width_helper_type(callee, args, span)
             }
@@ -468,6 +549,11 @@ impl Checker {
             } => self.infer_ternary_type(cond, when_true, when_false, span),
             _ => None,
         }
+    }
+
+    fn infer_field_access_type(&self, base: &Expr, field: &str) -> Option<Type> {
+        let label = field_access_label(base, field);
+        self.symbols.get(&label).map(|symbol| symbol.ty.clone())
     }
 
     fn infer_unary_expr_type(&mut self, op: UnaryOp, expr: &Expr, span: &Span) -> Option<Type> {
@@ -883,6 +969,15 @@ impl Checker {
                 self.check_expr_symbols(when_false, span, reported);
             }
             Expr::FieldAccess { base, field } => {
+                let label = field_access_label(base, field);
+                if self.symbols.contains_key(&label) {
+                    return;
+                }
+                if self.is_known_stream_field_root(base) {
+                    self.report_unknown_stream_field(&label, span);
+                    return;
+                }
+
                 self.check_expr_symbols(base, span, reported);
                 self.report_unsupported_field_access(base, field, span);
             }
@@ -945,12 +1040,20 @@ impl Checker {
         if !target.has_field_access() {
             return false;
         }
+        let label = target.label();
+        if self.symbols.contains_key(&label) {
+            return false;
+        }
+        if self.is_known_stream_target_root(target) {
+            self.report_unknown_stream_field(&label, span);
+            return true;
+        }
 
         self.error(
             "RVL0604",
             format!(
                 "field assignment target `{}` is not supported in the current checker slice",
-                target.label()
+                label
             ),
             Some(span.clone()),
         )
@@ -958,6 +1061,15 @@ impl Checker {
             "Use a flat signal target for now; stream field ownership will be enabled in a later ready/valid slice.",
         );
         true
+    }
+
+    fn report_unknown_stream_field(&mut self, label: &str, span: &Span) {
+        self.error(
+            "RVL0701",
+            format!("stream field `{label}` is not declared"),
+            Some(span.clone()),
+        )
+        .with_hint("Use `.valid`, `.ready`, or `.data` on ready_valid streams.");
     }
 
     fn check_width_helper_shape(&mut self, callee: &str, args: &[Expr], span: &Span) {
@@ -988,6 +1100,17 @@ impl Checker {
         if is_rhs_builtin(ident) || self.symbols.contains_key(ident) {
             return;
         }
+        if self.stream_names.contains(ident) {
+            if reported.insert(ident.to_string()) {
+                self.error(
+                    "RVL0704",
+                    format!("bare stream `{ident}` cannot be used as a scalar expression"),
+                    Some(span.clone()),
+                )
+                .with_hint("Reference an explicit ready/valid field such as `.valid`, `.ready`, or `.data`.");
+            }
+            return;
+        }
         if reported.insert(ident.to_string()) {
             self.error(
                 "RVL0501",
@@ -998,6 +1121,14 @@ impl Checker {
                 "Declare `{ident}` or replace it with a declared signal."
             ));
         }
+    }
+
+    fn is_known_stream_field_root(&self, expr: &Expr) -> bool {
+        field_access_root_ident(expr).is_some_and(|root| self.stream_names.contains(root))
+    }
+
+    fn is_known_stream_target_root(&self, target: &TargetRef) -> bool {
+        target_root_ident(target).is_some_and(|root| self.stream_names.contains(root))
     }
 
     fn check_clock_reset(&mut self, module: &Module) {
@@ -1107,6 +1238,32 @@ fn is_rhs_builtin(ident: &str) -> bool {
     matches!(ident, "zext" | "sext" | "trunc" | "true" | "false")
 }
 
+fn ready_valid_fields(
+    direction: Direction,
+    payload_ty: &Type,
+) -> Vec<(&'static str, Direction, Type)> {
+    match direction {
+        Direction::Input => vec![
+            ("valid", Direction::Input, Type::Bit),
+            ("ready", Direction::Output, Type::Bit),
+            ("data", Direction::Input, payload_ty.clone()),
+        ],
+        Direction::Output => vec![
+            ("valid", Direction::Output, Type::Bit),
+            ("ready", Direction::Input, Type::Bit),
+            ("data", Direction::Output, payload_ty.clone()),
+        ],
+    }
+}
+
+fn module_owned_stream_fields(stream: &ravel_ast::StreamPort) -> Vec<String> {
+    ready_valid_fields(stream.direction.clone(), &stream.payload_ty)
+        .into_iter()
+        .filter(|(_, direction, _)| matches!(direction, Direction::Output))
+        .map(|(field, _, _)| format!("{}.{}", stream.name, field))
+        .collect()
+}
+
 fn is_width_helper(ident: &str) -> bool {
     matches!(ident, "zext" | "sext" | "trunc")
 }
@@ -1144,6 +1301,14 @@ fn field_access_label(base: &Expr, field: &str) -> String {
     }
 }
 
+fn field_access_root_ident(expr: &Expr) -> Option<&str> {
+    match expr {
+        Expr::Ident(name) => Some(name),
+        Expr::FieldAccess { base, .. } => field_access_root_ident(base),
+        _ => None,
+    }
+}
+
 fn method_call_label(receiver: &Expr, method: &str) -> String {
     match receiver {
         Expr::Ident(name) => format!("{name}.{method}"),
@@ -1151,6 +1316,13 @@ fn method_call_label(receiver: &Expr, method: &str) -> String {
             format!("{}.{}", field_access_label(base, field), method)
         }
         _ => format!("<expr>.{method}"),
+    }
+}
+
+fn target_root_ident(target: &TargetRef) -> Option<&str> {
+    match target {
+        TargetRef::Ident(name) => Some(name),
+        TargetRef::FieldAccess { base, .. } => target_root_ident(base),
     }
 }
 
@@ -1401,6 +1573,90 @@ module UnknownSeqRhs {
         assert!(
             diagnostics.is_empty(),
             "expected no diagnostics, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn accepts_ready_valid_passthrough_fields() {
+        let diagnostics = diagnostics_for(
+            r#"
+module ReadyValidPass {
+  stream in: input ready_valid<u32>;
+  stream out: output ready_valid<u32>;
+
+  drive in.ready = out.ready;
+  drive out.valid = in.valid;
+  drive out.data = in.data;
+}
+"#,
+        );
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected ready/valid passthrough to pass, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_missing_ready_valid_field_drive() {
+        let diagnostics = diagnostics_for(
+            r#"
+module MissingReadyValidFieldDrive {
+  stream in: input ready_valid<u32>;
+  stream out: output ready_valid<u32>;
+
+  drive in.ready = out.ready;
+  drive out.valid = in.valid;
+}
+"#,
+        );
+
+        assert!(
+            codes(&diagnostics).contains(&"RVL0703"),
+            "expected missing stream field drive diagnostic, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_ready_valid_wrong_direction_drive() {
+        let diagnostics = diagnostics_for(
+            r#"
+module ReadyValidWrongDirectionDrive {
+  stream in: input ready_valid<u32>;
+  stream out: output ready_valid<u32>;
+
+  drive in.ready = out.ready;
+  drive out.ready = in.valid;
+  drive out.valid = in.valid;
+  drive out.data = in.data;
+}
+"#,
+        );
+
+        assert!(
+            codes(&diagnostics).contains(&"RVL0702"),
+            "expected wrong-direction stream field diagnostic, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_unknown_ready_valid_field() {
+        let diagnostics = diagnostics_for(
+            r#"
+module UnknownReadyValidField {
+  stream in: input ready_valid<u32>;
+  stream out: output ready_valid<u32>;
+
+  drive in.ready = out.ready;
+  drive out.valid = in.valid;
+  drive out.data = in.payload;
+}
+"#,
+        );
+
+        assert!(
+            codes(&diagnostics).contains(&"RVL0701"),
+            "expected unknown stream field diagnostic, got {diagnostics:#?}"
         );
     }
 

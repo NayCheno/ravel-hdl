@@ -174,6 +174,14 @@ pub struct Port {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StreamPort {
+    pub name: String,
+    pub direction: Direction,
+    pub payload_ty: Type,
+    pub span: Span,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Reg {
     pub name: String,
     pub ty: Type,
@@ -245,6 +253,7 @@ pub struct Assertion {
 pub struct Module {
     pub name: String,
     pub ports: Vec<Port>,
+    pub streams: Vec<StreamPort>,
     pub regs: Vec<Reg>,
     pub wires: Vec<Wire>,
     pub combs: Vec<CombBlock>,
@@ -259,6 +268,7 @@ impl Module {
         Self {
             name: name.into(),
             ports: Vec::new(),
+            streams: Vec::new(),
             regs: Vec::new(),
             wires: Vec::new(),
             combs: Vec::new(),

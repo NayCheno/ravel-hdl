@@ -6,9 +6,10 @@ pub fn emit_systemverilog(module: &Module) -> String {
     let symbols = symbol_types(module);
     let mut out = String::new();
     out.push_str(&format!("module {} (\n", module.name));
-    for (i, port) in module.ports.iter().enumerate() {
-        let comma = if i + 1 == module.ports.len() { "" } else { "," };
-        out.push_str(&format!("    {}{}\n", emit_port(port), comma));
+    let port_lines = emit_port_lines(module);
+    for (i, port) in port_lines.iter().enumerate() {
+        let comma = if i + 1 == port_lines.len() { "" } else { "," };
+        out.push_str(&format!("    {port}{comma}\n"));
     }
     out.push_str(");\n\n");
 
@@ -27,7 +28,7 @@ pub fn emit_systemverilog(module: &Module) -> String {
         for assign in &comb.assigns {
             out.push_str(&format!(
                 "    {} = {};\n",
-                assign.lhs,
+                lower_assignment_target(assign.lhs_target.as_ref(), &assign.lhs, &symbols),
                 lower_assignment_expr(assign.rhs_expr.as_ref(), &assign.rhs, &symbols)
             ));
         }
@@ -48,7 +49,7 @@ pub fn emit_systemverilog(module: &Module) -> String {
         for assign in &seq.assigns {
             out.push_str(&format!(
                 "      {} <= {};\n",
-                assign.lhs,
+                lower_assignment_target(assign.lhs_target.as_ref(), &assign.lhs, &symbols),
                 lower_assignment_expr(assign.rhs_expr.as_ref(), &assign.rhs, &symbols)
             ));
         }
@@ -59,7 +60,7 @@ pub fn emit_systemverilog(module: &Module) -> String {
     for drive in &module.drives {
         out.push_str(&format!(
             "  assign {} = {};\n",
-            drive.lhs,
+            lower_assignment_target(drive.lhs_target.as_ref(), &drive.lhs, &symbols),
             lower_assignment_expr(drive.rhs_expr.as_ref(), &drive.rhs, &symbols)
         ));
     }
@@ -77,12 +78,40 @@ pub fn emit_systemverilog(module: &Module) -> String {
     out
 }
 
+fn emit_port_lines(module: &Module) -> Vec<String> {
+    let mut lines = Vec::new();
+    for port in &module.ports {
+        lines.push(emit_port(port));
+    }
+    for stream in &module.streams {
+        for (field, direction, ty) in
+            ready_valid_fields(stream.direction.clone(), &stream.payload_ty)
+        {
+            lines.push(emit_stream_port(&stream.name, field, direction, &ty));
+        }
+    }
+    lines
+}
+
 fn emit_port(port: &ravel_ast::Port) -> String {
     let dir = match port.direction {
         Direction::Input => "input",
         Direction::Output => "output",
     };
     format!("{} {} {}", dir, sv_logic_decl(&port.ty), port.name)
+}
+
+fn emit_stream_port(name: &str, field: &str, direction: Direction, ty: &Type) -> String {
+    let dir = match direction {
+        Direction::Input => "input",
+        Direction::Output => "output",
+    };
+    format!(
+        "{} {} {}",
+        dir,
+        sv_logic_decl(ty),
+        lower_field_label(&format!("{name}.{field}"))
+    )
 }
 
 fn sv_logic_decl(ty: &Type) -> String {
@@ -98,6 +127,11 @@ fn symbol_types(module: &Module) -> HashMap<String, Type> {
     for port in &module.ports {
         symbols.insert(port.name.clone(), port.ty.clone());
     }
+    for stream in &module.streams {
+        for (field, _, ty) in ready_valid_fields(stream.direction.clone(), &stream.payload_ty) {
+            symbols.insert(format!("{}.{}", stream.name, field), ty);
+        }
+    }
     for wire in &module.wires {
         symbols.insert(wire.name.clone(), wire.ty.clone());
     }
@@ -105,6 +139,38 @@ fn symbol_types(module: &Module) -> HashMap<String, Type> {
         symbols.insert(reg.name.clone(), reg.ty.clone());
     }
     symbols
+}
+
+fn ready_valid_fields(
+    direction: Direction,
+    payload_ty: &Type,
+) -> Vec<(&'static str, Direction, Type)> {
+    match direction {
+        Direction::Input => vec![
+            ("valid", Direction::Input, Type::Bit),
+            ("ready", Direction::Output, Type::Bit),
+            ("data", Direction::Input, payload_ty.clone()),
+        ],
+        Direction::Output => vec![
+            ("valid", Direction::Output, Type::Bit),
+            ("ready", Direction::Input, Type::Bit),
+            ("data", Direction::Output, payload_ty.clone()),
+        ],
+    }
+}
+
+fn lower_assignment_target(
+    lhs_target: Option<&ravel_ast::TargetRef>,
+    raw_lhs: &str,
+    symbols: &HashMap<String, Type>,
+) -> String {
+    if let Some(target) = lhs_target {
+        let label = target.label();
+        if symbols.contains_key(&label) {
+            return lower_field_label(&label);
+        }
+    }
+    raw_lhs.to_string()
 }
 
 fn lower_assignment_expr(
@@ -130,7 +196,7 @@ fn lower_parsed_expr(expr: &Expr, symbols: &HashMap<String, Type>) -> Option<Str
             when_true,
             when_false,
         } => lower_ternary_expr(cond, when_true, when_false, symbols),
-        Expr::FieldAccess { .. } => None,
+        Expr::FieldAccess { base, field } => lower_field_access(base, field, symbols),
         Expr::Call { callee, args } if is_width_helper(callee) => {
             lower_width_helper(callee, args, symbols)
         }
@@ -172,6 +238,28 @@ fn lower_ternary_expr(
     let when_true = lower_parsed_expr(when_true, symbols)?;
     let when_false = lower_parsed_expr(when_false, symbols)?;
     Some(format!("({cond} ? {when_true} : {when_false})"))
+}
+
+fn lower_field_access(base: &Expr, field: &str, symbols: &HashMap<String, Type>) -> Option<String> {
+    let label = field_access_label(base, field)?;
+    symbols
+        .contains_key(&label)
+        .then(|| lower_field_label(&label))
+}
+
+fn field_access_label(base: &Expr, field: &str) -> Option<String> {
+    match base {
+        Expr::Ident(name) => Some(format!("{name}.{field}")),
+        Expr::FieldAccess {
+            base,
+            field: parent,
+        } => field_access_label(base, parent).map(|base| format!("{base}.{field}")),
+        _ => None,
+    }
+}
+
+fn lower_field_label(label: &str) -> String {
+    label.replace('.', "_")
 }
 
 fn is_supported_binary_op(op: BinaryOp) -> bool {
@@ -331,6 +419,25 @@ mod tests {
         assert_eq!(
             emit_systemverilog(&module),
             include_str!("../../../tests/golden/saturating_add.sv")
+        );
+    }
+
+    #[test]
+    fn emits_ready_valid_pass_golden_systemverilog() {
+        let module = ravel_parser::parse_module(
+            include_str!("../../../examples/ready_valid_pass.rvl"),
+            "examples/ready_valid_pass.rvl",
+        )
+        .expect("ready/valid passthrough example should parse");
+        let diagnostics = ravel_check::check_module(&module);
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected checked ready_valid_pass before emission, got {diagnostics:#?}"
+        );
+        assert_eq!(
+            emit_systemverilog(&module),
+            include_str!("../../../tests/golden/ready_valid_pass.sv")
         );
     }
 

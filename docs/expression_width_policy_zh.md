@@ -15,22 +15,26 @@
   saturating-add style RHS 的最小 `Expr` AST，并已有 field access 和
   method-call AST foundation。
 - `parse_module` 已在 assignment AST nodes 上保存 serde-skipped target refs；
-  field target 当前报告 `RVL0604`，直到 field-level symbols / ownership checks
-  落地。
+  declared ready/valid stream field target 已进入 minimal passthrough slice，其他
+  field target 当前报告 `RVL0604`，直到对应 field-level symbols / ownership
+  checks 落地。
 - `parse_module` 会在 assignment AST nodes 上保存 serde-skipped parsed RHS
   when available；`ast-json` 仍只暴露 raw RHS string。checker 已优先使用
-  parsed RHS；含 field access 的 RHS 当前报告 `RVL0603`，含 method call 的
-  RHS 当前报告 `RVL0605`，直到 field-level symbols / checker、sync memory
-  semantics / lowering 落地。emitter 只在当前 supported expression lowering
-  slice 中使用 parsed RHS。
+  parsed RHS；declared ready/valid stream field access 已进入 minimal passthrough
+  slice，其他 field access 当前报告 `RVL0603`，含 method call 的 RHS 当前报告
+  `RVL0605`，直到对应 field-level symbols / checker、sync memory semantics /
+  lowering 落地。emitter 只在当前 supported expression lowering slice 中使用
+  parsed RHS。
 - `Expr::identifier_refs` 已能遍历 identifier references，并跳过 helper call
   callee；field access 当前只收集 base identifier，不把 field name 当作普通
   symbol；method call 当前收集 receiver 和 args 中的 identifier，不把 method
   name 当作普通 symbol。
 - `ravel-check` 对 assignment RHS 优先使用 parsed RHS refs，并在 `rhs_expr`
   缺失时回退到 raw scanner；`zext`、`sext`、`trunc`、`true`、`false` 被视作
-  内建名字，避免误报 `RVL0501`。field access 目前使用 `RVL0603`、method call
-  使用 `RVL0605` 明确诊断，不再落回 raw identifier scanner。
+  内建名字，避免误报 `RVL0501`。declared ready/valid stream fields 使用
+  `RVL0701`-`RVL0704` 表达 protocol diagnostics；其他 field access 目前使用
+  `RVL0603`、method call 使用 `RVL0605` 明确诊断，不再落回 raw identifier
+  scanner。
 - parsed RHS 中的 `zext` / `sext` / `trunc` 已做最小 call shape check：
   必须写成两个参数，第二个参数必须是正整数字面量；错误使用 `RVL0601`。
   helper operand signedness/type 错误使用 `RVL0602`。
@@ -67,9 +71,10 @@
   compatibility。
 - `ravel-emit-sv` 已 lower direct `zext` / `sext` / `trunc(identifier, width)`
   RHS、supported `+` / `-` binary arithmetic tree 中的 helper calls、
-  supported comparison expressions、supported ternary expressions，以及 supported
-  boolean expressions；enum constant、typed literal、field/method access 和复杂
-  位宽转换仍保持 raw RHS。
+  supported comparison expressions、supported ternary expressions、supported
+  boolean expressions，以及 declared ready/valid stream fields；enum constant、
+  typed literal、非 stream field access、method access 和复杂位宽转换仍保持
+  raw RHS 或被 checker 拒绝。
 - `examples/saturating_add.rvl` 能通过当前 check，且其中 `zext + zext`
   binary sum、`sum > 255` comparison 与 ternary drive RHS 已进入当前
   checker/emitter 小切片；该 example 已有 full-example SystemVerilog golden，
@@ -104,7 +109,7 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 
 明确不纳入第一切片：
 
-- field access checker / lowering，例如 `in.ready`、`out.data`；
+- non-stream field access checker / lowering；
 - method call semantics / lowering，例如 `data.read(addr)`、`data.write(addr, data)`；
 - enum declaration / enum literal resolution；
 - stream `fire` helper；
@@ -141,8 +146,8 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 | `RVL0005`-`RVL0009` | parser | assignment RHS expression parse errors, only after expression parser exists |
 | `RVL0601` | checker | parsed width helper call shape errors |
 | `RVL0602` | checker | parsed width helper operand type errors |
-| `RVL0603` | checker | RHS field access is parsed but unsupported until field-level symbols/lowering exist |
-| `RVL0604` | checker | LHS field target is parsed but unsupported until field-level symbols/ownership checks exist |
+| `RVL0603` | checker | non-stream RHS field access is parsed but unsupported until field-level symbols/lowering exist |
+| `RVL0604` | checker | non-stream LHS field target is parsed but unsupported until field-level symbols/ownership checks exist |
 | `RVL0605` | checker | RHS method call is parsed but unsupported until sync memory semantics/lowering exist |
 | `RVL0606`-`RVL0609` | checker | expression name / literal / additional helper shape errors |
 | `RVL0610` | checker | integer literal does not fit assignment/comparison/ternary `bit` / `uN` context, or decimal reset `bit` / `uN` / `iN` context |
@@ -155,6 +160,7 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 | `RVL0617`-`RVL0619` | checker | remaining width mismatch and explicit conversion errors |
 | `RVL0620` | checker | identifier, helper-result, binary arithmetic result, comparison result, ternary result, or boolean result assignment type/width incompatibility |
 | `RVL0621`-`RVL0629` | checker | additional assignment compatibility errors |
+| `RVL0701`-`RVL0704` | checker | limited ready/valid stream field diagnostics |
 
 新增 code 时必须同步 owning tests、CLI JSON contract/golden、
 `prompts/diagnostics_json_contract.md` 和 repair prompt 文本。
@@ -173,11 +179,13 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 - `docs/ast_json_schema.md` 和 `docs/project_status_zh.md`；
 - `prompts/diagnostics_json_contract.md` 和 repair prompt contract。
 
-在这些测试和文档到位之前，不应把 ready/valid、sync memory 或 pipeline
-examples 升级为当前支持能力。
+在这些测试和文档到位之前，不应把 sync memory 或 pipeline examples 升级为
+当前支持能力。ready/valid 当前只支持 `examples/ready_valid_pass.rvl` 这类
+register-free passthrough，不代表 FIFO/pipeline 已支持。
 
 Ready/valid 的第一垂直切片计划见 `docs/ready_valid_slice_plan_zh.md`。该计划
 已有 field access / target AST foundation、`RVL0603` RHS diagnostic 和 `RVL0604`
 LHS diagnostic；method-call AST foundation 也已有 `RVL0605` unsupported diagnostic。
-ready/valid 仍需要 field-level symbol、ownership check 和 lowering 支持；
-不应通过 ad hoc raw-string replacement 实现 stream field 语义。
+当前 minimal ready/valid passthrough 已具备 field-level symbol、ownership check
+和 lowering 支持；后续 pipeline/FIFO 仍不能通过 ad hoc raw-string replacement
+实现 stream field 语义。

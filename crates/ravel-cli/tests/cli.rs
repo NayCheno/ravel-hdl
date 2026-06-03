@@ -76,6 +76,15 @@ fn ravelc_check_counter_returns_ok() {
 }
 
 #[test]
+fn ravel_check_ready_valid_pass_returns_ok() {
+    let source = workspace_path("examples/ready_valid_pass.rvl");
+    let output = run("ravel", &["check", source.to_str().unwrap()]);
+
+    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
+    assert_eq!(stdout(&output), "ok\n");
+}
+
+#[test]
 fn check_missing_drive_json_reports_structured_diagnostic() {
     let missing_drive = workspace_path("examples/invalid/missing_drive.rvl");
     let output = run(
@@ -110,7 +119,7 @@ fn check_advanced_example_without_json_returns_parse_error() {
     let stderr = stderr(&output);
     assert!(stderr.contains("BadLine"), "stderr:\n{stderr}");
     assert!(
-        stderr.contains("stream in: input ready_valid<u32>;"),
+        stderr.contains("pipeline latency 2 initiation 1 {"),
         "stderr:\n{stderr}"
     );
 }
@@ -136,6 +145,18 @@ fn emit_sv_saturating_add_matches_golden() {
     assert_eq!(
         stdout(&output),
         include_str!("../../../tests/golden/saturating_add.sv")
+    );
+}
+
+#[test]
+fn emit_sv_ready_valid_pass_matches_golden() {
+    let source = workspace_path("examples/ready_valid_pass.rvl");
+    let output = run("ravel", &["emit-sv", source.to_str().unwrap()]);
+
+    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
+    assert_eq!(
+        stdout(&output),
+        include_str!("../../../tests/golden/ready_valid_pass.sv")
     );
 }
 
@@ -369,9 +390,33 @@ fn ast_json_counter_is_valid_json() {
 
     assert_eq!(payload["name"], "Counter");
     assert_eq!(payload["ports"].as_array().expect("ports array").len(), 4);
+    assert_eq!(
+        payload["streams"].as_array().expect("streams array").len(),
+        0
+    );
     assert_eq!(payload["regs"].as_array().expect("regs array").len(), 1);
     assert_eq!(payload["seqs"].as_array().expect("seqs array").len(), 1);
     assert_eq!(payload["drives"].as_array().expect("drives array").len(), 1);
+}
+
+#[test]
+fn ast_json_ready_valid_pass_includes_stream_ports() {
+    let source = workspace_path("examples/ready_valid_pass.rvl");
+    let output = run("ravel", &["ast-json", source.to_str().unwrap()]);
+
+    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
+    let payload: Value = serde_json::from_slice(&output.stdout).expect("stdout should be JSON");
+    let streams = payload["streams"]
+        .as_array()
+        .expect("streams should be an array");
+
+    assert_eq!(streams.len(), 2);
+    assert_eq!(streams[0]["name"], "in");
+    assert_eq!(streams[0]["direction"], "Input");
+    assert_eq!(streams[0]["payload_ty"]["UInt"], 32);
+    assert_eq!(streams[1]["name"], "out");
+    assert_eq!(streams[1]["direction"], "Output");
+    assert_eq!(streams[1]["payload_ty"]["UInt"], 32);
 }
 
 #[test]
@@ -395,6 +440,17 @@ fn format_counter_matches_golden() {
     assert_eq!(
         stdout(&output),
         include_str!("../../../tests/golden/format_counter.rvl")
+    );
+}
+
+#[test]
+fn format_ready_valid_pass_matches_golden() {
+    let output = run_from_workspace("ravel", &["format", "examples/ready_valid_pass.rvl"]);
+
+    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
+    assert_eq!(
+        stdout(&output),
+        include_str!("../../../tests/golden/format_ready_valid_pass.rvl")
     );
 }
 

@@ -13,16 +13,18 @@ Phase 6 开始前，当前支持能力仍以 `docs/project_status_zh.md` 为准�
 - `module` / ports / `reg reset` / `seq` / `drive` 是 counter-class gate；
 - `wire` / `comb` 是 limited seed surface；
 - `assert` 是 parser/comment skeleton；
+- `stream ... ready_valid<T>` 已支持 minimal register-free passthrough gate；
 - `ast-json` 仍暴露 raw RHS string，但 checker / emitter 已有 parsed RHS
   expression 小切片；
-- advanced examples 是 design targets。
+- ready/valid pipeline/FIFO、memory accumulator 等 advanced examples 仍是 design
+  targets。
 
 任何 Phase 6 功能只有在对应 grammar、AST/parser、checker、emitter、tests 和
 docs 同步完成后，才能进入 current support 声明。
 
 ## 必须满足的进入条件
 
-开始实现 ready/valid 或 sync memory 前，至少需要：
+开始后续 ready/valid 扩展（pipeline/FIFO/`fire`）或 sync memory 前，至少需要：
 
 - `make validate` 在当前基线通过；
 - advanced examples 的 unsupported diagnostics 已有测试锁定；
@@ -43,10 +45,10 @@ docs 同步完成后，才能进入 current support 声明。
 - `ravel-ast` / `ravel-parser` 已有 internal seed `Expr` AST 和 `parse_expr`
   parser tests；`parse_expr` has field access and method-call AST foundation,
   assignment AST nodes carry serde-skipped parsed RHS/target refs when
-  available, and checker reports unsupported RHS field access with `RVL0603`,
-  unsupported LHS field targets with `RVL0604`, plus unsupported RHS method
-  calls with `RVL0605` while field-level symbols, memory semantics, and lowering
-  are still pending;
+  available, and checker reports unsupported non-stream RHS field access with
+  `RVL0603`, unsupported non-stream LHS field targets with `RVL0604`, plus
+  unsupported RHS method calls with `RVL0605` while broader field semantics,
+  memory semantics, and lowering are still pending;
   checker uses parsed RHS references with raw fallback, validates
   width helper call shape, operand types, and width direction, infers direct
   helper-call result types for assignment compatibility, and checks direct
@@ -60,8 +62,13 @@ docs 同步完成后，才能进入 current support 声明。
   results;
   emitter lowers direct helper-call RHS, supported binary arithmetic helper
   expressions, supported comparison expressions, and supported ternary
-  expressions, plus supported boolean expressions; `examples/saturating_add.rvl`
-  now has a full-example SV golden; `ast-json` still keeps raw-RHS behavior.
+  expressions, plus supported boolean expressions and declared ready/valid
+  stream fields; `examples/saturating_add.rvl` and
+  `examples/ready_valid_pass.rvl` now have full-example SV goldens; `ast-json`
+  still keeps raw-RHS behavior.
+- Minimal ready/valid passthrough is implemented and gated by
+  `examples/ready_valid_pass.rvl`, `tests/golden/ready_valid_pass.sv`, formatter
+  golden coverage, and `RVL0701`-`RVL0704` diagnostics tests.
 
 ## 不作为进入条件
 
@@ -96,9 +103,8 @@ implementation slice。
 1. Expression parser / typed expression AST 的最小内部切片。
 2. Width checker 和 helper lowering for `zext` / `sext` / `trunc` plus minimal
    binary arithmetic, comparison, and ternary inference。
-3. Ready/valid passthrough primitive，前提是 field access 不依赖 raw string hack。
-4. Single-port sync memory primitive。
-5. Pipeline、FIFO、memory accumulator 等组合 feature。
+3. Single-port sync memory primitive。
+4. Pipeline、FIFO、memory accumulator 等组合 feature。
 
 这个顺序比直接实现 advanced examples 更可审查，也能保持每个 commit
 bisectable。

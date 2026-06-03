@@ -31,9 +31,10 @@ counter-class subset: `module`, ports, `reg reset`, `seq`, and `drive`.
   with `bool` results. Direct `zext` / `sext` / `trunc(identifier, width)` RHS
   forms and supported `+` / `-` binary helper expressions are lowered by the SV
   emitter, as are supported comparison expressions, ternary expressions, and
-  boolean expressions. Field access and method calls have parser/unsupported
-  diagnostic foundations, but field/memory semantics and arbitrary helper
-  nesting are still outside the emitter gate.
+  boolean expressions, plus declared ready/valid stream fields in the minimal
+  passthrough slice. Non-stream field access and method calls have
+  parser/unsupported diagnostic foundations, but broader field/memory semantics
+  and arbitrary helper nesting are still outside the emitter gate.
 
 ## Required layout
 
@@ -85,8 +86,9 @@ y = a + b;
 
 when width behavior matters.
 
-Do not use field access, method-call semantics, or arbitrary helper nesting in
-current `emit-sv` validation gates until expression lowering covers those forms.
+Do not use non-stream field access, method-call semantics, or arbitrary helper
+nesting in current `emit-sv` validation gates until expression lowering covers
+those forms.
 
 The limited expression and width-checking boundary is recorded in
 `docs/expression_width_policy_zh.md`; it is a design prerequisite for later

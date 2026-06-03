@@ -1,21 +1,23 @@
 (* RavelHDL v0.1 core EBNF draft *)
 
 module      = "module" ident "{" item* "}" ;
-item        = port_decl | reg_decl | wire_decl | comb_block | seq_block | drive_decl | assert_decl ;
+item        = port_decl | stream_decl | reg_decl | wire_decl | comb_block | seq_block | drive_decl | assert_decl ;
 
 port_decl   = direction ident ":" type ";" ;
+stream_decl = "stream" ident ":" direction ready_valid_type ";" ;
 direction   = "input" | "output" ;
+ready_valid_type = "ready_valid" "<" type ">" ;
 
 reg_decl    = "reg" ident ":" type "reset" expr ";" ;
 wire_decl   = "wire" ident ":" type ";" ;
 
-drive_decl  = "drive" ident "=" expr ";" ;
+drive_decl  = "drive" target_ref "=" expr ";" ;
 
 comb_block  = "comb" "{" comb_stmt* "}" ;
-comb_stmt   = ident "=" expr ";" ;
+comb_stmt   = target_ref "=" expr ";" ;
 
 seq_block   = "seq" "on" "rising" "(" ident ")" "reset" ident "{" seq_stmt* "}" ;
-seq_stmt    = ident ":=" expr ";" | when_stmt | match_stmt ;
+seq_stmt    = target_ref ":=" expr ";" | when_stmt | match_stmt ;
 
 when_stmt   = "when" expr "{" seq_stmt* "}" ("else" "{" seq_stmt* "}")? ;
 match_stmt  = "match" expr "{" match_arm* "}" ;
@@ -29,4 +31,5 @@ uint        = "u" digit+ ;
 sint        = "i" digit+ ;
 
 expr        = raw_expression_until_semicolon_or_block_boundary ;
+target_ref  = ident ("." ident)* ;
 ident       = letter (letter | digit | "_")* ;

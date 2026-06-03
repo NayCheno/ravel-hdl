@@ -230,6 +230,10 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_boolean_result_assignment_mismatch.json"),
         ),
         (
+            "examples/invalid/missing_ready_valid_drive.rvl",
+            include_str!("../../../tests/golden/check_missing_ready_valid_drive.json"),
+        ),
+        (
             "examples/invalid/expected_module.rvl",
             include_str!("../../../tests/golden/check_expected_module_parse_error.json"),
         ),
@@ -275,6 +279,27 @@ fn missing_drive_json_uses_spanless_diagnostic_shape() {
     let diagnostic = &payload["diagnostics"][0];
     assert_eq!(diagnostic["code"], "RVL0201");
     assert_eq!(diagnostic["severity"], "Error");
+    assert_eq!(diagnostic["span"], Value::Null);
+}
+
+#[test]
+fn missing_ready_valid_drive_json_uses_spanless_diagnostic_shape() {
+    let payload = payload_for(workspace_path(
+        "examples/invalid/missing_ready_valid_drive.rvl",
+    ));
+
+    assert_check_payload_contract(&payload, false);
+    let diagnostic = &payload["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "RVL0703");
+    assert_eq!(diagnostic["severity"], "Error");
+    assert_eq!(
+        diagnostic["message"],
+        "module-owned stream field `out.data` is not driven"
+    );
+    assert_eq!(
+        diagnostic["hint"],
+        "Add `drive out.data = <expr>;` at module scope."
+    );
     assert_eq!(diagnostic["span"], Value::Null);
 }
 
@@ -881,13 +906,13 @@ fn advanced_design_target_examples_report_parse_phase_diagnostics() {
         ),
         (
             "examples/ready_valid_pipeline.rvl",
-            6,
-            "could not parse line 6: stream in: input ready_valid<u32>;",
+            9,
+            "could not parse line 9: pipeline latency 2 initiation 1 {",
         ),
         (
             "examples/sync_fifo.rvl",
-            6,
-            "could not parse line 6: stream in: input ready_valid<u32>;",
+            9,
+            "could not parse line 9: param DEPTH: u32 = 16;",
         ),
         (
             "examples/memory_accumulator.rvl",
@@ -908,7 +933,7 @@ fn advanced_design_target_examples_report_parse_phase_diagnostics() {
             "advanced example: {path}"
         );
         assert_eq!(
-            diagnostic["hint"], "Use the Phase 0 module/port/reg/seq/drive subset.",
+            diagnostic["hint"], "Use the current module/port/stream/reg/seq/drive subset.",
             "advanced example: {path}"
         );
 
@@ -1268,6 +1293,58 @@ module UnsupportedMethodCall {
   input addr: u4;
   output y: u8;
   drive y = ram.read(addr);
+}
+"#,
+        ),
+        (
+            "unknown-ready-valid-field",
+            "RVL0701",
+            r#"
+module UnknownReadyValidField {
+  stream in: input ready_valid<u32>;
+  stream out: output ready_valid<u32>;
+  drive in.ready = out.ready;
+  drive out.valid = in.valid;
+  drive out.data = in.payload;
+}
+"#,
+        ),
+        (
+            "ready-valid-wrong-direction-drive",
+            "RVL0702",
+            r#"
+module ReadyValidWrongDirectionDrive {
+  stream in: input ready_valid<u32>;
+  stream out: output ready_valid<u32>;
+  drive in.ready = out.ready;
+  drive out.ready = in.valid;
+  drive out.valid = in.valid;
+  drive out.data = in.data;
+}
+"#,
+        ),
+        (
+            "missing-ready-valid-field-drive",
+            "RVL0703",
+            r#"
+module MissingReadyValidFieldDrive {
+  stream in: input ready_valid<u32>;
+  stream out: output ready_valid<u32>;
+  drive in.ready = out.ready;
+  drive out.valid = in.valid;
+}
+"#,
+        ),
+        (
+            "bare-ready-valid-stream-rhs",
+            "RVL0704",
+            r#"
+module BareReadyValidStreamRhs {
+  stream in: input ready_valid<u32>;
+  stream out: output ready_valid<u32>;
+  drive in.ready = out.ready;
+  drive out.valid = in;
+  drive out.data = in.data;
 }
 "#,
         ),

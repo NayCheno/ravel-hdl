@@ -89,6 +89,7 @@
     "examples/invalid/identifier_width_mismatch.rvl",
     "examples/invalid/int_literal_overflow.rvl",
     "examples/invalid/missing_drive.rvl",
+    "examples/invalid/missing_ready_valid_drive.rvl",
     "examples/invalid/reset_literal_overflow.rvl",
     "examples/invalid/signed_reset_literal_overflow.rvl",
     "examples/invalid/ternary_branch_type_mismatch.rvl",
@@ -99,6 +100,7 @@
     "examples/invalid/unsupported_field_target.rvl",
     "examples/invalid/unsupported_method_call.rvl",
     "examples/memory_accumulator.rvl",
+    "examples/ready_valid_pass.rvl",
     "examples/ready_valid_pipeline.rvl",
     "examples/saturating_add.rvl",
     "examples/sync_fifo.rvl",
@@ -135,6 +137,7 @@
     "tests/golden/check_identifier_width_mismatch.json",
     "tests/golden/check_int_literal_overflow.json",
     "tests/golden/check_missing_drive.json",
+    "tests/golden/check_missing_ready_valid_drive.json",
     "tests/golden/check_ready_valid_parse_error.json",
     "tests/golden/check_reset_literal_overflow.json",
     "tests/golden/check_signed_reset_literal_overflow.json",
@@ -150,14 +153,16 @@
     "tests/golden/comparison_lowering.sv",
     "tests/golden/counter.sv",
     "tests/golden/direct_helper_lowering.sv",
+    "tests/golden/ready_valid_pass.sv",
     "tests/golden/saturating_add.sv",
     "tests/golden/ternary_lowering.sv",
     "tests/golden/format_counter.rvl",
     "tests/golden/format_limited_wire_comb_assert.rvl",
+    "tests/golden/format_ready_valid_pass.rvl",
     "tests/golden/limited_wire_comb_assert.sv",
     "tests/python/test_analyze_results.py",
     "tests/python/test_llm_repair_loop.py",
     "tests/python/test_run_benchmarks.py"
   ],
-  "count": 158
+  "count": 163
 }

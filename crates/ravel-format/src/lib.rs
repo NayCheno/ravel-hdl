@@ -26,6 +26,26 @@ pub fn format_module(module: &Module) -> String {
         },
     );
 
+    write_group(
+        &mut out,
+        &mut wrote_group,
+        !module.streams.is_empty(),
+        |out| {
+            for stream in &module.streams {
+                let direction = match stream.direction {
+                    Direction::Input => "input",
+                    Direction::Output => "output",
+                };
+                out.push_str(&format!(
+                    "  stream {}: {} ready_valid<{}>;\n",
+                    stream.name.trim(),
+                    direction,
+                    format_type(&stream.payload_ty)
+                ));
+            }
+        },
+    );
+
     write_group(&mut out, &mut wrote_group, !module.regs.is_empty(), |out| {
         for reg in &module.regs {
             out.push_str(&format!(
@@ -216,6 +236,20 @@ mod tests {
         assert_eq!(
             format_module(&module),
             include_str!("../../../tests/golden/format_limited_wire_comb_assert.rvl")
+        );
+    }
+
+    #[test]
+    fn formats_ready_valid_passthrough_source() {
+        let module = ravel_parser::parse_module(
+            include_str!("../../../examples/ready_valid_pass.rvl"),
+            "examples/ready_valid_pass.rvl",
+        )
+        .expect("ready/valid passthrough example should parse");
+
+        assert_eq!(
+            format_module(&module),
+            include_str!("../../../tests/golden/format_ready_valid_pass.rvl")
         );
     }
 }

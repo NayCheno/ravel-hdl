@@ -36,6 +36,8 @@ cargo run -p ravel-cli -- ast-json examples/counter.rvl
 cargo run -p ravel-cli -- emit-sv examples/counter.rvl
 cargo run -p ravel-cli -- check examples/saturating_add.rvl
 cargo run -p ravel-cli -- emit-sv examples/saturating_add.rvl
+cargo run -p ravel-cli -- check examples/ready_valid_pass.rvl
+cargo run -p ravel-cli -- emit-sv examples/ready_valid_pass.rvl
 uv lock --check
 uv run python -m unittest discover -s tests/python
 uv run python scripts/run_benchmarks.py --help
@@ -53,5 +55,6 @@ Known validation gaps:
 
 Current compiler skeleton supports the small MVP subset in
 `examples/counter.rvl` and a limited expression/SV gate in
-`examples/saturating_add.rvl`. More advanced protocol, memory, and FSM examples
-are included as language-design targets.
+`examples/saturating_add.rvl`, plus a minimal ready/valid passthrough gate in
+`examples/ready_valid_pass.rvl`. More advanced pipeline, FIFO, memory, and FSM
+examples are included as language-design targets.

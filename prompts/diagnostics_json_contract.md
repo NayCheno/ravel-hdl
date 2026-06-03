@@ -50,8 +50,8 @@ Current Phase 0 code taxonomy:
 | `RVL0501` | checker | RHS undeclared symbol reference; parsed RHS refs are used when available, with raw scanner fallback |
 | `RVL0601` | checker | parsed width helper call shape errors for `zext` / `sext` / `trunc` |
 | `RVL0602` | checker | parsed width helper operand type errors |
-| `RVL0603` | checker | parsed field access is unsupported until field-level symbols and lowering exist |
-| `RVL0604` | checker | parsed field assignment targets are unsupported until field-level symbols and ownership checks exist |
+| `RVL0603` | checker | parsed non-stream field access is unsupported until field-level symbols and lowering exist |
+| `RVL0604` | checker | parsed non-stream field assignment targets are unsupported until field-level symbols and ownership checks exist |
 | `RVL0605` | checker | parsed method calls are unsupported until memory semantics and lowering exist |
 | `RVL0610` | checker | integer literal does not fit assignment/comparison/ternary `bit` / `uN` context width, or decimal reset `bit` / `uN` / `iN` context width |
 | `RVL0611` | checker | width helper direction does not match widening/narrowing semantics |
@@ -61,6 +61,10 @@ Current Phase 0 code taxonomy:
 | `RVL0615` | checker | ternary branches do not have matching types |
 | `RVL0616` | checker | boolean operator operands are not bool or one-bit |
 | `RVL0620` | checker | identifier, helper-result, binary arithmetic result, comparison result, ternary result, or boolean result assignment type or width incompatibility |
+| `RVL0701` | checker | ready/valid stream field name is unknown |
+| `RVL0702` | checker | ready/valid stream field is driven from the wrong direction or assignment surface |
+| `RVL0703` | checker | module-owned ready/valid stream field is missing a drive |
+| `RVL0704` | checker | bare ready/valid stream is used where a scalar field is required |
 
 Code stability policy:
 

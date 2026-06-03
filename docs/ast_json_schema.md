@@ -24,6 +24,7 @@ The top-level payload is a module object:
 | --- | --- | --- |
 | `name` | string | Module name. |
 | `ports` | array of port objects | Input and output declarations in source order. |
+| `streams` | array of stream port objects | Ready/valid stream declarations in source order. |
 | `regs` | array of register objects | Register declarations in source order. |
 | `wires` | array of wire objects | Limited skeleton surface; no width/expression inference. |
 | `combs` | array of comb block objects | Limited skeleton surface; assignments keep raw RHS strings. |
@@ -44,6 +45,17 @@ Ports:
   "direction": "Output",
   "ty": { "UInt": 8 },
   "span": { "file": "examples/counter.rvl", "start": 0, "end": 0, "line": 5, "column": 1 }
+}
+```
+
+Stream ports:
+
+```json
+{
+  "name": "in",
+  "direction": "Input",
+  "payload_ty": { "UInt": 32 },
+  "span": { "file": "examples/ready_valid_pass.rvl", "start": 0, "end": 0, "line": 2, "column": 1 }
 }
 ```
 

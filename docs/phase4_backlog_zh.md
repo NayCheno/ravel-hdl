@@ -1060,11 +1060,48 @@ cargo test -p ravel-cli --test diagnostics_json
 make validate
 ```
 
+### P6E-27 Implement minimal ready/valid passthrough（已完成）
+
+范围：
+
+- 增加 `stream name: input|output ready_valid<T>;` AST/parser surface。
+- 为 declared stream 注册 `.valid` / `.ready` / `.data` field-level symbols。
+- checker 使用 `RVL0701`-`RVL0704` 覆盖 unknown field、wrong direction、
+  missing module-owned field drive 和 bare stream RHS。
+- emitter 将 stream ports flatten 为 `stream_field` SystemVerilog ports，并 lower
+  declared stream field RHS/LHS。
+- formatter 支持 canonical stream declarations。
+- 不实现 pipeline、FIFO、`fire` helper、memory coupling、backpressure liveness 或
+  simulation/synthesis gate。
+
+验收：
+
+- `examples/ready_valid_pass.rvl` 通过 `check` 与 `emit-sv`。
+- `tests/golden/ready_valid_pass.sv` 和
+  `tests/golden/format_ready_valid_pass.rvl` 锁定输出。
+- CLI tests 覆盖 check/emit/format；diagnostics JSON tests 覆盖 `RVL070x`。
+- advanced `ready_valid_pipeline.rvl` / `sync_fifo.rvl` 仍作为 unsupported parse
+  diagnostics，不升级为 pass gate。
+- project status、grammar、AST JSON schema、diagnostics taxonomy 和 ready/valid
+  slice plan 同步当前 limited support。
+
+验证：
+
+```bash
+cargo test -p ravel-parser
+cargo test -p ravel-check
+cargo test -p ravel-emit-sv
+cargo test -p ravel-format
+cargo test -p ravel-cli --test cli
+cargo test -p ravel-cli --test diagnostics_json
+make validate
+```
+
 ## Phase 6+ Parking Lot
 
 以下仍是设计目标，不是下一批实现 gate：
 
-- ready/valid stream；
+- ready/valid pipeline / FIFO / `fire` helper；
 - sync memory primitive；
 - pipeline/QoR hints；
 - Verilator/Yosys gates；
