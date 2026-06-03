@@ -181,7 +181,7 @@ uv run python -m unittest discover -s tests/python
 make validate
 ```
 
-### P5-03 增加 repair-loop replay fixture
+### P5-03 增加 repair-loop replay fixture（已完成）
 
 范围：
 
@@ -192,6 +192,7 @@ make validate
 验收：
 
 - replay test 能在无网络、无 API key 环境运行。
+- `scripts/llm_repair_loop.py --replay tests/fixtures/repair_missing_drive_replay.json` 从 diagnostics JSON 组装 prompt，并使用 fixture response 模拟一次修复迭代。
 
 验证：
 

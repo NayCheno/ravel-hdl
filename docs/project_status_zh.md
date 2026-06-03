@@ -20,7 +20,7 @@ RavelHDL 是一门人类可读、LLM 易生成、编译器可严格检查的硬�
 - 对重复符号、未驱动输出、非法 `:=` 目标、重复 seq assignment、clock/reset 类型、raw RHS 未声明标识符做基础检查。
 - 输出简单 SystemVerilog，包括 port declaration、register declaration、`always_ff` reset branch 和 continuous assign。
 - `ravel` 与 `ravelc` 两个 binary 共享同一 CLI driver；`format` 子命令可预览 canonical source 到 stdout。
-- Python benchmark / analysis / repair-loop 脚本是 harness skeleton；benchmark runner 支持 placeholder mode 和 no-model local check mode。
+- Python benchmark / analysis / repair-loop 脚本是 harness skeleton；benchmark runner 支持 placeholder mode 和 no-model local check mode，repair-loop 支持 fixed diagnostics JSON replay。
 
 已有但仅为有限骨架的能力：
 
@@ -89,7 +89,7 @@ Phase 3：SystemVerilog emitter hardening。
 - `benchmarks/seed_tasks.csv` 包含 counter、saturating add、arbiter、pipeline、FIFO、memory accumulator 等任务类别。
 - 只有 counter-class subset 可作为当前 compiler validation gate。
 - 其他任务用于定义研究目标、baseline prompt 和后续 issue，不用于 Phase 0 pass/fail。
-- Python scripts 当前输出占位结果、运行 no-model local compiler checks，或分析已有 JSONL；不调用 EDA 工具或模型 API。Python harness 已由 `pyproject.toml` / `uv.lock` 锁定，当前无第三方依赖。
+- Python scripts 当前输出占位结果、运行 no-model local compiler checks、replay fixed diagnostics JSON，或分析已有 JSONL；不调用 EDA 工具或模型 API。Python harness 已由 `pyproject.toml` / `uv.lock` 锁定，当前无第三方依赖。
 
 ## Docker Ubuntu 24.04 开发方式
 
@@ -202,3 +202,4 @@ circt-opt --version
 - [x] CLI `format` preview command 已覆盖 counter stdout golden 和 invalid-input failure。
 - [x] Benchmark JSONL seed schema 已文档化，覆盖 placeholder `todo` 和 no-model check rows。
 - [x] Benchmark runner no-model check mode 已覆盖 check-pass 和 check-failed seed rows。
+- [x] Repair-loop replay fixture 已覆盖 diagnostics JSON prompt assembly，且不调用模型 API。

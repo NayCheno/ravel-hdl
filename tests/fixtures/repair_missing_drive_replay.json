@@ -1,0 +1,19 @@
+{
+  "task_id": "missing_drive_replay",
+  "spec": "Repair a counter-like module so output value is driven.",
+  "initial_source": "module Broken {\ninput clk: clock;\ninput rst: reset;\noutput value: UInt<8>;\nreg count: UInt<8> reset 0;\nseq on rising(clk) reset rst {\n  count := count;\n}\n}\n",
+  "diagnostics_json": {
+    "ok": false,
+    "phase": "check",
+    "diagnostics": [
+      {
+        "code": "RVL0201",
+        "severity": "Error",
+        "message": "output `value` is not driven",
+        "span": null,
+        "hint": "Add `drive value = <expr>;` at module scope."
+      }
+    ]
+  },
+  "model_response": "module Broken {\ninput clk: clock;\ninput rst: reset;\noutput value: UInt<8>;\nreg count: UInt<8> reset 0;\nseq on rising(clk) reset rst {\n  count := count;\n}\ndrive value = count;\n}\n"
+}

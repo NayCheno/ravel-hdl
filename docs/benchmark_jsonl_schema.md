@@ -89,7 +89,9 @@ stable:
 | `elapsed_ms` | integer | planned | Local runner wall-clock time for the task. |
 
 LLM-specific fields such as `model`, `prompt_id`, `repair_iteration`, and
-`tokens` are out of scope until a real or replayed repair-loop runner exists.
+`tokens` are out of scope for benchmark JSONL until a benchmark runner actually
+emits them. The repair-loop replay fixture uses its own deterministic JSON
+output and does not change this benchmark schema.
 
 ## Compatibility Rules
 

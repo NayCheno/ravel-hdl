@@ -2,7 +2,8 @@
 """Skeleton for RavelHDL LLM repair-loop experiments.
 
 This file intentionally does not call any vendor API. Plug in your preferred model
-client where `call_model` is defined.
+client where `call_model` is defined. The replay mode is deterministic and uses
+fixture data instead of a live model.
 """
 
 from __future__ import annotations
@@ -16,6 +17,20 @@ from typing import Callable
 
 
 @dataclass
+class CheckResult:
+    ok: bool
+    phase: str | None
+    diagnostics: list[dict]
+
+    def payload(self) -> dict[str, object]:
+        return {
+            "ok": self.ok,
+            "phase": self.phase,
+            "diagnostics": self.diagnostics,
+        }
+
+
+@dataclass
 class RepairResult:
     task_id: str
     ok: bool
@@ -24,7 +39,7 @@ class RepairResult:
     diagnostics: list[dict]
 
 
-def run_ravel_check(ravelc: str, source_path: Path) -> tuple[bool, list[dict]]:
+def run_ravel_check(ravelc: str, source_path: Path) -> CheckResult:
     proc = subprocess.run(
         [ravelc, "check", str(source_path), "--json"],
         text=True,
@@ -34,13 +49,44 @@ def run_ravel_check(ravelc: str, source_path: Path) -> tuple[bool, list[dict]]:
     )
     try:
         payload = json.loads(proc.stdout)
-        return bool(payload.get("ok")), payload.get("diagnostics", [])
+        if not isinstance(payload, dict):
+            return CheckResult(
+                False,
+                None,
+                [{"code": "HARNESS0001", "message": "diagnostics JSON is not an object"}],
+            )
+        phase = payload.get("phase")
+        diagnostics = payload.get("diagnostics", [])
+        if not isinstance(phase, str):
+            phase = None
+        if not isinstance(diagnostics, list):
+            diagnostics = []
+        return CheckResult(bool(payload.get("ok")), phase, diagnostics)
     except json.JSONDecodeError:
-        return False, [{"code": "HARNESS0001", "message": proc.stderr or proc.stdout}]
+        return CheckResult(
+            False,
+            None,
+            [{"code": "HARNESS0001", "message": proc.stderr or proc.stdout}],
+        )
 
 
 def call_model(prompt: str) -> str:
     raise NotImplementedError("Connect your model client here.")
+
+
+def build_repair_prompt(
+    spec: str, source: str, diagnostics_json: dict[str, object]
+) -> str:
+    diagnostics_text = json.dumps(diagnostics_json, ensure_ascii=False, indent=2)
+    return (
+        "Original specification:\n"
+        f"{spec}\n\n"
+        "Current RavelHDL source:\n"
+        f"{source}\n\n"
+        "Diagnostics JSON:\n"
+        f"{diagnostics_text}\n\n"
+        "Return corrected RavelHDL source only."
+    )
 
 
 def repair_loop(
@@ -59,23 +105,72 @@ def repair_loop(
     for iteration in range(max_iters + 1):
         source_path = workdir / f"{task_id}.rvl"
         source_path.write_text(source, encoding="utf-8")
-        ok, diagnostics = run_ravel_check(ravelc, source_path)
-        if ok:
+        check = run_ravel_check(ravelc, source_path)
+        diagnostics = check.diagnostics
+        if check.ok:
             return RepairResult(task_id, True, iteration, source, diagnostics)
         if iteration == max_iters:
             break
-        prompt = f"""Original specification:\n{spec}\n\nCurrent RavelHDL source:\n{source}\n\nDiagnostics JSON:\n{json.dumps(diagnostics, ensure_ascii=False, indent=2)}\n\nReturn corrected RavelHDL source only."""
+        prompt = build_repair_prompt(spec, source, check.payload())
         source = model_fn(prompt)
 
     return RepairResult(task_id, False, max_iters, source, diagnostics)
+
+
+def diagnostic_codes(diagnostics_json: dict[str, object]) -> list[str]:
+    diagnostics = diagnostics_json.get("diagnostics", [])
+    if not isinstance(diagnostics, list):
+        return []
+    return [
+        diagnostic["code"]
+        for diagnostic in diagnostics
+        if isinstance(diagnostic, dict) and isinstance(diagnostic.get("code"), str)
+    ]
+
+
+def required_string(payload: dict[str, object], field: str) -> str:
+    value = payload.get(field)
+    if not isinstance(value, str) or not value:
+        raise ValueError(f"replay fixture must include string field `{field}`")
+    return value
+
+
+def run_replay_fixture(fixture_path: Path) -> dict[str, object]:
+    payload = json.loads(fixture_path.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict):
+        raise ValueError("replay fixture must be a JSON object")
+
+    diagnostics_json = payload.get("diagnostics_json")
+    if not isinstance(diagnostics_json, dict):
+        raise ValueError("replay fixture must include object field `diagnostics_json`")
+
+    task_id = required_string(payload, "task_id")
+    spec = required_string(payload, "spec")
+    initial_source = required_string(payload, "initial_source")
+    model_response = required_string(payload, "model_response")
+    prompt = build_repair_prompt(spec, initial_source, diagnostics_json)
+
+    return {
+        "mode": "replay",
+        "task_id": task_id,
+        "iterations": 1,
+        "diagnostic_codes": diagnostic_codes(diagnostics_json),
+        "prompt": prompt,
+        "model_response": model_response,
+    }
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=(
             "RavelHDL LLM repair-loop harness skeleton. "
-            "This Phase 0 entrypoint exposes help only and does not call a model API."
+            "Replay mode is deterministic and does not call a model API."
         )
+    )
+    parser.add_argument(
+        "--replay",
+        type=Path,
+        help="Replay one fixed repair fixture without calling a model API.",
     )
     parser.add_argument(
         "--version",
@@ -86,7 +181,13 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> None:
-    parse_args()
+    args = parse_args()
+    if args.replay:
+        try:
+            result = run_replay_fixture(args.replay)
+        except (OSError, ValueError, json.JSONDecodeError) as exc:
+            raise SystemExit(f"error: {exc}") from exc
+        print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
 
 
 if __name__ == "__main__":
