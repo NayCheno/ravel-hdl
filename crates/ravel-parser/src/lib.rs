@@ -390,6 +390,7 @@ fn diagnostic_with_hint(
 pub fn parse_module(src: &str, file: &str) -> Result<Module, ParseError> {
     let mut module: Option<Module> = None;
     let mut current_seq: Option<SeqBlock> = None;
+    let mut current_when: Option<SeqWhen> = None;
     let mut current_comb: Option<CombBlock> = None;
     let mut module_closed = false;
 
@@ -409,6 +410,12 @@ pub fn parse_module(src: &str, file: &str) -> Result<Module, ParseError> {
         }
 
         if line == "}" {
+            if let Some(when) = current_when.take() {
+                if let Some(seq) = current_seq.as_mut() {
+                    seq.whens.push(when);
+                    continue;
+                }
+            }
             if let Some(seq) = current_seq.take() {
                 module.as_mut().unwrap().seqs.push(seq);
                 continue;
@@ -421,14 +428,37 @@ pub fn parse_module(src: &str, file: &str) -> Result<Module, ParseError> {
             continue;
         }
 
+        if let Some(when) = current_when.as_mut() {
+            parse_seq_statement_into(
+                &line,
+                file,
+                line_no,
+                &mut when.assigns,
+                &mut when.memory_writes,
+                &mut when.memory_reads,
+            )?;
+            continue;
+        }
+
         if let Some(seq) = current_seq.as_mut() {
-            if let Some(write) = parse_memory_write(&line, file, line_no)? {
-                seq.memory_writes.push(write);
-            } else if let Some(read) = parse_memory_read(&line, file, line_no)? {
-                seq.memory_reads.push(read);
+            if let Some(condition) = parse_when_header(&line) {
+                current_when = Some(SeqWhen {
+                    condition: condition.to_string(),
+                    condition_expr: parse_module_rhs_expr(condition),
+                    assigns: Vec::new(),
+                    memory_writes: Vec::new(),
+                    memory_reads: Vec::new(),
+                    span: Span::line(file, line_no),
+                });
             } else {
-                let assign = parse_seq_assign(&line, file, line_no)?;
-                seq.assigns.push(assign);
+                parse_seq_statement_into(
+                    &line,
+                    file,
+                    line_no,
+                    &mut seq.assigns,
+                    &mut seq.memory_writes,
+                    &mut seq.memory_reads,
+                )?;
             }
             continue;
         }
@@ -461,6 +491,7 @@ pub fn parse_module(src: &str, file: &str) -> Result<Module, ParseError> {
                 assigns: Vec::new(),
                 memory_writes: Vec::new(),
                 memory_reads: Vec::new(),
+                whens: Vec::new(),
                 span: Span::line(file, line_no),
             });
         } else if line == "comb {" {
@@ -476,7 +507,7 @@ pub fn parse_module(src: &str, file: &str) -> Result<Module, ParseError> {
         }
     }
 
-    if current_seq.is_some() {
+    if current_seq.is_some() || current_when.is_some() {
         return Err(ParseError::UnterminatedSeq);
     }
     if !module_closed {
@@ -740,6 +771,30 @@ fn parse_seq_header(line: &str) -> Option<(String, String)> {
     let (clock, rest) = rest.split_once(") reset ")?;
     let reset = rest.strip_suffix(" {")?;
     Some((clock.trim().to_string(), reset.trim().to_string()))
+}
+
+fn parse_when_header(line: &str) -> Option<&str> {
+    let condition = line.strip_prefix("when ")?.strip_suffix(" {")?.trim();
+    (!condition.is_empty()).then_some(condition)
+}
+
+fn parse_seq_statement_into(
+    line: &str,
+    file: &str,
+    line_no: usize,
+    assigns: &mut Vec<SeqAssign>,
+    memory_writes: &mut Vec<MemoryWrite>,
+    memory_reads: &mut Vec<MemoryRead>,
+) -> Result<(), ParseError> {
+    if let Some(write) = parse_memory_write(line, file, line_no)? {
+        memory_writes.push(write);
+    } else if let Some(read) = parse_memory_read(line, file, line_no)? {
+        memory_reads.push(read);
+    } else {
+        let assign = parse_seq_assign(line, file, line_no)?;
+        assigns.push(assign);
+    }
+    Ok(())
 }
 
 fn parse_seq_assign(line: &str, file: &str, line_no: usize) -> Result<SeqAssign, ParseError> {
@@ -1020,6 +1075,24 @@ mod tests {
         assert_eq!(seq.memory_reads[0].addr, "addr");
         assert_eq!(seq.memory_reads[0].target_reg, "rdata");
         assert!(seq.memory_reads[0].addr_expr.is_some());
+    }
+
+    #[test]
+    fn parses_seq_when_guard() {
+        let module = parse_module(
+            include_str!("../../../examples/ready_valid_when.rvl"),
+            "examples/ready_valid_when.rvl",
+        )
+        .expect("ready/valid when example should parse");
+
+        let seq = &module.seqs[0];
+        assert!(seq.assigns.is_empty());
+        assert_eq!(seq.whens.len(), 1);
+        assert_eq!(seq.whens[0].condition, "in.fire");
+        assert!(seq.whens[0].condition_expr.is_some());
+        assert_eq!(seq.whens[0].assigns.len(), 1);
+        assert_eq!(seq.whens[0].assigns[0].lhs, "seen");
+        assert_eq!(seq.whens[0].assigns[0].rhs, "1");
     }
 
     #[test]

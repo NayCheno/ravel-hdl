@@ -8,6 +8,8 @@ The executable fixture is:
 
 ```text
 tests/golden/ast_counter.json
+tests/golden/ast_ready_valid_pass.json
+tests/golden/ast_ready_valid_when.json
 tests/golden/ast_single_port_mem.json
 ```
 
@@ -87,6 +89,7 @@ Sequential blocks:
   ],
   "memory_writes": [],
   "memory_reads": [],
+  "whens": [],
   "span": { "file": "examples/counter.rvl", "start": 0, "end": 0, "line": 9, "column": 1 }
 }
 ```
@@ -113,6 +116,24 @@ Sync memory operations inside `seq` blocks:
   ],
   "memory_reads": [
     { "memory": "ram", "addr": "addr", "target_reg": "rdata", "span": { "file": "examples/single_port_mem.rvl", "start": 0, "end": 0, "line": 14, "column": 1 } }
+  ]
+}
+```
+
+Sequential `when` guards inside `seq` blocks:
+
+```json
+{
+  "whens": [
+    {
+      "condition": "in.fire",
+      "assigns": [
+        { "lhs": "seen", "rhs": "1", "span": { "file": "examples/ready_valid_when.rvl", "start": 0, "end": 0, "line": 13, "column": 1 } }
+      ],
+      "memory_writes": [],
+      "memory_reads": [],
+      "span": { "file": "examples/ready_valid_when.rvl", "start": 0, "end": 0, "line": 12, "column": 1 }
+    }
   ]
 }
 ```
@@ -173,6 +194,8 @@ across Windows hosts and Ubuntu containers.
 - Removing or renaming fields should be treated as a breaking change for local
   repair/analysis harnesses.
 - Changes to type encoding, span shape, or memory AST fields must update
-  `tests/golden/ast_counter.json` and `tests/golden/ast_single_port_mem.json`.
+  `tests/golden/ast_counter.json`, `tests/golden/ast_ready_valid_pass.json`,
+  `tests/golden/ast_ready_valid_when.json`, and
+  `tests/golden/ast_single_port_mem.json`.
 - Advanced examples remain design targets unless parser/checker tests prove
   support.

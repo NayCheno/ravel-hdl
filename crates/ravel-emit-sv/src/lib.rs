@@ -55,33 +55,28 @@ pub fn emit_systemverilog(module: &Module) -> String {
         }
         out.push_str("    end else begin\n");
         for assign in &seq.assigns {
-            out.push_str(&format!(
-                "      {} <= {};\n",
-                lower_assignment_target(assign.lhs_target.as_ref(), &assign.lhs, &symbols),
-                lower_assignment_expr(assign.rhs_expr.as_ref(), &assign.rhs, &symbols)
-            ));
+            emit_seq_assign(&mut out, assign, &symbols, "      ");
         }
         for write in &seq.memory_writes {
-            let addr = lower_assignment_expr(write.addr_expr.as_ref(), &write.addr, &symbols);
-            let data = lower_assignment_expr(write.data_expr.as_ref(), &write.data, &symbols);
-            if let Some(enable) = &write.enable {
-                let enable = lower_assignment_expr(write.enable_expr.as_ref(), enable, &symbols);
-                out.push_str(&format!("      if ({enable}) begin\n"));
-                out.push_str(&format!(
-                    "        {}[{}] <= {};\n",
-                    write.memory, addr, data
-                ));
-                out.push_str("      end\n");
-            } else {
-                out.push_str(&format!("      {}[{}] <= {};\n", write.memory, addr, data));
-            }
+            emit_memory_write(&mut out, write, &symbols, "      ");
         }
         for read in &seq.memory_reads {
-            let addr = lower_assignment_expr(read.addr_expr.as_ref(), &read.addr, &symbols);
-            out.push_str(&format!(
-                "      {} <= {}[{}];\n",
-                read.target_reg, read.memory, addr
-            ));
+            emit_memory_read(&mut out, read, &symbols, "      ");
+        }
+        for when in &seq.whens {
+            let condition =
+                lower_assignment_expr(when.condition_expr.as_ref(), &when.condition, &symbols);
+            out.push_str(&format!("      if ({condition}) begin\n"));
+            for assign in &when.assigns {
+                emit_seq_assign(&mut out, assign, &symbols, "        ");
+            }
+            for write in &when.memory_writes {
+                emit_memory_write(&mut out, write, &symbols, "        ");
+            }
+            for read in &when.memory_reads {
+                emit_memory_read(&mut out, read, &symbols, "        ");
+            }
+            out.push_str("      end\n");
         }
         out.push_str("    end\n");
         out.push_str("  end\n\n");
@@ -142,6 +137,56 @@ fn emit_stream_port(name: &str, field: &str, direction: Direction, ty: &Type) ->
         sv_logic_decl(ty),
         lower_field_label(&format!("{name}.{field}"))
     )
+}
+
+fn emit_seq_assign(
+    out: &mut String,
+    assign: &ravel_ast::SeqAssign,
+    symbols: &HashMap<String, Type>,
+    indent: &str,
+) {
+    out.push_str(&format!(
+        "{indent}{} <= {};\n",
+        lower_assignment_target(assign.lhs_target.as_ref(), &assign.lhs, symbols),
+        lower_assignment_expr(assign.rhs_expr.as_ref(), &assign.rhs, symbols)
+    ));
+}
+
+fn emit_memory_write(
+    out: &mut String,
+    write: &ravel_ast::MemoryWrite,
+    symbols: &HashMap<String, Type>,
+    indent: &str,
+) {
+    let addr = lower_assignment_expr(write.addr_expr.as_ref(), &write.addr, symbols);
+    let data = lower_assignment_expr(write.data_expr.as_ref(), &write.data, symbols);
+    if let Some(enable) = &write.enable {
+        let enable = lower_assignment_expr(write.enable_expr.as_ref(), enable, symbols);
+        out.push_str(&format!("{indent}if ({enable}) begin\n"));
+        out.push_str(&format!(
+            "{indent}  {}[{}] <= {};\n",
+            write.memory, addr, data
+        ));
+        out.push_str(&format!("{indent}end\n"));
+    } else {
+        out.push_str(&format!(
+            "{indent}{}[{}] <= {};\n",
+            write.memory, addr, data
+        ));
+    }
+}
+
+fn emit_memory_read(
+    out: &mut String,
+    read: &ravel_ast::MemoryRead,
+    symbols: &HashMap<String, Type>,
+    indent: &str,
+) {
+    let addr = lower_assignment_expr(read.addr_expr.as_ref(), &read.addr, symbols);
+    out.push_str(&format!(
+        "{indent}{} <= {}[{}];\n",
+        read.target_reg, read.memory, addr
+    ));
 }
 
 fn sv_logic_decl(ty: &Type) -> String {
@@ -506,6 +551,25 @@ mod tests {
         assert_eq!(
             emit_systemverilog(&module),
             include_str!("../../../tests/golden/ready_valid_fire.sv")
+        );
+    }
+
+    #[test]
+    fn emits_ready_valid_when_golden_systemverilog() {
+        let module = ravel_parser::parse_module(
+            include_str!("../../../examples/ready_valid_when.rvl"),
+            "examples/ready_valid_when.rvl",
+        )
+        .expect("ready/valid when example should parse");
+        let diagnostics = ravel_check::check_module(&module);
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected checked ready_valid_when before emission, got {diagnostics:#?}"
+        );
+        assert_eq!(
+            emit_systemverilog(&module),
+            include_str!("../../../tests/golden/ready_valid_when.sv")
         );
     }
 

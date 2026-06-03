@@ -1,6 +1,6 @@
 # Advanced Benchmark Graduation Criteria
 
-更新时间：2026-06-03。
+更新时间：2026-06-04。
 
 本文定义 seed benchmark 从 design target 升级为 current compiler gate 的条件。
 它不改变 `scripts/run_benchmarks.py` 的 JSONL schema，也不让 advanced examples
@@ -35,13 +35,15 @@
 | `counter_001` | current compiler gate | 已覆盖 parser/checker/SV/CLI validation |
 | `satadd_001` | current limited expression/SV gate | 已覆盖 parser/checker/SV/CLI validation；不代表完整表达式系统 |
 | `arbiter_001` | design target, parse diagnostic | enum/FSM state modeling、expression parser、assertion policy |
-| `pipe_001` | design target, parse diagnostic | pipeline semantics、`when in.fire`、registered/backpressure behavior |
+| `pipe_001` | design target, parse diagnostic | pipeline/stage semantics、registered/backpressure behavior |
 | `fifo_001` | design target, parse diagnostic | FIFO semantics、ready/valid+memory integration |
 | `memacc_001` | design target, checker diagnostic | memory accumulator semantics、method/core integration、control semantics |
 
 ## Suggested Upgrade Order
 
-1. `examples/ready_valid_pass.rvl` 和 `examples/ready_valid_fire.rvl` 已作为 small ready/valid gates；`pipe_001` 仍需 pipeline semantics。
+1. `examples/ready_valid_pass.rvl`、`examples/ready_valid_fire.rvl` 和
+   `examples/ready_valid_when.rvl` 已作为 small ready/valid / seq-guard gates；
+   `pipe_001` 仍需 pipeline semantics。
 2. `examples/single_port_mem.rvl` 已作为 small single-port memory gate；`memacc_001` 仍需 memory accumulator semantics。
 3. FIFO only after ready/valid and memory slices both have gates.
 4. FSM/arbiter after enum/state modeling and assertion policy are explicit.

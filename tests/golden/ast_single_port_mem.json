@@ -151,6 +151,7 @@
           }
         }
       ],
+      "whens": [],
       "span": {
         "file": "examples/single_port_mem.rvl",
         "start": 0,

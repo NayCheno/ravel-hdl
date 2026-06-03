@@ -1219,11 +1219,48 @@ cargo test -p ravel-cli --test diagnostics_json
 make validate
 ```
 
+### P6E-32 Implement limited seq `when` guard（已完成）
+
+范围：
+
+- 在 `seq` 内支持一层 `when expr { ... }` guard。
+- guard condition 复用当前 expression type inference，必须是 `bool` 或 one-bit
+  signal；错误使用 `RVL0310`。
+- guard 体当前只支持普通 seq assignment 和 single-port sync memory read/write。
+- emitter 将 guard lower 为 `always_ff` reset-else 分支中的 `if (...) begin`。
+- formatter 输出 canonical one-level `when` block。
+- 不实现 `else`、nested `when`、`match`、pipeline stage scheduling、FIFO 或
+  protocol liveness checking。
+
+验收：
+
+- `examples/ready_valid_when.rvl` 通过 `check`、`emit-sv` 和 `format`。
+- `tests/golden/ready_valid_when.sv` 和
+  `tests/golden/format_ready_valid_when.rvl` 锁定输出。
+- `tests/golden/ast_ready_valid_when.json` 锁定 AST JSON contract。
+- checker unit tests 覆盖 supported guard 和 `RVL0310` bad-condition diagnostic。
+- CLI JSON golden 覆盖 `examples/invalid/bad_seq_when_condition.rvl`。
+- project status、grammar、canonical profile、AST schema、diagnostics taxonomy、
+  ready/valid plan 和 tests docs 同步当前 limited support。
+
+验证：
+
+```bash
+cargo test -p ravel-parser
+cargo test -p ravel-check
+cargo test -p ravel-emit-sv
+cargo test -p ravel-format
+cargo test -p ravel-cli --test cli
+cargo test -p ravel-cli --test diagnostics_json
+make validate
+```
+
 ## Phase 6+ Parking Lot
 
 以下仍是设计目标，不是下一批实现 gate：
 
-- ready/valid pipeline / FIFO / `when in.fire`；
+- ready/valid pipeline / FIFO / registered backpressure scheduling；
+- `else` / nested `when` / `match` control blocks；
 - memory accumulator、memory method-call surface 和 ready/valid memory integration；
 - pipeline/QoR hints；
 - Verilator/Yosys gates；

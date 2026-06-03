@@ -266,6 +266,19 @@ pub struct MemoryRead {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SeqWhen {
+    pub condition: String,
+    #[serde(skip)]
+    pub condition_expr: Option<Expr>,
+    pub assigns: Vec<SeqAssign>,
+    #[serde(default)]
+    pub memory_writes: Vec<MemoryWrite>,
+    #[serde(default)]
+    pub memory_reads: Vec<MemoryRead>,
+    pub span: Span,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SeqBlock {
     pub clock: String,
     pub reset: String,
@@ -274,6 +287,8 @@ pub struct SeqBlock {
     pub memory_writes: Vec<MemoryWrite>,
     #[serde(default)]
     pub memory_reads: Vec<MemoryRead>,
+    #[serde(default)]
+    pub whens: Vec<SeqWhen>,
     pub span: Span,
 }
 

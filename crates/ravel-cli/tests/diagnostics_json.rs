@@ -162,6 +162,10 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_bad_sync_memory.json"),
         ),
         (
+            "examples/invalid/bad_seq_when_condition.rvl",
+            include_str!("../../../tests/golden/check_bad_seq_when_condition.json"),
+        ),
+        (
             "examples/invalid/unsupported_field_access.rvl",
             include_str!("../../../tests/golden/check_unsupported_field_access.json"),
         ),
@@ -379,6 +383,32 @@ fn bad_sync_memory_json_preserves_declaration_span_and_hint() {
     assert!(span.is_object(), "RVL0801 should include a source span");
     assert!(normalized_path(&span["file"]).ends_with("examples/invalid/bad_sync_memory.rvl"));
     assert_eq!(span["line"], 7);
+    assert_eq!(span["column"], 1);
+}
+
+#[test]
+fn bad_seq_when_condition_json_preserves_span_and_hint() {
+    let payload = payload_for(workspace_path(
+        "examples/invalid/bad_seq_when_condition.rvl",
+    ));
+
+    assert_check_payload_contract(&payload, false);
+    let diagnostic = &payload["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "RVL0310");
+    assert_eq!(diagnostic["severity"], "Error");
+    assert_eq!(
+        diagnostic["message"],
+        "when condition must be bool or one-bit signal, got type u8"
+    );
+    assert_eq!(
+        diagnostic["hint"],
+        "Use a bit/bool condition such as `.fire`, a comparison result, or a one-bit signal."
+    );
+
+    let span = &diagnostic["span"];
+    assert!(span.is_object(), "RVL0310 should include a source span");
+    assert!(normalized_path(&span["file"]).ends_with("examples/invalid/bad_seq_when_condition.rvl"));
+    assert_eq!(span["line"], 10);
     assert_eq!(span["column"], 1);
 }
 
@@ -1294,6 +1324,25 @@ module MissingReset {
   reg r: u1 reset 0;
   seq on rising(clk) reset rst {
     r := r;
+  }
+  drive y = r;
+}
+"#,
+        ),
+        (
+            "bad-seq-when-condition",
+            "RVL0310",
+            r#"
+module BadSeqWhenCondition {
+  input clk: clock;
+  input rst: reset;
+  input cond: u8;
+  output y: u1;
+  reg r: u1 reset 0;
+  seq on rising(clk) reset rst {
+    when cond {
+      r := 1;
+    }
   }
   drive y = r;
 }

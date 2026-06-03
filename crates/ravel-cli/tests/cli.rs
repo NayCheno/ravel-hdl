@@ -94,6 +94,15 @@ fn ravel_check_ready_valid_fire_returns_ok() {
 }
 
 #[test]
+fn ravel_check_ready_valid_when_returns_ok() {
+    let source = workspace_path("examples/ready_valid_when.rvl");
+    let output = run("ravel", &["check", source.to_str().unwrap()]);
+
+    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
+    assert_eq!(stdout(&output), "ok\n");
+}
+
+#[test]
 fn ravel_check_single_port_mem_returns_ok() {
     let source = workspace_path("examples/single_port_mem.rvl");
     let output = run("ravel", &["check", source.to_str().unwrap()]);
@@ -187,6 +196,18 @@ fn emit_sv_ready_valid_fire_matches_golden() {
     assert_eq!(
         stdout(&output),
         include_str!("../../../tests/golden/ready_valid_fire.sv")
+    );
+}
+
+#[test]
+fn emit_sv_ready_valid_when_matches_golden() {
+    let source = workspace_path("examples/ready_valid_when.rvl");
+    let output = run("ravel", &["emit-sv", source.to_str().unwrap()]);
+
+    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
+    assert_eq!(
+        stdout(&output),
+        include_str!("../../../tests/golden/ready_valid_when.sv")
     );
 }
 
@@ -489,6 +510,20 @@ fn ast_json_ready_valid_pass_matches_golden() {
 }
 
 #[test]
+fn ast_json_ready_valid_when_matches_golden() {
+    let output = run_from_workspace("ravel", &["ast-json", "examples/ready_valid_when.rvl"]);
+
+    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
+    let actual: Value = serde_json::from_slice(&output.stdout).expect("stdout should be JSON");
+    let expected: Value = serde_json::from_str(include_str!(
+        "../../../tests/golden/ast_ready_valid_when.json"
+    ))
+    .expect("golden JSON should parse");
+
+    assert_eq!(actual, expected);
+}
+
+#[test]
 fn ast_json_single_port_mem_matches_golden() {
     let output = run_from_workspace("ravel", &["ast-json", "examples/single_port_mem.rvl"]);
 
@@ -521,6 +556,17 @@ fn format_ready_valid_pass_matches_golden() {
     assert_eq!(
         stdout(&output),
         include_str!("../../../tests/golden/format_ready_valid_pass.rvl")
+    );
+}
+
+#[test]
+fn format_ready_valid_when_matches_golden() {
+    let output = run_from_workspace("ravel", &["format", "examples/ready_valid_when.rvl"]);
+
+    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
+    assert_eq!(
+        stdout(&output),
+        include_str!("../../../tests/golden/format_ready_valid_when.rvl")
     );
 }
 

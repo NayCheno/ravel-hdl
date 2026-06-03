@@ -3,14 +3,16 @@
 更新时间：2026-06-04。
 
 本文记录 Phase 6 ready/valid primitive 的第一垂直切片和紧随其后的
-RHS `.fire` helper 小切片。当前已实现 `stream ... ready_valid<T>` 的 minimal
-passthrough gate 与 `stream.fire` RHS lowering；advanced ready/valid pipeline/FIFO
-examples 仍应作为 unsupported diagnostics 测试，而不是 pass gate。
+RHS `.fire` helper / one-level sequential `when` guard 小切片。当前已实现
+`stream ... ready_valid<T>` 的 minimal passthrough gate、`stream.fire` RHS
+lowering 和 `seq` 内一层 `when expr { ... }` guard；advanced ready/valid
+pipeline/FIFO examples 仍应作为 unsupported diagnostics 测试，而不是 pass gate。
 
 ## 当前状态
 
 - `examples/ready_valid_pass.rvl` 当前作为 minimal ready/valid passthrough
-  compiler gate；`examples/ready_valid_fire.rvl` 当前作为 RHS `.fire` helper gate。
+  compiler gate；`examples/ready_valid_fire.rvl` 当前作为 RHS `.fire` helper
+  gate；`examples/ready_valid_when.rvl` 当前作为 one-level seq `when` guard gate。
 - `examples/ready_valid_pipeline.rvl` 当前在 `pipeline latency ...` 行返回
   parse-phase `RVL0002`；`examples/sync_fifo.rvl` 当前在 `param DEPTH ...` 行返回
   parse-phase `RVL0002`。
@@ -29,8 +31,8 @@ examples 仍应作为 unsupported diagnostics 测试，而不是 pass gate。
 第一个 ready/valid 实现切片只覆盖 stream port declaration 和 field-level
 drive/check/emission，目标是一个 combinational passthrough 或 register-free
 adapter。它已由 `examples/ready_valid_pass.rvl`、SV/formatter golden 和 CLI tests
-锁定。后续 `.fire` RHS helper 已作为独立小切片补齐。它们仍不实现 FIFO、
-pipeline、`when in.fire` 或 memory。
+锁定。后续 `.fire` RHS helper 和一层 seq `when` guard 已作为独立小切片补齐。
+这些切片仍不实现 FIFO、pipeline stage/scheduling 或 memory coupling。
 
 推荐最小 source shape：
 
@@ -85,6 +87,9 @@ input-direction fields。
   `stream.valid && stream.ready`；
 - `.fire` 不是 field target；`drive stream.fire = ...;` 等非 RHS 用法使用
   `RVL0706`；
+- `seq` 内可用一层 `when expr { ... }` guard；条件必须是 `bool` 或 one-bit
+  signal，错误使用 `RVL0310`，guard 体当前只包含普通 seq assignment 和 sync
+  memory read/write；
 - `ready_valid<T>` 的 payload type 必须能映射到 flat SV logic declaration；
 - 不检查 liveness、deadlock、backpressure fairness 或 throughput。
 
@@ -111,10 +116,11 @@ foundation 之上接入 field-level symbols、checker 和 lowering 测试。
 
 ## Non-Goals
 
-- `when in.fire`；
+- `else` / nested `when` / `match` guards；
 - pipeline stage insertion；
 - skid buffer / FIFO generation；
 - memory coupling；
+- protocol scheduling beyond a single guarded seq block；
 - multi-channel arbitration；
 - QoR hints；
 - simulation or synthesis gate；
@@ -127,8 +133,10 @@ foundation 之上接入 field-level symbols、checker 和 lowering 测试。
 - parser unit test：`stream in: input ready_valid<u32>;`；
 - AST JSON CLI test 和 golden：`streams` top-level field；
 - checker diagnostics：missing module-owned field drive、drive wrong direction、
-  unknown field、bare stream RHS、duplicate field drive、`.fire` invalid target；
-- emitter golden：ready/valid passthrough flattened SV 和 `.fire` RHS lowering；
+  unknown field、bare stream RHS、duplicate field drive、`.fire` invalid target、
+  bad seq `when` condition；
+- emitter golden：ready/valid passthrough flattened SV、`.fire` RHS lowering 和
+  one-level seq `when` lowering；
 - CLI invalid test：advanced syntax outside the first slice still fails with
   diagnostics；
 - docs/status update：只把该最小 slice 标为 supported，不宣传 FIFO/pipeline。

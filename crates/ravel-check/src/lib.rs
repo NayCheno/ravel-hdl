@@ -40,6 +40,7 @@ pub fn check_module(module: &Module) -> Vec<Diagnostic> {
     cx.check_drives(module);
     cx.check_rhs_references(module);
     cx.check_assignment_expression_widths(module);
+    cx.check_seq_when_conditions(module);
     cx.check_memory_operations(module);
     cx.check_clock_reset(module);
     cx.diagnostics
@@ -246,130 +247,164 @@ impl Checker {
         for seq in &module.seqs {
             let mut locally_assigned = HashSet::<String>::new();
             for assign in &seq.assigns {
-                if self.report_unsupported_field_target(assign.lhs_target.as_ref(), &assign.span) {
-                    continue;
-                }
-                match self.symbols.get(&assign.lhs).map(|s| s.kind.clone()) {
-                    Some(SymbolKind::Reg) => {}
-                    Some(SymbolKind::Memory) => {
-                        self.error(
-                            "RVL0303",
-                            format!("`:=` target `{}` is a memory", assign.lhs),
-                            Some(assign.span.clone()),
-                        )
-                        .with_hint("Use `write memory[addr] := data when enable;` in `seq`.");
-                    }
-                    Some(SymbolKind::StreamField { .. }) => {
-                        self.error(
-                            "RVL0702",
-                            format!(
-                                "stream field `{}` must be driven at module scope",
-                                assign.lhs
-                            ),
-                            Some(assign.span.clone()),
-                        )
-                        .with_hint("Use `drive stream.field = expr;` for ready/valid fields.");
-                    }
-                    Some(_) => {
-                        self.error(
-                            "RVL0303",
-                            format!("`:=` target `{}` is not a register", assign.lhs),
-                            Some(assign.span.clone()),
-                        )
-                        .with_hint(
-                            "Use `drive` for outputs/wires, and `:=` only for declared registers.",
-                        );
-                    }
-                    None => {
-                        self.error(
-                            "RVL0304",
-                            format!("assignment target `{}` is not declared", assign.lhs),
-                            Some(assign.span.clone()),
-                        )
-                        .with_hint("Declare the state with `reg name: type reset value;`.");
-                    }
-                }
-
-                if !locally_assigned.insert(assign.lhs.clone()) {
-                    self.error(
-                        "RVL0305",
-                        format!(
-                            "register `{}` is assigned more than once in the same seq block",
-                            assign.lhs
-                        ),
-                        Some(assign.span.clone()),
-                    )
-                    .with_hint("Merge the next-state logic into one assignment.");
-                }
-
-                if let Some(previous) =
-                    globally_assigned.insert(assign.lhs.clone(), assign.span.clone())
-                {
-                    self.error(
-                        "RVL0306",
-                        format!(
-                            "register `{}` is assigned in multiple seq blocks",
-                            assign.lhs
-                        ),
-                        Some(assign.span.clone()),
-                    )
-                    .with_hint(format!(
-                        "Previous assignment appears near line {}.",
-                        previous.line
-                    ));
-                }
+                self.check_seq_assign_target(assign, &mut locally_assigned, &mut globally_assigned);
             }
 
             for read in &seq.memory_reads {
-                match self.symbols.get(&read.target_reg).map(|s| s.kind.clone()) {
-                    Some(SymbolKind::Reg) => {}
-                    Some(_) => {
-                        self.error(
-                            "RVL0806",
-                            format!("memory read target `{}` is not a register", read.target_reg),
-                            Some(read.span.clone()),
-                        )
-                        .with_hint("Read sync memory data into a declared `reg`.");
-                    }
-                    None => {
-                        self.error(
-                            "RVL0806",
-                            format!("memory read target `{}` is not declared", read.target_reg),
-                            Some(read.span.clone()),
-                        )
-                        .with_hint("Declare the read target with `reg name: type reset value;`.");
-                    }
-                }
+                self.check_seq_memory_read_target(
+                    read,
+                    &mut locally_assigned,
+                    &mut globally_assigned,
+                );
+            }
 
-                if !locally_assigned.insert(read.target_reg.clone()) {
-                    self.error(
-                        "RVL0305",
-                        format!(
-                            "register `{}` is assigned more than once in the same seq block",
-                            read.target_reg
-                        ),
-                        Some(read.span.clone()),
-                    )
-                    .with_hint("Use one assignment or one memory read target per register.");
+            for when in &seq.whens {
+                for assign in &when.assigns {
+                    self.check_seq_assign_target(
+                        assign,
+                        &mut locally_assigned,
+                        &mut globally_assigned,
+                    );
                 }
-
-                if let Some(previous) =
-                    globally_assigned.insert(read.target_reg.clone(), read.span.clone())
-                {
-                    self.error(
-                        "RVL0306",
-                        format!(
-                            "register `{}` is assigned in multiple seq blocks",
-                            read.target_reg
-                        ),
-                        Some(read.span.clone()),
-                    )
-                    .with_hint(format!(
-                        "Previous assignment appears near line {}.",
-                        previous.line
-                    ));
+                for read in &when.memory_reads {
+                    self.check_seq_memory_read_target(
+                        read,
+                        &mut locally_assigned,
+                        &mut globally_assigned,
+                    );
                 }
             }
+        }
+    }
+
+    fn check_seq_assign_target(
+        &mut self,
+        assign: &ravel_ast::SeqAssign,
+        locally_assigned: &mut HashSet<String>,
+        globally_assigned: &mut HashMap<String, Span>,
+    ) {
+        if self.report_unsupported_field_target(assign.lhs_target.as_ref(), &assign.span) {
+            return;
+        }
+        match self.symbols.get(&assign.lhs).map(|s| s.kind.clone()) {
+            Some(SymbolKind::Reg) => {}
+            Some(SymbolKind::Memory) => {
+                self.error(
+                    "RVL0303",
+                    format!("`:=` target `{}` is a memory", assign.lhs),
+                    Some(assign.span.clone()),
+                )
+                .with_hint("Use `write memory[addr] := data when enable;` in `seq`.");
+            }
+            Some(SymbolKind::StreamField { .. }) => {
+                self.error(
+                    "RVL0702",
+                    format!(
+                        "stream field `{}` must be driven at module scope",
+                        assign.lhs
+                    ),
+                    Some(assign.span.clone()),
+                )
+                .with_hint("Use `drive stream.field = expr;` for ready/valid fields.");
+            }
+            Some(_) => {
+                self.error(
+                    "RVL0303",
+                    format!("`:=` target `{}` is not a register", assign.lhs),
+                    Some(assign.span.clone()),
+                )
+                .with_hint("Use `drive` for outputs/wires, and `:=` only for declared registers.");
+            }
+            None => {
+                self.error(
+                    "RVL0304",
+                    format!("assignment target `{}` is not declared", assign.lhs),
+                    Some(assign.span.clone()),
+                )
+                .with_hint("Declare the state with `reg name: type reset value;`.");
+            }
+        }
+
+        if !locally_assigned.insert(assign.lhs.clone()) {
+            self.error(
+                "RVL0305",
+                format!(
+                    "register `{}` is assigned more than once in the same seq block",
+                    assign.lhs
+                ),
+                Some(assign.span.clone()),
+            )
+            .with_hint("Merge the next-state logic into one assignment.");
+        }
+
+        if let Some(previous) = globally_assigned.insert(assign.lhs.clone(), assign.span.clone()) {
+            self.error(
+                "RVL0306",
+                format!(
+                    "register `{}` is assigned in multiple seq blocks",
+                    assign.lhs
+                ),
+                Some(assign.span.clone()),
+            )
+            .with_hint(format!(
+                "Previous assignment appears near line {}.",
+                previous.line
+            ));
+        }
+    }
+
+    fn check_seq_memory_read_target(
+        &mut self,
+        read: &ravel_ast::MemoryRead,
+        locally_assigned: &mut HashSet<String>,
+        globally_assigned: &mut HashMap<String, Span>,
+    ) {
+        match self.symbols.get(&read.target_reg).map(|s| s.kind.clone()) {
+            Some(SymbolKind::Reg) => {}
+            Some(_) => {
+                self.error(
+                    "RVL0806",
+                    format!("memory read target `{}` is not a register", read.target_reg),
+                    Some(read.span.clone()),
+                )
+                .with_hint("Read sync memory data into a declared `reg`.");
+            }
+            None => {
+                self.error(
+                    "RVL0806",
+                    format!("memory read target `{}` is not declared", read.target_reg),
+                    Some(read.span.clone()),
+                )
+                .with_hint("Declare the read target with `reg name: type reset value;`.");
+            }
+        }
+
+        if !locally_assigned.insert(read.target_reg.clone()) {
+            self.error(
+                "RVL0305",
+                format!(
+                    "register `{}` is assigned more than once in the same seq block",
+                    read.target_reg
+                ),
+                Some(read.span.clone()),
+            )
+            .with_hint("Use one assignment or one memory read target per register.");
+        }
+
+        if let Some(previous) = globally_assigned.insert(read.target_reg.clone(), read.span.clone())
+        {
+            self.error(
+                "RVL0306",
+                format!(
+                    "register `{}` is assigned in multiple seq blocks",
+                    read.target_reg
+                ),
+                Some(read.span.clone()),
+            )
+            .with_hint(format!(
+                "Previous assignment appears near line {}.",
+                previous.line
+            ));
         }
     }
 
@@ -580,6 +615,22 @@ impl Checker {
             for read in &seq.memory_reads {
                 self.check_rhs_symbols(read.addr_expr.as_ref(), &read.addr, &read.span);
             }
+            for when in &seq.whens {
+                self.check_rhs_symbols(when.condition_expr.as_ref(), &when.condition, &when.span);
+                for assign in &when.assigns {
+                    self.check_rhs_symbols(assign.rhs_expr.as_ref(), &assign.rhs, &assign.span);
+                }
+                for write in &when.memory_writes {
+                    self.check_rhs_symbols(write.addr_expr.as_ref(), &write.addr, &write.span);
+                    self.check_rhs_symbols(write.data_expr.as_ref(), &write.data, &write.span);
+                    if let Some(enable) = &write.enable {
+                        self.check_rhs_symbols(write.enable_expr.as_ref(), enable, &write.span);
+                    }
+                }
+                for read in &when.memory_reads {
+                    self.check_rhs_symbols(read.addr_expr.as_ref(), &read.addr, &read.span);
+                }
+            }
         }
 
         for comb in &module.combs {
@@ -602,6 +653,15 @@ impl Checker {
                     &assign.span,
                 );
             }
+            for when in &seq.whens {
+                for assign in &when.assigns {
+                    self.check_assignment_expr_constraints(
+                        &assign.lhs,
+                        assign.rhs_expr.as_ref(),
+                        &assign.span,
+                    );
+                }
+            }
         }
 
         for comb in &module.combs {
@@ -620,6 +680,31 @@ impl Checker {
                 drive.rhs_expr.as_ref(),
                 &drive.span,
             );
+        }
+    }
+
+    fn check_seq_when_conditions(&mut self, module: &Module) {
+        for seq in &module.seqs {
+            for when in &seq.whens {
+                let Some(expr) = &when.condition_expr else {
+                    continue;
+                };
+                let Some(condition_ty) = self.infer_expr_type(expr, &when.span) else {
+                    continue;
+                };
+                if is_boolean_operand_type(&condition_ty) {
+                    continue;
+                }
+                self.error(
+                    "RVL0310",
+                    format!(
+                        "when condition must be bool or one-bit signal, got type {}",
+                        type_label(&condition_ty)
+                    ),
+                    Some(when.span.clone()),
+                )
+                .with_hint("Use a bit/bool condition such as `.fire`, a comparison result, or a one-bit signal.");
+            }
         }
     }
 
@@ -660,6 +745,54 @@ impl Checker {
                 };
                 self.check_memory_address(&read.memory, &read.addr_expr, &memory, &read.span);
                 self.check_memory_read_target(read, &memory);
+            }
+
+            for when in &seq.whens {
+                for write in &when.memory_writes {
+                    if let Some(previous) = writes.insert(write.memory.clone(), write.span.clone())
+                    {
+                        self.report_duplicate_memory_operation(
+                            &write.memory,
+                            "write",
+                            &previous,
+                            &write.span,
+                        );
+                    }
+                    let Some(memory) = self.memory_info_for_operation(&write.memory, &write.span)
+                    else {
+                        continue;
+                    };
+                    self.check_memory_address(
+                        &write.memory,
+                        &write.addr_expr,
+                        &memory,
+                        &write.span,
+                    );
+                    self.check_memory_write_data(
+                        &write.memory,
+                        &write.data_expr,
+                        &memory,
+                        &write.span,
+                    );
+                    self.check_memory_write_enable(write.enable_expr.as_ref(), &write.span);
+                }
+
+                for read in &when.memory_reads {
+                    if let Some(previous) = reads.insert(read.memory.clone(), read.span.clone()) {
+                        self.report_duplicate_memory_operation(
+                            &read.memory,
+                            "read",
+                            &previous,
+                            &read.span,
+                        );
+                    }
+                    let Some(memory) = self.memory_info_for_operation(&read.memory, &read.span)
+                    else {
+                        continue;
+                    };
+                    self.check_memory_address(&read.memory, &read.addr_expr, &memory, &read.span);
+                    self.check_memory_read_target(read, &memory);
+                }
             }
         }
     }
@@ -2165,6 +2298,28 @@ module ReadyValidFire {
         assert!(
             diagnostics.is_empty(),
             "expected ready/valid fire RHS helper to pass, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn accepts_seq_when_guard() {
+        let diagnostics = diagnostics_for(include_str!("../../../examples/ready_valid_when.rvl"));
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected ready/valid when guard to pass, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_bad_seq_when_condition_type() {
+        let diagnostics = diagnostics_for(include_str!(
+            "../../../examples/invalid/bad_seq_when_condition.rvl"
+        ));
+
+        assert!(
+            codes(&diagnostics).contains(&"RVL0310"),
+            "expected bad seq when condition diagnostic, got {diagnostics:#?}"
         );
     }
 

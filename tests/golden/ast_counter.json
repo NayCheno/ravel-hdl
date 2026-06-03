@@ -91,6 +91,7 @@
       ],
       "memory_writes": [],
       "memory_reads": [],
+      "whens": [],
       "span": {
         "file": "examples/counter.rvl",
         "start": 0,

@@ -1,6 +1,6 @@
 # Phase 6 Entry Criteria
 
-更新时间：2026-06-03。
+更新时间：2026-06-04。
 
 本文定义进入 protocol / memory primitive 实现前必须满足的工程条件。它是
 readiness gate，不把 ready/valid、sync memory、pipeline 或 QoR hints 宣称为
@@ -17,9 +17,9 @@ Phase 6 开始前，当前支持能力仍以 `docs/project_status_zh.md` 为准�
 - `ast-json` 仍暴露 raw RHS string，但 checker / emitter 已有 parsed RHS
   expression 小切片；
 - ready/valid pipeline/FIFO、memory accumulator 等 advanced examples 仍是 design
-  targets；`examples/ready_valid_pass.rvl` 和 `examples/ready_valid_fire.rvl`
-  是当前 limited ready/valid gates；`examples/single_port_mem.rvl` 是当前
-  limited sync memory gate。
+  targets；`examples/ready_valid_pass.rvl`、`examples/ready_valid_fire.rvl` 和
+  `examples/ready_valid_when.rvl` 是当前 limited ready/valid / seq-guard gates；
+  `examples/single_port_mem.rvl` 是当前 limited sync memory gate。
 
 任何 Phase 6 功能只有在对应 grammar、AST/parser、checker、emitter、tests 和
 docs 同步完成后，才能进入 current support 声明。
@@ -65,10 +65,11 @@ docs 同步完成后，才能进入 current support 声明。
   emitter lowers direct helper-call RHS, supported binary arithmetic helper
   expressions, supported comparison expressions, and supported ternary
   expressions, plus supported boolean expressions, declared ready/valid
-  stream fields, RHS `.fire` helper, and single-port sync memory read/write;
+  stream fields, RHS `.fire` helper, one-level seq `when` guard, and single-port
+  sync memory read/write;
   `examples/saturating_add.rvl`,
-  `examples/ready_valid_pass.rvl`, `examples/ready_valid_fire.rvl`, and
-  `examples/single_port_mem.rvl` now have
+  `examples/ready_valid_pass.rvl`, `examples/ready_valid_fire.rvl`,
+  `examples/ready_valid_when.rvl`, and `examples/single_port_mem.rvl` now have
   full-example SV goldens; `ast-json`
   still keeps raw-RHS behavior.
 - Minimal ready/valid passthrough is implemented and gated by
@@ -77,6 +78,10 @@ docs 同步完成后，才能进入 current support 声明。
 - Ready/valid RHS `.fire` helper is implemented and gated by
   `examples/ready_valid_fire.rvl`, `tests/golden/ready_valid_fire.sv`, checker
   tests, CLI tests, and `RVL0706` invalid-target diagnostics.
+- One-level sequential `when` guard is implemented and gated by
+  `examples/ready_valid_when.rvl`, `tests/golden/ready_valid_when.sv`,
+  formatter/AST goldens, checker tests, CLI tests, and `RVL0310` bad-condition
+  diagnostics.
 
 ## 不作为进入条件
 
@@ -111,8 +116,10 @@ implementation slice。
 1. Expression parser / typed expression AST 的最小内部切片。
 2. Width checker 和 helper lowering for `zext` / `sext` / `trunc` plus minimal
    binary arithmetic, comparison, and ternary inference。
-3. Single-port sync memory primitive（已由 `examples/single_port_mem.rvl` 覆盖）。
-4. Pipeline、FIFO、memory accumulator 等组合 feature。
+3. Minimal ready/valid passthrough、RHS `.fire` helper 和 one-level seq `when`
+   guard（已由 ready/valid examples 覆盖）。
+4. Single-port sync memory primitive（已由 `examples/single_port_mem.rvl` 覆盖）。
+5. Pipeline、FIFO、memory accumulator 等组合 feature。
 
 这个顺序比直接实现 advanced examples 更可审查，也能保持每个 commit
 bisectable。

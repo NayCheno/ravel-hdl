@@ -1,0 +1,16 @@
+module BadSeqWhenCondition {
+  input clk: clock;
+  input rst: reset;
+  input cond: u8;
+  output fired: bit;
+
+  reg seen: bit reset 0;
+
+  seq on rising(clk) reset rst {
+    when cond {
+      seen := 1;
+    }
+  }
+
+  drive fired = seen;
+}

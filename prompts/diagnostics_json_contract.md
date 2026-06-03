@@ -46,6 +46,7 @@ Current Phase 0 code taxonomy:
 | `RVL0101`-`RVL0102` | checker | declaration and reset declaration errors |
 | `RVL0201`-`RVL0205` | checker | module-scope `drive` and output-drive errors |
 | `RVL0301`-`RVL0308` | checker | sequential block clock/reset and `:=` assignment errors |
+| `RVL0310` | checker | sequential `when` condition is not bool or one-bit |
 | `RVL0401`-`RVL0405` | checker | limited `comb` assignment errors |
 | `RVL0501` | checker | RHS undeclared symbol reference; parsed RHS refs are used when available, with raw scanner fallback |
 | `RVL0601` | checker | parsed width helper call shape errors for `zext` / `sext` / `trunc` |

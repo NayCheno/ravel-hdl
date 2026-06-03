@@ -43,7 +43,9 @@ counter-class subset: `module`, ports, `reg reset`, `seq`, and `drive`.
   `ram.read(...)`, `ram.write(...)`, FIFO, or ready/valid memory integration by
   default.
 - `stream.fire` may be used only as an RHS expression on declared ready/valid
-  streams. Do not generate `drive stream.fire = ...;`, `when stream.fire`,
+  streams. A one-level sequential `when expr { ... }` guard may be used inside
+  `seq` when the condition is `bool` or one-bit, including `when stream.fire`.
+  Do not generate `drive stream.fire = ...;`, `else`, nested `when`, `match`,
   pipeline stages, or FIFO control by default.
 
 ## Required layout

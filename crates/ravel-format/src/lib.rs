@@ -123,31 +123,26 @@ pub fn format_module(module: &Module) -> String {
                 seq.reset.trim()
             ));
             for assign in &seq.assigns {
-                out.push_str(&format!(
-                    "    {} := {};\n",
-                    assign.lhs.trim(),
-                    assign.rhs.trim()
-                ));
+                format_seq_assign(out, assign, "    ");
             }
             for write in &seq.memory_writes {
-                out.push_str(&format!(
-                    "    write {}[{}] := {}",
-                    write.memory.trim(),
-                    write.addr.trim(),
-                    write.data.trim()
-                ));
-                if let Some(enable) = &write.enable {
-                    out.push_str(&format!(" when {}", enable.trim()));
-                }
-                out.push_str(";\n");
+                format_memory_write(out, write, "    ");
             }
             for read in &seq.memory_reads {
-                out.push_str(&format!(
-                    "    read {}[{}] -> {};\n",
-                    read.memory.trim(),
-                    read.addr.trim(),
-                    read.target_reg.trim()
-                ));
+                format_memory_read(out, read, "    ");
+            }
+            for when in &seq.whens {
+                out.push_str(&format!("    when {} {{\n", when.condition.trim()));
+                for assign in &when.assigns {
+                    format_seq_assign(out, assign, "      ");
+                }
+                for write in &when.memory_writes {
+                    format_memory_write(out, write, "      ");
+                }
+                for read in &when.memory_reads {
+                    format_memory_read(out, read, "      ");
+                }
+                out.push_str("    }\n");
             }
             out.push_str("  }\n");
         }
@@ -181,6 +176,36 @@ pub fn format_module(module: &Module) -> String {
 
     out.push_str("}\n");
     out
+}
+
+fn format_seq_assign(out: &mut String, assign: &ravel_ast::SeqAssign, indent: &str) {
+    out.push_str(&format!(
+        "{indent}{} := {};\n",
+        assign.lhs.trim(),
+        assign.rhs.trim()
+    ));
+}
+
+fn format_memory_write(out: &mut String, write: &ravel_ast::MemoryWrite, indent: &str) {
+    out.push_str(&format!(
+        "{indent}write {}[{}] := {}",
+        write.memory.trim(),
+        write.addr.trim(),
+        write.data.trim()
+    ));
+    if let Some(enable) = &write.enable {
+        out.push_str(&format!(" when {}", enable.trim()));
+    }
+    out.push_str(";\n");
+}
+
+fn format_memory_read(out: &mut String, read: &ravel_ast::MemoryRead, indent: &str) {
+    out.push_str(&format!(
+        "{indent}read {}[{}] -> {};\n",
+        read.memory.trim(),
+        read.addr.trim(),
+        read.target_reg.trim()
+    ));
 }
 
 fn write_group(
@@ -288,6 +313,20 @@ mod tests {
         assert_eq!(
             format_module(&module),
             include_str!("../../../tests/golden/format_ready_valid_pass.rvl")
+        );
+    }
+
+    #[test]
+    fn formats_ready_valid_when_source() {
+        let module = ravel_parser::parse_module(
+            include_str!("../../../examples/ready_valid_when.rvl"),
+            "examples/ready_valid_when.rvl",
+        )
+        .expect("ready_valid_when example should parse");
+
+        assert_eq!(
+            format_module(&module),
+            include_str!("../../../tests/golden/format_ready_valid_when.rvl")
         );
     }
 

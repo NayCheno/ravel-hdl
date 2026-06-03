@@ -1,0 +1,21 @@
+module ReadyValidWhen {
+  input clk: clock;
+  input rst: reset;
+  output fired: bit;
+
+  stream in: input ready_valid<u32>;
+  stream out: output ready_valid<u32>;
+
+  reg seen: bit reset 0;
+
+  seq on rising(clk) reset rst {
+    when in.fire {
+      seen := 1;
+    }
+  }
+
+  drive in.ready = out.ready;
+  drive out.valid = in.valid;
+  drive out.data = in.data;
+  drive fired = seen;
+}

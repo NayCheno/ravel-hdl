@@ -70,12 +70,16 @@
   `!`、binary `&&` / `||` 的 operand 必须是 `bool` 或 one-bit signal，错误
   使用 `RVL0616`；result type 当前为 `bool` 并继续用于 assignment
   compatibility。
+- sequential `when` condition 复用当前 inferable expression type 边界：条件必须
+  是 `bool` 或 one-bit signal，错误使用 `RVL0310`。当前只支持 `seq` 内一层
+  guard，不支持 `else`、nested `when` 或 `match`。
 - `ravel-emit-sv` 已 lower direct `zext` / `sext` / `trunc(identifier, width)`
   RHS、supported `+` / `-` binary arithmetic tree 中的 helper calls、
   supported comparison expressions、supported ternary expressions、supported
   boolean expressions、declared ready/valid stream fields、RHS `.fire` helper，
-  以及 single-port sync memory read/write；enum constant、typed literal、非 stream field access、
-  method access 和复杂位宽转换仍保持 raw RHS 或被 checker 拒绝。
+  one-level seq `when` guard，以及 single-port sync memory read/write；enum
+  constant、typed literal、非 stream field access、method access 和复杂位宽转换仍
+  保持 raw RHS 或被 checker 拒绝。
 - `examples/saturating_add.rvl` 能通过当前 check，且其中 `zext + zext`
   binary sum、`sum > 255` comparison 与 ternary drive RHS 已进入当前
   checker/emitter 小切片；该 example 已有 full-example SystemVerilog golden，
@@ -113,7 +117,8 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 - non-stream field access checker / lowering；
 - method call semantics / lowering，例如 `data.read(addr)`、`data.write(addr, data)`；
 - enum declaration / enum literal resolution；
-- `when in.fire` / protocol scheduling；
+- `else` / nested `when` / `match` guard semantics；
+- protocol scheduling beyond a single guarded seq block；
 - memory method-call surface、memory accumulator 或 FIFO integration；
 - constant folding 和 algebraic rewrite；
 - assertion property language。
@@ -145,6 +150,7 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 | Range | Owner | Meaning |
 | --- | --- | --- |
 | `RVL0005`-`RVL0009` | parser | assignment RHS expression parse errors, only after expression parser exists |
+| `RVL0310` | checker | sequential `when` condition must be bool or one-bit signal |
 | `RVL0601` | checker | parsed width helper call shape errors |
 | `RVL0602` | checker | parsed width helper operand type errors |
 | `RVL0603` | checker | non-stream RHS field access is parsed but unsupported until field-level symbols/lowering exist |
@@ -184,12 +190,13 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 在这些测试和文档到位之前，不应把 memory accumulator、FIFO 或 pipeline
 examples 升级为当前支持能力。ready/valid 当前只支持
 `examples/ready_valid_pass.rvl` 这类 register-free passthrough 和
-`examples/ready_valid_fire.rvl` 这类 RHS helper；memory 当前只支持
+`examples/ready_valid_fire.rvl` 这类 RHS helper，以及
+`examples/ready_valid_when.rvl` 这类 one-level seq guard；memory 当前只支持
 `examples/single_port_mem.rvl` 这类 single-port read-first core syntax。
 
 Ready/valid 的第一垂直切片计划见 `docs/ready_valid_slice_plan_zh.md`。该计划
 已有 field access / target AST foundation、`RVL0603` RHS diagnostic 和 `RVL0604`
 LHS diagnostic；method-call AST foundation 也已有 `RVL0605` unsupported diagnostic。
 当前 minimal ready/valid passthrough 已具备 field-level symbol、ownership check、
-RHS `.fire` helper 和 lowering 支持；后续 pipeline/FIFO 仍不能通过 ad hoc
-raw-string replacement 实现 stream field 语义。
+RHS `.fire` helper、one-level seq `when` guard 和 lowering 支持；后续
+pipeline/FIFO 仍不能通过 ad hoc raw-string replacement 实现 stream field 语义。
