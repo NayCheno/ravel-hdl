@@ -70,14 +70,14 @@
   `!`、binary `&&` / `||` 的 operand 必须是 `bool` 或 one-bit signal，错误
   使用 `RVL0616`；result type 当前为 `bool` 并继续用于 assignment
   compatibility。
-- sequential `when` condition 复用当前 inferable expression type 边界：条件必须
-  是 `bool` 或 one-bit signal，错误使用 `RVL0310`。当前只支持 `seq` 内一层
-  guard，不支持 `else`、nested `when` 或 `match`。
+- sequential `when` / `when else` condition 复用当前 inferable expression type
+  边界：条件必须是 `bool` 或 one-bit signal，错误使用 `RVL0310`。当前只支持
+  `seq` 内一层 guard，不支持 nested `when`、`else if` 或 `match`。
 - `ravel-emit-sv` 已 lower direct `zext` / `sext` / `trunc(identifier, width)`
   RHS、supported `+` / `-` binary arithmetic tree 中的 helper calls、
   supported comparison expressions、supported ternary expressions、supported
   boolean expressions、declared ready/valid stream fields、RHS `.fire` helper，
-  one-level seq `when` guard，以及 single-port sync memory read/write；enum
+  one-level seq `when` / `when else` guard，以及 single-port sync memory read/write；enum
   constant、typed literal、非 stream field access、method access 和复杂位宽转换仍
   保持 raw RHS 或被 checker 拒绝。
 - `examples/saturating_add.rvl` 能通过当前 check，且其中 `zext + zext`
@@ -117,7 +117,7 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 - non-stream field access checker / lowering；
 - method call semantics / lowering，例如 `data.read(addr)`、`data.write(addr, data)`；
 - enum declaration / enum literal resolution；
-- `else` / nested `when` / `match` guard semantics；
+- nested `when` / `else if` / `match` guard semantics；
 - protocol scheduling beyond a single guarded seq block；
 - memory method-call surface、memory accumulator 或 FIFO integration；
 - constant folding 和 algebraic rewrite；
@@ -150,7 +150,7 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 | Range | Owner | Meaning |
 | --- | --- | --- |
 | `RVL0005` | parser | nested sequential `when` block is unsupported |
-| `RVL0006` | parser | sequential `when` else branch is unsupported |
+| `RVL0006` | parser | unsupported sequential `else` form |
 | `RVL0007` | parser | sequential `match` block is unsupported |
 | `RVL0008`-`RVL0009` | parser | reserved parser diagnostics |
 | `RVL0310` | checker | sequential `when` condition must be bool or one-bit signal |
@@ -194,12 +194,13 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 examples 升级为当前支持能力。ready/valid 当前只支持
 `examples/ready_valid_pass.rvl` 这类 register-free passthrough 和
 `examples/ready_valid_fire.rvl` 这类 RHS helper，以及
-`examples/ready_valid_when.rvl` 这类 one-level seq guard；memory 当前只支持
+`examples/ready_valid_when.rvl` 这类 one-level seq guard；control-flow 当前只支持
+`examples/seq_when_else.rvl` 这类 one-level `when/else` guard；memory 当前只支持
 `examples/single_port_mem.rvl` 这类 single-port read-first core syntax。
 
 Ready/valid 的第一垂直切片计划见 `docs/ready_valid_slice_plan_zh.md`。该计划
 已有 field access / target AST foundation、`RVL0603` RHS diagnostic 和 `RVL0604`
 LHS diagnostic；method-call AST foundation 也已有 `RVL0605` unsupported diagnostic。
 当前 minimal ready/valid passthrough 已具备 field-level symbol、ownership check、
-RHS `.fire` helper、one-level seq `when` guard 和 lowering 支持；后续
+RHS `.fire` helper、one-level seq `when` / `when else` guard 和 lowering 支持；后续
 pipeline/FIFO 仍不能通过 ad hoc raw-string replacement 实现 stream field 语义。

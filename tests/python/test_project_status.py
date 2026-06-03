@@ -14,6 +14,7 @@ CURRENT_GATE_EXAMPLES = {
     "examples/ready_valid_pass.rvl",
     "examples/ready_valid_fire.rvl",
     "examples/ready_valid_when.rvl",
+    "examples/seq_when_else.rvl",
     "examples/guarded_sync_memory.rvl",
     "examples/single_port_mem.rvl",
 }
@@ -30,6 +31,7 @@ CURRENT_FORMAT_GOLDENS = {
     "tests/golden/format_ready_valid_pass.rvl",
     "tests/golden/format_ready_valid_fire.rvl",
     "tests/golden/format_ready_valid_when.rvl",
+    "tests/golden/format_seq_when_else.rvl",
     "tests/golden/format_guarded_sync_memory.rvl",
     "tests/golden/format_single_port_mem.rvl",
     "tests/golden/format_limited_wire_comb_assert.rvl",

@@ -142,6 +142,18 @@ pub fn format_module(module: &Module) -> String {
                 for read in &when.memory_reads {
                     format_memory_read(out, read, "      ");
                 }
+                if when.has_else {
+                    out.push_str("    } else {\n");
+                    for assign in &when.else_assigns {
+                        format_seq_assign(out, assign, "      ");
+                    }
+                    for write in &when.else_memory_writes {
+                        format_memory_write(out, write, "      ");
+                    }
+                    for read in &when.else_memory_reads {
+                        format_memory_read(out, read, "      ");
+                    }
+                }
                 out.push_str("    }\n");
             }
             out.push_str("  }\n");
@@ -298,6 +310,10 @@ mod tests {
                 "examples/ready_valid_when.rvl",
             ),
             (
+                include_str!("../../../examples/seq_when_else.rvl"),
+                "examples/seq_when_else.rvl",
+            ),
+            (
                 include_str!("../../../examples/guarded_sync_memory.rvl"),
                 "examples/guarded_sync_memory.rvl",
             ),
@@ -383,6 +399,20 @@ mod tests {
         assert_eq!(
             format_module(&module),
             include_str!("../../../tests/golden/format_ready_valid_when.rvl")
+        );
+    }
+
+    #[test]
+    fn formats_seq_when_else_source() {
+        let module = ravel_parser::parse_module(
+            include_str!("../../../examples/seq_when_else.rvl"),
+            "examples/seq_when_else.rvl",
+        )
+        .expect("seq_when_else example should parse");
+
+        assert_eq!(
+            format_module(&module),
+            include_str!("../../../tests/golden/format_seq_when_else.rvl")
         );
     }
 

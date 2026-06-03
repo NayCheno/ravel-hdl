@@ -137,6 +137,7 @@ fn current_limited_gate_check_json_ok_payloads_have_empty_diagnostics() {
         "examples/saturating_add.rvl",
         "examples/ready_valid_fire.rvl",
         "examples/ready_valid_when.rvl",
+        "examples/seq_when_else.rvl",
         "examples/guarded_sync_memory.rvl",
         "examples/single_port_mem.rvl",
     ];
@@ -175,6 +176,10 @@ fn check_json_matches_golden_payloads() {
         (
             "examples/ready_valid_when.rvl",
             include_str!("../../../tests/golden/check_ready_valid_when.json"),
+        ),
+        (
+            "examples/seq_when_else.rvl",
+            include_str!("../../../tests/golden/check_seq_when_else.json"),
         ),
         (
             "examples/guarded_sync_memory.rvl",
@@ -235,6 +240,10 @@ fn check_json_matches_golden_payloads() {
         (
             "examples/invalid/duplicate_seq_assignment.rvl",
             include_str!("../../../tests/golden/check_duplicate_seq_assignment.json"),
+        ),
+        (
+            "examples/invalid/seq_when_else_duplicate_assignment.rvl",
+            include_str!("../../../tests/golden/check_seq_when_else_duplicate_assignment.json"),
         ),
         (
             "examples/invalid/multi_seq_assignment.rvl",
@@ -630,6 +639,13 @@ fn seq_clock_reset_and_duplicate_diagnostics_json_preserve_spans_and_hints() {
             "register `r` is assigned more than once in the same seq block",
             "Merge the next-state logic into one assignment.",
             10,
+        ),
+        (
+            "examples/invalid/seq_when_else_duplicate_assignment.rvl",
+            "RVL0305",
+            "register `r` is assigned more than once in the same seq block",
+            "Merge the next-state logic into one assignment.",
+            14,
         ),
         (
             "examples/invalid/multi_seq_assignment.rvl",
@@ -1700,8 +1716,8 @@ fn unsupported_seq_control_blocks_report_parse_diagnostics() {
             "examples/invalid/unsupported_seq_when_else.rvl",
             "RVL0006",
             13,
-            "sequential `when` else branch is not supported at line 13: else {",
-            "Use a single supported `when` guard or a supported ternary assignment expression; do not generate `else` blocks yet.",
+            "unsupported sequential `else` form at line 13: else if cond {",
+            "Use `else { ... }` immediately after a one-level sequential `when` block; `else if`, dangling `else`, and nested else forms are not supported.",
         ),
         (
             "examples/invalid/unsupported_seq_match.rvl",

@@ -118,6 +118,7 @@
     "examples/invalid/reset_literal_overflow.rvl",
     "examples/invalid/seq_undeclared_rhs_symbol.rvl",
     "examples/invalid/seq_undeclared_target.rvl",
+    "examples/invalid/seq_when_else_duplicate_assignment.rvl",
     "examples/invalid/signed_reset_literal_overflow.rvl",
     "examples/invalid/sync_memory_address_too_narrow.rvl",
     "examples/invalid/sync_memory_read_target_error.rvl",
@@ -144,6 +145,7 @@
     "examples/ready_valid_pipeline.rvl",
     "examples/ready_valid_when.rvl",
     "examples/saturating_add.rvl",
+    "examples/seq_when_else.rvl",
     "examples/single_port_mem.rvl",
     "examples/status.json",
     "examples/sync_fifo.rvl",
@@ -170,6 +172,7 @@
     "tests/golden/ast_ready_valid_pass.json",
     "tests/golden/ast_ready_valid_when.json",
     "tests/golden/ast_saturating_add.json",
+    "tests/golden/ast_seq_when_else.json",
     "tests/golden/ast_single_port_mem.json",
     "tests/golden/binary_helper_lowering.sv",
     "tests/golden/boolean_lowering.sv",
@@ -225,6 +228,8 @@
     "tests/golden/check_saturating_add.json",
     "tests/golden/check_seq_undeclared_rhs_symbol.json",
     "tests/golden/check_seq_undeclared_target.json",
+    "tests/golden/check_seq_when_else.json",
+    "tests/golden/check_seq_when_else_duplicate_assignment.json",
     "tests/golden/check_signed_reset_literal_overflow.json",
     "tests/golden/check_single_port_mem.json",
     "tests/golden/check_sync_fifo_parse_error.json",
@@ -257,6 +262,7 @@
     "tests/golden/format_ready_valid_pass.rvl",
     "tests/golden/format_ready_valid_when.rvl",
     "tests/golden/format_saturating_add.rvl",
+    "tests/golden/format_seq_when_else.rvl",
     "tests/golden/format_single_port_mem.rvl",
     "tests/golden/guarded_sync_memory.sv",
     "tests/golden/limited_wire_comb_assert.sv",
@@ -264,6 +270,7 @@
     "tests/golden/ready_valid_pass.sv",
     "tests/golden/ready_valid_when.sv",
     "tests/golden/saturating_add.sv",
+    "tests/golden/seq_when_else.sv",
     "tests/golden/single_port_mem.sv",
     "tests/golden/ternary_lowering.sv",
     "tests/python/test_analyze_results.py",
@@ -281,5 +288,5 @@
     "tests/python/test_validation_doc.py",
     "uv.lock"
   ],
-  "count": 280
+  "count": 287
 }

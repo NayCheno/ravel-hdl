@@ -1,0 +1,181 @@
+{
+  "name": "SeqWhenElse",
+  "ports": [
+    {
+      "name": "clk",
+      "direction": "Input",
+      "ty": "Clock",
+      "span": {
+        "file": "examples/seq_when_else.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 2,
+        "column": 1
+      }
+    },
+    {
+      "name": "rst",
+      "direction": "Input",
+      "ty": "Reset",
+      "span": {
+        "file": "examples/seq_when_else.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 3,
+        "column": 1
+      }
+    },
+    {
+      "name": "cond",
+      "direction": "Input",
+      "ty": "Bit",
+      "span": {
+        "file": "examples/seq_when_else.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 4,
+        "column": 1
+      }
+    },
+    {
+      "name": "a",
+      "direction": "Input",
+      "ty": {
+        "UInt": 8
+      },
+      "span": {
+        "file": "examples/seq_when_else.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 5,
+        "column": 1
+      }
+    },
+    {
+      "name": "b",
+      "direction": "Input",
+      "ty": {
+        "UInt": 8
+      },
+      "span": {
+        "file": "examples/seq_when_else.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 6,
+        "column": 1
+      }
+    },
+    {
+      "name": "y",
+      "direction": "Output",
+      "ty": {
+        "UInt": 8
+      },
+      "span": {
+        "file": "examples/seq_when_else.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 7,
+        "column": 1
+      }
+    }
+  ],
+  "streams": [],
+  "regs": [
+    {
+      "name": "state",
+      "ty": {
+        "UInt": 8
+      },
+      "reset": "0",
+      "span": {
+        "file": "examples/seq_when_else.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 9,
+        "column": 1
+      }
+    }
+  ],
+  "wires": [],
+  "memories": [],
+  "combs": [],
+  "seqs": [
+    {
+      "clock": "clk",
+      "reset": "rst",
+      "assigns": [],
+      "memory_writes": [],
+      "memory_reads": [],
+      "whens": [
+        {
+          "condition": "cond",
+          "has_else": true,
+          "assigns": [
+            {
+              "lhs": "state",
+              "rhs": "a",
+              "span": {
+                "file": "examples/seq_when_else.rvl",
+                "start": 0,
+                "end": 0,
+                "line": 13,
+                "column": 1
+              }
+            }
+          ],
+          "memory_writes": [],
+          "memory_reads": [],
+          "else_assigns": [
+            {
+              "lhs": "state",
+              "rhs": "b",
+              "span": {
+                "file": "examples/seq_when_else.rvl",
+                "start": 0,
+                "end": 0,
+                "line": 15,
+                "column": 1
+              }
+            }
+          ],
+          "span": {
+            "file": "examples/seq_when_else.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 12,
+            "column": 1
+          }
+        }
+      ],
+      "span": {
+        "file": "examples/seq_when_else.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 11,
+        "column": 1
+      }
+    }
+  ],
+  "drives": [
+    {
+      "lhs": "y",
+      "rhs": "state",
+      "span": {
+        "file": "examples/seq_when_else.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 19,
+        "column": 1
+      }
+    }
+  ],
+  "assertions": [],
+  "span": {
+    "file": "examples/seq_when_else.rvl",
+    "start": 0,
+    "end": 0,
+    "line": 1,
+    "column": 1
+  }
+}

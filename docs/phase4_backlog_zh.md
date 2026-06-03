@@ -147,7 +147,8 @@ make validate
   幂等测试。
 - 覆盖 `examples/saturating_add.rvl`、`examples/ready_valid_pass.rvl`、
   `examples/ready_valid_fire.rvl`、`examples/ready_valid_when.rvl`、
-  `examples/guarded_sync_memory.rvl` 和 `examples/single_port_mem.rvl`。
+  `examples/seq_when_else.rvl`、`examples/guarded_sync_memory.rvl` 和
+  `examples/single_port_mem.rvl`。
 - 不新增 formatter 语义，不改变 canonical source golden，不扩大 advanced
   examples 支持范围。
 
@@ -169,8 +170,8 @@ git diff --check
 
 范围：
 
-- 为 `examples/saturating_add.rvl` 和 `examples/ready_valid_fire.rvl` 增加
-  canonical source golden。
+- 为 `examples/saturating_add.rvl`、`examples/ready_valid_fire.rvl` 和后续 current
+  limited gates 增加 canonical source golden。
 - 在 `ravel-format` crate 和 `ravel-cli` integration tests 中复用这些 golden。
 - 不新增 formatter 语义，不写回文件，不把 advanced examples 纳入 CLI format
   gate。
@@ -1311,8 +1312,9 @@ make validate
 - guard 体当前只支持普通 seq assignment 和 single-port sync memory read/write。
 - emitter 将 guard lower 为 `always_ff` reset-else 分支中的 `if (...) begin`。
 - formatter 输出 canonical one-level `when` block。
-- 不实现 `else`、nested `when`、`match`、pipeline stage scheduling、FIFO 或
-  protocol liveness checking。
+- 本切片不实现 `else`、nested `when`、`match`、pipeline stage scheduling、FIFO 或
+  protocol liveness checking。注：one-level `when/else` 后续已由 Phase 7B
+  单独毕业。
 
 验收：
 
@@ -1373,10 +1375,13 @@ make validate
 
 范围：
 
-- 为 nested seq `when`、`else` branch 和 `match` block 增加 invalid fixtures。
+- 为 nested seq `when`、当时 unsupported 的 sequential `else` form 和 `match`
+  block 增加 invalid fixtures。
 - 锁定 parse-phase `RVL0005`-`RVL0007` JSON diagnostics，避免 future target 被误
   认为 current support。
-- 不修改 parser 以接受这些语法，不实现 control-flow semantics。
+- 本切片不修改 parser 以接受这些语法，不实现 control-flow semantics。注：
+  one-level `when/else` 后续已由 Phase 7B 单独毕业，`RVL0006` 当前保留给
+  `else if`、dangling else 和 nested else 等 unsupported forms。
 
 验收：
 
@@ -1385,7 +1390,7 @@ make validate
   `examples/invalid/unsupported_seq_match.rvl` 都有 CLI JSON golden。
 - diagnostics JSON tests 覆盖 code、phase、message、hint、span line。
 - diagnostics taxonomy 和 LLM generation contract 同步 `RVL0005`-`RVL0007`。
-- tests docs 明确这些 control blocks 仍是 unsupported 行为。
+- tests docs 明确剩余 unsupported control blocks 仍是 unsupported 行为。
 
 验证：
 
@@ -1448,7 +1453,7 @@ make validate
 以下仍是设计目标，不是下一批实现 gate：
 
 - ready/valid pipeline / FIFO / registered backpressure scheduling；
-- `else` / nested `when` / `match` control blocks，后续 issue-sized tasks 已拆到
+- nested `when` / `else if` / `match` control blocks，后续 issue-sized tasks 已拆到
   `docs/phase7_control_flow_backlog_zh.md`；
 - memory accumulator、memory method-call surface 和 ready/valid memory integration；
 - pipeline/QoR hints；

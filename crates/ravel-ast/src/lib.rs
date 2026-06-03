@@ -270,12 +270,24 @@ pub struct SeqWhen {
     pub condition: String,
     #[serde(skip)]
     pub condition_expr: Option<Expr>,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub has_else: bool,
     pub assigns: Vec<SeqAssign>,
     #[serde(default)]
     pub memory_writes: Vec<MemoryWrite>,
     #[serde(default)]
     pub memory_reads: Vec<MemoryRead>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub else_assigns: Vec<SeqAssign>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub else_memory_writes: Vec<MemoryWrite>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub else_memory_reads: Vec<MemoryRead>,
     pub span: Span,
+}
+
+fn is_false(value: &bool) -> bool {
+    !*value
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

@@ -23,8 +23,8 @@ seq_simple_stmt = target_ref ":=" expr ";" | memory_write | memory_read ;
 memory_write = "write" ident "[" expr "]" ":=" expr ("when" expr)? ";" ;
 memory_read  = "read" ident "[" expr "]" "->" ident ";" ;
 
-when_stmt   = "when" expr "{" seq_simple_stmt* "}" ;
-(* nested when, else branches, and match blocks are design targets, not current core syntax. *)
+when_stmt   = "when" expr "{" seq_simple_stmt* "}" ("else" "{" seq_simple_stmt* "}")? ;
+(* nested when, else-if forms, and match blocks are design targets, not current core syntax. *)
 
 assert_decl = "assert" property ";" ;
 property    = "never" expr | "always" expr | expr ;

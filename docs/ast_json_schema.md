@@ -11,6 +11,7 @@ tests/golden/ast_counter.json
 tests/golden/ast_ready_valid_pass.json
 tests/golden/ast_ready_valid_fire.json
 tests/golden/ast_ready_valid_when.json
+tests/golden/ast_seq_when_else.json
 tests/golden/ast_guarded_sync_memory.json
 tests/golden/ast_saturating_add.json
 tests/golden/ast_single_port_mem.json
@@ -40,7 +41,8 @@ The top-level payload is a module object:
 | `assertions` | array of assertion objects | Parser skeleton; not formal assertion lowering. |
 | `span` | span object | Source location for the module header. |
 
-Empty collections are serialized as empty arrays, not omitted.
+Established collections are serialized as empty arrays, not omitted. Optional
+one-level `when/else` fields are omitted when a `when` has no else branch.
 
 ## Node Shapes
 
@@ -141,6 +143,28 @@ Sequential `when` guards inside `seq` blocks:
 }
 ```
 
+Sequential `when/else` guards add `has_else` and else branch collections:
+
+```json
+{
+  "whens": [
+    {
+      "condition": "cond",
+      "has_else": true,
+      "assigns": [
+        { "lhs": "state", "rhs": "a", "span": { "file": "examples/seq_when_else.rvl", "start": 0, "end": 0, "line": 13, "column": 1 } }
+      ],
+      "memory_writes": [],
+      "memory_reads": [],
+      "else_assigns": [
+        { "lhs": "state", "rhs": "b", "span": { "file": "examples/seq_when_else.rvl", "start": 0, "end": 0, "line": 15, "column": 1 } }
+      ],
+      "span": { "file": "examples/seq_when_else.rvl", "start": 0, "end": 0, "line": 12, "column": 1 }
+    }
+  ]
+}
+```
+
 Drives, comb assignments, and seq assignments use `lhs`, raw-string `rhs`, and
 `span`. Assertions use `property` and `span`.
 
@@ -201,6 +225,7 @@ across Windows hosts and Ubuntu containers.
   `tests/golden/ast_ready_valid_pass.json`,
   `tests/golden/ast_ready_valid_fire.json`,
   `tests/golden/ast_ready_valid_when.json`,
+  `tests/golden/ast_seq_when_else.json`,
   `tests/golden/ast_guarded_sync_memory.json`,
   `tests/golden/ast_saturating_add.json`, and
   `tests/golden/ast_single_port_mem.json`.

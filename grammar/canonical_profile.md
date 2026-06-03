@@ -45,8 +45,10 @@ counter-class subset: `module`, ports, `reg reset`, `seq`, and `drive`.
 - `stream.fire` may be used only as an RHS expression on declared ready/valid
   streams. A one-level sequential `when expr { ... }` guard may be used inside
   `seq` when the condition is `bool` or one-bit, including `when stream.fire`.
-  Do not generate `drive stream.fire = ...;`, `else`, nested `when`, `match`,
-  pipeline stages, or FIFO control by default.
+  A one-level `when expr { ... } else { ... }` form is allowed for mutually
+  exclusive branch assignments. Do not generate `drive stream.fire = ...;`,
+  `else if`, nested `when`, `match`, pipeline stages, or FIFO control by
+  default.
 
 ## Required layout
 

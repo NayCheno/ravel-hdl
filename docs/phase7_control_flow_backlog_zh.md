@@ -1,9 +1,10 @@
 # Phase 7 Control-Flow Backlog
 
 本文把 Phase 6+ parking lot 中的 sequential control-flow 目标拆成可独立提交的
-issue-sized tasks。本文档不改变当前支持能力：截至本文建立时，RavelHDL 只支持
-`seq` 内一层 `when expr { ... }` guard；`else`、nested `when` 和 `match` 仍是
-unsupported design targets，并由 `RVL0005`-`RVL0007` diagnostics 锁定。
+issue-sized tasks。当前 RavelHDL 已支持 `seq` 内一层
+`when expr { ... }` guard 和一层 `when expr { ... } else { ... }` guard；
+nested `when`、`else if`、dangling `else` 和 `match` 仍是 unsupported design
+targets，并由 `RVL0005`-`RVL0007` diagnostics 锁定。
 
 权威状态仍以 `docs/project_status_zh.md`、`PROJECT_MANIFEST.json` 和实际
 CLI/tests 为准。任何条目只有在 grammar、AST/parser、checker、formatter、
@@ -17,7 +18,7 @@ current support。
 - `examples/ready_valid_when.rvl` 继续作为当前 one-level seq `when` gate；
 - `examples/invalid/unsupported_nested_seq_when.rvl`、
   `examples/invalid/unsupported_seq_when_else.rvl` 和
-  `examples/invalid/unsupported_seq_match.rvl` 继续锁定 unsupported behavior；
+  `examples/invalid/unsupported_seq_match.rvl` 继续锁定剩余 unsupported behavior；
 - 不引入 CIRCT/MLIR、Verilator 或 Yosys 作为当前 validation gate；
 - 不把 ready/valid pipeline、FIFO、FSM 或 memory accumulator 绑定到本阶段；
 - 每个功能切片提交前运行对应 owner tests，必要时再运行 `make validate`。
@@ -51,7 +52,7 @@ uv run python -m unittest tests.python.test_file_list
 
 ## Phase 7B：One-Level `when else` 最小垂直切片
 
-### P7B-01 实现 AST/parser 支持
+### P7B-01 实现 AST/parser 支持（已完成）
 
 范围：
 
@@ -75,7 +76,7 @@ cargo test -p ravel-parser
 cargo test -p ravel-cli --test cli
 ```
 
-### P7B-02 接入 checker semantics
+### P7B-02 接入 checker semantics（已完成）
 
 范围：
 
@@ -99,7 +100,7 @@ cargo test -p ravel-check
 cargo test -p ravel-cli --test diagnostics_json
 ```
 
-### P7B-03 接入 SystemVerilog emitter 和 formatter
+### P7B-03 接入 SystemVerilog emitter 和 formatter（已完成）
 
 范围：
 
@@ -123,7 +124,7 @@ cargo test -p ravel-cli --test cli
 make validate
 ```
 
-### P7B-04 升级状态文档和 benchmark graduation matrix
+### P7B-04 升级状态文档和 benchmark graduation matrix（已完成）
 
 范围：
 

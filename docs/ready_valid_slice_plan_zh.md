@@ -5,7 +5,8 @@
 本文记录 Phase 6 ready/valid primitive 的第一垂直切片和紧随其后的
 RHS `.fire` helper / one-level sequential `when` guard 小切片。当前已实现
 `stream ... ready_valid<T>` 的 minimal passthrough gate、`stream.fire` RHS
-lowering 和 `seq` 内一层 `when expr { ... }` guard；advanced ready/valid
+lowering、`seq` 内一层 `when expr { ... }` guard，以及独立 control-flow
+slice 中的一层 `when expr { ... } else { ... }` guard；advanced ready/valid
 pipeline/FIFO examples 仍应作为 unsupported diagnostics 测试，而不是 pass gate。
 
 ## 当前状态
@@ -13,6 +14,7 @@ pipeline/FIFO examples 仍应作为 unsupported diagnostics 测试，而不是 p
 - `examples/ready_valid_pass.rvl` 当前作为 minimal ready/valid passthrough
   compiler gate；`examples/ready_valid_fire.rvl` 当前作为 RHS `.fire` helper
   gate；`examples/ready_valid_when.rvl` 当前作为 one-level seq `when` guard gate。
+  `examples/seq_when_else.rvl` 是独立 control-flow gate，不升级 pipeline/FIFO。
 - `examples/ready_valid_pipeline.rvl` 当前在 `pipeline latency ...` 行返回
   parse-phase `RVL0002`；`examples/sync_fifo.rvl` 当前在 `param DEPTH ...` 行返回
   parse-phase `RVL0002`。
@@ -87,7 +89,8 @@ input-direction fields。
   `stream.valid && stream.ready`；
 - `.fire` 不是 field target；`drive stream.fire = ...;` 等非 RHS 用法使用
   `RVL0706`；
-- `seq` 内可用一层 `when expr { ... }` guard；条件必须是 `bool` 或 one-bit
+- `seq` 内可用一层 `when expr { ... }` 或 `when expr { ... } else { ... }`
+  guard；条件必须是 `bool` 或 one-bit
   signal，错误使用 `RVL0310`，guard 体当前只包含普通 seq assignment 和 sync
   memory read/write；
 - `ready_valid<T>` 的 payload type 必须能映射到 flat SV logic declaration；
@@ -116,7 +119,7 @@ foundation 之上接入 field-level symbols、checker 和 lowering 测试。
 
 ## Non-Goals
 
-- `else` / nested `when` / `match` guards；
+- nested `when` / `else if` / `match` guards；
 - pipeline stage insertion；
 - skid buffer / FIFO generation；
 - memory coupling；

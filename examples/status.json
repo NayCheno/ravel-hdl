@@ -72,6 +72,15 @@
       "notes": "One-level seq when guard over ready/valid helper expressions."
     },
     {
+      "path": "examples/seq_when_else.rvl",
+      "status": "limited_current_gate",
+      "validation_commands": [
+        "check",
+        "emit-sv"
+      ],
+      "notes": "One-level sequential when/else guard with mutually exclusive branch assignments."
+    },
+    {
       "path": "examples/saturating_add.rvl",
       "status": "limited_current_gate",
       "validation_commands": [

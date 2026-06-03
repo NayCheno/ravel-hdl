@@ -27,6 +27,42 @@ struct MemoryInfo {
     depth: u32,
 }
 
+#[derive(Clone, Debug, Default)]
+struct OwnerSet {
+    spans: HashMap<String, Span>,
+    order: Vec<String>,
+}
+
+impl OwnerSet {
+    fn insert(&mut self, name: impl Into<String>, span: Span) -> Option<Span> {
+        let name = name.into();
+        if let Some(previous) = self.spans.get(&name) {
+            return Some(previous.clone());
+        }
+        self.order.push(name.clone());
+        self.spans.insert(name, span);
+        None
+    }
+
+    fn insert_if_absent(&mut self, name: impl Into<String>, span: Span) {
+        let name = name.into();
+        if self.spans.contains_key(&name) {
+            return;
+        }
+        self.order.push(name.clone());
+        self.spans.insert(name, span);
+    }
+
+    fn iter(&self) -> impl Iterator<Item = (&str, &Span)> {
+        self.order.iter().map(|name| {
+            (
+                name.as_str(),
+                self.spans.get(name).expect("owner span exists"),
+            )
+        })
+    }
+}
+
 pub fn check_module(module: &Module) -> Vec<Diagnostic> {
     let mut cx = Checker {
         symbols: HashMap::new(),
@@ -243,48 +279,108 @@ impl Checker {
     }
 
     fn check_seq_blocks(&mut self, module: &Module) {
-        let mut globally_assigned = HashMap::<String, Span>::new();
+        let mut globally_assigned = OwnerSet::default();
         for seq in &module.seqs {
-            let mut locally_assigned = HashSet::<String>::new();
+            let mut seq_assigned = OwnerSet::default();
             for assign in &seq.assigns {
-                self.check_seq_assign_target(assign, &mut locally_assigned, &mut globally_assigned);
+                if self.check_seq_assign_target_kind(assign) {
+                    self.record_seq_owner(
+                        &mut seq_assigned,
+                        &assign.lhs,
+                        &assign.span,
+                        "Merge the next-state logic into one assignment.",
+                    );
+                }
             }
 
             for read in &seq.memory_reads {
-                self.check_seq_memory_read_target(
-                    read,
-                    &mut locally_assigned,
-                    &mut globally_assigned,
+                self.check_seq_memory_read_target_kind(read);
+                self.record_seq_owner(
+                    &mut seq_assigned,
+                    &read.target_reg,
+                    &read.span,
+                    "Use one assignment or one memory read target per register.",
                 );
             }
 
             for when in &seq.whens {
-                for assign in &when.assigns {
-                    self.check_seq_assign_target(
-                        assign,
-                        &mut locally_assigned,
-                        &mut globally_assigned,
-                    );
-                }
-                for read in &when.memory_reads {
-                    self.check_seq_memory_read_target(
-                        read,
-                        &mut locally_assigned,
-                        &mut globally_assigned,
-                    );
+                let then_assigned =
+                    self.collect_seq_branch_owners(&when.assigns, &when.memory_reads);
+                let else_assigned =
+                    self.collect_seq_branch_owners(&when.else_assigns, &when.else_memory_reads);
+                let control_assigned = mutually_exclusive_union(&then_assigned, &else_assigned);
+                self.merge_seq_owners(&mut seq_assigned, &control_assigned);
+            }
+
+            for (name, span) in seq_assigned.iter() {
+                if let Some(previous) = globally_assigned.insert(name.to_string(), span.clone()) {
+                    self.error(
+                        "RVL0306",
+                        format!("register `{name}` is assigned in multiple seq blocks"),
+                        Some(span.clone()),
+                    )
+                    .with_hint(format!(
+                        "Previous assignment appears near line {}.",
+                        previous.line
+                    ));
                 }
             }
         }
     }
 
-    fn check_seq_assign_target(
+    fn collect_seq_branch_owners(
         &mut self,
-        assign: &ravel_ast::SeqAssign,
-        locally_assigned: &mut HashSet<String>,
-        globally_assigned: &mut HashMap<String, Span>,
-    ) {
+        assigns: &[ravel_ast::SeqAssign],
+        reads: &[ravel_ast::MemoryRead],
+    ) -> OwnerSet {
+        let mut branch_assigned = OwnerSet::default();
+        for assign in assigns {
+            if self.check_seq_assign_target_kind(assign) {
+                self.record_seq_owner(
+                    &mut branch_assigned,
+                    &assign.lhs,
+                    &assign.span,
+                    "Merge the next-state logic into one assignment.",
+                );
+            }
+        }
+        for read in reads {
+            self.check_seq_memory_read_target_kind(read);
+            self.record_seq_owner(
+                &mut branch_assigned,
+                &read.target_reg,
+                &read.span,
+                "Use one assignment or one memory read target per register.",
+            );
+        }
+        branch_assigned
+    }
+
+    fn merge_seq_owners(&mut self, seq_assigned: &mut OwnerSet, control_assigned: &OwnerSet) {
+        for (name, span) in control_assigned.iter() {
+            self.record_seq_owner(
+                seq_assigned,
+                name,
+                span,
+                "Merge the next-state logic into one assignment.",
+            );
+        }
+    }
+
+    fn record_seq_owner(&mut self, owners: &mut OwnerSet, target: &str, span: &Span, hint: &str) {
+        if owners.insert(target.to_string(), span.clone()).is_some() {
+            self.error(
+                "RVL0305",
+                format!("register `{target}` is assigned more than once in the same seq block"),
+                Some(span.clone()),
+            )
+            .with_hint(hint);
+        }
+    }
+
+    fn check_seq_assign_target_kind(&mut self, assign: &ravel_ast::SeqAssign) -> bool {
         if self.report_unsupported_field_target(assign.lhs_target.as_ref(), &assign.span) {
-            return;
+            return false;
         }
         match self.symbols.get(&assign.lhs).map(|s| s.kind.clone()) {
             Some(SymbolKind::Reg) => {}
@@ -324,42 +420,10 @@ impl Checker {
                 .with_hint("Declare the state with `reg name: type reset value;`.");
             }
         }
-
-        if !locally_assigned.insert(assign.lhs.clone()) {
-            self.error(
-                "RVL0305",
-                format!(
-                    "register `{}` is assigned more than once in the same seq block",
-                    assign.lhs
-                ),
-                Some(assign.span.clone()),
-            )
-            .with_hint("Merge the next-state logic into one assignment.");
-            return;
-        }
-
-        if let Some(previous) = globally_assigned.insert(assign.lhs.clone(), assign.span.clone()) {
-            self.error(
-                "RVL0306",
-                format!(
-                    "register `{}` is assigned in multiple seq blocks",
-                    assign.lhs
-                ),
-                Some(assign.span.clone()),
-            )
-            .with_hint(format!(
-                "Previous assignment appears near line {}.",
-                previous.line
-            ));
-        }
+        true
     }
 
-    fn check_seq_memory_read_target(
-        &mut self,
-        read: &ravel_ast::MemoryRead,
-        locally_assigned: &mut HashSet<String>,
-        globally_assigned: &mut HashMap<String, Span>,
-    ) {
+    fn check_seq_memory_read_target_kind(&mut self, read: &ravel_ast::MemoryRead) {
         match self.symbols.get(&read.target_reg).map(|s| s.kind.clone()) {
             Some(SymbolKind::Reg) => {}
             Some(_) => {
@@ -378,35 +442,6 @@ impl Checker {
                 )
                 .with_hint("Declare the read target with `reg name: type reset value;`.");
             }
-        }
-
-        if !locally_assigned.insert(read.target_reg.clone()) {
-            self.error(
-                "RVL0305",
-                format!(
-                    "register `{}` is assigned more than once in the same seq block",
-                    read.target_reg
-                ),
-                Some(read.span.clone()),
-            )
-            .with_hint("Use one assignment or one memory read target per register.");
-            return;
-        }
-
-        if let Some(previous) = globally_assigned.insert(read.target_reg.clone(), read.span.clone())
-        {
-            self.error(
-                "RVL0306",
-                format!(
-                    "register `{}` is assigned in multiple seq blocks",
-                    read.target_reg
-                ),
-                Some(read.span.clone()),
-            )
-            .with_hint(format!(
-                "Previous assignment appears near line {}.",
-                previous.line
-            ));
         }
     }
 
@@ -632,6 +667,19 @@ impl Checker {
                 for read in &when.memory_reads {
                     self.check_rhs_symbols(read.addr_expr.as_ref(), &read.addr, &read.span);
                 }
+                for assign in &when.else_assigns {
+                    self.check_rhs_symbols(assign.rhs_expr.as_ref(), &assign.rhs, &assign.span);
+                }
+                for write in &when.else_memory_writes {
+                    self.check_rhs_symbols(write.addr_expr.as_ref(), &write.addr, &write.span);
+                    self.check_rhs_symbols(write.data_expr.as_ref(), &write.data, &write.span);
+                    if let Some(enable) = &write.enable {
+                        self.check_rhs_symbols(write.enable_expr.as_ref(), enable, &write.span);
+                    }
+                }
+                for read in &when.else_memory_reads {
+                    self.check_rhs_symbols(read.addr_expr.as_ref(), &read.addr, &read.span);
+                }
             }
         }
 
@@ -657,6 +705,13 @@ impl Checker {
             }
             for when in &seq.whens {
                 for assign in &when.assigns {
+                    self.check_assignment_expr_constraints(
+                        &assign.lhs,
+                        assign.rhs_expr.as_ref(),
+                        &assign.span,
+                    );
+                }
+                for assign in &when.else_assigns {
                     self.check_assignment_expr_constraints(
                         &assign.lhs,
                         assign.rhs_expr.as_ref(),
@@ -712,91 +767,90 @@ impl Checker {
 
     fn check_memory_operations(&mut self, module: &Module) {
         for seq in &module.seqs {
-            let mut writes = HashMap::<String, Span>::new();
-            let mut reads = HashMap::<String, Span>::new();
+            let mut seq_writes = OwnerSet::default();
+            let mut seq_reads = OwnerSet::default();
 
             for write in &seq.memory_writes {
-                if let Some(previous) = writes.insert(write.memory.clone(), write.span.clone()) {
-                    self.report_duplicate_memory_operation(
-                        &write.memory,
-                        "write",
-                        &previous,
-                        &write.span,
-                    );
-                }
-                let Some(memory) = self.memory_info_for_operation(&write.memory, &write.span)
-                else {
-                    continue;
-                };
-                self.check_memory_address(&write.memory, &write.addr_expr, &memory, &write.span);
-                self.check_memory_write_data(&write.memory, &write.data_expr, &memory, &write.span);
-                self.check_memory_write_enable(write.enable_expr.as_ref(), &write.span);
+                self.record_memory_owner(&mut seq_writes, &write.memory, "write", &write.span);
+                self.check_memory_write_operation(write);
             }
 
             for read in &seq.memory_reads {
-                if let Some(previous) = reads.insert(read.memory.clone(), read.span.clone()) {
-                    self.report_duplicate_memory_operation(
-                        &read.memory,
-                        "read",
-                        &previous,
-                        &read.span,
-                    );
-                }
-                let Some(memory) = self.memory_info_for_operation(&read.memory, &read.span) else {
-                    continue;
-                };
-                self.check_memory_address(&read.memory, &read.addr_expr, &memory, &read.span);
-                self.check_memory_read_target(read, &memory);
+                self.record_memory_owner(&mut seq_reads, &read.memory, "read", &read.span);
+                self.check_memory_read_operation(read);
             }
 
             for when in &seq.whens {
-                for write in &when.memory_writes {
-                    if let Some(previous) = writes.insert(write.memory.clone(), write.span.clone())
-                    {
-                        self.report_duplicate_memory_operation(
-                            &write.memory,
-                            "write",
-                            &previous,
-                            &write.span,
-                        );
-                    }
-                    let Some(memory) = self.memory_info_for_operation(&write.memory, &write.span)
-                    else {
-                        continue;
-                    };
-                    self.check_memory_address(
-                        &write.memory,
-                        &write.addr_expr,
-                        &memory,
-                        &write.span,
-                    );
-                    self.check_memory_write_data(
-                        &write.memory,
-                        &write.data_expr,
-                        &memory,
-                        &write.span,
-                    );
-                    self.check_memory_write_enable(write.enable_expr.as_ref(), &write.span);
-                }
-
-                for read in &when.memory_reads {
-                    if let Some(previous) = reads.insert(read.memory.clone(), read.span.clone()) {
-                        self.report_duplicate_memory_operation(
-                            &read.memory,
-                            "read",
-                            &previous,
-                            &read.span,
-                        );
-                    }
-                    let Some(memory) = self.memory_info_for_operation(&read.memory, &read.span)
-                    else {
-                        continue;
-                    };
-                    self.check_memory_address(&read.memory, &read.addr_expr, &memory, &read.span);
-                    self.check_memory_read_target(read, &memory);
-                }
+                let (then_writes, then_reads) =
+                    self.collect_memory_branch_owners(&when.memory_writes, &when.memory_reads);
+                let (else_writes, else_reads) = self.collect_memory_branch_owners(
+                    &when.else_memory_writes,
+                    &when.else_memory_reads,
+                );
+                let control_writes = mutually_exclusive_union(&then_writes, &else_writes);
+                let control_reads = mutually_exclusive_union(&then_reads, &else_reads);
+                self.merge_memory_owners(&mut seq_writes, &control_writes, "write");
+                self.merge_memory_owners(&mut seq_reads, &control_reads, "read");
             }
         }
+    }
+
+    fn collect_memory_branch_owners(
+        &mut self,
+        writes: &[ravel_ast::MemoryWrite],
+        reads: &[ravel_ast::MemoryRead],
+    ) -> (OwnerSet, OwnerSet) {
+        let mut branch_writes = OwnerSet::default();
+        let mut branch_reads = OwnerSet::default();
+        for write in writes {
+            self.record_memory_owner(&mut branch_writes, &write.memory, "write", &write.span);
+            self.check_memory_write_operation(write);
+        }
+        for read in reads {
+            self.record_memory_owner(&mut branch_reads, &read.memory, "read", &read.span);
+            self.check_memory_read_operation(read);
+        }
+        (branch_writes, branch_reads)
+    }
+
+    fn merge_memory_owners(
+        &mut self,
+        seq_owners: &mut OwnerSet,
+        control_owners: &OwnerSet,
+        operation: &str,
+    ) {
+        for (name, span) in control_owners.iter() {
+            self.record_memory_owner(seq_owners, name, operation, span);
+        }
+    }
+
+    fn record_memory_owner(
+        &mut self,
+        owners: &mut OwnerSet,
+        name: &str,
+        operation: &str,
+        span: &Span,
+    ) {
+        if let Some(previous) = owners.insert(name.to_string(), span.clone()) {
+            self.report_duplicate_memory_operation(name, operation, &previous, span);
+        }
+    }
+
+    fn check_memory_write_operation(&mut self, write: &ravel_ast::MemoryWrite) {
+        let Some(memory) = self.memory_info_for_operation(&write.memory, &write.span) else {
+            return;
+        };
+        self.check_memory_address(&write.memory, &write.addr_expr, &memory, &write.span);
+        self.check_memory_write_data(&write.memory, &write.data_expr, &memory, &write.span);
+        self.check_memory_write_enable(write.enable_expr.as_ref(), &write.span);
+    }
+
+    fn check_memory_read_operation(&mut self, read: &ravel_ast::MemoryRead) {
+        let Some(memory) = self.memory_info_for_operation(&read.memory, &read.span) else {
+            return;
+        };
+        self.check_memory_address(&read.memory, &read.addr_expr, &memory, &read.span);
+        self.check_memory_read_target(read, &memory);
     }
 
     fn memory_info_for_operation(&mut self, name: &str, span: &Span) -> Option<MemoryInfo> {
@@ -1824,6 +1878,17 @@ fn ready_valid_fields(
     }
 }
 
+fn mutually_exclusive_union(then_owners: &OwnerSet, else_owners: &OwnerSet) -> OwnerSet {
+    let mut owners = OwnerSet::default();
+    for (name, span) in then_owners.iter() {
+        owners.insert_if_absent(name.to_string(), span.clone());
+    }
+    for (name, span) in else_owners.iter() {
+        owners.insert_if_absent(name.to_string(), span.clone());
+    }
+    owners
+}
+
 fn module_owned_stream_fields(stream: &ravel_ast::StreamPort) -> Vec<String> {
     ready_valid_fields(stream.direction.clone(), &stream.payload_ty)
         .into_iter()
@@ -2151,6 +2216,103 @@ module DuplicateSeqAssignment {
         assert!(
             !codes.contains(&"RVL0306"),
             "same-block duplicate assignment should not also report multi-seq assignment"
+        );
+    }
+
+    #[test]
+    fn accepts_seq_when_else_cross_branch_assignment_owner() {
+        let diagnostics = diagnostics_for(include_str!("../../../examples/seq_when_else.rvl"));
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected no diagnostics, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_seq_when_else_duplicate_assignment_in_one_branch() {
+        let diagnostics = diagnostics_for(include_str!(
+            "../../../examples/invalid/seq_when_else_duplicate_assignment.rvl"
+        ));
+        let codes = codes(&diagnostics);
+
+        assert!(
+            codes.contains(&"RVL0305"),
+            "expected duplicate assignment diagnostic, got {diagnostics:#?}"
+        );
+        assert!(
+            !codes.contains(&"RVL0306"),
+            "same-block duplicate branch assignment should not report multi-seq assignment"
+        );
+    }
+
+    #[test]
+    fn reports_top_level_and_when_else_assignment_conflict() {
+        let diagnostics = diagnostics_for(
+            r#"
+module TopLevelWhenElseConflict {
+  input clk: clock;
+  input rst: reset;
+  input cond: bit;
+  output y: bit;
+
+  reg r: bit reset 0;
+
+  seq on rising(clk) reset rst {
+    r := 0;
+    when cond {
+      r := 1;
+    } else {
+      r := 0;
+    }
+  }
+
+  drive y = r;
+}
+"#,
+        );
+
+        assert!(
+            codes(&diagnostics).contains(&"RVL0305"),
+            "expected top-level/control owner conflict, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn accepts_seq_when_else_cross_branch_memory_owners() {
+        let diagnostics = diagnostics_for(
+            r#"
+module WhenElseMemoryOwners {
+  input clk: clock;
+  input rst: reset;
+  input cond: bit;
+  input wen: bit;
+  input addr_a: u4;
+  input addr_b: u4;
+  input wdata: u8;
+  output y: u8;
+
+  reg rdata: u8 reset 0;
+  memory ram: sync_mem<u8, depth=16, read_latency=1, ports=1>;
+
+  seq on rising(clk) reset rst {
+    when cond {
+      write ram[addr_a] := wdata when wen;
+      read ram[addr_a] -> rdata;
+    } else {
+      write ram[addr_b] := wdata when wen;
+      read ram[addr_b] -> rdata;
+    }
+  }
+
+  drive y = rdata;
+}
+"#,
+        );
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected no diagnostics, got {diagnostics:#?}"
         );
     }
 
@@ -2638,6 +2800,34 @@ module UnsupportedFieldTarget {
         assert!(
             codes(&diagnostics).contains(&"RVL0604"),
             "expected unsupported field target diagnostic, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn unsupported_seq_field_targets_do_not_record_assignment_owners() {
+        let diagnostics = diagnostics_for(
+            r#"
+module UnsupportedSeqFieldTarget {
+  input clk: clock;
+  input rst: reset;
+  input in: bit;
+
+  seq on rising(clk) reset rst {
+    in.ready := 0;
+    in.ready := 1;
+  }
+}
+"#,
+        );
+        let codes = codes(&diagnostics);
+
+        assert!(
+            codes.contains(&"RVL0604"),
+            "expected unsupported field target diagnostic, got {diagnostics:#?}"
+        );
+        assert!(
+            !codes.contains(&"RVL0305"),
+            "unsupported field targets should not also report duplicate seq assignment owners"
         );
     }
 

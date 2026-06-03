@@ -10,7 +10,7 @@ module UnsupportedSeqWhenElse {
     when cond {
       r := 1;
     }
-    else {
+    else if cond {
       r := 0;
     }
   }

@@ -2,8 +2,8 @@
   "diagnostics": [
     {
       "code": "RVL0006",
-      "hint": "Use a single supported `when` guard or a supported ternary assignment expression; do not generate `else` blocks yet.",
-      "message": "sequential `when` else branch is not supported at line 13: else {",
+      "hint": "Use `else { ... }` immediately after a one-level sequential `when` block; `else if`, dangling `else`, and nested else forms are not supported.",
+      "message": "unsupported sequential `else` form at line 13: else if cond {",
       "severity": "Error",
       "span": {
         "column": 1,

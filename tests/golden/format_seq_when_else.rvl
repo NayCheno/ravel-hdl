@@ -1,0 +1,20 @@
+module SeqWhenElse {
+  input clk: clock;
+  input rst: reset;
+  input cond: bit;
+  input a: u8;
+  input b: u8;
+  output y: u8;
+
+  reg state: u8 reset 0;
+
+  seq on rising(clk) reset rst {
+    when cond {
+      state := a;
+    } else {
+      state := b;
+    }
+  }
+
+  drive y = state;
+}

@@ -76,6 +76,18 @@ pub fn emit_systemverilog(module: &Module) -> String {
             for read in &when.memory_reads {
                 emit_memory_read(&mut out, read, &symbols, "        ");
             }
+            if when.has_else {
+                out.push_str("      end else begin\n");
+                for assign in &when.else_assigns {
+                    emit_seq_assign(&mut out, assign, &symbols, "        ");
+                }
+                for write in &when.else_memory_writes {
+                    emit_memory_write(&mut out, write, &symbols, "        ");
+                }
+                for read in &when.else_memory_reads {
+                    emit_memory_read(&mut out, read, &symbols, "        ");
+                }
+            }
             out.push_str("      end\n");
         }
         out.push_str("    end\n");
@@ -570,6 +582,25 @@ mod tests {
         assert_eq!(
             emit_systemverilog(&module),
             include_str!("../../../tests/golden/ready_valid_when.sv")
+        );
+    }
+
+    #[test]
+    fn emits_seq_when_else_golden_systemverilog() {
+        let module = ravel_parser::parse_module(
+            include_str!("../../../examples/seq_when_else.rvl"),
+            "examples/seq_when_else.rvl",
+        )
+        .expect("seq_when_else example should parse");
+        let diagnostics = ravel_check::check_module(&module);
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected checked seq_when_else before emission, got {diagnostics:#?}"
+        );
+        assert_eq!(
+            emit_systemverilog(&module),
+            include_str!("../../../tests/golden/seq_when_else.sv")
         );
     }
 

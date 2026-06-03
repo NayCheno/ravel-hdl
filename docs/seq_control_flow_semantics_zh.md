@@ -1,9 +1,9 @@
 # Sequential Control-Flow Semantics
 
-本文冻结 Phase 7A 的 one-level sequential `when else` 语义，用于后续实现切片。
-本文档本身不改变当前支持能力：当前 compiler 仍只支持 `seq` 内一层
-`when expr { ... }` guard；`else`、nested `when` 和 `match` 仍由 parser diagnostics
-锁定为 unsupported。
+本文冻结并记录 Phase 7A/P7B 的 one-level sequential `when else` 语义。
+当前 compiler 已支持 `seq` 内一层 `when expr { ... }` 和
+`when expr { ... } else { ... }` guard；nested `when`、`else if`、dangling
+`else` 和 `match` 仍由 parser diagnostics 锁定为 unsupported。
 
 ## Current Support
 
@@ -14,20 +14,20 @@
 - top-level sync memory read/write；
 - 一层 `when expr { ... }`，branch 内允许 ordinary seq assignment 和当前
   sync memory read/write slice；
+- 一层 `when expr { ... } else { ... }`，true/else branch 互斥执行；
 - `when` condition 必须能推导为 `bool` 或 one-bit signal，否则报告 `RVL0310`。
 
 当前不支持：
 
-- `when expr { ... } else { ... }`；
 - nested `when`；
 - `match` / FSM dispatch；
 - `else if`；
 - `comb` 或 module scope 中的 `when`；
 - ready/valid pipeline/FIFO scheduling 或 memory method-call control semantics。
 
-## Planned One-Level `when else`
+## One-Level `when else`
 
-后续最小垂直切片只接受以下形态：
+当前最小垂直切片只接受以下形态：
 
 ```ravel
 seq on rising(clk) reset rst {
@@ -127,13 +127,12 @@ end
 - `else` 不紧跟一个刚闭合的 one-level sequential `when`；
 - nested `when` 内出现的 else，直到 nested `when` 本身毕业。
 
-当前 `examples/invalid/unsupported_seq_when_else.rvl` 在 P7B 实现时必须改写为仍
-unsupported 的 else form，或者替换为新的 invalid fixture，避免测试名称和实际行为
-冲突。
+当前 `examples/invalid/unsupported_seq_when_else.rvl` 已改写为 `else if` fixture，
+用于继续覆盖 `RVL0006`。
 
 ## Non-Goals
 
-Phase 7A/P7B 不实现：
+当前 one-level `when else` slice 不实现：
 
 - nested `when`；
 - `match`；
@@ -145,7 +144,7 @@ Phase 7A/P7B 不实现：
 
 ## Graduation Checklist
 
-one-level `when else` 只有在以下内容全部完成后才能写入 current support：
+one-level `when else` 已因以下内容全部完成而写入 current support：
 
 - grammar 更新；
 - `SeqWhen` AST branch 表示更新；
