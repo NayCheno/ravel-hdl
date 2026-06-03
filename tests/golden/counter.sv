@@ -11,7 +11,7 @@ module Counter (
     if (rst) begin
       count <= 0;
     end else begin
-      count <= en ? count + 1 : count;
+      count <= (en ? (count + 1) : count);
     end
   end
 

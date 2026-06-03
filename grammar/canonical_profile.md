@@ -28,8 +28,8 @@ counter-class subset: `module`, ports, `reg reset`, `seq`, and `drive`.
   operators are still outside the typed-checking gate. Direct `zext` / `sext` /
   `trunc(identifier, width)` RHS forms and supported `+` / `-` binary helper
   expressions are lowered by the SV emitter, as are supported comparison
-  expressions; helper calls inside boolean or ternary expressions are still
-  outside the emitter gate.
+  expressions and ternary expressions. Boolean operators, field access, method
+  calls, and arbitrary helper nesting are still outside the emitter gate.
 
 ## Required layout
 
@@ -81,8 +81,8 @@ y = a + b;
 
 when width behavior matters.
 
-Do not use boolean operators or ternary expressions in current `emit-sv`
-validation gates until expression lowering covers those forms.
+Do not use boolean operators in current `emit-sv` validation gates until
+expression lowering covers those forms.
 
 The planned expression and width-checking boundary is recorded in
 `docs/expression_width_policy_zh.md`; it is a design prerequisite for later

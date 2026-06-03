@@ -123,6 +123,11 @@ fn lower_parsed_expr(expr: &Expr, symbols: &HashMap<String, Type>) -> Option<Str
         Expr::Ident(name) => Some(name.clone()),
         Expr::IntLiteral(value) => Some(value.clone()),
         Expr::Binary { op, lhs, rhs } => lower_binary_expr(*op, lhs, rhs, symbols),
+        Expr::Ternary {
+            cond,
+            when_true,
+            when_false,
+        } => lower_ternary_expr(cond, when_true, when_false, symbols),
         Expr::Call { callee, args } if is_width_helper(callee) => {
             lower_width_helper(callee, args, symbols)
         }
@@ -143,6 +148,18 @@ fn lower_binary_expr(
     let lhs = lower_parsed_expr(lhs, symbols)?;
     let rhs = lower_parsed_expr(rhs, symbols)?;
     Some(format!("({lhs} {} {rhs})", binary_op_label(op)))
+}
+
+fn lower_ternary_expr(
+    cond: &Expr,
+    when_true: &Expr,
+    when_false: &Expr,
+    symbols: &HashMap<String, Type>,
+) -> Option<String> {
+    let cond = lower_parsed_expr(cond, symbols)?;
+    let when_true = lower_parsed_expr(when_true, symbols)?;
+    let when_false = lower_parsed_expr(when_false, symbols)?;
+    Some(format!("({cond} ? {when_true} : {when_false})"))
 }
 
 fn is_supported_binary_op(op: BinaryOp) -> bool {
@@ -406,6 +423,40 @@ mod tests {
         assert_eq!(
             emit_systemverilog(&module),
             include_str!("../../../tests/golden/comparison_lowering.sv")
+        );
+    }
+
+    #[test]
+    fn emits_ternary_lowering_contract() {
+        let module = ravel_parser::parse_module(
+            r#"module TernaryLowering {
+  input a: u8;
+  input b: u8;
+  output y: u8;
+
+  wire sum: u9;
+  wire overflow: bit;
+
+  comb {
+    sum = zext(a, 9) + zext(b, 9);
+    overflow = sum > 255;
+  }
+
+  drive y = overflow ? 255 : trunc(sum, 8);
+}
+"#,
+            "ternary_lowering.rvl",
+        )
+        .expect("ternary lowering source should parse");
+        let diagnostics = ravel_check::check_module(&module);
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected checked ternary lowering before emission, got {diagnostics:#?}"
+        );
+        assert_eq!(
+            emit_systemverilog(&module),
+            include_str!("../../../tests/golden/ternary_lowering.sv")
         );
     }
 }

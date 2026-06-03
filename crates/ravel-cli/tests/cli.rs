@@ -228,6 +228,42 @@ fn emit_sv_comparison_lowering_matches_golden() {
 }
 
 #[test]
+fn emit_sv_ternary_lowering_matches_golden() {
+    let temp_dir = temp_dir("ternary-lowering");
+    let source_path = temp_dir.join("ternary_lowering.rvl");
+    std::fs::write(
+        &source_path,
+        r#"module TernaryLowering {
+  input a: u8;
+  input b: u8;
+  output y: u8;
+
+  wire sum: u9;
+  wire overflow: bit;
+
+  comb {
+    sum = zext(a, 9) + zext(b, 9);
+    overflow = sum > 255;
+  }
+
+  drive y = overflow ? 255 : trunc(sum, 8);
+}
+"#,
+    )
+    .expect("ternary lowering fixture should be written");
+
+    let output = run("ravel", &["emit-sv", source_path.to_str().unwrap()]);
+
+    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
+    assert_eq!(
+        stdout(&output),
+        include_str!("../../../tests/golden/ternary_lowering.sv")
+    );
+
+    let _ = std::fs::remove_dir_all(temp_dir);
+}
+
+#[test]
 fn emit_sv_counter_writes_output_file() {
     let temp_dir = temp_dir("emit-sv");
     let output_path = temp_dir.join("nested").join("counter.sv");

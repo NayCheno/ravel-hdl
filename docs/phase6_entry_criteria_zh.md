@@ -51,8 +51,8 @@ docs 同步完成后，才能进入 current support 声明。
   contextual integer literals in comparisons, plus ternary condition/branch
   type checking and unsigned contextual integer literals in ternary branches;
   emitter lowers direct helper-call RHS, supported binary arithmetic helper
-  expressions, and supported comparison expressions; ternary SV lowering is
-  still out of scope, and `ast-json` still keeps raw-RHS behavior.
+  expressions, supported comparison expressions, and supported ternary
+  expressions; `ast-json` still keeps raw-RHS behavior.
 
 ## 不作为进入条件
 
@@ -87,7 +87,7 @@ implementation slice。
 1. Expression parser / typed expression AST 的最小内部切片。
 2. Width checker 和 helper lowering for `zext` / `sext` / `trunc` plus minimal
    binary arithmetic, comparison, and ternary inference。
-3. `satadd_001` 升级评估，前提是 SV golden 证明 helper 和 ternary 已 lower。
+3. `satadd_001` 升级评估，前提是 full-example SV golden 和 gate 决策明确。
 4. Ready/valid passthrough primitive，前提是 field access 不依赖 raw string hack。
 5. Single-port sync memory primitive。
 6. Pipeline、FIFO、memory accumulator 等组合 feature。

@@ -72,10 +72,10 @@ diagnostic code 是 repair contract：已有 code 不应为了重新分组而重
 完全落地前，direct `zext` / `sext` / `trunc(identifier, width)` RHS 和
 supported `+` / `-` binary helper expressions 已有 SystemVerilog lowering；
 comparison 已有 inferable operand、unsigned contextual integer literal checker
-和 SystemVerilog lowering 小切片；ternary 已有 condition / branch checker 和
-unsigned contextual branch literal checker，但 ternary SystemVerilog lowering、
-boolean operator 或其他 nested helper expressions 仍不代表完整 typed width
-checking 或 SystemVerilog lowering 已支持。
+和 SystemVerilog lowering 小切片；ternary 已有 condition / branch checker、
+unsigned contextual branch literal checker 和 SystemVerilog lowering 小切片。
+boolean operator、field/method access 或其他 arbitrary nested helper expressions
+仍不代表完整 typed width checking 或 SystemVerilog lowering 已支持。
 
 ## 评估指标
 

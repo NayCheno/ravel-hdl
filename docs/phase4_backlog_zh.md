@@ -761,6 +761,37 @@ cargo run -p ravel-cli -- check examples/saturating_add.rvl
 make validate
 ```
 
+### P6E-17 Lower supported ternary expressions in SV emitter（已完成）
+
+范围：
+
+- `ravel-emit-sv` lower supported ternary expression trees。
+- Ternary condition / branch 复用当前 parsed expression lowering：identifier、
+  integer literal、direct helper call、supported binary arithmetic、supported
+  comparison，以及 nested supported ternary。
+- 输出使用括号包住 ternary expression，避免 precedence ambiguity。
+- 不 lower boolean operator、field access、method call 或 arbitrary helper
+  nesting。
+- 不把 `saturating_add` 自动升级为 benchmark gate；full-example SV golden 和
+  gate 决策保留为后续独立切片。
+
+验收：
+
+- `ravel-emit-sv` golden 覆盖 ternary lowering。
+- CLI `emit-sv` integration test 覆盖同一 golden。
+- `tests/golden/counter.sv` 同步 counter seq RHS 的 parsed ternary lowering。
+- project status、canonical profile、test docs 和 benchmark graduation criteria
+  明确 ternary lowering 与 full-example benchmark graduation 的边界。
+
+验证：
+
+```bash
+cargo test -p ravel-emit-sv
+cargo test -p ravel-cli --test cli
+cargo run -p ravel-cli -- emit-sv examples/saturating_add.rvl
+make validate
+```
+
 ## Phase 6+ Parking Lot
 
 以下仍是设计目标，不是下一批实现 gate：

@@ -51,13 +51,14 @@
   signedness、同宽度的 integer-like 类型、同 one-bit 类型或同 `bool`，错误
   使用 `RVL0615`。ternary branch 已支持 unsigned contextual integer literal。
 - `ravel-emit-sv` 已 lower direct `zext` / `sext` / `trunc(identifier, width)`
-  RHS、supported `+` / `-` binary arithmetic tree 中的 helper calls，以及
-  supported comparison expressions；boolean operator、ternary、enum constant、
-  typed literal 和复杂位宽转换仍保持 raw RHS。
+  RHS、supported `+` / `-` binary arithmetic tree 中的 helper calls、
+  supported comparison expressions，以及 supported ternary expressions；
+  boolean operator、enum constant、typed literal、field/method access 和复杂位宽
+  转换仍保持 raw RHS。
 - `examples/saturating_add.rvl` 能通过当前 check，且其中 `zext + zext`
-  binary sum 与 `sum > 255` comparison 已进入当前 checker/emitter 小切片；但
-  ternary 只进入当前 checker 小切片，ternary SV lowering 仍未纳入，这仍不
-  代表该 example 已成为 synthesizable gate。
+  binary sum、`sum > 255` comparison 与 ternary drive RHS 已进入当前
+  checker/emitter 小切片；但该 example 仍需要显式 golden/gate 决策后才
+  能成为正式 synthesizable benchmark gate。
 
 ## 决策
 
