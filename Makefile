@@ -23,6 +23,8 @@ validate: fmt test lint
 	cargo run -p ravel-cli -- emit-sv examples/saturating_add.rvl
 	cargo run -p ravel-cli -- check examples/ready_valid_pass.rvl
 	cargo run -p ravel-cli -- emit-sv examples/ready_valid_pass.rvl
+	cargo run -p ravel-cli -- check examples/single_port_mem.rvl
+	cargo run -p ravel-cli -- emit-sv examples/single_port_mem.rvl
 	uv lock --check
 	uv run python -m unittest discover -s tests/python
 	uv run python scripts/run_benchmarks.py --help

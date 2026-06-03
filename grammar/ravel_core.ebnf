@@ -1,7 +1,7 @@
 (* RavelHDL v0.1 core EBNF draft *)
 
 module      = "module" ident "{" item* "}" ;
-item        = port_decl | stream_decl | reg_decl | wire_decl | comb_block | seq_block | drive_decl | assert_decl ;
+item        = port_decl | stream_decl | reg_decl | wire_decl | memory_decl | comb_block | seq_block | drive_decl | assert_decl ;
 
 port_decl   = direction ident ":" type ";" ;
 stream_decl = "stream" ident ":" direction ready_valid_type ";" ;
@@ -10,6 +10,7 @@ ready_valid_type = "ready_valid" "<" type ">" ;
 
 reg_decl    = "reg" ident ":" type "reset" expr ";" ;
 wire_decl   = "wire" ident ":" type ";" ;
+memory_decl = "memory" ident ":" "sync_mem" "<" type "," "depth" "=" digit+ "," "read_latency" "=" "1" "," "ports" "=" "1" ">" ";" ;
 
 drive_decl  = "drive" target_ref "=" expr ";" ;
 
@@ -17,7 +18,9 @@ comb_block  = "comb" "{" comb_stmt* "}" ;
 comb_stmt   = target_ref "=" expr ";" ;
 
 seq_block   = "seq" "on" "rising" "(" ident ")" "reset" ident "{" seq_stmt* "}" ;
-seq_stmt    = target_ref ":=" expr ";" | when_stmt | match_stmt ;
+seq_stmt    = target_ref ":=" expr ";" | memory_write | memory_read | when_stmt | match_stmt ;
+memory_write = "write" ident "[" expr "]" ":=" expr ("when" expr)? ";" ;
+memory_read  = "read" ident "[" expr "]" "->" ident ";" ;
 
 when_stmt   = "when" expr "{" seq_stmt* "}" ("else" "{" seq_stmt* "}")? ;
 match_stmt  = "match" expr "{" match_arm* "}" ;

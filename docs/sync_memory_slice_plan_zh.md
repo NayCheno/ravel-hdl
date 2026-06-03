@@ -1,21 +1,24 @@
 # Sync Memory Primitive 最小切片计划
 
-更新时间：2026-06-03。
+更新时间：2026-06-04。
 
-本文是 Phase 6 readiness 文档，不实现 `memory` / `sync_mem` 语法。
-`examples/memory_accumulator.rvl` 当前仍是 design target，并已作为
-unsupported parse-phase diagnostics 测试锁定。
+本文记录 Phase 6 sync memory primitive 的第一垂直切片。当前已实现
+`memory ... sync_mem<..., depth=N, read_latency=1, ports=1>` 的 single-port
+read-first core syntax。`examples/memory_accumulator.rvl` 当前仍是 design
+target，并已作为 unsupported diagnostics 测试锁定。
 
 ## 当前状态
 
-- 当前 parser 不接受 `memory ram: sync_mem<...>;`。
-- 当前 AST 没有 memory declaration、memory read 或 memory write statement。
-- 当前 checker 不检查 address width、data width、read/write collision 或 port
-  conflict。
-- 当前 emitter 没有 RAM pattern。
+- 当前 parser / AST 接受 memory declaration、`write ram[addr] := data when en;`
+  和 `read ram[addr] -> reg;`。
+- 当前 checker 使用 `RVL0801`-`RVL0807` 检查 depth/latency/ports、operation
+  target、address width、write data、write enable、read target 和单端口重复
+  operation。
+- 当前 emitter 生成 module-local unpacked array 和 `always_ff` read/write pattern。
+- 当前 formatter 支持 canonical rendering。
 - 当前 expression policy 已能把 `data.read(rptr)` 这类 method call 保存为
   internal Expr AST，并用 `RVL0605` 报告 unsupported；memory semantics 和
-  lowering 仍未实现。
+  lowering 对 method-call surface 仍未实现。
 
 ## 第一垂直切片决策
 
@@ -46,8 +49,9 @@ module SinglePortMem {
 }
 ```
 
-该 syntax 是计划，不是当前 grammar。实现时必须作为 grammar / AST / parser /
-checker / emitter / CLI tests / docs 的完整垂直切片提交。
+该 syntax 已作为 grammar / AST / parser / checker / emitter / formatter / CLI
+tests / docs 的完整垂直切片实现。`ram.read(addr)` / `ram.write(...)`
+method-call surface 仍未实现。
 
 ## Semantics
 
@@ -118,17 +122,17 @@ logic [31:0] ram [0:15];
 - write-first/no-change policy options；
 - Verilator/Yosys synthesis gates。
 
-## Required Tests
+## Implemented Tests
 
-第一实现 commit 至少需要：
+当前第一切片已覆盖：
 
 - parser unit test：memory declaration、read statement、write statement；
 - checker tests：bad depth、unsupported latency/ports、addr width too small、wrong
-  data width、read target not reg、duplicate memory operation；
-- CLI JSON diagnostics for one invalid memory fixture；
-- emitter golden for `SinglePortMem`；
-- formatter behavior decision：either support memory syntax in canonical renderer or
-  explicitly reject formatting until renderer support lands in the same slice；
+  data width、write enable mismatch、read target not reg、duplicate memory
+  operation；
+- CLI JSON diagnostics for `examples/invalid/bad_sync_memory.rvl`；
+- emitter golden for `examples/single_port_mem.rvl`；
+- formatter golden for `examples/single_port_mem.rvl`；
 - status docs update that only the single-port read-first slice is supported。
 
 ## Non-Goals
@@ -145,7 +149,7 @@ logic [31:0] ram [0:15];
 
 ## Graduation Rule
 
-`examples/memory_accumulator.rvl` can graduate only after expression checking,
-memory read/write syntax, SV golden or simulation gate, diagnostics tests, and
-status docs all exist. A benchmark JSONL `check_pass` row alone is not a support
-claim.
+`examples/memory_accumulator.rvl` can graduate only after accumulator/control
+semantics, memory method/core integration, SV golden or simulation gate,
+diagnostics tests, and status docs all exist. A benchmark JSONL `check_pass`
+row alone is not a support claim.

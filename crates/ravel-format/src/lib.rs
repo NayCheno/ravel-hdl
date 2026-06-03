@@ -75,6 +75,24 @@ pub fn format_module(module: &Module) -> String {
     write_group(
         &mut out,
         &mut wrote_group,
+        !module.memories.is_empty(),
+        |out| {
+            for memory in &module.memories {
+                out.push_str(&format!(
+                    "  memory {}: sync_mem<{}, depth={}, read_latency={}, ports={}>;\n",
+                    memory.name.trim(),
+                    format_type(&memory.elem_ty),
+                    memory.depth,
+                    memory.read_latency,
+                    memory.ports
+                ));
+            }
+        },
+    );
+
+    write_group(
+        &mut out,
+        &mut wrote_group,
         !module.combs.is_empty(),
         |out| {
             for (index, comb) in module.combs.iter().enumerate() {
@@ -109,6 +127,26 @@ pub fn format_module(module: &Module) -> String {
                     "    {} := {};\n",
                     assign.lhs.trim(),
                     assign.rhs.trim()
+                ));
+            }
+            for write in &seq.memory_writes {
+                out.push_str(&format!(
+                    "    write {}[{}] := {}",
+                    write.memory.trim(),
+                    write.addr.trim(),
+                    write.data.trim()
+                ));
+                if let Some(enable) = &write.enable {
+                    out.push_str(&format!(" when {}", enable.trim()));
+                }
+                out.push_str(";\n");
+            }
+            for read in &seq.memory_reads {
+                out.push_str(&format!(
+                    "    read {}[{}] -> {};\n",
+                    read.memory.trim(),
+                    read.addr.trim(),
+                    read.target_reg.trim()
                 ));
             }
             out.push_str("  }\n");
@@ -250,6 +288,20 @@ mod tests {
         assert_eq!(
             format_module(&module),
             include_str!("../../../tests/golden/format_ready_valid_pass.rvl")
+        );
+    }
+
+    #[test]
+    fn formats_single_port_memory_source() {
+        let module = ravel_parser::parse_module(
+            include_str!("../../../examples/single_port_mem.rvl"),
+            "examples/single_port_mem.rvl",
+        )
+        .expect("single_port_mem example should parse");
+
+        assert_eq!(
+            format_module(&module),
+            include_str!("../../../tests/golden/format_single_port_mem.rvl")
         );
     }
 }

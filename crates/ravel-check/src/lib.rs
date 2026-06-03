@@ -10,6 +10,7 @@ enum SymbolKind {
     Output,
     Wire,
     Reg,
+    Memory,
     StreamField { direction: Direction },
 }
 
@@ -20,10 +21,17 @@ struct Symbol {
     span: Span,
 }
 
+#[derive(Clone, Debug)]
+struct MemoryInfo {
+    elem_ty: Type,
+    depth: u32,
+}
+
 pub fn check_module(module: &Module) -> Vec<Diagnostic> {
     let mut cx = Checker {
         symbols: HashMap::new(),
         stream_names: HashSet::new(),
+        memories: HashMap::new(),
         diagnostics: Vec::new(),
     };
     cx.collect_symbols(module);
@@ -32,6 +40,7 @@ pub fn check_module(module: &Module) -> Vec<Diagnostic> {
     cx.check_drives(module);
     cx.check_rhs_references(module);
     cx.check_assignment_expression_widths(module);
+    cx.check_memory_operations(module);
     cx.check_clock_reset(module);
     cx.diagnostics
 }
@@ -39,6 +48,7 @@ pub fn check_module(module: &Module) -> Vec<Diagnostic> {
 struct Checker {
     symbols: HashMap<String, Symbol>,
     stream_names: HashSet<String>,
+    memories: HashMap<String, MemoryInfo>,
     diagnostics: Vec<Diagnostic>,
 }
 
@@ -95,6 +105,33 @@ impl Checker {
             );
         }
 
+        for memory in &module.memories {
+            if self.stream_names.contains(&memory.name) {
+                self.error(
+                    "RVL0101",
+                    format!("duplicate declaration of `{}`", memory.name),
+                    Some(memory.span.clone()),
+                );
+                continue;
+            }
+            self.check_memory_decl(memory);
+            self.define(
+                memory.name.clone(),
+                Symbol {
+                    kind: SymbolKind::Memory,
+                    ty: memory.elem_ty.clone(),
+                    span: memory.span.clone(),
+                },
+            );
+            self.memories.insert(
+                memory.name.clone(),
+                MemoryInfo {
+                    elem_ty: memory.elem_ty.clone(),
+                    depth: memory.depth,
+                },
+            );
+        }
+
         for reg in &module.regs {
             if reg.reset.trim().is_empty() {
                 self.error(
@@ -113,6 +150,54 @@ impl Checker {
                     span: reg.span.clone(),
                 },
             );
+        }
+    }
+
+    fn check_memory_decl(&mut self, memory: &ravel_ast::MemoryDecl) {
+        if !is_memory_element_type(&memory.elem_ty) {
+            self.error(
+                "RVL0801",
+                format!(
+                    "memory `{}` element type {} is not supported",
+                    memory.name,
+                    type_label(&memory.elem_ty)
+                ),
+                Some(memory.span.clone()),
+            )
+            .with_hint("Use `bit`, `uN`, or `iN` for the first sync memory slice.");
+        }
+
+        if memory.depth == 0 {
+            self.error(
+                "RVL0801",
+                format!("memory `{}` depth must be greater than zero", memory.name),
+                Some(memory.span.clone()),
+            )
+            .with_hint("Use `sync_mem<T, depth=N, read_latency=1, ports=1>` with N > 0.");
+        }
+
+        if memory.read_latency != 1 {
+            self.error(
+                "RVL0801",
+                format!(
+                    "memory `{}` read_latency={} is not supported",
+                    memory.name, memory.read_latency
+                ),
+                Some(memory.span.clone()),
+            )
+            .with_hint("The first sync memory slice only supports `read_latency=1`.");
+        }
+
+        if memory.ports != 1 {
+            self.error(
+                "RVL0801",
+                format!(
+                    "memory `{}` ports={} is not supported",
+                    memory.name, memory.ports
+                ),
+                Some(memory.span.clone()),
+            )
+            .with_hint("The first sync memory slice only supports `ports=1`.");
         }
     }
 
@@ -166,6 +251,14 @@ impl Checker {
                 }
                 match self.symbols.get(&assign.lhs).map(|s| s.kind.clone()) {
                     Some(SymbolKind::Reg) => {}
+                    Some(SymbolKind::Memory) => {
+                        self.error(
+                            "RVL0303",
+                            format!("`:=` target `{}` is a memory", assign.lhs),
+                            Some(assign.span.clone()),
+                        )
+                        .with_hint("Use `write memory[addr] := data when enable;` in `seq`.");
+                    }
                     Some(SymbolKind::StreamField { .. }) => {
                         self.error(
                             "RVL0702",
@@ -226,6 +319,57 @@ impl Checker {
                     ));
                 }
             }
+
+            for read in &seq.memory_reads {
+                match self.symbols.get(&read.target_reg).map(|s| s.kind.clone()) {
+                    Some(SymbolKind::Reg) => {}
+                    Some(_) => {
+                        self.error(
+                            "RVL0806",
+                            format!("memory read target `{}` is not a register", read.target_reg),
+                            Some(read.span.clone()),
+                        )
+                        .with_hint("Read sync memory data into a declared `reg`.");
+                    }
+                    None => {
+                        self.error(
+                            "RVL0806",
+                            format!("memory read target `{}` is not declared", read.target_reg),
+                            Some(read.span.clone()),
+                        )
+                        .with_hint("Declare the read target with `reg name: type reset value;`.");
+                    }
+                }
+
+                if !locally_assigned.insert(read.target_reg.clone()) {
+                    self.error(
+                        "RVL0305",
+                        format!(
+                            "register `{}` is assigned more than once in the same seq block",
+                            read.target_reg
+                        ),
+                        Some(read.span.clone()),
+                    )
+                    .with_hint("Use one assignment or one memory read target per register.");
+                }
+
+                if let Some(previous) =
+                    globally_assigned.insert(read.target_reg.clone(), read.span.clone())
+                {
+                    self.error(
+                        "RVL0306",
+                        format!(
+                            "register `{}` is assigned in multiple seq blocks",
+                            read.target_reg
+                        ),
+                        Some(read.span.clone()),
+                    )
+                    .with_hint(format!(
+                        "Previous assignment appears near line {}.",
+                        previous.line
+                    ));
+                }
+            }
         }
     }
 
@@ -255,6 +399,14 @@ impl Checker {
                             Some(assign.span.clone()),
                         )
                         .with_hint("Registers must be updated in `seq` with `:=`.");
+                    }
+                    Some(SymbolKind::Memory) => {
+                        self.error(
+                            "RVL0402",
+                            format!("comb assignment target `{}` is a memory", assign.lhs),
+                            Some(assign.span.clone()),
+                        )
+                        .with_hint("Use memory read/write statements inside `seq`.");
                     }
                     Some(SymbolKind::Input) => {
                         self.error(
@@ -344,6 +496,14 @@ impl Checker {
                     )
                     .with_hint("Use `:=` inside `seq` to update registers.");
                 }
+                Some(SymbolKind::Memory) => {
+                    self.error(
+                        "RVL0204",
+                        format!("cannot `drive` memory `{}`", drive.lhs),
+                        Some(drive.span.clone()),
+                    )
+                    .with_hint("Use memory read/write statements inside `seq`.");
+                }
                 None => {
                     self.error(
                         "RVL0205",
@@ -410,6 +570,16 @@ impl Checker {
             for assign in &seq.assigns {
                 self.check_rhs_symbols(assign.rhs_expr.as_ref(), &assign.rhs, &assign.span);
             }
+            for write in &seq.memory_writes {
+                self.check_rhs_symbols(write.addr_expr.as_ref(), &write.addr, &write.span);
+                self.check_rhs_symbols(write.data_expr.as_ref(), &write.data, &write.span);
+                if let Some(enable) = &write.enable {
+                    self.check_rhs_symbols(write.enable_expr.as_ref(), enable, &write.span);
+                }
+            }
+            for read in &seq.memory_reads {
+                self.check_rhs_symbols(read.addr_expr.as_ref(), &read.addr, &read.span);
+            }
         }
 
         for comb in &module.combs {
@@ -451,6 +621,206 @@ impl Checker {
                 &drive.span,
             );
         }
+    }
+
+    fn check_memory_operations(&mut self, module: &Module) {
+        for seq in &module.seqs {
+            let mut writes = HashMap::<String, Span>::new();
+            let mut reads = HashMap::<String, Span>::new();
+
+            for write in &seq.memory_writes {
+                if let Some(previous) = writes.insert(write.memory.clone(), write.span.clone()) {
+                    self.report_duplicate_memory_operation(
+                        &write.memory,
+                        "write",
+                        &previous,
+                        &write.span,
+                    );
+                }
+                let Some(memory) = self.memory_info_for_operation(&write.memory, &write.span)
+                else {
+                    continue;
+                };
+                self.check_memory_address(&write.memory, &write.addr_expr, &memory, &write.span);
+                self.check_memory_write_data(&write.memory, &write.data_expr, &memory, &write.span);
+                self.check_memory_write_enable(write.enable_expr.as_ref(), &write.span);
+            }
+
+            for read in &seq.memory_reads {
+                if let Some(previous) = reads.insert(read.memory.clone(), read.span.clone()) {
+                    self.report_duplicate_memory_operation(
+                        &read.memory,
+                        "read",
+                        &previous,
+                        &read.span,
+                    );
+                }
+                let Some(memory) = self.memory_info_for_operation(&read.memory, &read.span) else {
+                    continue;
+                };
+                self.check_memory_address(&read.memory, &read.addr_expr, &memory, &read.span);
+                self.check_memory_read_target(read, &memory);
+            }
+        }
+    }
+
+    fn memory_info_for_operation(&mut self, name: &str, span: &Span) -> Option<MemoryInfo> {
+        match self.symbols.get(name).map(|symbol| symbol.kind.clone()) {
+            Some(SymbolKind::Memory) => self.memories.get(name).cloned(),
+            Some(_) => {
+                self.error(
+                    "RVL0802",
+                    format!("memory operation target `{name}` is not a memory"),
+                    Some(span.clone()),
+                )
+                .with_hint("Declare the target with `memory name: sync_mem<...>;`.");
+                None
+            }
+            None => {
+                self.error(
+                    "RVL0802",
+                    format!("memory `{name}` is not declared"),
+                    Some(span.clone()),
+                )
+                .with_hint("Declare the target with `memory name: sync_mem<...>;`.");
+                None
+            }
+        }
+    }
+
+    fn check_memory_address(
+        &mut self,
+        name: &str,
+        addr_expr: &Option<Expr>,
+        memory: &MemoryInfo,
+        span: &Span,
+    ) {
+        let Some(expr) = addr_expr else {
+            return;
+        };
+        let Some(addr_ty) = self.infer_expr_type(expr, span) else {
+            return;
+        };
+        let Some(addr_width) = unsigned_target_width(&addr_ty) else {
+            self.error(
+                "RVL0803",
+                format!(
+                    "memory `{name}` address must be unsigned, got type {}",
+                    type_label(&addr_ty)
+                ),
+                Some(span.clone()),
+            )
+            .with_hint("Use a `bit` or `uN` address expression.");
+            return;
+        };
+        let required = address_width_for_depth(memory.depth);
+        if addr_width < required {
+            self.error(
+                "RVL0803",
+                format!(
+                    "memory `{name}` address width {addr_width} cannot cover depth {}",
+                    memory.depth
+                ),
+                Some(span.clone()),
+            )
+            .with_hint(format!("Use an address type at least `u{required}`."));
+        }
+    }
+
+    fn check_memory_write_data(
+        &mut self,
+        name: &str,
+        data_expr: &Option<Expr>,
+        memory: &MemoryInfo,
+        span: &Span,
+    ) {
+        let Some(expr) = data_expr else {
+            return;
+        };
+        let Some(data_ty) = self.infer_expr_type(expr, span) else {
+            return;
+        };
+        if data_ty == memory.elem_ty {
+            return;
+        }
+        self.error(
+            "RVL0804",
+            format!(
+                "memory `{name}` write data type {} does not match element type {}",
+                type_label(&data_ty),
+                type_label(&memory.elem_ty)
+            ),
+            Some(span.clone()),
+        )
+        .with_hint("Write data must exactly match the memory element type.");
+    }
+
+    fn check_memory_write_enable(&mut self, enable_expr: Option<&Expr>, span: &Span) {
+        let Some(expr) = enable_expr else {
+            return;
+        };
+        let Some(enable_ty) = self.infer_expr_type(expr, span) else {
+            return;
+        };
+        if is_boolean_operand_type(&enable_ty) {
+            return;
+        }
+        self.error(
+            "RVL0805",
+            format!(
+                "memory write enable must be bool or one-bit, got type {}",
+                type_label(&enable_ty)
+            ),
+            Some(span.clone()),
+        )
+        .with_hint("Use a `bit`, `u1`, or `bool` write enable.");
+    }
+
+    fn check_memory_read_target(&mut self, read: &ravel_ast::MemoryRead, memory: &MemoryInfo) {
+        let Some(target_ty) = self.symbols.get(&read.target_reg).map(|symbol| {
+            if matches!(symbol.kind, SymbolKind::Reg) {
+                Some(symbol.ty.clone())
+            } else {
+                None
+            }
+        }) else {
+            return;
+        };
+        let Some(target_ty) = target_ty else {
+            return;
+        };
+        if target_ty == memory.elem_ty {
+            return;
+        }
+        self.error(
+            "RVL0806",
+            format!(
+                "memory read target `{}` type {} does not match element type {}",
+                read.target_reg,
+                type_label(&target_ty),
+                type_label(&memory.elem_ty)
+            ),
+            Some(read.span.clone()),
+        )
+        .with_hint("Read sync memory data into a register with the same type.");
+    }
+
+    fn report_duplicate_memory_operation(
+        &mut self,
+        name: &str,
+        operation: &str,
+        previous: &Span,
+        span: &Span,
+    ) {
+        self.error(
+            "RVL0807",
+            format!("memory `{name}` has more than one {operation} in the same seq block"),
+            Some(span.clone()),
+        )
+        .with_hint(format!(
+            "Previous {operation} appears near line {}.",
+            previous.line
+        ));
     }
 
     fn check_assignment_expr_constraints(
@@ -549,7 +919,9 @@ impl Checker {
 
     fn infer_expr_type(&mut self, expr: &Expr, span: &Span) -> Option<Type> {
         match expr {
-            Expr::Ident(name) => self.symbols.get(name).map(|symbol| symbol.ty.clone()),
+            Expr::Ident(name) => self.symbols.get(name).and_then(|symbol| {
+                (!matches!(symbol.kind, SymbolKind::Memory)).then(|| symbol.ty.clone())
+            }),
             Expr::BoolLiteral(_) => Some(Type::Bool),
             Expr::FieldAccess { base, field } => self.infer_field_access_type(base, field),
             Expr::Call { callee, args } if is_width_helper(callee) => {
@@ -1001,7 +1373,7 @@ impl Checker {
                 method,
                 args,
             } => {
-                self.check_expr_symbols(receiver, span, reported);
+                self.check_method_receiver_symbols(receiver, span, reported);
                 for arg in args {
                     self.check_expr_symbols(arg, span, reported);
                 }
@@ -1046,6 +1418,19 @@ impl Checker {
         .with_hint(
             "Use a flat signal expression for now; memory method semantics will be enabled in a later sync-memory slice.",
         );
+    }
+
+    fn check_method_receiver_symbols(
+        &mut self,
+        receiver: &Expr,
+        span: &Span,
+        reported: &mut HashSet<String>,
+    ) {
+        match receiver {
+            Expr::Ident(name) if self.symbols.contains_key(name) => {}
+            Expr::Ident(name) => self.check_rhs_ident(name, span, reported),
+            _ => self.check_expr_symbols(receiver, span, reported),
+        }
     }
 
     fn report_unsupported_field_target(&mut self, target: Option<&TargetRef>, span: &Span) -> bool {
@@ -1124,7 +1509,18 @@ impl Checker {
     }
 
     fn check_rhs_ident(&mut self, ident: &str, span: &Span, reported: &mut HashSet<String>) {
-        if is_rhs_builtin(ident) || self.symbols.contains_key(ident) {
+        if is_rhs_builtin(ident) {
+            return;
+        }
+        if let Some(symbol) = self.symbols.get(ident) {
+            if matches!(symbol.kind, SymbolKind::Memory) && reported.insert(ident.to_string()) {
+                self.error(
+                    "RVL0802",
+                    format!("memory `{ident}` cannot be used as a scalar expression"),
+                    Some(span.clone()),
+                )
+                .with_hint("Use `read memory[addr] -> reg;` or `write memory[addr] := data when enable;` in `seq`.");
+            }
             return;
         }
         if self.stream_names.contains(ident) {
@@ -1362,6 +1758,22 @@ fn unsigned_target_width(ty: &Type) -> Option<u32> {
         Type::Bit => Some(1),
         Type::UInt(width) => Some(*width),
         _ => None,
+    }
+}
+
+fn is_memory_element_type(ty: &Type) -> bool {
+    matches!(
+        type_family(ty),
+        Some(TypeFamily::SingleBit | TypeFamily::UInt(_) | TypeFamily::Int(_))
+    )
+}
+
+fn address_width_for_depth(depth: u32) -> u32 {
+    let slots = depth.saturating_sub(1);
+    if slots == 0 {
+        1
+    } else {
+        u32::BITS - slots.leading_zeros()
     }
 }
 
@@ -1739,6 +2151,191 @@ module UnsupportedReadyValidFire {
         assert!(
             !codes(&diagnostics).contains(&"RVL0701"),
             "ready/valid fire should use RVL0706, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn accepts_single_port_sync_memory() {
+        let diagnostics = diagnostics_for(include_str!("../../../examples/single_port_mem.rvl"));
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected single-port sync memory to pass, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_bad_sync_memory_parameters() {
+        let diagnostics = diagnostics_for(
+            r#"
+module BadSyncMemoryParams {
+  input clk: clock;
+  input rst: reset;
+  output y: u32;
+
+  reg rdata: u32 reset 0;
+  memory ram: sync_mem<u32, depth=0, read_latency=2, ports=2>;
+
+  seq on rising(clk) reset rst {
+    read ram[0] -> rdata;
+  }
+
+  drive y = rdata;
+}
+"#,
+        );
+
+        assert!(
+            codes(&diagnostics).contains(&"RVL0801"),
+            "expected sync memory parameter diagnostic, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_sync_memory_address_width_error() {
+        let diagnostics = diagnostics_for(
+            r#"
+module BadSyncMemoryAddress {
+  input clk: clock;
+  input rst: reset;
+  input addr: u2;
+  output y: u32;
+
+  reg rdata: u32 reset 0;
+  memory ram: sync_mem<u32, depth=16, read_latency=1, ports=1>;
+
+  seq on rising(clk) reset rst {
+    read ram[addr] -> rdata;
+  }
+
+  drive y = rdata;
+}
+"#,
+        );
+
+        assert!(
+            codes(&diagnostics).contains(&"RVL0803"),
+            "expected sync memory address diagnostic, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_sync_memory_write_data_mismatch() {
+        let diagnostics = diagnostics_for(
+            r#"
+module BadSyncMemoryWriteData {
+  input clk: clock;
+  input rst: reset;
+  input addr: u4;
+  input wdata: u16;
+  output y: u32;
+
+  reg rdata: u32 reset 0;
+  memory ram: sync_mem<u32, depth=16, read_latency=1, ports=1>;
+
+  seq on rising(clk) reset rst {
+    write ram[addr] := wdata;
+    read ram[addr] -> rdata;
+  }
+
+  drive y = rdata;
+}
+"#,
+        );
+
+        assert!(
+            codes(&diagnostics).contains(&"RVL0804"),
+            "expected sync memory write data diagnostic, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_sync_memory_write_enable_mismatch() {
+        let diagnostics = diagnostics_for(
+            r#"
+module BadSyncMemoryWriteEnable {
+  input clk: clock;
+  input rst: reset;
+  input wen: u2;
+  input addr: u4;
+  input wdata: u32;
+  output y: u32;
+
+  reg rdata: u32 reset 0;
+  memory ram: sync_mem<u32, depth=16, read_latency=1, ports=1>;
+
+  seq on rising(clk) reset rst {
+    write ram[addr] := wdata when wen;
+    read ram[addr] -> rdata;
+  }
+
+  drive y = rdata;
+}
+"#,
+        );
+
+        assert!(
+            codes(&diagnostics).contains(&"RVL0805"),
+            "expected sync memory write enable diagnostic, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_sync_memory_read_target_error() {
+        let diagnostics = diagnostics_for(
+            r#"
+module BadSyncMemoryReadTarget {
+  input clk: clock;
+  input rst: reset;
+  input addr: u4;
+  output y: u32;
+
+  reg rdata: u32 reset 0;
+  memory ram: sync_mem<u32, depth=16, read_latency=1, ports=1>;
+
+  seq on rising(clk) reset rst {
+    read ram[addr] -> y;
+  }
+
+  drive y = rdata;
+}
+"#,
+        );
+
+        assert!(
+            codes(&diagnostics).contains(&"RVL0806"),
+            "expected sync memory read target diagnostic, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_duplicate_sync_memory_operation() {
+        let diagnostics = diagnostics_for(
+            r#"
+module DuplicateSyncMemoryOperation {
+  input clk: clock;
+  input rst: reset;
+  input addr: u4;
+  input wdata: u32;
+  output y: u32;
+
+  reg rdata: u32 reset 0;
+  memory ram: sync_mem<u32, depth=16, read_latency=1, ports=1>;
+
+  seq on rising(clk) reset rst {
+    write ram[addr] := wdata;
+    write ram[addr] := wdata;
+    read ram[addr] -> rdata;
+  }
+
+  drive y = rdata;
+}
+"#,
+        );
+
+        assert!(
+            codes(&diagnostics).contains(&"RVL0807"),
+            "expected duplicate sync memory operation diagnostic, got {diagnostics:#?}"
         );
     }
 

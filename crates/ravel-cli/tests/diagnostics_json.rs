@@ -158,6 +158,10 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_bad_width_helper.json"),
         ),
         (
+            "examples/invalid/bad_sync_memory.rvl",
+            include_str!("../../../tests/golden/check_bad_sync_memory.json"),
+        ),
+        (
             "examples/invalid/unsupported_field_access.rvl",
             include_str!("../../../tests/golden/check_unsupported_field_access.json"),
         ),
@@ -255,7 +259,7 @@ fn check_json_matches_golden_payloads() {
         ),
         (
             "examples/memory_accumulator.rvl",
-            include_str!("../../../tests/golden/check_memory_accumulator_parse_error.json"),
+            include_str!("../../../tests/golden/check_memory_accumulator_check_error.json"),
         ),
         (
             "examples/ready_valid_pipeline.rvl",
@@ -350,6 +354,30 @@ fn duplicate_ready_valid_drive_json_preserves_assignment_span_and_hint() {
     assert!(span.is_object(), "RVL0705 should include a source span");
     assert!(normalized_path(&span["file"])
         .ends_with("examples/invalid/duplicate_ready_valid_drive.rvl"));
+    assert_eq!(span["line"], 7);
+    assert_eq!(span["column"], 1);
+}
+
+#[test]
+fn bad_sync_memory_json_preserves_declaration_span_and_hint() {
+    let payload = payload_for(workspace_path("examples/invalid/bad_sync_memory.rvl"));
+
+    assert_check_payload_contract(&payload, false);
+    let diagnostic = &payload["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "RVL0801");
+    assert_eq!(diagnostic["severity"], "Error");
+    assert_eq!(
+        diagnostic["message"],
+        "memory `ram` depth must be greater than zero"
+    );
+    assert_eq!(
+        diagnostic["hint"],
+        "Use `sync_mem<T, depth=N, read_latency=1, ports=1>` with N > 0."
+    );
+
+    let span = &diagnostic["span"];
+    assert!(span.is_object(), "RVL0801 should include a source span");
+    assert!(normalized_path(&span["file"]).ends_with("examples/invalid/bad_sync_memory.rvl"));
     assert_eq!(span["line"], 7);
     assert_eq!(span["column"], 1);
 }
@@ -975,43 +1003,65 @@ fn undeclared_rhs_symbol_json_preserves_assignment_span() {
 }
 
 #[test]
-fn advanced_design_target_examples_report_parse_phase_diagnostics() {
+fn advanced_design_target_examples_report_unsupported_diagnostics() {
     let cases = [
         (
             "examples/fsm_arbiter.rvl",
+            "parse",
+            "RVL0002",
             12,
             "could not parse line 12: state := state == Idle  ? (req0 ? Grant0 : (req1 ? Grant1 : Idle)) :",
+            "Use the current module/port/stream/reg/seq/drive subset.",
         ),
         (
             "examples/ready_valid_pipeline.rvl",
+            "parse",
+            "RVL0002",
             9,
             "could not parse line 9: pipeline latency 2 initiation 1 {",
+            "Use the current module/port/stream/reg/seq/drive subset.",
         ),
         (
             "examples/sync_fifo.rvl",
+            "parse",
+            "RVL0002",
             9,
             "could not parse line 9: param DEPTH: u32 = 16;",
+            "Use the current module/port/stream/reg/seq/drive subset.",
         ),
         (
             "examples/memory_accumulator.rvl",
-            11,
-            "could not parse line 11: memory ram: sync_mem<u32, depth=65536, read_latency=1, ports=1>;",
+            "check",
+            "RVL0605",
+            19,
+            "method call `ram.read` is not supported in the current checker slice",
+            "Use a flat signal expression for now; memory method semantics will be enabled in a later sync-memory slice.",
         ),
     ];
 
-    for (path, expected_line, expected_message) in cases {
+    for (path, expected_phase, expected_code, expected_line, expected_message, expected_hint) in
+        cases
+    {
         let payload = payload_for(workspace_path(path));
 
-        assert_parse_payload_contract(&payload);
+        if expected_phase == "parse" {
+            assert_parse_payload_contract(&payload);
+        } else {
+            assert_check_payload_contract(&payload, false);
+        }
         let diagnostic = &payload["diagnostics"][0];
-        assert_eq!(diagnostic["code"], "RVL0002", "advanced example: {path}");
+        assert_eq!(payload["phase"], expected_phase, "advanced example: {path}");
+        assert_eq!(
+            diagnostic["code"], expected_code,
+            "advanced example: {path}"
+        );
         assert_eq!(diagnostic["severity"], "Error", "advanced example: {path}");
         assert_eq!(
             diagnostic["message"], expected_message,
             "advanced example: {path}"
         );
         assert_eq!(
-            diagnostic["hint"], "Use the current module/port/stream/reg/seq/drive subset.",
+            diagnostic["hint"], expected_hint,
             "advanced example: {path}"
         );
 
@@ -1450,6 +1500,138 @@ module UnsupportedReadyValidFire {
   drive in.ready = out.ready;
   drive out.valid = in.fire;
   drive out.data = in.data;
+}
+"#,
+        ),
+        (
+            "bad-sync-memory-parameter",
+            "RVL0801",
+            r#"
+module BadSyncMemoryParameter {
+  input clk: clock;
+  input rst: reset;
+  output y: u32;
+  reg rdata: u32 reset 0;
+  memory ram: sync_mem<u32, depth=0, read_latency=1, ports=1>;
+  seq on rising(clk) reset rst {
+    read ram[0] -> rdata;
+  }
+  drive y = rdata;
+}
+"#,
+        ),
+        (
+            "unknown-sync-memory",
+            "RVL0802",
+            r#"
+module UnknownSyncMemory {
+  input clk: clock;
+  input rst: reset;
+  input addr: u4;
+  output y: u32;
+  reg rdata: u32 reset 0;
+  seq on rising(clk) reset rst {
+    read ram[addr] -> rdata;
+  }
+  drive y = rdata;
+}
+"#,
+        ),
+        (
+            "sync-memory-address-too-narrow",
+            "RVL0803",
+            r#"
+module SyncMemoryAddressTooNarrow {
+  input clk: clock;
+  input rst: reset;
+  input addr: u2;
+  output y: u32;
+  reg rdata: u32 reset 0;
+  memory ram: sync_mem<u32, depth=16, read_latency=1, ports=1>;
+  seq on rising(clk) reset rst {
+    read ram[addr] -> rdata;
+  }
+  drive y = rdata;
+}
+"#,
+        ),
+        (
+            "sync-memory-write-data-mismatch",
+            "RVL0804",
+            r#"
+module SyncMemoryWriteDataMismatch {
+  input clk: clock;
+  input rst: reset;
+  input addr: u4;
+  input wdata: u16;
+  output y: u32;
+  reg rdata: u32 reset 0;
+  memory ram: sync_mem<u32, depth=16, read_latency=1, ports=1>;
+  seq on rising(clk) reset rst {
+    write ram[addr] := wdata;
+    read ram[addr] -> rdata;
+  }
+  drive y = rdata;
+}
+"#,
+        ),
+        (
+            "sync-memory-write-enable-mismatch",
+            "RVL0805",
+            r#"
+module SyncMemoryWriteEnableMismatch {
+  input clk: clock;
+  input rst: reset;
+  input wen: u2;
+  input addr: u4;
+  input wdata: u32;
+  output y: u32;
+  reg rdata: u32 reset 0;
+  memory ram: sync_mem<u32, depth=16, read_latency=1, ports=1>;
+  seq on rising(clk) reset rst {
+    write ram[addr] := wdata when wen;
+    read ram[addr] -> rdata;
+  }
+  drive y = rdata;
+}
+"#,
+        ),
+        (
+            "sync-memory-read-target-error",
+            "RVL0806",
+            r#"
+module SyncMemoryReadTargetError {
+  input clk: clock;
+  input rst: reset;
+  input addr: u4;
+  output y: u32;
+  reg rdata: u32 reset 0;
+  memory ram: sync_mem<u32, depth=16, read_latency=1, ports=1>;
+  seq on rising(clk) reset rst {
+    read ram[addr] -> y;
+  }
+  drive y = rdata;
+}
+"#,
+        ),
+        (
+            "duplicate-sync-memory-operation",
+            "RVL0807",
+            r#"
+module DuplicateSyncMemoryOperation {
+  input clk: clock;
+  input rst: reset;
+  input addr: u4;
+  input wdata: u32;
+  output y: u32;
+  reg rdata: u32 reset 0;
+  memory ram: sync_mem<u32, depth=16, read_latency=1, ports=1>;
+  seq on rising(clk) reset rst {
+    write ram[addr] := wdata;
+    write ram[addr] := wdata;
+    read ram[addr] -> rdata;
+  }
+  drive y = rdata;
 }
 "#,
         ),

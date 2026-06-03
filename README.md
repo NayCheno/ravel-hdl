@@ -72,7 +72,11 @@ module Counter {
 }
 ```
 
-`examples/ready_valid_pass.rvl` is a limited ready/valid passthrough gate. Advanced examples such as `ready_valid_pipeline.rvl` and `sync_fifo.rvl` are language-design targets and are not yet fully implemented in the seed compiler.
+`examples/ready_valid_pass.rvl` is a limited ready/valid passthrough gate.
+`examples/single_port_mem.rvl` is a limited single-port sync memory gate.
+Advanced examples such as `ready_valid_pipeline.rvl`, `sync_fifo.rvl`, and
+`memory_accumulator.rvl` are language-design targets and are not yet fully
+implemented in the seed compiler.
 
 ## Repository structure
 

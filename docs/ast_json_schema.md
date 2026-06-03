@@ -8,6 +8,7 @@ The executable fixture is:
 
 ```text
 tests/golden/ast_counter.json
+tests/golden/ast_single_port_mem.json
 ```
 
 The validating CLI test is:
@@ -27,6 +28,7 @@ The top-level payload is a module object:
 | `streams` | array of stream port objects | Ready/valid stream declarations in source order. |
 | `regs` | array of register objects | Register declarations in source order. |
 | `wires` | array of wire objects | Limited skeleton surface; no width/expression inference. |
+| `memories` | array of sync memory declaration objects | Single-port sync memory declarations in source order. |
 | `combs` | array of comb block objects | Limited skeleton surface; assignments keep raw RHS strings. |
 | `seqs` | array of seq block objects | Sequential blocks in source order. |
 | `drives` | array of drive objects | Module-scope continuous output/wire drives. |
@@ -83,7 +85,35 @@ Sequential blocks:
       "span": { "file": "examples/counter.rvl", "start": 0, "end": 0, "line": 10, "column": 1 }
     }
   ],
+  "memory_writes": [],
+  "memory_reads": [],
   "span": { "file": "examples/counter.rvl", "start": 0, "end": 0, "line": 9, "column": 1 }
+}
+```
+
+Sync memory declarations:
+
+```json
+{
+  "name": "ram",
+  "elem_ty": { "UInt": 32 },
+  "depth": 16,
+  "read_latency": 1,
+  "ports": 1,
+  "span": { "file": "examples/single_port_mem.rvl", "start": 0, "end": 0, "line": 10, "column": 1 }
+}
+```
+
+Sync memory operations inside `seq` blocks:
+
+```json
+{
+  "memory_writes": [
+    { "memory": "ram", "addr": "addr", "data": "wdata", "enable": "wen", "span": { "file": "examples/single_port_mem.rvl", "start": 0, "end": 0, "line": 13, "column": 1 } }
+  ],
+  "memory_reads": [
+    { "memory": "ram", "addr": "addr", "target_reg": "rdata", "span": { "file": "examples/single_port_mem.rvl", "start": 0, "end": 0, "line": 14, "column": 1 } }
+  ]
 }
 ```
 
@@ -142,7 +172,7 @@ across Windows hosts and Ubuntu containers.
 - Adding fields requires a golden update and a note in this document.
 - Removing or renaming fields should be treated as a breaking change for local
   repair/analysis harnesses.
-- Changes to type encoding or span shape must update
-  `tests/golden/ast_counter.json`.
+- Changes to type encoding, span shape, or memory AST fields must update
+  `tests/golden/ast_counter.json` and `tests/golden/ast_single_port_mem.json`.
 - Advanced examples remain design targets unless parser/checker tests prove
   support.

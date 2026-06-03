@@ -70,6 +70,7 @@
     }
   ],
   "wires": [],
+  "memories": [],
   "combs": [],
   "seqs": [
     {
@@ -88,6 +89,8 @@
           }
         }
       ],
+      "memory_writes": [],
+      "memory_reads": [],
       "span": {
         "file": "examples/counter.rvl",
         "start": 0,

@@ -67,6 +67,13 @@ Current Phase 0 code taxonomy:
 | `RVL0704` | checker | bare ready/valid stream is used where a scalar field is required |
 | `RVL0705` | checker | ready/valid stream field is driven more than once |
 | `RVL0706` | checker | ready/valid `.fire` helper is referenced before fire semantics are supported |
+| `RVL0801` | checker | sync memory declaration parameter or element type is outside the first supported slice |
+| `RVL0802` | checker | memory operation target is missing, not a memory, or used as a scalar expression |
+| `RVL0803` | checker | sync memory address expression is not unsigned or too narrow for depth |
+| `RVL0804` | checker | sync memory write data type does not match element type |
+| `RVL0805` | checker | sync memory write enable is not bool or one-bit |
+| `RVL0806` | checker | sync memory read target is not a matching register |
+| `RVL0807` | checker | sync memory has duplicate read or write operation in one seq block |
 
 Code stability policy:
 

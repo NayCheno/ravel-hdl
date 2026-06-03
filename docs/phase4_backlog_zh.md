@@ -260,7 +260,7 @@ git diff --check
 
 - advanced examples 的失败模式有测试记录。
 - 测试名称明确说明这些 examples 是 design targets，不是 current gates。
-- FSM、ready/valid pipeline、FIFO、memory accumulator examples 已在 CLI JSON tests 中锁定为 parse-phase `RVL0002` diagnostics。
+- FSM、ready/valid pipeline、FIFO examples 已在 CLI JSON tests 中锁定为 parse-phase `RVL0002` diagnostics；memory accumulator 当前锁定为 checker diagnostics。
 - FSM、ready/valid pipeline、FIFO、memory accumulator examples 均有 CLI JSON
   golden，避免 future target 被误升级为 current gate。
 
@@ -1150,12 +1150,49 @@ cargo test -p ravel-cli --test diagnostics_json
 make validate
 ```
 
+### P6E-30 Implement single-port sync memory slice（已完成）
+
+范围：
+
+- 增加 `memory name: sync_mem<T, depth=N, read_latency=1, ports=1>;` core
+  syntax。
+- 在 `seq` 中支持 `write ram[addr] := data when enable;` 和
+  `read ram[addr] -> reg;`。
+- checker 使用 `RVL0801`-`RVL0807` 覆盖 memory 参数、operation target、address
+  width、write data、write enable、read target 和 duplicate operation。
+- emitter 生成 module-local unpacked array 和 read-first `always_ff` pattern。
+- formatter 支持 memory declaration 和 read/write statement。
+- 不实现 method-call surface、memory accumulator、FIFO、ready/valid memory
+  request/response、multi-port、initialization、byte enable 或 vendor QoR
+  attributes。
+
+验收：
+
+- `examples/single_port_mem.rvl` 通过 `check`、`emit-sv` 和 `format`。
+- `tests/golden/single_port_mem.sv` 和
+  `tests/golden/format_single_port_mem.rvl` 锁定输出。
+- checker unit tests 覆盖 `RVL0801`-`RVL0807`。
+- CLI JSON golden 覆盖 `examples/invalid/bad_sync_memory.rvl`。
+- `memory_accumulator.rvl`、`sync_fifo.rvl` 仍作为 unsupported advanced targets。
+
+验证：
+
+```bash
+cargo test -p ravel-parser
+cargo test -p ravel-check
+cargo test -p ravel-emit-sv
+cargo test -p ravel-format
+cargo test -p ravel-cli --test cli
+cargo test -p ravel-cli --test diagnostics_json
+make validate
+```
+
 ## Phase 6+ Parking Lot
 
 以下仍是设计目标，不是下一批实现 gate：
 
 - ready/valid pipeline / FIFO / `fire` helper；
-- sync memory primitive；
+- memory accumulator、memory method-call surface 和 ready/valid memory integration；
 - pipeline/QoR hints；
 - Verilator/Yosys gates；
 - CIRCT/MLIR backend；

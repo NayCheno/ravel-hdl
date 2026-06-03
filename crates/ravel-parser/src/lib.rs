@@ -422,8 +422,14 @@ pub fn parse_module(src: &str, file: &str) -> Result<Module, ParseError> {
         }
 
         if let Some(seq) = current_seq.as_mut() {
-            let assign = parse_seq_assign(&line, file, line_no)?;
-            seq.assigns.push(assign);
+            if let Some(write) = parse_memory_write(&line, file, line_no)? {
+                seq.memory_writes.push(write);
+            } else if let Some(read) = parse_memory_read(&line, file, line_no)? {
+                seq.memory_reads.push(read);
+            } else {
+                let assign = parse_seq_assign(&line, file, line_no)?;
+                seq.assigns.push(assign);
+            }
             continue;
         }
 
@@ -442,6 +448,8 @@ pub fn parse_module(src: &str, file: &str) -> Result<Module, ParseError> {
             m.regs.push(reg);
         } else if let Some(wire) = parse_wire(&line, file, line_no)? {
             m.wires.push(wire);
+        } else if let Some(memory) = parse_memory(&line, file, line_no)? {
+            m.memories.push(memory);
         } else if let Some(drive) = parse_drive(&line, file, line_no)? {
             m.drives.push(drive);
         } else if let Some(assertion) = parse_assert(&line, file, line_no)? {
@@ -451,6 +459,8 @@ pub fn parse_module(src: &str, file: &str) -> Result<Module, ParseError> {
                 clock,
                 reset,
                 assigns: Vec::new(),
+                memory_writes: Vec::new(),
+                memory_reads: Vec::new(),
                 span: Span::line(file, line_no),
             });
         } else if line == "comb {" {
@@ -630,6 +640,64 @@ fn parse_wire(line: &str, file: &str, line_no: usize) -> Result<Option<Wire>, Pa
     }))
 }
 
+fn parse_memory(line: &str, file: &str, line_no: usize) -> Result<Option<MemoryDecl>, ParseError> {
+    let Some(rest) = line.strip_prefix("memory ") else {
+        return Ok(None);
+    };
+    let rest = rest.strip_suffix(';').ok_or_else(|| ParseError::BadLine {
+        line: line_no,
+        text: line.to_string(),
+    })?;
+    let (name, ty) = rest.split_once(':').ok_or_else(|| ParseError::BadLine {
+        line: line_no,
+        text: line.to_string(),
+    })?;
+    let name = name.trim();
+    if !is_ident(name) {
+        return Err(ParseError::BadLine {
+            line: line_no,
+            text: line.to_string(),
+        });
+    }
+
+    let (elem_ty, depth, read_latency, ports) =
+        parse_sync_mem_type(ty).ok_or_else(|| ParseError::BadLine {
+            line: line_no,
+            text: line.to_string(),
+        })?;
+
+    Ok(Some(MemoryDecl {
+        name: name.to_string(),
+        elem_ty,
+        depth,
+        read_latency,
+        ports,
+        span: Span::line(file, line_no),
+    }))
+}
+
+fn parse_sync_mem_type(ty: &str) -> Option<(Type, u32, u32, u32)> {
+    let body = ty.trim().strip_prefix("sync_mem<")?.strip_suffix('>')?;
+    let mut parts = body.split(',').map(str::trim);
+    let elem_ty = Type::parse(parts.next()?);
+    let mut depth = None;
+    let mut read_latency = None;
+    let mut ports = None;
+
+    for part in parts {
+        let (key, value) = part.split_once('=')?;
+        let value = value.trim().parse::<u32>().ok()?;
+        match key.trim() {
+            "depth" => depth = Some(value),
+            "read_latency" => read_latency = Some(value),
+            "ports" => ports = Some(value),
+            _ => return None,
+        }
+    }
+
+    Some((elem_ty, depth?, read_latency?, ports?))
+}
+
 fn parse_drive(line: &str, file: &str, line_no: usize) -> Result<Option<Drive>, ParseError> {
     let Some(rest) = line.strip_prefix("drive ") else {
         return Ok(None);
@@ -692,6 +760,97 @@ fn parse_seq_assign(line: &str, file: &str, line_no: usize) -> Result<SeqAssign,
         rhs_expr: parse_module_rhs_expr(rhs),
         span: Span::line(file, line_no),
     })
+}
+
+fn parse_memory_write(
+    line: &str,
+    file: &str,
+    line_no: usize,
+) -> Result<Option<MemoryWrite>, ParseError> {
+    let Some(rest) = line.strip_prefix("write ") else {
+        return Ok(None);
+    };
+    let rest = rest.strip_suffix(';').ok_or_else(|| ParseError::BadLine {
+        line: line_no,
+        text: line.to_string(),
+    })?;
+    let (write_body, enable) = match rest.rsplit_once(" when ") {
+        Some((write_body, enable)) => (write_body.trim(), Some(enable.trim())),
+        None => (rest.trim(), None),
+    };
+    let (target, data) = write_body
+        .split_once(":=")
+        .ok_or_else(|| ParseError::BadLine {
+            line: line_no,
+            text: line.to_string(),
+        })?;
+    let (memory, addr) = parse_memory_ref(target.trim()).ok_or_else(|| ParseError::BadLine {
+        line: line_no,
+        text: line.to_string(),
+    })?;
+    let data = data.trim();
+    let enable = enable.map(str::to_string);
+
+    Ok(Some(MemoryWrite {
+        memory,
+        addr: addr.to_string(),
+        addr_expr: parse_module_rhs_expr(addr),
+        data: data.to_string(),
+        data_expr: parse_module_rhs_expr(data),
+        enable_expr: enable.as_deref().and_then(parse_module_rhs_expr),
+        enable,
+        span: Span::line(file, line_no),
+    }))
+}
+
+fn parse_memory_read(
+    line: &str,
+    file: &str,
+    line_no: usize,
+) -> Result<Option<MemoryRead>, ParseError> {
+    let Some(rest) = line.strip_prefix("read ") else {
+        return Ok(None);
+    };
+    let rest = rest.strip_suffix(';').ok_or_else(|| ParseError::BadLine {
+        line: line_no,
+        text: line.to_string(),
+    })?;
+    let (source, target_reg) = rest.split_once("->").ok_or_else(|| ParseError::BadLine {
+        line: line_no,
+        text: line.to_string(),
+    })?;
+    let target_reg = target_reg.trim();
+    if !is_ident(target_reg) {
+        return Err(ParseError::BadLine {
+            line: line_no,
+            text: line.to_string(),
+        });
+    }
+    let (memory, addr) = parse_memory_ref(source.trim()).ok_or_else(|| ParseError::BadLine {
+        line: line_no,
+        text: line.to_string(),
+    })?;
+
+    Ok(Some(MemoryRead {
+        memory,
+        addr: addr.to_string(),
+        addr_expr: parse_module_rhs_expr(addr),
+        target_reg: target_reg.to_string(),
+        span: Span::line(file, line_no),
+    }))
+}
+
+fn parse_memory_ref(target: &str) -> Option<(String, &str)> {
+    let (memory, addr) = target.split_once('[')?;
+    let memory = memory.trim();
+    if !is_ident(memory) {
+        return None;
+    }
+    let addr = addr.strip_suffix(']')?.trim();
+    if addr.is_empty() {
+        return None;
+    }
+    Some((memory.to_string(), addr))
 }
 
 fn parse_comb_assign(line: &str, file: &str, line_no: usize) -> Result<CombAssign, ParseError> {
@@ -828,6 +987,39 @@ mod tests {
         assert_eq!(module.streams[1].name, "out");
         assert_eq!(module.streams[1].direction, Direction::Output);
         assert_eq!(module.streams[1].payload_ty, Type::UInt(32));
+    }
+
+    #[test]
+    fn parses_single_port_sync_memory() {
+        let module = parse_module(
+            include_str!("../../../examples/single_port_mem.rvl"),
+            "examples/single_port_mem.rvl",
+        )
+        .expect("single-port sync memory should parse");
+
+        assert_eq!(module.memories.len(), 1);
+        assert_eq!(module.memories[0].name, "ram");
+        assert_eq!(module.memories[0].elem_ty, Type::UInt(32));
+        assert_eq!(module.memories[0].depth, 16);
+        assert_eq!(module.memories[0].read_latency, 1);
+        assert_eq!(module.memories[0].ports, 1);
+
+        let seq = &module.seqs[0];
+        assert!(seq.assigns.is_empty());
+        assert_eq!(seq.memory_writes.len(), 1);
+        assert_eq!(seq.memory_writes[0].memory, "ram");
+        assert_eq!(seq.memory_writes[0].addr, "addr");
+        assert_eq!(seq.memory_writes[0].data, "wdata");
+        assert_eq!(seq.memory_writes[0].enable.as_deref(), Some("wen"));
+        assert!(seq.memory_writes[0].addr_expr.is_some());
+        assert!(seq.memory_writes[0].data_expr.is_some());
+        assert!(seq.memory_writes[0].enable_expr.is_some());
+
+        assert_eq!(seq.memory_reads.len(), 1);
+        assert_eq!(seq.memory_reads[0].memory, "ram");
+        assert_eq!(seq.memory_reads[0].addr, "addr");
+        assert_eq!(seq.memory_reads[0].target_reg, "rdata");
+        assert!(seq.memory_reads[0].addr_expr.is_some());
     }
 
     #[test]

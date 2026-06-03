@@ -1,0 +1,14 @@
+module BadSyncMemory {
+  input clk: clock;
+  input rst: reset;
+  output y: u32;
+
+  reg rdata: u32 reset 0;
+  memory ram: sync_mem<u32, depth=0, read_latency=1, ports=1>;
+
+  seq on rising(clk) reset rst {
+    read ram[0] -> rdata;
+  }
+
+  drive y = rdata;
+}

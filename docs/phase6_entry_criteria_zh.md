@@ -17,7 +17,7 @@ Phase 6 开始前，当前支持能力仍以 `docs/project_status_zh.md` 为准�
 - `ast-json` 仍暴露 raw RHS string，但 checker / emitter 已有 parsed RHS
   expression 小切片；
 - ready/valid pipeline/FIFO、memory accumulator 等 advanced examples 仍是 design
-  targets。
+  targets；`examples/single_port_mem.rvl` 是当前 limited sync memory gate。
 
 任何 Phase 6 功能只有在对应 grammar、AST/parser、checker、emitter、tests 和
 docs 同步完成后，才能进入 current support 声明。
@@ -48,7 +48,7 @@ docs 同步完成后，才能进入 current support 声明。
   available, and checker reports unsupported non-stream RHS field access with
   `RVL0603`, unsupported non-stream LHS field targets with `RVL0604`, plus
   unsupported RHS method calls with `RVL0605` while broader field semantics,
-  memory semantics, and lowering are still pending;
+  memory method-call semantics and non-stream field lowering are still pending;
   checker uses parsed RHS references with raw fallback, validates
   width helper call shape, operand types, and width direction, infers direct
   helper-call result types for assignment compatibility, and checks direct
@@ -62,9 +62,10 @@ docs 同步完成后，才能进入 current support 声明。
   results;
   emitter lowers direct helper-call RHS, supported binary arithmetic helper
   expressions, supported comparison expressions, and supported ternary
-  expressions, plus supported boolean expressions and declared ready/valid
-  stream fields; `examples/saturating_add.rvl` and
-  `examples/ready_valid_pass.rvl` now have full-example SV goldens; `ast-json`
+  expressions, plus supported boolean expressions, declared ready/valid
+  stream fields, and single-port sync memory read/write; `examples/saturating_add.rvl`,
+  `examples/ready_valid_pass.rvl`, and `examples/single_port_mem.rvl` now have
+  full-example SV goldens; `ast-json`
   still keeps raw-RHS behavior.
 - Minimal ready/valid passthrough is implemented and gated by
   `examples/ready_valid_pass.rvl`, `tests/golden/ready_valid_pass.sv`, formatter
@@ -103,7 +104,7 @@ implementation slice。
 1. Expression parser / typed expression AST 的最小内部切片。
 2. Width checker 和 helper lowering for `zext` / `sext` / `trunc` plus minimal
    binary arithmetic, comparison, and ternary inference。
-3. Single-port sync memory primitive。
+3. Single-port sync memory primitive（已由 `examples/single_port_mem.rvl` 覆盖）。
 4. Pipeline、FIFO、memory accumulator 等组合 feature。
 
 这个顺序比直接实现 advanced examples 更可审查，也能保持每个 commit

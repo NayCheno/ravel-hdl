@@ -197,6 +197,16 @@ pub struct Wire {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MemoryDecl {
+    pub name: String,
+    pub elem_ty: Type,
+    pub depth: u32,
+    pub read_latency: u32,
+    pub ports: u32,
+    pub span: Span,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Drive {
     pub lhs: String,
     #[serde(skip)]
@@ -230,10 +240,40 @@ pub struct SeqAssign {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MemoryWrite {
+    pub memory: String,
+    pub addr: String,
+    #[serde(skip)]
+    pub addr_expr: Option<Expr>,
+    pub data: String,
+    #[serde(skip)]
+    pub data_expr: Option<Expr>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub enable: Option<String>,
+    #[serde(skip)]
+    pub enable_expr: Option<Expr>,
+    pub span: Span,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MemoryRead {
+    pub memory: String,
+    pub addr: String,
+    #[serde(skip)]
+    pub addr_expr: Option<Expr>,
+    pub target_reg: String,
+    pub span: Span,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SeqBlock {
     pub clock: String,
     pub reset: String,
     pub assigns: Vec<SeqAssign>,
+    #[serde(default)]
+    pub memory_writes: Vec<MemoryWrite>,
+    #[serde(default)]
+    pub memory_reads: Vec<MemoryRead>,
     pub span: Span,
 }
 
@@ -256,6 +296,8 @@ pub struct Module {
     pub streams: Vec<StreamPort>,
     pub regs: Vec<Reg>,
     pub wires: Vec<Wire>,
+    #[serde(default)]
+    pub memories: Vec<MemoryDecl>,
     pub combs: Vec<CombBlock>,
     pub seqs: Vec<SeqBlock>,
     pub drives: Vec<Drive>,
@@ -271,6 +313,7 @@ impl Module {
             streams: Vec::new(),
             regs: Vec::new(),
             wires: Vec::new(),
+            memories: Vec::new(),
             combs: Vec::new(),
             seqs: Vec::new(),
             drives: Vec::new(),

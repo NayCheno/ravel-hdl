@@ -22,9 +22,9 @@
   when available；`ast-json` 仍只暴露 raw RHS string。checker 已优先使用
   parsed RHS；declared ready/valid stream field access 已进入 minimal passthrough
   slice，其他 field access 当前报告 `RVL0603`，含 method call 的 RHS 当前报告
-  `RVL0605`，直到对应 field-level symbols / checker、sync memory semantics /
-  lowering 落地。emitter 只在当前 supported expression lowering slice 中使用
-  parsed RHS。
+  `RVL0605`，直到对应 field-level symbols / checker、sync memory method-call
+  semantics / lowering 落地。emitter 只在当前 supported expression lowering
+  slice 中使用 parsed RHS。
 - `Expr::identifier_refs` 已能遍历 identifier references，并跳过 helper call
   callee；field access 当前只收集 base identifier，不把 field name 当作普通
   symbol；method call 当前收集 receiver 和 args 中的 identifier，不把 method
@@ -72,14 +72,14 @@
 - `ravel-emit-sv` 已 lower direct `zext` / `sext` / `trunc(identifier, width)`
   RHS、supported `+` / `-` binary arithmetic tree 中的 helper calls、
   supported comparison expressions、supported ternary expressions、supported
-  boolean expressions，以及 declared ready/valid stream fields；enum constant、
-  typed literal、非 stream field access、method access 和复杂位宽转换仍保持
-  raw RHS 或被 checker 拒绝。
+  boolean expressions、declared ready/valid stream fields，以及 single-port
+  sync memory read/write；enum constant、typed literal、非 stream field access、
+  method access 和复杂位宽转换仍保持 raw RHS 或被 checker 拒绝。
 - `examples/saturating_add.rvl` 能通过当前 check，且其中 `zext + zext`
   binary sum、`sum > 255` comparison 与 ternary drive RHS 已进入当前
   checker/emitter 小切片；该 example 已有 full-example SystemVerilog golden，
   可作为 limited expression/SV gate，但不代表完整表达式系统或 advanced
-  protocol/memory examples 已支持。
+  protocol/memory-accumulator examples 已支持。
 
 ## 决策
 
@@ -113,7 +113,7 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 - method call semantics / lowering，例如 `data.read(addr)`、`data.write(addr, data)`；
 - enum declaration / enum literal resolution；
 - stream `fire` helper；
-- memory primitive semantics；
+- memory method-call surface、memory accumulator 或 FIFO integration；
 - constant folding 和 algebraic rewrite；
 - assertion property language。
 
@@ -148,7 +148,7 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 | `RVL0602` | checker | parsed width helper operand type errors |
 | `RVL0603` | checker | non-stream RHS field access is parsed but unsupported until field-level symbols/lowering exist |
 | `RVL0604` | checker | non-stream LHS field target is parsed but unsupported until field-level symbols/ownership checks exist |
-| `RVL0605` | checker | RHS method call is parsed but unsupported until sync memory semantics/lowering exist |
+| `RVL0605` | checker | RHS method call is parsed but unsupported until sync memory method-call semantics/lowering exist |
 | `RVL0606`-`RVL0609` | checker | expression name / literal / additional helper shape errors |
 | `RVL0610` | checker | integer literal does not fit assignment/comparison/ternary `bit` / `uN` context, or decimal reset `bit` / `uN` / `iN` context |
 | `RVL0611` | checker | width helper direction does not match widening/narrowing semantics |
@@ -161,6 +161,7 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 | `RVL0620` | checker | identifier, helper-result, binary arithmetic result, comparison result, ternary result, or boolean result assignment type/width incompatibility |
 | `RVL0621`-`RVL0629` | checker | additional assignment compatibility errors |
 | `RVL0701`-`RVL0706` | checker | limited ready/valid stream field diagnostics, including unsupported `.fire` helper references |
+| `RVL0801`-`RVL0807` | checker | limited single-port sync memory diagnostics |
 
 新增 code 时必须同步 owning tests、CLI JSON contract/golden、
 `prompts/diagnostics_json_contract.md` 和 repair prompt 文本。
@@ -179,9 +180,10 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 - `docs/ast_json_schema.md` 和 `docs/project_status_zh.md`；
 - `prompts/diagnostics_json_contract.md` 和 repair prompt contract。
 
-在这些测试和文档到位之前，不应把 sync memory 或 pipeline examples 升级为
-当前支持能力。ready/valid 当前只支持 `examples/ready_valid_pass.rvl` 这类
-register-free passthrough，不代表 FIFO/pipeline 已支持。
+在这些测试和文档到位之前，不应把 memory accumulator、FIFO 或 pipeline
+examples 升级为当前支持能力。ready/valid 当前只支持
+`examples/ready_valid_pass.rvl` 这类 register-free passthrough；memory 当前只
+支持 `examples/single_port_mem.rvl` 这类 single-port read-first core syntax。
 
 Ready/valid 的第一垂直切片计划见 `docs/ready_valid_slice_plan_zh.md`。该计划
 已有 field access / target AST foundation、`RVL0603` RHS diagnostic 和 `RVL0604`

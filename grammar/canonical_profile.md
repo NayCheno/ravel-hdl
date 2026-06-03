@@ -32,9 +32,15 @@ counter-class subset: `module`, ports, `reg reset`, `seq`, and `drive`.
   forms and supported `+` / `-` binary helper expressions are lowered by the SV
   emitter, as are supported comparison expressions, ternary expressions, and
   boolean expressions, plus declared ready/valid stream fields in the minimal
-  passthrough slice. Non-stream field access and method calls have
-  parser/unsupported diagnostic foundations, but broader field/memory semantics
-  and arbitrary helper nesting are still outside the emitter gate.
+  passthrough slice and the single-port sync memory read/write slice.
+  Non-stream field access and method calls have parser/unsupported diagnostic
+  foundations, but memory method-call surface and arbitrary helper nesting are
+  still outside the emitter gate.
+- `memory ... sync_mem<T, depth=N, read_latency=1, ports=1>` is a limited
+  single-port read-first memory slice. Use core-style `write ram[addr] := data
+  when en;` and `read ram[addr] -> reg;` inside `seq`; do not generate
+  `ram.read(...)`, `ram.write(...)`, FIFO, or ready/valid memory integration by
+  default.
 
 ## Required layout
 
@@ -45,6 +51,7 @@ module Name {
 
   reg ... reset ...;
   wire ...;
+  memory ...;
 
   comb { ... }
 

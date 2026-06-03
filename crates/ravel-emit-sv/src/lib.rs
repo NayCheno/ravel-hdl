@@ -19,7 +19,15 @@ pub fn emit_systemverilog(module: &Module) -> String {
     for reg in &module.regs {
         out.push_str(&format!("  {} {};\n", sv_logic_decl(&reg.ty), reg.name));
     }
-    if !module.wires.is_empty() || !module.regs.is_empty() {
+    for memory in &module.memories {
+        out.push_str(&format!(
+            "  {} {} [0:{}];\n",
+            sv_logic_decl(&memory.elem_ty),
+            memory.name,
+            memory.depth.saturating_sub(1)
+        ));
+    }
+    if !module.wires.is_empty() || !module.regs.is_empty() || !module.memories.is_empty() {
         out.push('\n');
     }
 
@@ -51,6 +59,28 @@ pub fn emit_systemverilog(module: &Module) -> String {
                 "      {} <= {};\n",
                 lower_assignment_target(assign.lhs_target.as_ref(), &assign.lhs, &symbols),
                 lower_assignment_expr(assign.rhs_expr.as_ref(), &assign.rhs, &symbols)
+            ));
+        }
+        for write in &seq.memory_writes {
+            let addr = lower_assignment_expr(write.addr_expr.as_ref(), &write.addr, &symbols);
+            let data = lower_assignment_expr(write.data_expr.as_ref(), &write.data, &symbols);
+            if let Some(enable) = &write.enable {
+                let enable = lower_assignment_expr(write.enable_expr.as_ref(), enable, &symbols);
+                out.push_str(&format!("      if ({enable}) begin\n"));
+                out.push_str(&format!(
+                    "        {}[{}] <= {};\n",
+                    write.memory, addr, data
+                ));
+                out.push_str("      end\n");
+            } else {
+                out.push_str(&format!("      {}[{}] <= {};\n", write.memory, addr, data));
+            }
+        }
+        for read in &seq.memory_reads {
+            let addr = lower_assignment_expr(read.addr_expr.as_ref(), &read.addr, &symbols);
+            out.push_str(&format!(
+                "      {} <= {}[{}];\n",
+                read.target_reg, read.memory, addr
             ));
         }
         out.push_str("    end\n");
@@ -137,6 +167,9 @@ fn symbol_types(module: &Module) -> HashMap<String, Type> {
     }
     for reg in &module.regs {
         symbols.insert(reg.name.clone(), reg.ty.clone());
+    }
+    for memory in &module.memories {
+        symbols.insert(memory.name.clone(), memory.elem_ty.clone());
     }
     symbols
 }
@@ -438,6 +471,25 @@ mod tests {
         assert_eq!(
             emit_systemverilog(&module),
             include_str!("../../../tests/golden/ready_valid_pass.sv")
+        );
+    }
+
+    #[test]
+    fn emits_single_port_memory_golden_systemverilog() {
+        let module = ravel_parser::parse_module(
+            include_str!("../../../examples/single_port_mem.rvl"),
+            "examples/single_port_mem.rvl",
+        )
+        .expect("single_port_mem example should parse");
+        let diagnostics = ravel_check::check_module(&module);
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected checked single_port_mem before emission, got {diagnostics:#?}"
+        );
+        assert_eq!(
+            emit_systemverilog(&module),
+            include_str!("../../../tests/golden/single_port_mem.sv")
         );
     }
 
