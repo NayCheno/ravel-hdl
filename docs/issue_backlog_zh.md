@@ -103,7 +103,7 @@ cargo test -p ravel-cli --test diagnostics_json
 make validate
 ```
 
-### P2-02 强化 reset value 检查
+### P2-02 强化 reset value 检查（已完成）
 
 范围：
 
@@ -114,6 +114,7 @@ make validate
 
 - 空 reset、缺 reset、格式错误 reset 的行为边界清楚。
 - `reg name: type reset value;` 仍是唯一推荐形态。
+- `examples/invalid/empty_reset.rvl` 和 `tests/golden/check_empty_reset.json` 锁定当前 `RVL0102` CLI JSON payload。
 
 验证：
 

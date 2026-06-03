@@ -185,6 +185,7 @@ circt-opt --version
 - [x] AST JSON seed schema 已文档化，并以 `tests/golden/ast_counter.json` 验证。
 - [x] `wire` / `comb` / `assert` v0.1 状态已冻结：`wire` / `comb` 是 limited seed surface，`assert` 是 parser/comment skeleton。
 - [x] Diagnostics JSON contract tests / golden fixtures 覆盖 ok、parse-phase error、spanless、spanned payload 和当前 checker code taxonomy。
+- [x] Empty reset diagnostic `RVL0102` 已有 invalid fixture、CLI JSON golden 和 span/hint test。
 - [x] Diagnostics code stability policy 已文档化，新增 code 需要同步 owning tests、CLI JSON contract/golden 和 repair prompt contract。
 - [x] CI workflow 覆盖 Rust gate、counter CLI gate 和 Python help gate。
 - [x] Python harness 依赖通过 `pyproject.toml` / `uv.lock` 锁定。

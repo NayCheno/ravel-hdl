@@ -146,6 +146,10 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_missing_drive.json"),
         ),
         (
+            "examples/invalid/empty_reset.rvl",
+            include_str!("../../../tests/golden/check_empty_reset.json"),
+        ),
+        (
             "examples/invalid/expected_module.rvl",
             include_str!("../../../tests/golden/check_expected_module_parse_error.json"),
         ),
@@ -164,6 +168,23 @@ fn check_json_matches_golden_payloads() {
         let expected: Value = serde_json::from_str(golden).expect("golden JSON should parse");
         assert_eq!(actual, expected, "golden mismatch for {path}");
     }
+}
+
+#[test]
+fn empty_reset_json_preserves_source_span_and_hint() {
+    let payload = payload_for(workspace_path("examples/invalid/empty_reset.rvl"));
+
+    assert_check_payload_contract(&payload, false);
+    let diagnostic = &payload["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "RVL0102");
+    assert_eq!(diagnostic["severity"], "Error");
+    assert_eq!(diagnostic["hint"], "Use `reg name: type reset value;`.");
+
+    let span = &diagnostic["span"];
+    assert!(span.is_object(), "RVL0102 should include a source span");
+    assert!(normalized_path(&span["file"]).ends_with("examples/invalid/empty_reset.rvl"));
+    assert_eq!(span["line"], 6);
+    assert_eq!(span["column"], 1);
 }
 
 #[test]
