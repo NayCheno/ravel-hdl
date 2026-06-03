@@ -14,7 +14,8 @@ fixture/golden 路径存在、显式 golden payload 的 diagnostic code 与矩�
 已记录在 `prompts/diagnostics_json_contract.md`。本矩阵 owner 栏中反引号标出的
 CLI diagnostics test function 也会被检查为真实存在，并且每一行至少需要一个
 可机检的 owner function。Non-error payload rows 同样会检查路径、CLI golden
-table 注册和 ok/empty diagnostics payload shape。
+table 注册和 ok/empty diagnostics payload shape。所有已签入的
+`tests/golden/check_*.json` payload 也必须登记在本矩阵中。
 Checker taxonomy smoke test 也会被检查为覆盖本矩阵的 checker code 集合，并且
 只使用已签入的 `examples/invalid/` fixtures。
 
@@ -23,6 +24,8 @@ Checker taxonomy smoke test 也会被检查为覆盖本矩阵的 checker code �
 - 新增或修改 diagnostic code 时，同步 parser/checker owning tests。
 - 用户可见 JSON payload 变化时，同步 `examples/invalid/` fixture、
   `tests/golden/check_*.json` 和 `check_json_matches_golden_payloads`。
+- 新增 `tests/golden/check_*.json` 时，同步本矩阵；未登记的 check golden 会让
+  consistency test 失败。
 - 更新本矩阵时，优先写出具体 fixture/golden 路径；只有多 fixture 汇总行才使用
   `check_*` wildcard 说明。
 - 改变 code taxonomy 时，同步 `prompts/diagnostics_json_contract.md`。

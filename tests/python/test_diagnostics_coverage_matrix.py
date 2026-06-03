@@ -146,6 +146,22 @@ def checker_taxonomy_cases() -> list[tuple[str, str]]:
     return TAXONOMY_CASE.findall(body)
 
 
+def documented_golden_paths() -> set[str]:
+    paths: set[str] = set()
+    for _, _, golden_paths, _ in diagnostic_rows():
+        paths.update(golden_paths)
+    for _, golden_paths, _ in non_error_rows():
+        paths.update(golden_paths)
+    return paths
+
+
+def checked_in_check_golden_paths() -> set[str]:
+    return {
+        path.relative_to(ROOT).as_posix()
+        for path in (ROOT / "tests" / "golden").glob("check_*.json")
+    }
+
+
 class DiagnosticsCoverageMatrixTest(unittest.TestCase):
     def test_explicit_matrix_paths_exist(self) -> None:
         missing: list[str] = []
@@ -183,6 +199,11 @@ class DiagnosticsCoverageMatrixTest(unittest.TestCase):
             for path in golden_paths:
                 if path not in test_source:
                     missing.append(path)
+
+        self.assertEqual(missing, [])
+
+    def test_checked_in_check_golden_payloads_are_documented_in_matrix(self) -> None:
+        missing = sorted(checked_in_check_golden_paths() - documented_golden_paths())
 
         self.assertEqual(missing, [])
 

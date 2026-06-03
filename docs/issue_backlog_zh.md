@@ -650,6 +650,29 @@ cargo test -p ravel-cli --test diagnostics_json
 uv run python -m unittest tests.python.test_diagnostics_coverage_matrix
 ```
 
+### P2-25 校验 check golden payload 全部登记到 diagnostics matrix（已完成）
+
+范围：
+
+- 扩展 diagnostics coverage matrix Python unittest，扫描
+  `tests/golden/check_*.json`。
+- 校验每个已签入 check golden payload 都出现在 diagnostics matrix 或
+  non-error payload table。
+- 不修改 compiler 行为，不新增 golden。
+
+验收：
+
+- 新增 `tests/golden/check_*.json` 后，如果忘记更新 diagnostics coverage
+  matrix，Python consistency test 会失败。
+- matrix 维护规则明确 check golden 需要登记。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_diagnostics_coverage_matrix
+git diff --check
+```
+
 ## Phase 3：SystemVerilog Emitter Hardening
 
 ### P3-01 覆盖 `emit-sv -o` CLI 行为（已完成）
