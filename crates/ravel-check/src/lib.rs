@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
-use ravel_ast::{BinaryOp, Direction, Expr, Module, Type};
+use ravel_ast::{BinaryOp, Direction, Expr, Module, Type, UnaryOp};
 use ravel_diagnostics::Diagnostic;
 use ravel_span::Span;
 
@@ -425,6 +425,7 @@ impl Checker {
             Expr::Call { callee, args } if is_width_helper(callee) => {
                 self.infer_width_helper_type(callee, args, span)
             }
+            Expr::Unary { op, expr } => self.infer_unary_expr_type(*op, expr, span),
             Expr::Binary { op, lhs, rhs } => self.infer_binary_expr_type(*op, lhs, rhs, span),
             Expr::Ternary {
                 cond,
@@ -433,6 +434,30 @@ impl Checker {
             } => self.infer_ternary_type(cond, when_true, when_false, span),
             _ => None,
         }
+    }
+
+    fn infer_unary_expr_type(&mut self, op: UnaryOp, expr: &Expr, span: &Span) -> Option<Type> {
+        match op {
+            UnaryOp::Not => self.infer_unary_boolean_type(expr, span),
+        }
+    }
+
+    fn infer_unary_boolean_type(&mut self, expr: &Expr, span: &Span) -> Option<Type> {
+        let operand_ty = self.infer_expr_type(expr, span)?;
+        if is_boolean_operand_type(&operand_ty) {
+            return Some(Type::Bool);
+        }
+
+        self.error(
+            "RVL0616",
+            format!(
+                "boolean `!` operand must be bool or one-bit signal, got type {}",
+                type_label(&operand_ty)
+            ),
+            Some(span.clone()),
+        )
+        .with_hint("Use a bool/one-bit signal or compare a wider value before applying `!`.");
+        None
     }
 
     fn infer_binary_expr_type(
@@ -450,7 +475,7 @@ impl Checker {
             | BinaryOp::Le
             | BinaryOp::Gt
             | BinaryOp::Ge => self.infer_comparison_type(op, lhs, rhs, span),
-            _ => None,
+            BinaryOp::And | BinaryOp::Or => self.infer_binary_boolean_type(op, lhs, rhs, span),
         }
     }
 
@@ -553,6 +578,36 @@ impl Checker {
         }
 
         Some(context_ty.clone())
+    }
+
+    fn infer_binary_boolean_type(
+        &mut self,
+        op: BinaryOp,
+        lhs: &Expr,
+        rhs: &Expr,
+        span: &Span,
+    ) -> Option<Type> {
+        let lhs_ty = self.infer_expr_type(lhs, span)?;
+        let rhs_ty = self.infer_expr_type(rhs, span)?;
+
+        if is_boolean_operand_type(&lhs_ty) && is_boolean_operand_type(&rhs_ty) {
+            return Some(Type::Bool);
+        }
+
+        self.error(
+            "RVL0616",
+            format!(
+                "boolean `{}` operands must be bool or one-bit signals, got {} and {}",
+                binary_op_label(op),
+                type_label(&lhs_ty),
+                type_label(&rhs_ty)
+            ),
+            Some(span.clone()),
+        )
+        .with_hint(
+            "Use bool/one-bit signals or compare wider values before using boolean operators.",
+        );
+        None
     }
 
     fn infer_ternary_type(
@@ -1010,11 +1065,15 @@ fn comparable_operand_types(lhs: &Type, rhs: &Type) -> bool {
     }
 }
 
-fn is_ternary_condition_type(ty: &Type) -> bool {
+fn is_boolean_operand_type(ty: &Type) -> bool {
     matches!(
         type_family(ty),
         Some(TypeFamily::SingleBit | TypeFamily::Bool)
     )
+}
+
+fn is_ternary_condition_type(ty: &Type) -> bool {
+    is_boolean_operand_type(ty)
 }
 
 fn ternary_branch_result_type(when_true: &Type, when_false: &Type) -> Option<Type> {
@@ -1737,6 +1796,85 @@ module TernaryLiteralOverflow {
         assert!(
             codes(&diagnostics).contains(&"RVL0610"),
             "expected ternary literal overflow, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn accepts_boolean_operator_inferred_result_assignment() {
+        let diagnostics = diagnostics_for(
+            r#"
+module BooleanOperatorResultOk {
+  input a: bit;
+  input b: u1;
+  output y: bool;
+
+  drive y = !a && b;
+}
+"#,
+        );
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected boolean operator result assignment to pass, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_unary_boolean_operand_mismatch() {
+        let diagnostics = diagnostics_for(
+            r#"
+module BooleanUnaryOperandMismatch {
+  input a: u8;
+  output y: bool;
+
+  drive y = !a;
+}
+"#,
+        );
+
+        assert!(
+            codes(&diagnostics).contains(&"RVL0616"),
+            "expected unary boolean operand mismatch, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_binary_boolean_operand_mismatch() {
+        let diagnostics = diagnostics_for(
+            r#"
+module BooleanBinaryOperandMismatch {
+  input a: bit;
+  input b: u8;
+  output y: bool;
+
+  drive y = a && b;
+}
+"#,
+        );
+
+        assert!(
+            codes(&diagnostics).contains(&"RVL0616"),
+            "expected binary boolean operand mismatch, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_boolean_operator_result_assignment_mismatch() {
+        let diagnostics = diagnostics_for(
+            r#"
+module BooleanResultAssignmentMismatch {
+  input a: bit;
+  input b: bit;
+  output y: bit;
+
+  drive y = a || b;
+}
+"#,
+        );
+
+        assert!(
+            codes(&diagnostics).contains(&"RVL0620"),
+            "expected boolean result assignment mismatch, got {diagnostics:#?}"
         );
     }
 

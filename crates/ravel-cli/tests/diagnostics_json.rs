@@ -198,6 +198,18 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_ternary_literal_overflow.json"),
         ),
         (
+            "examples/invalid/boolean_unary_operand_mismatch.rvl",
+            include_str!("../../../tests/golden/check_boolean_unary_operand_mismatch.json"),
+        ),
+        (
+            "examples/invalid/boolean_binary_operand_mismatch.rvl",
+            include_str!("../../../tests/golden/check_boolean_binary_operand_mismatch.json"),
+        ),
+        (
+            "examples/invalid/boolean_result_assignment_mismatch.rvl",
+            include_str!("../../../tests/golden/check_boolean_result_assignment_mismatch.json"),
+        ),
+        (
             "examples/invalid/expected_module.rvl",
             include_str!("../../../tests/golden/check_expected_module_parse_error.json"),
         ),
@@ -578,6 +590,87 @@ fn ternary_literal_overflow_json_preserves_assignment_span_and_hint() {
     assert!(
         normalized_path(&span["file"]).ends_with("examples/invalid/ternary_literal_overflow.rvl")
     );
+    assert_eq!(span["line"], 6);
+    assert_eq!(span["column"], 1);
+}
+
+#[test]
+fn boolean_unary_operand_mismatch_json_preserves_assignment_span_and_hint() {
+    let payload = payload_for(workspace_path(
+        "examples/invalid/boolean_unary_operand_mismatch.rvl",
+    ));
+
+    assert_check_payload_contract(&payload, false);
+    let diagnostic = &payload["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "RVL0616");
+    assert_eq!(diagnostic["severity"], "Error");
+    assert_eq!(
+        diagnostic["message"],
+        "boolean `!` operand must be bool or one-bit signal, got type u8"
+    );
+    assert_eq!(
+        diagnostic["hint"],
+        "Use a bool/one-bit signal or compare a wider value before applying `!`."
+    );
+
+    let span = &diagnostic["span"];
+    assert!(span.is_object(), "RVL0616 should include a source span");
+    assert!(normalized_path(&span["file"])
+        .ends_with("examples/invalid/boolean_unary_operand_mismatch.rvl"));
+    assert_eq!(span["line"], 5);
+    assert_eq!(span["column"], 1);
+}
+
+#[test]
+fn boolean_binary_operand_mismatch_json_preserves_assignment_span_and_hint() {
+    let payload = payload_for(workspace_path(
+        "examples/invalid/boolean_binary_operand_mismatch.rvl",
+    ));
+
+    assert_check_payload_contract(&payload, false);
+    let diagnostic = &payload["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "RVL0616");
+    assert_eq!(diagnostic["severity"], "Error");
+    assert_eq!(
+        diagnostic["message"],
+        "boolean `&&` operands must be bool or one-bit signals, got bit and u8"
+    );
+    assert_eq!(
+        diagnostic["hint"],
+        "Use bool/one-bit signals or compare wider values before using boolean operators."
+    );
+
+    let span = &diagnostic["span"];
+    assert!(span.is_object(), "RVL0616 should include a source span");
+    assert!(normalized_path(&span["file"])
+        .ends_with("examples/invalid/boolean_binary_operand_mismatch.rvl"));
+    assert_eq!(span["line"], 6);
+    assert_eq!(span["column"], 1);
+}
+
+#[test]
+fn boolean_result_assignment_mismatch_json_preserves_assignment_span_and_hint() {
+    let payload = payload_for(workspace_path(
+        "examples/invalid/boolean_result_assignment_mismatch.rvl",
+    ));
+
+    assert_check_payload_contract(&payload, false);
+    let diagnostic = &payload["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "RVL0620");
+    assert_eq!(diagnostic["severity"], "Error");
+    assert_eq!(
+        diagnostic["message"],
+        "cannot assign expression of type bool to `y` of type bit"
+    );
+    assert_eq!(
+        diagnostic["hint"],
+        "Use matching signal types or add an explicit width conversion."
+    );
+
+    let span = &diagnostic["span"];
+    assert!(span.is_object(), "RVL0620 should include a source span");
+    assert!(normalized_path(&span["file"])
+        .ends_with("examples/invalid/boolean_result_assignment_mismatch.rvl"));
     assert_eq!(span["line"], 6);
     assert_eq!(span["column"], 1);
 }
@@ -1113,6 +1206,18 @@ module TernaryBranchMismatch {
   input b: u9;
   output y: u8;
   drive y = cond ? a : b;
+}
+"#,
+        ),
+        (
+            "boolean-operator-operand-mismatch",
+            "RVL0616",
+            r#"
+module BooleanOperatorOperandMismatch {
+  input a: bit;
+  input b: u8;
+  output y: bool;
+  drive y = a && b;
 }
 "#,
         ),

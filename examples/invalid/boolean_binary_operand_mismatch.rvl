@@ -1,0 +1,7 @@
+module BooleanBinaryOperandMismatch {
+  input a: bit;
+  input b: u8;
+  output y: bool;
+
+  drive y = a && b;
+}

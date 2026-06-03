@@ -50,6 +50,10 @@
   `bool` 或 one-bit signal，错误使用 `RVL0614`；两个 branch 必须是同
   signedness、同宽度的 integer-like 类型、同 one-bit 类型或同 `bool`，错误
   使用 `RVL0615`。ternary branch 已支持 unsigned contextual integer literal。
+- boolean operator 已对 inferable expressions 做最小 type inference：unary
+  `!`、binary `&&` / `||` 的 operand 必须是 `bool` 或 one-bit signal，错误
+  使用 `RVL0616`；result type 当前为 `bool` 并继续用于 assignment
+  compatibility。
 - `ravel-emit-sv` 已 lower direct `zext` / `sext` / `trunc(identifier, width)`
   RHS、supported `+` / `-` binary arithmetic tree 中的 helper calls、
   supported comparison expressions，以及 supported ternary expressions；
@@ -133,8 +137,9 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 | `RVL0613` | checker | comparison operand type/width mismatch |
 | `RVL0614` | checker | ternary condition type mismatch |
 | `RVL0615` | checker | ternary branch type/width mismatch |
-| `RVL0616`-`RVL0619` | checker | remaining width mismatch and explicit conversion errors |
-| `RVL0620` | checker | identifier, helper-result, binary arithmetic result, comparison result, or ternary result assignment type/width incompatibility |
+| `RVL0616` | checker | boolean operator operand type mismatch |
+| `RVL0617`-`RVL0619` | checker | remaining width mismatch and explicit conversion errors |
+| `RVL0620` | checker | identifier, helper-result, binary arithmetic result, comparison result, ternary result, or boolean result assignment type/width incompatibility |
 | `RVL0621`-`RVL0629` | checker | additional assignment compatibility errors |
 
 新增 code 时必须同步 owning tests、CLI JSON contract/golden、

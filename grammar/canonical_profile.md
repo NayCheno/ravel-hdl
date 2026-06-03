@@ -25,7 +25,8 @@ counter-class subset: `module`, ports, `reg reset`, `seq`, and `drive`.
   both operands are inferable or one side is an unsigned contextual integer
   literal. Ternary expressions are checked when the condition and branches are
   inferable, including unsigned contextual integer literal branches. Boolean
-  operators are still outside the typed-checking gate. Direct `zext` / `sext` /
+  operators are checked when operands are inferable, with `bool` results.
+  Direct `zext` / `sext` /
   `trunc(identifier, width)` RHS forms and supported `+` / `-` binary helper
   expressions are lowered by the SV emitter, as are supported comparison
   expressions and ternary expressions. Boolean operators, field access, method

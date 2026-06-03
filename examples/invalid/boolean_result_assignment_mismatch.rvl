@@ -1,0 +1,7 @@
+module BooleanResultAssignmentMismatch {
+  input a: bit;
+  input b: bit;
+  output y: bit;
+
+  drive y = a || b;
+}

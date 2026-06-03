@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0616",
+      "hint": "Use a bool/one-bit signal or compare a wider value before applying `!`.",
+      "message": "boolean `!` operand must be bool or one-bit signal, got type u8",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/boolean_unary_operand_mismatch.rvl",
+        "line": 5,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}

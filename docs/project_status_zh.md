@@ -28,7 +28,7 @@ RavelHDL 是一门人类可读、LLM 易生成、编译器可严格检查的硬�
 - `assert` 目前只是 parser/AST skeleton；checker 不检查 property 语义，SystemVerilog emitter 仅保留为注释，不等价于 formal assertion 支持，也不是当前 validation gate。
 - `tests/golden/counter.sv` 覆盖 counter-class subset；`tests/golden/limited_wire_comb_assert.sv` 只锁定 limited emitter contract，不代表 formal assertion lowering 或 advanced example 可综合。
 - `ravel-format` library crate 已能把 counter-class 和 limited `wire` / `comb` / `assert` AST 渲染为 canonical source；CLI `format` 目前只做 stdout preview，不写回文件。
-- `ravel-ast` / `ravel-parser` 已有 internal seed `Expr` AST、identifier reference walker 和 `parse_expr` API；assignment AST nodes 会在可解析时携带 serde-skipped parsed RHS。`ast-json` 仍只暴露 raw RHS，checker 已优先使用 parsed RHS refs、验证 `zext` / `sext` / `trunc` call shape、operand type 和 width direction、推导 direct helper-call result type 以检查 assignment compatibility、检查 direct integer literal 是否能放入 `bit` / `uN` assignment target、检查 simple identifier assignment compatibility、推导 exact-match binary arithmetic result type、检查 comparison operands 和 unsigned contextual integer literals、检查 ternary condition / branch types 以及 ternary unsigned contextual integer literals，并保留 raw fallback；emitter 已 lower direct `zext` / `sext` / `trunc(identifier, width)` RHS、supported `+` / `-` binary helper expressions、supported comparison expressions 和 supported ternary expressions，其余 RHS 仍保持 raw string。`examples/saturating_add.rvl` 已有 checked SystemVerilog golden gate。
+- `ravel-ast` / `ravel-parser` 已有 internal seed `Expr` AST、identifier reference walker 和 `parse_expr` API；assignment AST nodes 会在可解析时携带 serde-skipped parsed RHS。`ast-json` 仍只暴露 raw RHS，checker 已优先使用 parsed RHS refs、验证 `zext` / `sext` / `trunc` call shape、operand type 和 width direction、推导 direct helper-call result type 以检查 assignment compatibility、检查 direct integer literal 是否能放入 `bit` / `uN` assignment target、检查 simple identifier assignment compatibility、推导 exact-match binary arithmetic result type、检查 comparison operands 和 unsigned contextual integer literals、检查 ternary condition / branch types 以及 ternary unsigned contextual integer literals、检查 boolean operator operands，并保留 raw fallback；emitter 已 lower direct `zext` / `sext` / `trunc(identifier, width)` RHS、supported `+` / `-` binary helper expressions、supported comparison expressions 和 supported ternary expressions，其余 RHS 仍保持 raw string。`examples/saturating_add.rvl` 已有 checked SystemVerilog golden gate。
 
 ## 当前不支持能力
 
@@ -197,11 +197,12 @@ circt-opt --version
 - [x] Empty reset diagnostic `RVL0102` 已有 invalid fixture、CLI JSON golden 和 span/hint test。
 - [x] RHS undeclared symbol diagnostic `RVL0501` 已有 checker 和 CLI JSON tests；checker 优先使用 parsed RHS refs，缺失时回退 raw scanner。
 - [x] Width helper diagnostics `RVL0601` / `RVL0602` / `RVL0611` 已有 checker unit tests、invalid fixtures 和 CLI JSON golden；当前仍不做完整 typed width checking 或 compound helper lowering。
-- [x] Binary arithmetic diagnostic `RVL0612` 已覆盖 `+` / `-` exact-match operand type inference 和 CLI JSON golden；当前仍不检查 boolean operator。
-- [x] Comparison diagnostic `RVL0613` 已覆盖 operand exact-match type inference 和 CLI JSON golden；当前仍不支持 boolean operator。
-- [x] Ternary diagnostics `RVL0614` / `RVL0615` 已覆盖 condition 类型检查、branch 类型/位宽匹配和 CLI JSON golden；当前仍不支持 boolean operator checking。
+- [x] Binary arithmetic diagnostic `RVL0612` 已覆盖 `+` / `-` exact-match operand type inference 和 CLI JSON golden。
+- [x] Comparison diagnostic `RVL0613` 已覆盖 operand exact-match type inference 和 CLI JSON golden。
+- [x] Ternary diagnostics `RVL0614` / `RVL0615` 已覆盖 condition 类型检查、branch 类型/位宽匹配和 CLI JSON golden。
+- [x] Boolean operator diagnostic `RVL0616` 已覆盖 unary `!`、binary `&&` / `||` operand 类型检查和 CLI JSON golden；当前仍不支持 boolean operator SV lowering。
 - [x] Integer literal fit diagnostic `RVL0610` 已覆盖 `drive` / `comb` / `seq` assignment、comparison unsigned contextual literal 和 ternary unsigned contextual literal；当前仍不检查 signed target 或 reset literal。
-- [x] Assignment compatibility diagnostic `RVL0620` 已覆盖 simple identifier、direct helper-call result、binary arithmetic result、inferable comparison result 和 inferable ternary result；当前仍不检查 boolean operator result 或 `Custom` / `Raw` 类型。
+- [x] Assignment compatibility diagnostic `RVL0620` 已覆盖 simple identifier、direct helper-call result、binary arithmetic result、inferable comparison result、inferable ternary result 和 inferable boolean result；当前仍不检查 `Custom` / `Raw` 类型。
 - [x] SystemVerilog expression lowering 已覆盖 direct `zext` / `sext` / `trunc(identifier, width)`、supported `+` / `-` binary helper expressions、supported comparison expressions 和 supported ternary expressions，并有 emitter golden 与 CLI `emit-sv` tests；当前仍不 lower boolean operator、field access、method call 或 arbitrary helper expression。
 - [x] `examples/saturating_add.rvl` 已有 checked SystemVerilog golden 和 CLI `emit-sv` test，作为 limited expression slice 的 current gate；这不升级其他 advanced examples。
 - [x] Diagnostics code stability policy 已文档化，新增 code 需要同步 owning tests、CLI JSON contract/golden 和 repair prompt contract。
@@ -223,7 +224,7 @@ circt-opt --version
 - [x] Repair-loop replay fixture 已覆盖 diagnostics JSON prompt assembly，且不调用模型 API。
 - [x] LLM provider config 示例已预留 `base_url` / `model` / `api_key`，当前只做脱敏解析验证，不调用模型 API。
 - [x] Advanced design target examples 已作为 unsupported diagnostics 测试锁定，不作为当前 pass gate。
-- [x] Expression AST / width policy 边界已文档化；checker 已接入 parsed RHS references、helper shape/type/direction check、direct helper-call result compatibility、integer literal fit check、simple identifier assignment compatibility、binary arithmetic exact-match inference、comparison operand checking、comparison unsigned contextual literals 和 ternary type checking；emitter 已支持 direct helper-call、binary arithmetic helper、comparison 和 ternary lowering，当前仍未实现完整位宽检查、boolean operator checking、field access 或复杂表达式 lowering。
+- [x] Expression AST / width policy 边界已文档化；checker 已接入 parsed RHS references、helper shape/type/direction check、direct helper-call result compatibility、integer literal fit check、simple identifier assignment compatibility、binary arithmetic exact-match inference、comparison operand checking、comparison unsigned contextual literals、ternary type checking 和 boolean operator checking；emitter 已支持 direct helper-call、binary arithmetic helper、comparison 和 ternary lowering，当前仍未实现完整位宽检查、boolean operator lowering、field access 或复杂表达式 lowering。
 - [x] Ready/valid primitive 的第一垂直切片计划已文档化；当前仍未实现 `stream` 语法。
 - [x] Sync memory primitive 的第一垂直切片计划已文档化；当前仍未实现 `memory` 语法。
 - [x] Advanced benchmark graduation criteria 已文档化；JSONL run result 不等于支持能力声明。

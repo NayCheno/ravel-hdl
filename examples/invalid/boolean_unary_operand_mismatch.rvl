@@ -1,0 +1,6 @@
+module BooleanUnaryOperandMismatch {
+  input a: u8;
+  output y: bool;
+
+  drive y = !a;
+}

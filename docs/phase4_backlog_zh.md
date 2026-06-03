@@ -819,6 +819,37 @@ cargo run -p ravel-cli -- emit-sv examples/saturating_add.rvl
 make validate
 ```
 
+### P6E-19 Check boolean operator expression types（已完成）
+
+范围：
+
+- `ravel-check` 对 parsed unary `!` 和 binary `&&` / `||` 做最小 type
+  inference。
+- Operands 必须是 `bool` 或 one-bit signal，错误使用 `RVL0616`。
+- Boolean operator result 当前为 `bool`，并继续用于 assignment compatibility；
+  result assignment mismatch 复用 `RVL0620`。
+- 不实现 boolean operator SystemVerilog lowering，不改变 `Bool` 与 `bit` 的
+  assignment compatibility。
+
+验收：
+
+- checker unit tests 覆盖 boolean operator pass、unary operand mismatch、
+  binary operand mismatch 和 boolean result assignment mismatch。
+- CLI JSON golden 覆盖
+  `examples/invalid/boolean_unary_operand_mismatch.rvl`、
+  `examples/invalid/boolean_binary_operand_mismatch.rvl` 和
+  `examples/invalid/boolean_result_assignment_mismatch.rvl`。
+- diagnostics taxonomy、project status、canonical profile 和 expression width
+  policy 同步 `RVL0616` 与 boolean checker-only 边界。
+
+验证：
+
+```bash
+cargo test -p ravel-check
+cargo test -p ravel-cli --test diagnostics_json
+make validate
+```
+
 ## Phase 6+ Parking Lot
 
 以下仍是设计目标，不是下一批实现 gate：

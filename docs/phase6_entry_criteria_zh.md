@@ -50,6 +50,8 @@ docs 同步完成后，才能进入 current support 声明。
   `+` / `-`, comparison operand types with one-bit results, and unsigned
   contextual integer literals in comparisons, plus ternary condition/branch
   type checking and unsigned contextual integer literals in ternary branches;
+  checker also validates inferable boolean operator operands with `bool`
+  results;
   emitter lowers direct helper-call RHS, supported binary arithmetic helper
   expressions, supported comparison expressions, and supported ternary
   expressions; `examples/saturating_add.rvl` now has a full-example SV golden;
