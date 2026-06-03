@@ -1,0 +1,24 @@
+// Design target example. Not fully supported by the seed parser yet.
+module MemoryAccumulator {
+  input clk: clock;
+  input rst: reset;
+  input start: bit;
+  input base_addr: u16;
+  input length: u16;
+  output done: bit;
+  output result: u32;
+
+  memory ram: sync_mem<u32, depth=65536, read_latency=1, ports=1>;
+  reg idx: u16 reset 0;
+  reg acc: u32 reset 0;
+  reg busy: bit reset 0;
+
+  seq on rising(clk) reset rst {
+    busy := start ? 1 : (idx == length ? 0 : busy);
+    idx := start ? 0 : (busy ? idx + 1 : idx);
+    acc := start ? 0 : (busy ? acc + ram.read(base_addr + idx) : acc);
+  }
+
+  drive done = !busy;
+  drive result = acc;
+}

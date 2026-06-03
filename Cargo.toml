@@ -1,0 +1,27 @@
+[workspace]
+resolver = "2"
+members = [
+  "crates/ravel-span",
+  "crates/ravel-ast",
+  "crates/ravel-diagnostics",
+  "crates/ravel-parser",
+  "crates/ravel-check",
+  "crates/ravel-ir",
+  "crates/ravel-emit-sv",
+  "crates/ravel-cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+authors = ["RavelHDL Authors"]
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "1"
+clap = { version = "4", features = ["derive"] }
+# Planned future parser/diagnostic dependencies:
+chumsky = "1.0.0-alpha.7"
+ariadne = "0.5"

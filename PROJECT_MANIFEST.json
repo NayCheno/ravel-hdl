@@ -1,0 +1,23 @@
+{
+  "project": "RavelHDL",
+  "compiler": "ravelc",
+  "cli": "ravel",
+  "extension": ".rvl",
+  "repo": "ravel-hdl",
+  "generated_date": "2026-06-03",
+  "main_change": "Rust compiler core, Python benchmark/LLM harness, staged CIRCT/MLIR backend",
+  "language_positioning": "A human-readable, LLM-generatable hardware intent language that lowers checked design intent into synthesizable RTL",
+  "compiler_mvp": [
+    "parse module/ports/registers/seq/drive",
+    "check duplicate symbols",
+    "check outputs are driven",
+    "check register assignments appear in seq blocks",
+    "emit simple SystemVerilog"
+  ],
+  "research_claim": "A constrained but readable DSL can improve LLM-generated RTL correctness and repairability while preserving human reviewability.",
+  "important_limitations": [
+    "advanced protocol, memory, and pipeline syntax are design targets, not fully implemented in the seed compiler",
+    "Rust code was generated as a skeleton and should be validated with cargo fmt/test/clippy in a local Rust environment",
+    "CIRCT/MLIR integration is intentionally deferred"
+  ]
+}

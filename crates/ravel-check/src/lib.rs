@@ -1,0 +1,333 @@
+use std::collections::{HashMap, HashSet};
+
+use ravel_ast::{Direction, Module, Type};
+use ravel_diagnostics::Diagnostic;
+use ravel_span::Span;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum SymbolKind {
+    Input,
+    Output,
+    Wire,
+    Reg,
+}
+
+#[derive(Clone, Debug)]
+struct Symbol {
+    kind: SymbolKind,
+    ty: Type,
+    span: Span,
+}
+
+pub fn check_module(module: &Module) -> Vec<Diagnostic> {
+    let mut cx = Checker {
+        symbols: HashMap::new(),
+        diagnostics: Vec::new(),
+    };
+    cx.collect_symbols(module);
+    cx.check_seq_blocks(module);
+    cx.check_comb_blocks(module);
+    cx.check_drives(module);
+    cx.check_clock_reset(module);
+    cx.diagnostics
+}
+
+struct Checker {
+    symbols: HashMap<String, Symbol>,
+    diagnostics: Vec<Diagnostic>,
+}
+
+impl Checker {
+    fn collect_symbols(&mut self, module: &Module) {
+        for port in &module.ports {
+            let kind = match port.direction {
+                Direction::Input => SymbolKind::Input,
+                Direction::Output => SymbolKind::Output,
+            };
+            self.define(
+                port.name.clone(),
+                Symbol {
+                    kind,
+                    ty: port.ty.clone(),
+                    span: port.span.clone(),
+                },
+            );
+        }
+
+        for wire in &module.wires {
+            self.define(
+                wire.name.clone(),
+                Symbol {
+                    kind: SymbolKind::Wire,
+                    ty: wire.ty.clone(),
+                    span: wire.span.clone(),
+                },
+            );
+        }
+
+        for reg in &module.regs {
+            if reg.reset.trim().is_empty() {
+                self.error(
+                    "RVL0102",
+                    format!("register `{}` must have an explicit reset value", reg.name),
+                    Some(reg.span.clone()),
+                )
+                .with_hint("Use `reg name: type reset value;`.");
+            }
+            self.define(
+                reg.name.clone(),
+                Symbol {
+                    kind: SymbolKind::Reg,
+                    ty: reg.ty.clone(),
+                    span: reg.span.clone(),
+                },
+            );
+        }
+    }
+
+    fn define(&mut self, name: String, symbol: Symbol) {
+        if let Some(previous_line) = self.symbols.get(&name).map(|previous| previous.span.line) {
+            self.error(
+                "RVL0101",
+                format!("duplicate declaration of `{}`", name),
+                Some(symbol.span.clone()),
+            )
+            .with_hint(format!(
+                "First declaration appears near line {}.",
+                previous_line
+            ));
+        } else {
+            self.symbols.insert(name, symbol);
+        }
+    }
+
+    fn check_seq_blocks(&mut self, module: &Module) {
+        let mut globally_assigned = HashMap::<String, Span>::new();
+        for seq in &module.seqs {
+            let mut locally_assigned = HashSet::<String>::new();
+            for assign in &seq.assigns {
+                match self.symbols.get(&assign.lhs).map(|s| s.kind.clone()) {
+                    Some(SymbolKind::Reg) => {}
+                    Some(_) => {
+                        self.error(
+                            "RVL0303",
+                            format!("`:=` target `{}` is not a register", assign.lhs),
+                            Some(assign.span.clone()),
+                        )
+                        .with_hint(
+                            "Use `drive` for outputs/wires, and `:=` only for declared registers.",
+                        );
+                    }
+                    None => {
+                        self.error(
+                            "RVL0304",
+                            format!("assignment target `{}` is not declared", assign.lhs),
+                            Some(assign.span.clone()),
+                        )
+                        .with_hint("Declare the state with `reg name: type reset value;`.");
+                    }
+                }
+
+                if !locally_assigned.insert(assign.lhs.clone()) {
+                    self.error(
+                        "RVL0305",
+                        format!(
+                            "register `{}` is assigned more than once in the same seq block",
+                            assign.lhs
+                        ),
+                        Some(assign.span.clone()),
+                    )
+                    .with_hint("Merge the next-state logic into one assignment.");
+                }
+
+                if let Some(previous) =
+                    globally_assigned.insert(assign.lhs.clone(), assign.span.clone())
+                {
+                    self.error(
+                        "RVL0306",
+                        format!(
+                            "register `{}` is assigned in multiple seq blocks",
+                            assign.lhs
+                        ),
+                        Some(assign.span.clone()),
+                    )
+                    .with_hint(format!(
+                        "Previous assignment appears near line {}.",
+                        previous.line
+                    ));
+                }
+            }
+        }
+    }
+
+    fn check_comb_blocks(&mut self, module: &Module) {
+        let mut assigned = HashSet::<String>::new();
+        for comb in &module.combs {
+            for assign in &comb.assigns {
+                match self.symbols.get(&assign.lhs).map(|s| s.kind.clone()) {
+                    Some(SymbolKind::Wire) => {}
+                    Some(SymbolKind::Output) => {
+                        self.error(
+                            "RVL0401",
+                            format!("comb assignment target `{}` is an output", assign.lhs),
+                            Some(assign.span.clone()),
+                        )
+                        .with_hint(
+                            "In the core profile, assign outputs with `drive output = expr;`.",
+                        );
+                    }
+                    Some(SymbolKind::Reg) => {
+                        self.error(
+                            "RVL0402",
+                            format!("comb assignment target `{}` is a register", assign.lhs),
+                            Some(assign.span.clone()),
+                        )
+                        .with_hint("Registers must be updated in `seq` with `:=`.");
+                    }
+                    Some(SymbolKind::Input) => {
+                        self.error(
+                            "RVL0403",
+                            format!("cannot assign to input `{}`", assign.lhs),
+                            Some(assign.span.clone()),
+                        );
+                    }
+                    None => {
+                        self.error(
+                            "RVL0404",
+                            format!("comb assignment target `{}` is not declared", assign.lhs),
+                            Some(assign.span.clone()),
+                        )
+                        .with_hint("Declare it with `wire name: type;`.");
+                    }
+                }
+
+                if !assigned.insert(assign.lhs.clone()) {
+                    self.error(
+                        "RVL0405",
+                        format!("wire `{}` is assigned more than once", assign.lhs),
+                        Some(assign.span.clone()),
+                    );
+                }
+            }
+        }
+    }
+
+    fn check_drives(&mut self, module: &Module) {
+        let outputs: HashSet<String> = module
+            .ports
+            .iter()
+            .filter(|p| matches!(p.direction, Direction::Output))
+            .map(|p| p.name.clone())
+            .collect();
+
+        let mut driven = HashMap::<String, Span>::new();
+        for drive in &module.drives {
+            match self.symbols.get(&drive.lhs).map(|s| s.kind.clone()) {
+                Some(SymbolKind::Output) | Some(SymbolKind::Wire) => {}
+                Some(SymbolKind::Input) => {
+                    self.error(
+                        "RVL0202",
+                        format!("cannot drive input `{}`", drive.lhs),
+                        Some(drive.span.clone()),
+                    );
+                }
+                Some(SymbolKind::Reg) => {
+                    self.error(
+                        "RVL0204",
+                        format!("cannot `drive` register `{}`", drive.lhs),
+                        Some(drive.span.clone()),
+                    )
+                    .with_hint("Use `:=` inside `seq` to update registers.");
+                }
+                None => {
+                    self.error(
+                        "RVL0205",
+                        format!("drive target `{}` is not declared", drive.lhs),
+                        Some(drive.span.clone()),
+                    )
+                    .with_hint("Declare it as an `output` or `wire`.");
+                }
+            }
+
+            if let Some(previous) = driven.insert(drive.lhs.clone(), drive.span.clone()) {
+                self.error(
+                    "RVL0203",
+                    format!("target `{}` is driven more than once", drive.lhs),
+                    Some(drive.span.clone()),
+                )
+                .with_hint(format!(
+                    "Previous drive appears near line {}.",
+                    previous.line
+                ));
+            }
+        }
+
+        for output in outputs {
+            if !driven.contains_key(&output) {
+                self.error(
+                    "RVL0201",
+                    format!("output `{}` is not driven", output),
+                    None,
+                )
+                .with_hint(format!("Add `drive {} = <expr>;` at module scope.", output));
+            }
+        }
+    }
+
+    fn check_clock_reset(&mut self, module: &Module) {
+        for seq in &module.seqs {
+            let clock_ty = self.symbols.get(&seq.clock).map(|symbol| symbol.ty.clone());
+            match clock_ty {
+                Some(Type::Clock) => {}
+                Some(_) => {
+                    self.error(
+                        "RVL0301",
+                        format!("clock `{}` is not typed as `clock`", seq.clock),
+                        Some(seq.span.clone()),
+                    )
+                    .with_hint("Declare the clock as `input clk: clock;`.");
+                }
+                None => {
+                    self.error(
+                        "RVL0302",
+                        format!("clock `{}` is not declared", seq.clock),
+                        Some(seq.span.clone()),
+                    )
+                    .with_hint("Declare the clock as `input clk: clock;`.");
+                }
+            }
+
+            let reset_ty = self.symbols.get(&seq.reset).map(|symbol| symbol.ty.clone());
+            match reset_ty {
+                Some(Type::Reset) => {}
+                Some(_) => {
+                    self.error(
+                        "RVL0307",
+                        format!("reset `{}` is not typed as `reset`", seq.reset),
+                        Some(seq.span.clone()),
+                    )
+                    .with_hint("Declare the reset as `input rst: reset;`.");
+                }
+                None => {
+                    self.error(
+                        "RVL0308",
+                        format!("reset `{}` is not declared", seq.reset),
+                        Some(seq.span.clone()),
+                    )
+                    .with_hint("Declare the reset as `input rst: reset;`.");
+                }
+            }
+        }
+    }
+
+    fn error(
+        &mut self,
+        code: impl Into<String>,
+        message: impl Into<String>,
+        span: Option<Span>,
+    ) -> &mut Diagnostic {
+        self.diagnostics
+            .push(Diagnostic::error(code, message, span));
+        self.diagnostics.last_mut().expect("diagnostic just pushed")
+    }
+}

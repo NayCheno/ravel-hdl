@@ -1,0 +1,33 @@
+// Design target example. Not fully supported by the seed parser yet.
+module SyncFifo {
+  input clk: clock;
+  input rst: reset;
+
+  stream in: input ready_valid<u32>;
+  stream out: output ready_valid<u32>;
+
+  param DEPTH: u32 = 16;
+
+  memory data: sync_mem<u32, depth=DEPTH, read_latency=1, ports=2>;
+  reg rptr: u5 reset 0;
+  reg wptr: u5 reset 0;
+  reg count: u5 reset 0;
+
+  drive in.ready = count != DEPTH;
+  drive out.valid = count != 0;
+
+  seq on rising(clk) reset rst {
+    when in.fire {
+      data.write(wptr, in.data);
+      wptr := wptr + 1;
+    }
+
+    when out.fire {
+      rptr := rptr + 1;
+    }
+
+    count := count + (in.fire ? 1 : 0) - (out.fire ? 1 : 0);
+  }
+
+  drive out.data = data.read(rptr);
+}

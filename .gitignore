@@ -1,0 +1,12 @@
+/target/
+/build/
+*.sv
+!/tests/golden/
+!/tests/golden/*.sv
+*.vcd
+*.fst
+*.jsonl
+*.log
+.DS_Store
+__pycache__/
+.venv/

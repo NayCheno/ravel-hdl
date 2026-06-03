@@ -1,0 +1,32 @@
+(* RavelHDL v0.1 core EBNF draft *)
+
+module      = "module" ident "{" item* "}" ;
+item        = port_decl | reg_decl | wire_decl | comb_block | seq_block | drive_decl | assert_decl ;
+
+port_decl   = direction ident ":" type ";" ;
+direction   = "input" | "output" ;
+
+reg_decl    = "reg" ident ":" type "reset" expr ";" ;
+wire_decl   = "wire" ident ":" type ";" ;
+
+drive_decl  = "drive" ident "=" expr ";" ;
+
+comb_block  = "comb" "{" comb_stmt* "}" ;
+comb_stmt   = ident "=" expr ";" ;
+
+seq_block   = "seq" "on" "rising" "(" ident ")" "reset" ident "{" seq_stmt* "}" ;
+seq_stmt    = ident ":=" expr ";" | when_stmt | match_stmt ;
+
+when_stmt   = "when" expr "{" seq_stmt* "}" ("else" "{" seq_stmt* "}")? ;
+match_stmt  = "match" expr "{" match_arm* "}" ;
+match_arm   = ident ":" seq_stmt* ;
+
+assert_decl = "assert" property ";" ;
+property    = "never" expr | "always" expr | expr ;
+
+type        = "bit" | "bool" | "clock" | "reset" | uint | sint | ident ;
+uint        = "u" digit+ ;
+sint        = "i" digit+ ;
+
+expr        = raw_expression_until_semicolon_or_block_boundary ;
+ident       = letter (letter | digit | "_")* ;

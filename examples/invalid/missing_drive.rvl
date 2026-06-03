@@ -1,0 +1,4 @@
+module MissingDrive {
+  input a: u8;
+  output y: u8;
+}

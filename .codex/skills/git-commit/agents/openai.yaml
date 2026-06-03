@@ -1,0 +1,4 @@
+interface:
+  display_name: "Git Commit"
+  short_description: "Create clean, reviewable git commits"
+  default_prompt: "Use $git-commit to inspect changes, split them into coherent commits, validate them, and write precise commit messages."

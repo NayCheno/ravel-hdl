@@ -1,0 +1,14 @@
+flowchart TD
+    A[Natural-language hardware spec] --> B[LLM]
+    B --> C[RavelHDL surface/core source]
+    C --> D[ravel-parser]
+    D --> E[RavelHDL AST]
+    E --> F[ravel-check]
+    F --> G[Canonical RavelHDL IR]
+    G --> H[SystemVerilog emitter]
+    H --> I[Verilator / Icarus / Yosys]
+    I --> J[Diagnostics + QoR report]
+    J --> B
+    G -. Phase 2 .-> K[Textual MLIR/CIRCT emitter]
+    K -.-> L[circt-opt / firtool]
+    L -.-> H

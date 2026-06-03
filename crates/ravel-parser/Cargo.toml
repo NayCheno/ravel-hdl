@@ -1,0 +1,10 @@
+[package]
+name = "ravel-parser"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+ravel-ast = { path = "../ravel-ast" }
+ravel-span = { path = "../ravel-span" }
+thiserror.workspace = true

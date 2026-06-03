@@ -1,0 +1,22 @@
+module Arbiter {
+  input clk: clock;
+  input rst: reset;
+  input req0: bit;
+  input req1: bit;
+  output grant0: bit;
+  output grant1: bit;
+
+  reg state: ArbState reset Idle;
+
+  seq on rising(clk) reset rst {
+    state := state == Idle  ? (req0 ? Grant0 : (req1 ? Grant1 : Idle)) :
+             state == Grant0 ? (req0 ? Grant0 : Idle) :
+             state == Grant1 ? (req1 ? Grant1 : Idle) :
+             Idle;
+  }
+
+  drive grant0 = state == Grant0;
+  drive grant1 = state == Grant1;
+
+  assert never grant0 && grant1;
+}

@@ -1,0 +1,75 @@
+# LLM 生成契约
+
+## 目标
+
+让 LLM 生成可解析、可检查、易修复的 RavelHDL，而不是自由发挥式 RTL。
+
+## LLM 必须遵守的 core profile
+
+1. 只输出一个完整 `module`。
+2. 不输出 Markdown code fence。
+3. 所有端口写在 module 顶层。
+4. 所有 `reg` 写在 module 顶层，且必须有 reset。
+5. 输出必须用 `drive`。
+6. 寄存器只能在 `seq` 内用 `:=` 更新。
+7. 组合赋值只能用 `=`。
+8. 不使用隐式位宽转换；需要扩展/截断时使用 `zext/sext/trunc`。
+9. 不生成未声明标识符。
+10. 不生成多个 module，除非 prompt 明确要求 hierarchy。
+
+## 推荐 prompt 输出格式
+
+```text
+Return RavelHDL source only.
+Use the RavelHDL core profile.
+Do not include explanation.
+Do not include Markdown fences.
+```
+
+## Repair loop 输入
+
+当编译器返回错误时，repair prompt 应包含：
+
+```text
+1. Original natural-language spec
+2. Current RavelHDL source
+3. Compiler diagnostics
+4. Requirement: return the full corrected RavelHDL source only
+```
+
+## Repair loop 不应该包含
+
+- 大段无关历史；
+- 多个候选版本；
+- “解释为什么错”；
+- 未经压缩的仿真日志。
+
+## 诊断压缩规则
+
+把工具日志归一化为：
+
+```json
+{
+  "phase": "check",
+  "diagnostics": [
+    {
+      "code": "RVL0201",
+      "severity": "error",
+      "message": "output `value` is not driven",
+      "line": 4,
+      "hint": "Add drive value = <expr>;"
+    }
+  ]
+}
+```
+
+## 评估指标
+
+- first-pass parse success；
+- first-pass check success；
+- repair success within N iterations；
+- average repair iterations；
+- semantic test pass；
+- synthesis pass；
+- human review time；
+- QoR metrics。

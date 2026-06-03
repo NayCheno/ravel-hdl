@@ -1,0 +1,14 @@
+module Counter {
+  input clk: clock;
+  input rst: reset;
+  input en: bit;
+  output value: u8;
+
+  reg count: u8 reset 0;
+
+  seq on rising(clk) reset rst {
+    count := en ? count + 1 : count;
+  }
+
+  drive value = count;
+}

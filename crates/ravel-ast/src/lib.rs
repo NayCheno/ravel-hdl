@@ -1,0 +1,146 @@
+use ravel_span::Span;
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Direction {
+    Input,
+    Output,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Type {
+    Bit,
+    Bool,
+    Clock,
+    Reset,
+    UInt(u32),
+    Int(u32),
+    Custom(String),
+    Raw(String),
+}
+
+impl Type {
+    pub fn parse(raw: &str) -> Self {
+        let raw = raw.trim();
+        match raw {
+            "bit" => Self::Bit,
+            "bool" => Self::Bool,
+            "clock" => Self::Clock,
+            "reset" => Self::Reset,
+            _ if raw.starts_with('u') && raw[1..].chars().all(|c| c.is_ascii_digit()) => {
+                Self::UInt(raw[1..].parse().unwrap_or(0))
+            }
+            _ if raw.starts_with('i') && raw[1..].chars().all(|c| c.is_ascii_digit()) => {
+                Self::Int(raw[1..].parse().unwrap_or(0))
+            }
+            _ if raw.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') => {
+                Self::Custom(raw.to_string())
+            }
+            _ => Self::Raw(raw.to_string()),
+        }
+    }
+
+    pub fn sv_range(&self) -> Option<String> {
+        match self {
+            Type::UInt(w) | Type::Int(w) if *w > 1 => Some(format!("[{}:0]", w - 1)),
+            _ => None,
+        }
+    }
+
+    pub fn is_signed(&self) -> bool {
+        matches!(self, Type::Int(_))
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Port {
+    pub name: String,
+    pub direction: Direction,
+    pub ty: Type,
+    pub span: Span,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Reg {
+    pub name: String,
+    pub ty: Type,
+    pub reset: String,
+    pub span: Span,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Wire {
+    pub name: String,
+    pub ty: Type,
+    pub span: Span,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Drive {
+    pub lhs: String,
+    pub rhs: String,
+    pub span: Span,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CombAssign {
+    pub lhs: String,
+    pub rhs: String,
+    pub span: Span,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SeqAssign {
+    pub lhs: String,
+    pub rhs: String,
+    pub span: Span,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SeqBlock {
+    pub clock: String,
+    pub reset: String,
+    pub assigns: Vec<SeqAssign>,
+    pub span: Span,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CombBlock {
+    pub assigns: Vec<CombAssign>,
+    pub span: Span,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Assertion {
+    pub property: String,
+    pub span: Span,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Module {
+    pub name: String,
+    pub ports: Vec<Port>,
+    pub regs: Vec<Reg>,
+    pub wires: Vec<Wire>,
+    pub combs: Vec<CombBlock>,
+    pub seqs: Vec<SeqBlock>,
+    pub drives: Vec<Drive>,
+    pub assertions: Vec<Assertion>,
+    pub span: Span,
+}
+
+impl Module {
+    pub fn new(name: impl Into<String>, span: Span) -> Self {
+        Self {
+            name: name.into(),
+            ports: Vec::new(),
+            regs: Vec::new(),
+            wires: Vec::new(),
+            combs: Vec::new(),
+            seqs: Vec::new(),
+            drives: Vec::new(),
+            assertions: Vec::new(),
+            span,
+        }
+    }
+}

@@ -1,0 +1,25 @@
+// Design target example. Not fully supported by the seed parser yet.
+module AddPipe {
+  input clk: clock;
+  input rst: reset;
+
+  stream in: input ready_valid<u32>;
+  stream out: output ready_valid<u32>;
+
+  pipeline latency 2 initiation 1 {
+    stage s0 when in.fire {
+      x0 = in.data;
+    }
+
+    stage s1 {
+      y1 = x0 + 1;
+    }
+
+    stage s2 {
+      out.data = y1;
+      out.valid = valid(s2);
+    }
+  }
+
+  connect in.ready = out.ready || !out.valid;
+}

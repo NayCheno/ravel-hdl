@@ -1,0 +1,13 @@
+module BadRegAssignment {
+  input clk: clock;
+  input rst: reset;
+  output y: u8;
+
+  reg x: u8 reset 0;
+
+  seq on rising(clk) reset rst {
+    y := x;
+  }
+
+  drive y = x;
+}

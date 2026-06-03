@@ -1,0 +1,4 @@
+interface:
+  display_name: "Ravel Engineering"
+  short_description: "Build and manage the RavelHDL project"
+  default_prompt: "Use $ravel-engineering to implement a RavelHDL change with the right Rust/Python workflow, validation, and project documentation updates."

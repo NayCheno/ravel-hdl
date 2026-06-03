@@ -1,0 +1,15 @@
+module SaturatingAdd {
+  input a: u8;
+  input b: u8;
+  output y: u8;
+
+  wire sum: u9;
+  wire overflow: bit;
+
+  comb {
+    sum = zext(a, 9) + zext(b, 9);
+    overflow = sum > 255;
+  }
+
+  drive y = overflow ? 255 : trunc(sum, 8);
+}
