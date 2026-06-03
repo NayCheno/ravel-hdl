@@ -533,6 +533,28 @@ uv run python -m unittest tests.python.test_diagnostics_coverage_matrix
 uv run python -m unittest tests.python.test_diagnostics_coverage_matrix
 ```
 
+### P2-21 校验 diagnostics matrix non-error payload rows（已完成）
+
+范围：
+
+- 扩展 diagnostics coverage matrix Python unittest，解析 `Non-Error Payloads`
+  表。
+- 校验 non-error fixture/golden 路径存在，golden 已注册到 CLI golden table。
+- 校验 non-error golden payload 为 `ok: true`、`phase: check` 且 diagnostics
+  为空。
+- 同步 matrix 维护规则和 tests docs。
+
+验收：
+
+- `check_counter.json` 和 `check_ready_valid_pass.json` 等 ok payload 行受
+  consistency test 保护。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_diagnostics_coverage_matrix
+```
+
 ## Phase 3：SystemVerilog Emitter Hardening
 
 ### P3-01 覆盖 `emit-sv -o` CLI 行为（已完成）

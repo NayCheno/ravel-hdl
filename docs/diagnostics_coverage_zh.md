@@ -12,7 +12,8 @@
 fixture/golden 路径存在、显式 golden payload 的 diagnostic code 与矩阵一致，
 确认这些 golden 已注册到 CLI golden table，并确认矩阵中的 diagnostic code
 已记录在 `prompts/diagnostics_json_contract.md`。本矩阵 owner 栏中反引号标出的
-CLI diagnostics test function 也会被检查为真实存在。
+CLI diagnostics test function 也会被检查为真实存在。Non-error payload rows
+同样会检查路径、CLI golden table 注册和 ok/empty diagnostics payload shape。
 
 ## 维护规则
 
@@ -24,6 +25,7 @@ CLI diagnostics test function 也会被检查为真实存在。
 - 改变 code taxonomy 时，同步 `prompts/diagnostics_json_contract.md`。
 - 新增矩阵 code 时，确保 prompt contract taxonomy 覆盖该 code 或对应 range。
 - owner 栏使用反引号写 CLI test function 时，必须写真实函数名。
+- Non-error payload rows 也需要保持 fixture/golden 路径和 CLI golden table 同步。
 - advanced examples 的 parse/check goldens 只表示当前 unsupported behavior，
   不表示对应高级功能已经支持。
 - 只为稳定工作流增加 fixture；不要把临时调试输入固化为项目接口。
