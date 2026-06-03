@@ -555,6 +555,29 @@ uv run python -m unittest tests.python.test_diagnostics_coverage_matrix
 uv run python -m unittest tests.python.test_diagnostics_coverage_matrix
 ```
 
+### P2-22 固定化 checker code taxonomy smoke test（已完成）
+
+范围：
+
+- 将 `checker_json_covers_current_code_taxonomy` 从 inline temporary
+  RavelHDL source 改为复用 `examples/invalid/` 固定 fixtures。
+- 删除 CLI diagnostics test 中的临时 `.rvl` 文件写入 helper。
+- 不新增 fixtures/goldens，不改变 diagnostics 行为。
+
+验收：
+
+- taxonomy smoke test 覆盖当前 checker code range，但输入来源和
+  diagnostics matrix/golden assets 对齐。
+- `crates/ravel-cli/tests/diagnostics_json.rs` 不再包含临时 RavelHDL fixture
+  写入 helper。
+
+验证：
+
+```bash
+cargo fmt --all --check
+cargo test -p ravel-cli --test diagnostics_json
+```
+
 ## Phase 3：SystemVerilog Emitter Hardening
 
 ### P3-01 覆盖 `emit-sv -o` CLI 行为（已完成）

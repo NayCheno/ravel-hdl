@@ -1,6 +1,5 @@
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde_json::Value;
 
@@ -114,16 +113,6 @@ fn diagnostic_codes(payload: &Value) -> Vec<String> {
                 .to_string()
         })
         .collect()
-}
-
-fn write_temp_ravel_file(stem: &str, source: &str) -> PathBuf {
-    let suffix = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .expect("system clock should be after Unix epoch")
-        .as_nanos();
-    let path = std::env::temp_dir().join(format!("ravel-cli-{stem}-{suffix}.rvl"));
-    std::fs::write(&path, source).expect("temporary RavelHDL fixture should be written");
-    path
 }
 
 #[test]
@@ -1673,753 +1662,130 @@ fn unterminated_module_json_reports_parse_phase_diagnostic() {
 #[test]
 fn checker_json_covers_current_code_taxonomy() {
     let cases = [
+        ("examples/invalid/duplicate_symbol.rvl", "RVL0101"),
+        ("examples/invalid/empty_reset.rvl", "RVL0102"),
+        ("examples/invalid/missing_drive.rvl", "RVL0201"),
+        ("examples/invalid/drive_input.rvl", "RVL0202"),
+        ("examples/invalid/duplicate_drive.rvl", "RVL0203"),
+        ("examples/invalid/drive_register.rvl", "RVL0204"),
+        ("examples/invalid/drive_undeclared.rvl", "RVL0205"),
+        ("examples/invalid/bad_clock_type.rvl", "RVL0301"),
+        ("examples/invalid/missing_clock.rvl", "RVL0302"),
+        ("examples/invalid/bad_reg_assignment.rvl", "RVL0303"),
+        ("examples/invalid/seq_undeclared_target.rvl", "RVL0304"),
+        ("examples/invalid/duplicate_seq_assignment.rvl", "RVL0305"),
+        ("examples/invalid/multi_seq_assignment.rvl", "RVL0306"),
+        ("examples/invalid/bad_reset_type.rvl", "RVL0307"),
+        ("examples/invalid/missing_reset.rvl", "RVL0308"),
+        ("examples/invalid/bad_seq_when_condition.rvl", "RVL0310"),
+        ("examples/invalid/comb_output_target.rvl", "RVL0401"),
+        ("examples/invalid/comb_register_target.rvl", "RVL0402"),
+        ("examples/invalid/comb_input_target.rvl", "RVL0403"),
+        ("examples/invalid/comb_undeclared_target.rvl", "RVL0404"),
+        ("examples/invalid/comb_duplicate_wire_target.rvl", "RVL0405"),
+        ("examples/invalid/undeclared_rhs_symbol.rvl", "RVL0501"),
+        ("examples/invalid/bad_width_helper.rvl", "RVL0601"),
         (
-            "duplicate-symbol",
-            "RVL0101",
-            r#"
-module DuplicateSymbol {
-  input a: bit;
-  output a: bit;
-  drive a = 0;
-}
-"#,
-        ),
-        (
-            "empty-register-reset",
-            "RVL0102",
-            r#"
-module EmptyRegisterReset {
-  output y: u1;
-  reg r: u1 reset ;
-  drive y = r;
-}
-"#,
-        ),
-        (
-            "missing-output-drive",
-            "RVL0201",
-            r#"
-module MissingOutputDrive {
-  output y: u1;
-}
-"#,
-        ),
-        (
-            "drive-input",
-            "RVL0202",
-            r#"
-module DriveInput {
-  input a: u1;
-  output y: u1;
-  drive a = 0;
-  drive y = a;
-}
-"#,
-        ),
-        (
-            "duplicate-drive",
-            "RVL0203",
-            r#"
-module DuplicateDrive {
-  output y: u1;
-  drive y = 0;
-  drive y = 1;
-}
-"#,
-        ),
-        (
-            "drive-register",
-            "RVL0204",
-            r#"
-module DriveRegister {
-  output y: u1;
-  reg r: u1 reset 0;
-  drive r = 0;
-  drive y = r;
-}
-"#,
-        ),
-        (
-            "drive-undeclared",
-            "RVL0205",
-            r#"
-module DriveUndeclared {
-  output y: u1;
-  drive missing = 0;
-  drive y = 0;
-}
-"#,
-        ),
-        (
-            "bad-clock-type",
-            "RVL0301",
-            r#"
-module BadClockType {
-  input clk: bit;
-  input rst: reset;
-  output y: u1;
-  reg r: u1 reset 0;
-  seq on rising(clk) reset rst {
-    r := r;
-  }
-  drive y = r;
-}
-"#,
-        ),
-        (
-            "missing-clock",
-            "RVL0302",
-            r#"
-module MissingClock {
-  input rst: reset;
-  output y: u1;
-  reg r: u1 reset 0;
-  seq on rising(clk) reset rst {
-    r := r;
-  }
-  drive y = r;
-}
-"#,
-        ),
-        (
-            "seq-output-target",
-            "RVL0303",
-            r#"
-module SeqOutputTarget {
-  input clk: clock;
-  input rst: reset;
-  output y: u1;
-  seq on rising(clk) reset rst {
-    y := 0;
-  }
-  drive y = 0;
-}
-"#,
-        ),
-        (
-            "seq-undeclared-target",
-            "RVL0304",
-            r#"
-module SeqUndeclaredTarget {
-  input clk: clock;
-  input rst: reset;
-  output y: u1;
-  seq on rising(clk) reset rst {
-    missing := 0;
-  }
-  drive y = 0;
-}
-"#,
-        ),
-        (
-            "duplicate-seq-assignment",
-            "RVL0305",
-            r#"
-module DuplicateSeqAssignment {
-  input clk: clock;
-  input rst: reset;
-  output y: u1;
-  reg r: u1 reset 0;
-  seq on rising(clk) reset rst {
-    r := r;
-    r := 0;
-  }
-  drive y = r;
-}
-"#,
-        ),
-        (
-            "multi-seq-assignment",
-            "RVL0306",
-            r#"
-module MultiSeqAssignment {
-  input clk: clock;
-  input rst: reset;
-  output y: u1;
-  reg r: u1 reset 0;
-  seq on rising(clk) reset rst {
-    r := r;
-  }
-  seq on rising(clk) reset rst {
-    r := 0;
-  }
-  drive y = r;
-}
-"#,
-        ),
-        (
-            "bad-reset-type",
-            "RVL0307",
-            r#"
-module BadResetType {
-  input clk: clock;
-  input rst: bit;
-  output y: u1;
-  reg r: u1 reset 0;
-  seq on rising(clk) reset rst {
-    r := r;
-  }
-  drive y = r;
-}
-"#,
-        ),
-        (
-            "missing-reset",
-            "RVL0308",
-            r#"
-module MissingReset {
-  input clk: clock;
-  output y: u1;
-  reg r: u1 reset 0;
-  seq on rising(clk) reset rst {
-    r := r;
-  }
-  drive y = r;
-}
-"#,
-        ),
-        (
-            "bad-seq-when-condition",
-            "RVL0310",
-            r#"
-module BadSeqWhenCondition {
-  input clk: clock;
-  input rst: reset;
-  input cond: u8;
-  output y: u1;
-  reg r: u1 reset 0;
-  seq on rising(clk) reset rst {
-    when cond {
-      r := 1;
-    }
-  }
-  drive y = r;
-}
-"#,
-        ),
-        (
-            "comb-output-target",
-            "RVL0401",
-            r#"
-module CombOutputTarget {
-  output y: u1;
-  comb {
-    y = 0;
-  }
-  drive y = 0;
-}
-"#,
-        ),
-        (
-            "comb-register-target",
-            "RVL0402",
-            r#"
-module CombRegisterTarget {
-  output y: u1;
-  reg r: u1 reset 0;
-  comb {
-    r = 0;
-  }
-  drive y = r;
-}
-"#,
-        ),
-        (
-            "comb-input-target",
-            "RVL0403",
-            r#"
-module CombInputTarget {
-  input a: u1;
-  output y: u1;
-  comb {
-    a = 0;
-  }
-  drive y = a;
-}
-"#,
-        ),
-        (
-            "comb-undeclared-target",
-            "RVL0404",
-            r#"
-module CombUndeclaredTarget {
-  output y: u1;
-  comb {
-    missing = 0;
-  }
-  drive y = 0;
-}
-"#,
-        ),
-        (
-            "comb-duplicate-wire-target",
-            "RVL0405",
-            r#"
-module CombDuplicateWireTarget {
-  output y: u1;
-  wire tmp: u1;
-  comb {
-    tmp = 0;
-    tmp = 1;
-  }
-  drive y = tmp;
-}
-"#,
-        ),
-        (
-            "rhs-undeclared-symbol",
-            "RVL0501",
-            r#"
-module RhsUndeclaredSymbol {
-  output y: u1;
-  drive y = missing;
-}
-"#,
-        ),
-        (
-            "bad-width-helper-shape",
-            "RVL0601",
-            r#"
-module BadWidthHelperShape {
-  input a: u8;
-  output y: u9;
-  drive y = zext(a);
-}
-"#,
-        ),
-        (
-            "unsupported-field-access",
-            "RVL0603",
-            r#"
-module UnsupportedFieldAccess {
-  input in: bit;
-  output y: bit;
-  drive y = in.ready;
-}
-"#,
-        ),
-        (
-            "unsupported-field-target",
-            "RVL0604",
-            r#"
-module UnsupportedFieldTarget {
-  input in: bit;
-  output y: bit;
-  drive y = in;
-  drive in.ready = y;
-}
-"#,
-        ),
-        (
-            "unsupported-method-call",
-            "RVL0605",
-            r#"
-module UnsupportedMethodCall {
-  input ram: u8;
-  input addr: u4;
-  output y: u8;
-  drive y = ram.read(addr);
-}
-"#,
-        ),
-        (
-            "unknown-ready-valid-field",
-            "RVL0701",
-            r#"
-module UnknownReadyValidField {
-  stream in: input ready_valid<u32>;
-  stream out: output ready_valid<u32>;
-  drive in.ready = out.ready;
-  drive out.valid = in.valid;
-  drive out.data = in.payload;
-}
-"#,
-        ),
-        (
-            "ready-valid-wrong-direction-drive",
-            "RVL0702",
-            r#"
-module ReadyValidWrongDirectionDrive {
-  stream in: input ready_valid<u32>;
-  stream out: output ready_valid<u32>;
-  drive in.ready = out.ready;
-  drive out.ready = in.valid;
-  drive out.valid = in.valid;
-  drive out.data = in.data;
-}
-"#,
-        ),
-        (
-            "missing-ready-valid-field-drive",
-            "RVL0703",
-            r#"
-module MissingReadyValidFieldDrive {
-  stream in: input ready_valid<u32>;
-  stream out: output ready_valid<u32>;
-  drive in.ready = out.ready;
-  drive out.valid = in.valid;
-}
-"#,
-        ),
-        (
-            "bare-ready-valid-stream-rhs",
-            "RVL0704",
-            r#"
-module BareReadyValidStreamRhs {
-  stream in: input ready_valid<u32>;
-  stream out: output ready_valid<u32>;
-  drive in.ready = out.ready;
-  drive out.valid = in;
-  drive out.data = in.data;
-}
-"#,
-        ),
-        (
-            "duplicate-ready-valid-field-drive",
-            "RVL0705",
-            r#"
-module DuplicateReadyValidFieldDrive {
-  stream in: input ready_valid<u32>;
-  stream out: output ready_valid<u32>;
-  drive in.ready = out.ready;
-  drive out.valid = in.valid;
-  drive out.valid = in.valid;
-  drive out.data = in.data;
-}
-"#,
-        ),
-        (
-            "unsupported-ready-valid-fire-target",
-            "RVL0706",
-            r#"
-module UnsupportedReadyValidFire {
-  stream in: input ready_valid<u32>;
-  stream out: output ready_valid<u32>;
-  drive in.ready = out.ready;
-  drive out.valid = in.valid;
-  drive out.data = in.data;
-  drive out.fire = in.valid;
-}
-"#,
-        ),
-        (
-            "bad-sync-memory-parameter",
-            "RVL0801",
-            r#"
-module BadSyncMemoryParameter {
-  input clk: clock;
-  input rst: reset;
-  output y: u32;
-  reg rdata: u32 reset 0;
-  memory ram: sync_mem<u32, depth=0, read_latency=1, ports=1>;
-  seq on rising(clk) reset rst {
-    read ram[0] -> rdata;
-  }
-  drive y = rdata;
-}
-"#,
-        ),
-        (
-            "unknown-sync-memory",
-            "RVL0802",
-            r#"
-module UnknownSyncMemory {
-  input clk: clock;
-  input rst: reset;
-  input addr: u4;
-  output y: u32;
-  reg rdata: u32 reset 0;
-  seq on rising(clk) reset rst {
-    read ram[addr] -> rdata;
-  }
-  drive y = rdata;
-}
-"#,
-        ),
-        (
-            "sync-memory-address-too-narrow",
-            "RVL0803",
-            r#"
-module SyncMemoryAddressTooNarrow {
-  input clk: clock;
-  input rst: reset;
-  input addr: u2;
-  output y: u32;
-  reg rdata: u32 reset 0;
-  memory ram: sync_mem<u32, depth=16, read_latency=1, ports=1>;
-  seq on rising(clk) reset rst {
-    read ram[addr] -> rdata;
-  }
-  drive y = rdata;
-}
-"#,
-        ),
-        (
-            "sync-memory-write-data-mismatch",
-            "RVL0804",
-            r#"
-module SyncMemoryWriteDataMismatch {
-  input clk: clock;
-  input rst: reset;
-  input addr: u4;
-  input wdata: u16;
-  output y: u32;
-  reg rdata: u32 reset 0;
-  memory ram: sync_mem<u32, depth=16, read_latency=1, ports=1>;
-  seq on rising(clk) reset rst {
-    write ram[addr] := wdata;
-    read ram[addr] -> rdata;
-  }
-  drive y = rdata;
-}
-"#,
-        ),
-        (
-            "sync-memory-write-enable-mismatch",
-            "RVL0805",
-            r#"
-module SyncMemoryWriteEnableMismatch {
-  input clk: clock;
-  input rst: reset;
-  input wen: u2;
-  input addr: u4;
-  input wdata: u32;
-  output y: u32;
-  reg rdata: u32 reset 0;
-  memory ram: sync_mem<u32, depth=16, read_latency=1, ports=1>;
-  seq on rising(clk) reset rst {
-    write ram[addr] := wdata when wen;
-    read ram[addr] -> rdata;
-  }
-  drive y = rdata;
-}
-"#,
-        ),
-        (
-            "sync-memory-read-target-error",
-            "RVL0806",
-            r#"
-module SyncMemoryReadTargetError {
-  input clk: clock;
-  input rst: reset;
-  input addr: u4;
-  output y: u32;
-  reg rdata: u32 reset 0;
-  memory ram: sync_mem<u32, depth=16, read_latency=1, ports=1>;
-  seq on rising(clk) reset rst {
-    read ram[addr] -> y;
-  }
-  drive y = rdata;
-}
-"#,
-        ),
-        (
-            "duplicate-sync-memory-operation",
-            "RVL0807",
-            r#"
-module DuplicateSyncMemoryOperation {
-  input clk: clock;
-  input rst: reset;
-  input addr: u4;
-  input wdata: u32;
-  output y: u32;
-  reg rdata: u32 reset 0;
-  memory ram: sync_mem<u32, depth=16, read_latency=1, ports=1>;
-  seq on rising(clk) reset rst {
-    write ram[addr] := wdata;
-    write ram[addr] := wdata;
-    read ram[addr] -> rdata;
-  }
-  drive y = rdata;
-}
-"#,
-        ),
-        (
-            "int-literal-overflow",
-            "RVL0610",
-            r#"
-module IntLiteralOverflow {
-  output y: u1;
-  drive y = 2;
-}
-"#,
-        ),
-        (
-            "reset-literal-overflow",
-            "RVL0610",
-            r#"
-module ResetLiteralOverflow {
-  input clk: clock;
-  input rst: reset;
-  output y: bit;
-  reg r: u1 reset 2;
-  seq on rising(clk) reset rst {
-    r := 0;
-  }
-  drive y = r;
-}
-"#,
-        ),
-        (
-            "signed-reset-literal-overflow",
-            "RVL0610",
-            r#"
-module SignedResetLiteralOverflow {
-  input clk: clock;
-  input rst: reset;
-  output y: i8;
-  reg r: i8 reset 128;
-  seq on rising(clk) reset rst {
-    r := r;
-  }
-  drive y = r;
-}
-"#,
-        ),
-        (
-            "comparison-literal-overflow",
-            "RVL0610",
-            r#"
-module ComparisonLiteralOverflow {
-  input a: u8;
-  output y: bit;
-  drive y = a < 256;
-}
-"#,
-        ),
-        (
-            "ternary-literal-overflow",
-            "RVL0610",
-            r#"
-module TernaryLiteralOverflow {
-  input cond: bit;
-  input a: u8;
-  output y: u8;
-  drive y = cond ? 256 : a;
-}
-"#,
-        ),
-        (
-            "identifier-width-mismatch",
-            "RVL0620",
-            r#"
-module IdentifierWidthMismatch {
-  input a: u8;
-  output y: u4;
-  drive y = a;
-}
-"#,
-        ),
-        (
-            "helper-operand-type-mismatch",
+            "examples/invalid/helper_operand_type_mismatch.rvl",
             "RVL0602",
-            r#"
-module HelperOperandTypeMismatch {
-  input a: u8;
-  output y: i9;
-  drive y = sext(a, 9);
-}
-"#,
+        ),
+        ("examples/invalid/unsupported_field_access.rvl", "RVL0603"),
+        ("examples/invalid/unsupported_field_target.rvl", "RVL0604"),
+        ("examples/invalid/unsupported_method_call.rvl", "RVL0605"),
+        ("examples/invalid/int_literal_overflow.rvl", "RVL0610"),
+        ("examples/invalid/reset_literal_overflow.rvl", "RVL0610"),
+        (
+            "examples/invalid/signed_reset_literal_overflow.rvl",
+            "RVL0610",
         ),
         (
-            "helper-result-width-mismatch",
-            "RVL0620",
-            r#"
-module HelperResultWidthMismatch {
-  input a: u8;
-  output y: u8;
-  drive y = zext(a, 9);
-}
-"#,
+            "examples/invalid/comparison_literal_overflow.rvl",
+            "RVL0610",
         ),
+        ("examples/invalid/ternary_literal_overflow.rvl", "RVL0610"),
         (
-            "helper-width-direction-mismatch",
+            "examples/invalid/helper_width_direction_mismatch.rvl",
             "RVL0611",
-            r#"
-module HelperWidthDirectionMismatch {
-  input a: u8;
-  output y: u4;
-  drive y = zext(a, 4);
-}
-"#,
         ),
         (
-            "binary-arithmetic-operand-mismatch",
+            "examples/invalid/binary_arithmetic_operand_mismatch.rvl",
             "RVL0612",
-            r#"
-module BinaryArithmeticOperandMismatch {
-  input a: u8;
-  input b: u8;
-  output y: u9;
-  wire sum: u9;
-  comb {
-    sum = zext(a, 9) + zext(b, 8);
-  }
-  drive y = sum;
-}
-"#,
         ),
         (
-            "comparison-operand-mismatch",
+            "examples/invalid/comparison_operand_mismatch.rvl",
             "RVL0613",
-            r#"
-module ComparisonOperandMismatch {
-  input a: u8;
-  input b: u9;
-  output y: bit;
-  drive y = a < b;
-}
-"#,
         ),
         (
-            "ternary-condition-type-mismatch",
+            "examples/invalid/ternary_condition_type_mismatch.rvl",
             "RVL0614",
-            r#"
-module TernaryConditionMismatch {
-  input cond: u8;
-  input a: u8;
-  output y: u8;
-  drive y = cond ? a : a;
-}
-"#,
         ),
         (
-            "ternary-branch-type-mismatch",
+            "examples/invalid/ternary_branch_type_mismatch.rvl",
             "RVL0615",
-            r#"
-module TernaryBranchMismatch {
-  input cond: bit;
-  input a: u8;
-  input b: u9;
-  output y: u8;
-  drive y = cond ? a : b;
-}
-"#,
         ),
         (
-            "boolean-operator-operand-mismatch",
+            "examples/invalid/boolean_binary_operand_mismatch.rvl",
             "RVL0616",
-            r#"
-module BooleanOperatorOperandMismatch {
-  input a: bit;
-  input b: u8;
-  output y: bool;
-  drive y = a && b;
-}
-"#,
+        ),
+        ("examples/invalid/identifier_width_mismatch.rvl", "RVL0620"),
+        (
+            "examples/invalid/helper_result_width_mismatch.rvl",
+            "RVL0620",
+        ),
+        (
+            "examples/invalid/boolean_result_assignment_mismatch.rvl",
+            "RVL0620",
+        ),
+        ("examples/invalid/unknown_ready_valid_field.rvl", "RVL0701"),
+        (
+            "examples/invalid/ready_valid_wrong_direction_drive.rvl",
+            "RVL0702",
+        ),
+        ("examples/invalid/missing_ready_valid_drive.rvl", "RVL0703"),
+        (
+            "examples/invalid/bare_ready_valid_stream_rhs.rvl",
+            "RVL0704",
+        ),
+        (
+            "examples/invalid/duplicate_ready_valid_drive.rvl",
+            "RVL0705",
+        ),
+        (
+            "examples/invalid/unsupported_ready_valid_fire.rvl",
+            "RVL0706",
+        ),
+        ("examples/invalid/bad_sync_memory.rvl", "RVL0801"),
+        ("examples/invalid/unknown_sync_memory.rvl", "RVL0802"),
+        (
+            "examples/invalid/sync_memory_address_too_narrow.rvl",
+            "RVL0803",
+        ),
+        (
+            "examples/invalid/sync_memory_write_data_mismatch.rvl",
+            "RVL0804",
+        ),
+        (
+            "examples/invalid/sync_memory_write_enable_mismatch.rvl",
+            "RVL0805",
+        ),
+        (
+            "examples/invalid/sync_memory_read_target_error.rvl",
+            "RVL0806",
+        ),
+        (
+            "examples/invalid/duplicate_sync_memory_operation.rvl",
+            "RVL0807",
         ),
     ];
 
-    for (name, expected_code, source) in cases {
-        let fixture = write_temp_ravel_file(name, source);
-        let payload = payload_for(&fixture);
-        let _ = std::fs::remove_file(&fixture);
+    for (path, expected_code) in cases {
+        let payload = payload_for(workspace_path(path));
 
         assert_check_payload_contract(&payload, false);
         let codes = diagnostic_codes(&payload);
         assert!(
             codes.iter().any(|code| code == expected_code),
-            "case `{name}` should include {expected_code}, got {codes:?}\nsource:\n{source}"
+            "fixture `{path}` should include {expected_code}, got {codes:?}"
         );
     }
 }
