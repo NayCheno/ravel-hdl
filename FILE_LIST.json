@@ -74,6 +74,7 @@
     "examples/counter.rvl",
     "examples/fsm_arbiter.rvl",
     "examples/invalid/bad_reg_assignment.rvl",
+    "examples/invalid/bad_width_helper.rvl",
     "examples/invalid/empty_reset.rvl",
     "examples/invalid/expected_module.rvl",
     "examples/invalid/missing_drive.rvl",
@@ -100,6 +101,7 @@
     "tests/fixtures/repair_missing_drive_replay.json",
     "tests/golden/ast_counter.json",
     "tests/golden/check_counter.json",
+    "tests/golden/check_bad_width_helper.json",
     "tests/golden/check_empty_reset.json",
     "tests/golden/check_expected_module_parse_error.json",
     "tests/golden/check_missing_drive.json",
@@ -113,5 +115,5 @@
     "tests/python/test_llm_repair_loop.py",
     "tests/python/test_run_benchmarks.py"
   ],
-  "count": 112
+  "count": 114
 }

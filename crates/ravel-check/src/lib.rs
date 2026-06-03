@@ -324,10 +324,38 @@ impl Checker {
                 self.check_expr_symbols(when_false, span, reported);
             }
             Expr::Call { callee, args } => {
-                self.check_rhs_ident(callee, span, reported);
+                if is_width_helper(callee) {
+                    self.check_width_helper_shape(callee, args, span);
+                } else {
+                    self.check_rhs_ident(callee, span, reported);
+                }
                 for arg in args {
                     self.check_expr_symbols(arg, span, reported);
                 }
+            }
+        }
+    }
+
+    fn check_width_helper_shape(&mut self, callee: &str, args: &[Expr], span: &Span) {
+        if args.len() != 2 {
+            self.error(
+                "RVL0601",
+                format!("width helper `{callee}` expects exactly 2 arguments"),
+                Some(span.clone()),
+            )
+            .with_hint(width_helper_hint());
+            return;
+        }
+
+        match &args[1] {
+            Expr::IntLiteral(width) if positive_int_literal(width) => {}
+            _ => {
+                self.error(
+                    "RVL0601",
+                    format!("width helper `{callee}` requires a positive integer width literal"),
+                    Some(span.clone()),
+                )
+                .with_hint(width_helper_hint());
             }
         }
     }
@@ -453,6 +481,18 @@ fn is_ident_continue(c: char) -> bool {
 
 fn is_rhs_builtin(ident: &str) -> bool {
     matches!(ident, "zext" | "sext" | "trunc" | "true" | "false")
+}
+
+fn is_width_helper(ident: &str) -> bool {
+    matches!(ident, "zext" | "sext" | "trunc")
+}
+
+fn positive_int_literal(value: &str) -> bool {
+    value.parse::<u32>().is_ok_and(|width| width > 0)
+}
+
+fn width_helper_hint() -> &'static str {
+    "Use `zext(expr, width)`, `sext(expr, width)`, or `trunc(expr, width)` with a positive integer width literal."
 }
 
 #[cfg(test)]
@@ -592,6 +632,45 @@ module UnknownCallCallee {
                 .message,
             "expression references undeclared symbol `foo`"
         );
+    }
+
+    #[test]
+    fn reports_bad_width_helper_shape() {
+        let cases = [
+            ("zext(a)", "width helper `zext` expects exactly 2 arguments"),
+            (
+                "sext(a, width)",
+                "width helper `sext` requires a positive integer width literal",
+            ),
+            (
+                "trunc(a, 0)",
+                "width helper `trunc` requires a positive integer width literal",
+            ),
+        ];
+
+        for (rhs, expected_message) in cases {
+            let diagnostics = diagnostics_for(&format!(
+                r#"
+module BadWidthHelper {{
+  input a: u8;
+  input width: u8;
+  output y: u8;
+
+  drive y = {rhs};
+}}
+"#,
+            ));
+
+            assert!(codes(&diagnostics).contains(&"RVL0601"));
+            assert_eq!(
+                diagnostics
+                    .iter()
+                    .find(|diagnostic| diagnostic.code == "RVL0601")
+                    .expect("RVL0601 should be reported")
+                    .message,
+                expected_message
+            );
+        }
     }
 
     #[test]

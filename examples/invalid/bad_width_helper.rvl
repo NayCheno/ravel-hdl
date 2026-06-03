@@ -1,0 +1,11 @@
+module BadWidthHelper {
+  input a: u8;
+  output y: u9;
+  wire tmp: u9;
+
+  comb {
+    tmp = zext(a);
+  }
+
+  drive y = tmp;
+}

@@ -22,7 +22,7 @@
     "wire/comb limited seed surface exists: declarations, LHS checks, and simple always_comb emission; expressions are still raw strings and width/function lowering is not implemented",
     "assert skeleton exists but the v0.1 SystemVerilog emitter preserves assertions as comments only",
     "raw RHS symbol scanning is conservative: it catches ordinary undeclared identifiers but does not parse expressions or check widths/types",
-    "an internal seed Expr AST, identifier reference walker, and parser API exists for counter/saturating-add style RHS expressions; checker uses parsed RHS references when available and falls back to raw scanning, while emission still uses raw RHS strings",
+    "an internal seed Expr AST, identifier reference walker, and parser API exists for counter/saturating-add style RHS expressions; checker uses parsed RHS references when available, validates zext/sext/trunc call shape, and falls back to raw scanning, while emission still uses raw RHS strings",
     "ravel-format can render counter-class and limited wire/comb/assert ASTs to canonical source; CLI format is preview-only stdout and does not write files",
     "Python benchmark runner can emit placeholder todo rows or no-model local compiler-check JSONL; repair-loop harness can replay fixed diagnostics JSON fixtures and parse a redacted provider config without a model API"
   ],

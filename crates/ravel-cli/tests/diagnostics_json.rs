@@ -150,6 +150,10 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_empty_reset.json"),
         ),
         (
+            "examples/invalid/bad_width_helper.rvl",
+            include_str!("../../../tests/golden/check_bad_width_helper.json"),
+        ),
+        (
             "examples/invalid/expected_module.rvl",
             include_str!("../../../tests/golden/check_expected_module_parse_error.json"),
         ),
@@ -211,6 +215,30 @@ fn bad_reg_assignment_json_preserves_source_span() {
     assert!(span.is_object(), "RVL0303 should include a source span");
     assert!(normalized_path(&span["file"]).ends_with("examples/invalid/bad_reg_assignment.rvl"));
     assert_eq!(span["line"], 9);
+    assert_eq!(span["column"], 1);
+}
+
+#[test]
+fn bad_width_helper_json_preserves_assignment_span_and_hint() {
+    let payload = payload_for(workspace_path("examples/invalid/bad_width_helper.rvl"));
+
+    assert_check_payload_contract(&payload, false);
+    let diagnostic = &payload["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "RVL0601");
+    assert_eq!(diagnostic["severity"], "Error");
+    assert_eq!(
+        diagnostic["message"],
+        "width helper `zext` expects exactly 2 arguments"
+    );
+    assert_eq!(
+        diagnostic["hint"],
+        "Use `zext(expr, width)`, `sext(expr, width)`, or `trunc(expr, width)` with a positive integer width literal."
+    );
+
+    let span = &diagnostic["span"];
+    assert!(span.is_object(), "RVL0601 should include a source span");
+    assert!(normalized_path(&span["file"]).ends_with("examples/invalid/bad_width_helper.rvl"));
+    assert_eq!(span["line"], 7);
     assert_eq!(span["column"], 1);
 }
 
@@ -604,6 +632,17 @@ module CombDuplicateWireTarget {
 module RhsUndeclaredSymbol {
   output y: u1;
   drive y = missing;
+}
+"#,
+        ),
+        (
+            "bad-width-helper-shape",
+            "RVL0601",
+            r#"
+module BadWidthHelperShape {
+  input a: u8;
+  output y: u9;
+  drive y = zext(a);
 }
 "#,
         ),

@@ -441,6 +441,29 @@ cargo test -p ravel-cli --test diagnostics_json
 make validate
 ```
 
+### P6E-05 检查 width helper call shape（已完成）
+
+范围：
+
+- 在 parsed RHS 中检查 `zext` / `sext` / `trunc` 的最小 call shape。
+- helper 必须有两个参数，第二个参数必须是正整数字面量。
+- 新增 `RVL0601` 用于 helper shape diagnostics。
+- 不做 typed expression checking、assignment width compatibility 或 SV helper lowering。
+
+验收：
+
+- checker unit tests 覆盖缺参数、非 literal width 和 0 width。
+- CLI JSON golden 覆盖 `examples/invalid/bad_width_helper.rvl`。
+- diagnostics taxonomy 和 LLM generation contract 同步 `RVL0601`。
+
+验证：
+
+```bash
+cargo test -p ravel-check
+cargo test -p ravel-cli --test diagnostics_json
+make validate
+```
+
 ## Phase 6+ Parking Lot
 
 以下仍是设计目标，不是下一批实现 gate：

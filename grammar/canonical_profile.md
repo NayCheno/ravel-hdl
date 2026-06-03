@@ -16,8 +16,9 @@ counter-class subset: `module`, ports, `reg reset`, `seq`, and `drive`.
 - `assert` is not part of default v0.1 generation. The parser/AST accept it,
   but the SystemVerilog emitter preserves it as a comment only.
 - Function-style expressions such as `zext(...)` and `trunc(...)` are style
-  guidance for future expression lowering. They are not type-checked or lowered
-  by the Phase 0 compiler.
+  guidance for future expression lowering. The current checker validates their
+  call shape when parsed, but they are not type-checked or lowered by the Phase
+  0 compiler.
 
 ## Required layout
 
