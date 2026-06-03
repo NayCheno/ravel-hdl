@@ -2,7 +2,9 @@
 
 Generated package date: 2026-06-03.
 
-Last validated: 2026-06-04 after commit `20b9352`.
+Last Docker validation: 2026-06-04 after commit `20b9352`.
+
+Last host validation: 2026-06-04 after commit `59a32d4`.
 
 Environment:
 
@@ -60,6 +62,11 @@ Observed latest run:
 - `docker build -t ravel-hdl-dev:ubuntu24.04 .`: passed.
 - `docker run --rm -v "${PWD}:/workspace" -w /workspace ravel-hdl-dev:ubuntu24.04 make validate`: passed.
 - `uv run python -m unittest discover -s tests/python`: 59 tests passed inside the container.
+
+Observed latest host run:
+
+- `make validate`: passed on the Windows host after commit `59a32d4`.
+- `uv run python -m unittest discover -s tests/python`: 62 tests passed on the host.
 
 Known validation gaps:
 
