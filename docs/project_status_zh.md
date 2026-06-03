@@ -229,6 +229,7 @@ circt-opt --version
 - [x] Phase 6 protocol / memory readiness work items 已拆分，且不提升当前支持能力声明。
 - [x] Phase 6 entry criteria 已文档化，明确 protocol / memory 进入条件和非目标。
 - [x] Phase 7 control-flow follow-up backlog 已拆分，且不提升 `else`、nested `when` 或 `match` 的当前支持能力声明。
+- [x] One-level `when else` 语义决策已文档化；这只是后续实现依据，不改变当前 unsupported 状态。
 - [x] Phase 4 canonical formatting contract 已文档化。
 - [x] Phase 4 formatter crate/API 边界已决策并新增 `ravel-format` crate。
 - [x] Counter-class canonical renderer 已有 crate-local test 和 `tests/golden/format_counter.rvl`。

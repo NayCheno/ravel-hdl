@@ -1,0 +1,158 @@
+# Sequential Control-Flow Semantics
+
+本文冻结 Phase 7A 的 one-level sequential `when else` 语义，用于后续实现切片。
+本文档本身不改变当前支持能力：当前 compiler 仍只支持 `seq` 内一层
+`when expr { ... }` guard；`else`、nested `when` 和 `match` 仍由 parser diagnostics
+锁定为 unsupported。
+
+## Current Support
+
+当前支持：
+
+- `seq on rising(clk) reset rst { ... }`；
+- top-level `seq` assignment；
+- top-level sync memory read/write；
+- 一层 `when expr { ... }`，branch 内允许 ordinary seq assignment 和当前
+  sync memory read/write slice；
+- `when` condition 必须能推导为 `bool` 或 one-bit signal，否则报告 `RVL0310`。
+
+当前不支持：
+
+- `when expr { ... } else { ... }`；
+- nested `when`；
+- `match` / FSM dispatch；
+- `else if`；
+- `comb` 或 module scope 中的 `when`；
+- ready/valid pipeline/FIFO scheduling 或 memory method-call control semantics。
+
+## Planned One-Level `when else`
+
+后续最小垂直切片只接受以下形态：
+
+```ravel
+seq on rising(clk) reset rst {
+  when cond {
+    state := next_when_true;
+  } else {
+    state := next_when_false;
+  }
+}
+```
+
+语义边界：
+
+- `when else` 只允许出现在 `seq` reset-else 分支内。
+- condition 复用现有 `when` expression inference：必须是 `bool` 或 one-bit signal。
+- true branch 和 else branch 的 statement set 与当前 one-level `when` branch 一致：
+  ordinary seq assignment、`write mem[addr] := data when en;`、`read mem[addr] -> reg;`。
+- 不支持 nested `when`、`match`、`else if` 或 dangling `else`。
+- 空 true branch 或 empty else branch 可作为 parser/formatter 形态保留；checker 不因
+  branch 为空额外报错。
+
+## Assignment Ownership
+
+one-level `when else` 使用 branch-local ownership 加 sibling-level conflict 规则：
+
+- 同一个 true branch 内重复赋值同一 register 仍报告 `RVL0305`。
+- 同一个 else branch 内重复赋值同一 register 仍报告 `RVL0305`。
+- 同一个 `when else` 的 true branch 和 else branch 互斥执行，因此允许两个 branch
+  各自赋值同一 register 一次。
+- top-level `seq` assignment 与任一 branch assignment 赋值同一 register 仍报告
+  `RVL0305`，避免一个 clocked block 中混合 unconditional 和 guarded next-state owner。
+- sibling control blocks 赋值同一 register 仍报告 `RVL0305`。例如两个并列 `when`
+  或两个并列 `when else` 不共享 target ownership。
+- 不同 `seq` block 赋值同一 register 仍报告 `RVL0306`。
+- sync memory read target register 参与同一 assignment ownership 规则。
+
+该策略刻意避免完整 control-flow dataflow analysis。RavelHDL seed compiler 只在
+同一个 `when else` 节点内承认 true/else 的互斥性。
+
+## Sync Memory Ownership
+
+else branch 可使用当前 sync memory slice：
+
+```ravel
+when sel {
+  write ram[addr_a] := data_a when wen_a;
+  read ram[addr_a] -> out;
+} else {
+  write ram[addr_b] := data_b when wen_b;
+  read ram[addr_b] -> out;
+}
+```
+
+规则：
+
+- 同一个 true branch 内对同一 memory 的重复 write 或重复 read 仍报告 `RVL0807`。
+- 同一个 else branch 内对同一 memory 的重复 write 或重复 read 仍报告 `RVL0807`。
+- 同一个 `when else` 的 true branch 和 else branch 互斥执行，因此允许两个 branch
+  各自包含一次同一 memory 的 write，也允许各自包含一次同一 memory 的 read。
+- top-level memory operation 与任一 branch 对同一 memory 的同类 operation 仍报告
+  `RVL0807`。
+- sibling control blocks 对同一 memory 的同类 operation 仍报告 `RVL0807`。
+- address/data/enable/read-target 类型检查继续复用 `RVL0802`-`RVL0806`。
+
+## Lowering Policy
+
+SystemVerilog lowering 目标：
+
+```systemverilog
+always_ff @(posedge clk) begin
+  if (rst) begin
+    state <= RESET_VALUE;
+  end else begin
+    if (cond) begin
+      state <= next_when_true;
+    end else begin
+      state <= next_when_false;
+    end
+  end
+end
+```
+
+约束：
+
+- reset branch 始终优先，`when else` 只出现在 reset 的 `else` branch 内。
+- formatter 使用 canonical block form，不引入 `else if`。
+- emitter 只 lower 当前已支持的 expression 和 memory operation surface。
+- 不把 `when else` lowering 扩展为 FSM、pipeline stage 或 ready/valid scheduling。
+
+## Diagnostic Policy
+
+实现 one-level `when else` 后，`RVL0006` 不再表示普通 else branch unsupported。
+该 code 应保留给仍 unsupported 或 malformed 的 sequential else forms，例如：
+
+- `else if`；
+- dangling `else`；
+- `else` 不紧跟一个刚闭合的 one-level sequential `when`；
+- nested `when` 内出现的 else，直到 nested `when` 本身毕业。
+
+当前 `examples/invalid/unsupported_seq_when_else.rvl` 在 P7B 实现时必须改写为仍
+unsupported 的 else form，或者替换为新的 invalid fixture，避免测试名称和实际行为
+冲突。
+
+## Non-Goals
+
+Phase 7A/P7B 不实现：
+
+- nested `when`；
+- `match`；
+- enum/state-machine exhaustiveness；
+- complete expression language；
+- ready/valid scheduling、FIFO 或 registered backpressure；
+- memory method-call surface 或 memory accumulator；
+- CIRCT/MLIR backend lowering。
+
+## Graduation Checklist
+
+one-level `when else` 只有在以下内容全部完成后才能写入 current support：
+
+- grammar 更新；
+- `SeqWhen` AST branch 表示更新；
+- parser tests 覆盖 accepted and rejected forms；
+- checker tests 覆盖 assignment/memory ownership 和 bad condition；
+- formatter golden；
+- SystemVerilog golden；
+- CLI `check`、`ast-json`、`format`、`emit-sv` tests；
+- diagnostics coverage 和 LLM generation contract 同步；
+- `docs/project_status_zh.md`、`PROJECT_MANIFEST.json` 和 benchmark graduation matrix 同步。

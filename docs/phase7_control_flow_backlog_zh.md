@@ -24,21 +24,22 @@ current support。
 
 ## Phase 7A：One-Level `when else` 设计冻结
 
-### P7A-01 冻结 one-level `when else` 语义
+### P7A-01 冻结 one-level `when else` 语义（已完成）
 
 范围：
 
-- 决定 `when expr { ... } else { ... }` 是否只允许出现在 `seq` reset-else 分支。
-- 决定 true branch 和 else branch 中相同 register assignment 是否视为互斥合法。
-- 决定 top-level seq assignment 与 guarded branch assignment 的冲突规则。
-- 决定 sync memory read/write 是否允许出现在 else branch，若允许则复用当前
-  one-level `when` 内的 memory operation rules。
+- 在 `docs/seq_control_flow_semantics_zh.md` 记录 `when expr { ... } else { ... }`
+  只允许出现在 `seq` reset-else 分支。
+- true branch 和 else branch 中相同 register assignment 视为同一 control node
+  内的互斥合法 owner。
+- top-level seq assignment 与 guarded branch assignment 仍视为 sibling-level conflict。
+- else branch 允许复用当前 one-level `when` 内的 sync memory operation rules。
 
 验收：
 
-- 新增或更新设计文档，明确上述行为和 non-goals。
-- `RVL0006` 的未来处理策略明确：要么移除 unsupported else diagnostic，要么只保留给
-  `else if`、nested else 或其他仍 unsupported 形态。
+- 设计文档明确上述行为和 non-goals。
+- `RVL0006` 的未来处理策略明确：普通 one-level else 毕业后，该 code 只保留给
+  `else if`、dangling else、nested else 或其他仍 unsupported/malformed 形态。
 - 不修改 parser/checker/emitter。
 
 验证：
