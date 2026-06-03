@@ -153,7 +153,7 @@ cargo test -p ravel-cli --test cli
 make validate
 ```
 
-### P3-02 覆盖 invalid input 阻止 SV emission
+### P3-02 覆盖 invalid input 阻止 SV emission（已完成）
 
 范围：
 
