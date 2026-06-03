@@ -873,7 +873,10 @@ impl Checker {
                 self.check_expr_symbols(when_true, span, reported);
                 self.check_expr_symbols(when_false, span, reported);
             }
-            Expr::FieldAccess { base, .. } => self.check_expr_symbols(base, span, reported),
+            Expr::FieldAccess { base, field } => {
+                self.check_expr_symbols(base, span, reported);
+                self.report_unsupported_field_access(base, field, span);
+            }
             Expr::Call { callee, args } => {
                 if is_width_helper(callee) {
                     self.check_width_helper_shape(callee, args, span);
@@ -885,6 +888,20 @@ impl Checker {
                 }
             }
         }
+    }
+
+    fn report_unsupported_field_access(&mut self, base: &Expr, field: &str, span: &Span) {
+        self.error(
+            "RVL0603",
+            format!(
+                "field access `{}` is not supported in the current checker slice",
+                field_access_label(base, field)
+            ),
+            Some(span.clone()),
+        )
+        .with_hint(
+            "Use a flat signal name for now; stream field semantics will be enabled in a later ready/valid slice.",
+        );
     }
 
     fn check_width_helper_shape(&mut self, callee: &str, args: &[Expr], span: &Span) {
@@ -1056,6 +1073,19 @@ fn width_helper_literal(args: &[Expr]) -> Option<u32> {
         return None;
     };
     width.parse::<u32>().ok().filter(|width| *width > 0)
+}
+
+fn field_access_label(base: &Expr, field: &str) -> String {
+    match base {
+        Expr::Ident(name) => format!("{name}.{field}"),
+        Expr::FieldAccess {
+            base,
+            field: parent,
+        } => {
+            format!("{}.{}", field_access_label(base, parent), field)
+        }
+        _ => format!("<expr>.{field}"),
+    }
 }
 
 fn unsigned_target_width(ty: &Type) -> Option<u32> {
@@ -1329,6 +1359,25 @@ module ParsedRhsRefs {
         assert!(
             !codes(&diagnostics).contains(&"RVL0501"),
             "checker should use parsed rhs_expr before raw fallback, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_unsupported_field_access_expression() {
+        let diagnostics = diagnostics_for(
+            r#"
+module UnsupportedFieldAccess {
+  input in: bit;
+  output y: bit;
+
+  drive y = in.ready;
+}
+"#,
+        );
+
+        assert!(
+            codes(&diagnostics).contains(&"RVL0603"),
+            "expected unsupported field access diagnostic, got {diagnostics:#?}"
         );
     }
 

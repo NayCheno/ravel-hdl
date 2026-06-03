@@ -1,0 +1,6 @@
+module UnsupportedFieldAccess {
+  input in: bit;
+  output y: bit;
+
+  drive y = in.ready;
+}

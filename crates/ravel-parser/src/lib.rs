@@ -644,31 +644,7 @@ fn parse_comb_assign(line: &str, file: &str, line_no: usize) -> Result<CombAssig
 }
 
 fn parse_module_rhs_expr(rhs: &str) -> Option<Expr> {
-    let expr = parse_expr(rhs).ok()?;
-    if contains_field_access(&expr) {
-        None
-    } else {
-        Some(expr)
-    }
-}
-
-fn contains_field_access(expr: &Expr) -> bool {
-    match expr {
-        Expr::FieldAccess { .. } => true,
-        Expr::Unary { expr, .. } => contains_field_access(expr),
-        Expr::Binary { lhs, rhs, .. } => contains_field_access(lhs) || contains_field_access(rhs),
-        Expr::Ternary {
-            cond,
-            when_true,
-            when_false,
-        } => {
-            contains_field_access(cond)
-                || contains_field_access(when_true)
-                || contains_field_access(when_false)
-        }
-        Expr::Call { args, .. } => args.iter().any(contains_field_access),
-        Expr::Ident(_) | Expr::IntLiteral(_) | Expr::BoolLiteral(_) => false,
-    }
+    parse_expr(rhs).ok()
 }
 
 fn is_ident(s: &str) -> bool {
@@ -837,15 +813,21 @@ mod tests {
     }
 
     #[test]
-    fn parsed_module_preserves_raw_rhs_when_field_access_semantics_are_unsupported() {
+    fn parsed_module_carries_field_access_rhs_expr() {
         let module = parse_module(
             "module FieldAccess {\n  input in_valid: bit;\n  output y: bit;\n\n  drive y = in.ready;\n}\n",
             "field_access.rvl",
         )
-        .expect("module parser should still preserve raw RHS strings");
+        .expect("module parser should preserve field access AST");
 
         assert_eq!(module.drives[0].rhs, "in.ready");
-        assert_eq!(module.drives[0].rhs_expr, None);
+        assert_eq!(
+            module.drives[0].rhs_expr,
+            Some(Expr::FieldAccess {
+                base: boxed(Expr::Ident("in".to_string())),
+                field: "ready".to_string(),
+            })
+        );
     }
 
     #[test]

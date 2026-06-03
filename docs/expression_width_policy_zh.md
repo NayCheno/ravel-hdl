@@ -12,19 +12,20 @@
 - `parse_module` 仍只按 `=`, `:=`, `reset` 分割并 trim RHS，module AST JSON
   仍保存 raw string。
 - `ravel_parser::parse_expr` 已有 seed internal API，可解析 counter 和
-  saturating-add style RHS 的最小 `Expr` AST，并已有 parser-only field access
-  AST foundation。
+  saturating-add style RHS 的最小 `Expr` AST，并已有 field access AST
+  foundation。
 - `parse_module` 会在 assignment AST nodes 上保存 serde-skipped parsed RHS
-  when available；含 field access 的 RHS 仍保持 `rhs_expr = None`，直到
-  field-level symbols / checker / lowering 落地。`ast-json` 仍只暴露 raw RHS
-  string。checker 已优先使用 parsed RHS；emitter 只在当前 supported
-  expression lowering slice 中使用 parsed RHS。
+  when available；`ast-json` 仍只暴露 raw RHS string。checker 已优先使用
+  parsed RHS；含 field access 的 RHS 当前报告 `RVL0603`，直到 field-level
+  symbols / checker / lowering 落地。emitter 只在当前 supported expression
+  lowering slice 中使用 parsed RHS。
 - `Expr::identifier_refs` 已能遍历 identifier references，并跳过 helper call
   callee；field access 当前只收集 base identifier，不把 field name 当作普通
   symbol。
 - `ravel-check` 对 assignment RHS 优先使用 parsed RHS refs，并在 `rhs_expr`
   缺失时回退到 raw scanner；`zext`、`sext`、`trunc`、`true`、`false` 被视作
-  内建名字，避免误报 `RVL0501`。
+  内建名字，避免误报 `RVL0501`。field access 目前使用 `RVL0603` 明确
+  诊断，不再落回 raw identifier scanner。
 - parsed RHS 中的 `zext` / `sext` / `trunc` 已做最小 call shape check：
   必须写成两个参数，第二个参数必须是正整数字面量；错误使用 `RVL0601`。
   helper operand signedness/type 错误使用 `RVL0602`。
@@ -135,7 +136,8 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 | `RVL0005`-`RVL0009` | parser | assignment RHS expression parse errors, only after expression parser exists |
 | `RVL0601` | checker | parsed width helper call shape errors |
 | `RVL0602` | checker | parsed width helper operand type errors |
-| `RVL0603`-`RVL0609` | checker | expression name / literal / additional helper shape errors |
+| `RVL0603` | checker | field access is parsed but unsupported until field-level symbols/lowering exist |
+| `RVL0604`-`RVL0609` | checker | expression name / literal / additional helper shape errors |
 | `RVL0610` | checker | integer literal does not fit assignment/comparison/ternary `bit` / `uN` context, or decimal reset `bit` / `uN` / `iN` context |
 | `RVL0611` | checker | width helper direction does not match widening/narrowing semantics |
 | `RVL0612` | checker | binary arithmetic operand type/width mismatch |
@@ -168,5 +170,6 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 examples 升级为当前支持能力。
 
 Ready/valid 的第一垂直切片计划见 `docs/ready_valid_slice_plan_zh.md`。该计划
-已有 parser-only field access AST foundation，但仍需要 field-level symbol 和
-lowering 支持；不应通过 ad hoc raw-string replacement 实现 stream field 语义。
+已有 field access AST foundation 和 `RVL0603` unsupported diagnostic，但仍需要
+field-level symbol 和 lowering 支持；不应通过 ad hoc raw-string replacement
+实现 stream field 语义。

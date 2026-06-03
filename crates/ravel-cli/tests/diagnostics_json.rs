@@ -154,6 +154,10 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_bad_width_helper.json"),
         ),
         (
+            "examples/invalid/unsupported_field_access.rvl",
+            include_str!("../../../tests/golden/check_unsupported_field_access.json"),
+        ),
+        (
             "examples/invalid/int_literal_overflow.rvl",
             include_str!("../../../tests/golden/check_int_literal_overflow.json"),
         ),
@@ -303,6 +307,34 @@ fn bad_width_helper_json_preserves_assignment_span_and_hint() {
     assert!(span.is_object(), "RVL0601 should include a source span");
     assert!(normalized_path(&span["file"]).ends_with("examples/invalid/bad_width_helper.rvl"));
     assert_eq!(span["line"], 7);
+    assert_eq!(span["column"], 1);
+}
+
+#[test]
+fn unsupported_field_access_json_preserves_assignment_span_and_hint() {
+    let payload = payload_for(workspace_path(
+        "examples/invalid/unsupported_field_access.rvl",
+    ));
+
+    assert_check_payload_contract(&payload, false);
+    let diagnostic = &payload["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "RVL0603");
+    assert_eq!(diagnostic["severity"], "Error");
+    assert_eq!(
+        diagnostic["message"],
+        "field access `in.ready` is not supported in the current checker slice"
+    );
+    assert_eq!(
+        diagnostic["hint"],
+        "Use a flat signal name for now; stream field semantics will be enabled in a later ready/valid slice."
+    );
+
+    let span = &diagnostic["span"];
+    assert!(span.is_object(), "RVL0603 should include a source span");
+    assert!(
+        normalized_path(&span["file"]).ends_with("examples/invalid/unsupported_field_access.rvl")
+    );
+    assert_eq!(span["line"], 5);
     assert_eq!(span["column"], 1);
 }
 
@@ -1137,6 +1169,17 @@ module BadWidthHelperShape {
   input a: u8;
   output y: u9;
   drive y = zext(a);
+}
+"#,
+        ),
+        (
+            "unsupported-field-access",
+            "RVL0603",
+            r#"
+module UnsupportedFieldAccess {
+  input in: bit;
+  output y: bit;
+  drive y = in.ready;
 }
 "#,
         ),

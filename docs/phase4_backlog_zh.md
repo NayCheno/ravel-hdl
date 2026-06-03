@@ -943,15 +943,15 @@ make validate
   access expression，并保持 method call 例如 `ram.read(addr)` 不支持。
 - `Expr::identifier_refs` 对 field access 只收集 base identifier，不把 field
   name 当作普通 symbol。
-- `parse_module` 继续对含 field access 的 RHS 保持 `rhs_expr = None`，直到
-  field-level symbol、checker 和 lowering 切片落地。
+- 此切片只提供 parser foundation；后续 P6E-24 让 module RHS 保留 field
+  access AST 并报告 unsupported diagnostic。
 - 不实现 `stream` 语法，不实现 ready/valid checker，不实现 field access
   SystemVerilog lowering，不改变 advanced examples 的 unsupported gate。
 
 验收：
 
-- `ravel-parser` unit tests 覆盖 field access expression AST、method call
-  仍 unsupported，以及 module RHS field access 仍不进入 parsed RHS。
+- `ravel-parser` unit tests 覆盖 field access expression AST 和 method call
+  仍 unsupported。
 - `ravel-ast` unit test 覆盖 field access identifier reference traversal。
 - `ravel-check` / `ravel-emit-sv` 保持当前 unsupported boundary。
 - project status、expression width policy、ready/valid slice plan 和 tests docs
@@ -964,6 +964,33 @@ cargo test -p ravel-ast
 cargo test -p ravel-parser
 cargo test -p ravel-check
 cargo test -p ravel-emit-sv
+make validate
+```
+
+### P6E-24 Report unsupported field access diagnostics（已完成）
+
+范围：
+
+- `parse_module` 对含 field access 的 assignment RHS 保留 parsed `rhs_expr`。
+- `ravel-check` 对 parsed field access 报告 `RVL0603`，避免落回 raw RHS
+  scanner 并误把 field name 当普通 symbol。
+- `Expr::identifier_refs` 仍只把 field access base 当 identifier reference。
+- 不实现 field-level symbols，不实现 `stream` 语法，不实现 ready/valid checker，
+  不实现 field access SystemVerilog lowering。
+
+验收：
+
+- checker unit test 覆盖 unsupported field access diagnostic。
+- CLI JSON golden 覆盖 `examples/invalid/unsupported_field_access.rvl`。
+- diagnostics taxonomy、LLM contract、project status、test docs 和 ready/valid
+  slice plan 同步 `RVL0603` 边界。
+
+验证：
+
+```bash
+cargo test -p ravel-parser
+cargo test -p ravel-check
+cargo test -p ravel-cli --test diagnostics_json
 make validate
 ```
 

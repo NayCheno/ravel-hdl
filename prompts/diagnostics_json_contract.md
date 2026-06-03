@@ -50,6 +50,7 @@ Current Phase 0 code taxonomy:
 | `RVL0501` | checker | RHS undeclared symbol reference; parsed RHS refs are used when available, with raw scanner fallback |
 | `RVL0601` | checker | parsed width helper call shape errors for `zext` / `sext` / `trunc` |
 | `RVL0602` | checker | parsed width helper operand type errors |
+| `RVL0603` | checker | parsed field access is unsupported until field-level symbols and lowering exist |
 | `RVL0610` | checker | integer literal does not fit assignment/comparison/ternary `bit` / `uN` context width, or decimal reset `bit` / `uN` / `iN` context width |
 | `RVL0611` | checker | width helper direction does not match widening/narrowing semantics |
 | `RVL0612` | checker | binary arithmetic operands do not have matching integer types |

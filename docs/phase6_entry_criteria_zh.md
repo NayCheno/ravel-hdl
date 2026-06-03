@@ -41,9 +41,10 @@ docs 同步完成后，才能进入 current support 声明。
 - `docs/sync_memory_slice_plan_zh.md` 定义 sync memory 第一垂直切片；
 - `docs/benchmark_graduation_criteria_zh.md` 定义 advanced benchmark 升级规则。
 - `ravel-ast` / `ravel-parser` 已有 internal seed `Expr` AST 和 `parse_expr`
-  parser tests；`parse_expr` has parser-only field access AST foundation while
-  module RHS containing field access still keeps `rhs_expr = None`; assignment
-  AST nodes carry serde-skipped parsed RHS when available, checker uses parsed RHS references with raw fallback, validates
+  parser tests；`parse_expr` has field access AST foundation, assignment AST
+  nodes carry serde-skipped parsed RHS when available, and checker reports
+  unsupported field access with `RVL0603` while field-level symbols/lowering are
+  still pending; checker uses parsed RHS references with raw fallback, validates
   width helper call shape, operand types, and width direction, infers direct
   helper-call result types for assignment compatibility, and checks direct
   integer literal fit for `bit` / `uN` assignment targets and decimal reset
