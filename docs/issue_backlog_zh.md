@@ -429,6 +429,28 @@ cargo test -p ravel-cli --test diagnostics_json
 make validate
 ```
 
+### P3-05 强化 limited `comb` diagnostics span/hint tests（已完成）
+
+范围：
+
+- 为 `RVL0401`-`RVL0405` 增加命名 CLI JSON span/hint test。
+- 不新增 fixtures 或 golden，不修改 `comb` checker 语义，也不扩大 limited
+  `wire` / `comb` / `assert` seed surface。
+- 同步 diagnostics coverage matrix 和 tests docs。
+
+验收：
+
+- `RVL0401`-`RVL0405` 不再只依赖 checker taxonomy test 作为命名 owner。
+- 每个 limited `comb` target error 的 code、message、hint、span line/column
+  都有直接断言。
+
+验证：
+
+```bash
+cargo test -p ravel-cli --test diagnostics_json
+make validate
+```
+
 ## Parking Lot：Phase 4+
 
 Phase 4+ 和 Phase 6 readiness 的下一批 issue-sized tasks 已拆到

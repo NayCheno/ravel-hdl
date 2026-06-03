@@ -572,6 +572,71 @@ fn seq_missing_symbol_diagnostics_json_preserve_spans_and_hints() {
 }
 
 #[test]
+fn comb_target_diagnostics_json_preserve_assignment_spans_and_hints() {
+    let cases = [
+        (
+            "examples/invalid/comb_output_target.rvl",
+            "RVL0401",
+            "comb assignment target `y` is an output",
+            Some("In the core profile, assign outputs with `drive output = expr;`."),
+            6,
+        ),
+        (
+            "examples/invalid/comb_register_target.rvl",
+            "RVL0402",
+            "comb assignment target `r` is a register",
+            Some("Registers must be updated in `seq` with `:=`."),
+            9,
+        ),
+        (
+            "examples/invalid/comb_input_target.rvl",
+            "RVL0403",
+            "cannot assign to input `a`",
+            None,
+            6,
+        ),
+        (
+            "examples/invalid/comb_undeclared_target.rvl",
+            "RVL0404",
+            "comb assignment target `missing` is not declared",
+            Some("Declare it with `wire name: type;`."),
+            5,
+        ),
+        (
+            "examples/invalid/comb_duplicate_wire_target.rvl",
+            "RVL0405",
+            "wire `tmp` is assigned more than once",
+            None,
+            7,
+        ),
+    ];
+
+    for (path, expected_code, expected_message, expected_hint, expected_line) in cases {
+        let payload = payload_for(workspace_path(path));
+
+        assert_check_payload_contract(&payload, false);
+        let diagnostic = &payload["diagnostics"][0];
+        assert_eq!(diagnostic["code"], expected_code, "fixture: {path}");
+        assert_eq!(diagnostic["severity"], "Error", "fixture: {path}");
+        assert_eq!(diagnostic["message"], expected_message, "fixture: {path}");
+
+        match expected_hint {
+            Some(hint) => assert_eq!(diagnostic["hint"], hint, "fixture: {path}"),
+            None => assert_eq!(diagnostic["hint"], Value::Null, "fixture: {path}"),
+        }
+
+        let span = &diagnostic["span"];
+        assert!(
+            span.is_object(),
+            "{expected_code} should include a source span"
+        );
+        assert!(normalized_path(&span["file"]).ends_with(path));
+        assert_eq!(span["line"], expected_line);
+        assert_eq!(span["column"], 1);
+    }
+}
+
+#[test]
 fn missing_ready_valid_drive_json_uses_spanless_diagnostic_shape() {
     let payload = payload_for(workspace_path(
         "examples/invalid/missing_ready_valid_drive.rvl",
