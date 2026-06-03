@@ -2,7 +2,7 @@
 
 Generated package date: 2026-06-03.
 
-Last validated: 2026-06-04.
+Last validated: 2026-06-04 after commit `2d04217`.
 
 Environment:
 
@@ -53,7 +53,13 @@ uv run python scripts/analyze_results.py --help
 uv run python scripts/llm_repair_loop.py --help
 ```
 
-Result: passed in Docker Ubuntu 24.04.
+Latest result: passed in Docker Ubuntu 24.04.
+
+Observed latest run:
+
+- `docker build -t ravel-hdl-dev:ubuntu24.04 .`: passed.
+- `docker run --rm -v "${PWD}:/workspace" -w /workspace ravel-hdl-dev:ubuntu24.04 make validate`: passed.
+- `uv run python -m unittest discover -s tests/python`: 45 tests passed inside the container.
 
 Known validation gaps:
 
