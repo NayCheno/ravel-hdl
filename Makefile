@@ -1,22 +1,26 @@
-.PHONY: build test fmt clippy check-counter emit-counter smoke
+.PHONY: fmt test lint validate docker-build docker-validate
 
-build:
-	cargo build
-
-test:
-	cargo test
+DOCKER_IMAGE ?= ravel-hdl-dev:ubuntu24.04
+HOST_WORKDIR ?= $(shell pwd -W 2>/dev/null || pwd)
 
 fmt:
-	cargo fmt --all
+	cargo fmt --all --check
 
-clippy:
+test:
+	cargo test --workspace
+
+lint:
 	cargo clippy --workspace --all-targets -- -D warnings
 
-check-counter:
+validate: fmt test lint
 	cargo run -p ravel-cli -- check examples/counter.rvl
+	cargo run -p ravel-cli -- emit-sv examples/counter.rvl
+	uv run python scripts/run_benchmarks.py --help
+	uv run python scripts/analyze_results.py --help
+	uv run python scripts/llm_repair_loop.py --help
 
-emit-counter:
-	mkdir -p build
-	cargo run -p ravel-cli -- emit-sv examples/counter.rvl -o build/counter.sv
+docker-build:
+	docker build -t $(DOCKER_IMAGE) .
 
-smoke: build check-counter emit-counter
+docker-validate: docker-build
+	MSYS_NO_PATHCONV=1 docker run --rm --mount type=bind,source="$(HOST_WORKDIR)",target=//workspace -w //workspace $(DOCKER_IMAGE) make validate

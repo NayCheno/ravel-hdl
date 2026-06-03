@@ -1,0 +1,16 @@
+.git/
+target/
+build/
+.venv/
+__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+*.log
+*.jsonl
+*.vcd
+*.fst
+*.sv
+!tests/golden/
+!tests/golden/*.sv
+.DS_Store

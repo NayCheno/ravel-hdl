@@ -3,13 +3,21 @@
 
 from __future__ import annotations
 
+import argparse
 import json
-import sys
 from collections import Counter
 from pathlib import Path
 
 
-def main(path: str) -> None:
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Summarize status counts from a RavelHDL benchmark JSONL file."
+    )
+    parser.add_argument("jsonl", help="Path to a benchmark result JSONL file.")
+    return parser.parse_args()
+
+
+def main(path: str | Path) -> None:
     rows = [
         json.loads(line)
         for line in Path(path).read_text(encoding="utf-8-sig").splitlines()
@@ -20,4 +28,5 @@ def main(path: str) -> None:
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    args = parse_args()
+    main(args.jsonl)

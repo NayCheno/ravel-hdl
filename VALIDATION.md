@@ -4,26 +4,47 @@ Generated package date: 2026-06-03.
 
 Last validated: 2026-06-03.
 
-Validated commands:
+Environment:
+
+- Host: Windows with Docker Desktop.
+- Container: `ravel-hdl-dev:ubuntu24.04`.
+- Docker base image: `ubuntu:24.04`.
+- Rust in container: stable toolchain with cargo, rustfmt, and clippy.
+- Python in container: Python 3 with uv.
+
+Host commands validated:
+
+```powershell
+docker build -t ravel-hdl-dev:ubuntu24.04 .
+docker run --rm -v "${PWD}:/workspace" -w /workspace ravel-hdl-dev:ubuntu24.04 make validate
+```
+
+Host Make target validated:
+
+```bash
+make docker-validate
+```
+
+Container commands executed by `make validate`:
 
 ```bash
 cargo fmt --all --check
 cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 cargo run -p ravel-cli -- check examples/counter.rvl
-cargo run -p ravel-cli --bin ravelc -- check examples/counter.rvl
-cargo run -p ravel-cli -- check examples/invalid/missing_drive.rvl --json
 cargo run -p ravel-cli -- emit-sv examples/counter.rvl
+uv run python scripts/run_benchmarks.py --help
+uv run python scripts/analyze_results.py --help
+uv run python scripts/llm_repair_loop.py --help
 ```
 
-Validate with:
+Result: passed in Docker Ubuntu 24.04.
 
-```bash
-cargo check --workspace
-cargo test --workspace
-cargo run -p ravel-cli -- check examples/counter.rvl
-cargo run -p ravel-cli -- emit-sv examples/counter.rvl -o build/counter.sv
-cargo run -p ravel-cli -- ast-json examples/counter.rvl
-```
+Known validation gaps:
 
-Current compiler skeleton supports the small MVP subset in `examples/counter.rvl`. More advanced examples are included as language-design targets.
+- `cargo test --workspace` currently runs successfully but there are no Rust unit, integration, or golden tests yet.
+- `tests/golden/counter.sv` is not wired into an automated test.
+- Verilator, Icarus, Yosys, CIRCT, and MLIR tools are not installed in the Phase 0 Docker image and are not required gates.
+
+Current compiler skeleton supports the small MVP subset in `examples/counter.rvl`.
+More advanced examples are included as language-design targets.

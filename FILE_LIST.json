@@ -7,10 +7,12 @@
     ".codex/skills/ravel-engineering/agents/openai.yaml",
     ".codex/skills/ravel-engineering/references/open-source-engineering.md",
     ".gitattributes",
+    ".dockerignore",
     ".github/workflows/ci.yml",
     ".gitignore",
     "Cargo.lock",
     "Cargo.toml",
+    "Dockerfile",
     "FILE_LIST.json",
     "LICENSE",
     "Makefile",
@@ -50,6 +52,7 @@
     "docs/09_migration_from_python_to_rust_zh.md",
     "docs/10_mlir_circt_backend_strategy_zh.md",
     "docs/architecture.mmd",
+    "docs/project_status_zh.md",
     "docs/source_notes.md",
     "examples/counter.rvl",
     "examples/fsm_arbiter.rvl",
@@ -76,5 +79,5 @@
     "tests/README.md",
     "tests/golden/counter.sv"
   ],
-  "count": 75
+  "count": 78
 }

@@ -10,13 +10,27 @@ Expected future behavior:
 
 from __future__ import annotations
 
+import argparse
 import csv
 import json
 from pathlib import Path
 
 
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Emit placeholder JSONL rows for RavelHDL seed benchmark tasks."
+    )
+    parser.add_argument(
+        "--tasks",
+        default="benchmarks/seed_tasks.csv",
+        help="CSV file containing seed benchmark task definitions.",
+    )
+    return parser.parse_args()
+
+
 def main() -> None:
-    tasks = list(csv.DictReader(Path("benchmarks/seed_tasks.csv").open(encoding="utf-8")))
+    args = parse_args()
+    tasks = list(csv.DictReader(Path(args.tasks).open(encoding="utf-8")))
     for task in tasks:
         print(json.dumps({"task_id": task["task_id"], "status": "todo"}))
 

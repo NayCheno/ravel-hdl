@@ -1,0 +1,181 @@
+# RavelHDL Phase 0 项目状态
+
+更新时间：2026-06-03。
+
+## 项目定位
+
+RavelHDL 是一门人类可读、LLM 易生成、编译器可严格检查的硬件意图语言。当前仓库是小型编译器/研究系统的 Phase 0 基线：
+
+- Rust 是可信编译器核心，负责 parser、AST、checker、diagnostics 和 SystemVerilog emission。
+- Python 是 benchmark、analysis 和 LLM repair harness。
+- CIRCT/MLIR 是后续后端方向，不是 day-one blocker。
+- Windows 宿主机主要作为编辑器和 Docker Desktop 运行环境；Rust/Python/EDA 依赖优先放在 Ubuntu 24.04 容器内统一管理。
+
+## 当前支持能力
+
+当前 seed compiler 已经能跑通 `examples/counter.rvl` 的最小端到端路径：
+
+- 解析单个 `module`。
+- 解析 `input` / `output` port、`reg ... reset ...`、`seq on rising(clk) reset rst { ... }`、`drive ... = ...;`。
+- 对重复符号、未驱动输出、非法 `:=` 目标、重复 seq assignment、clock/reset 类型做基础检查。
+- 输出简单 SystemVerilog，包括 port declaration、register declaration、`always_ff` reset branch 和 continuous assign。
+- `ravel` 与 `ravelc` 两个 binary 共享同一 CLI driver。
+- Python benchmark / analysis / repair-loop 脚本是 harness skeleton，支持 `--help` 基线验证。
+
+已有但仅为有限骨架的能力：
+
+- `wire` / `comb` 已能被 parser/AST/checker/emitter 处理一部分，但表达式仍是 raw string，没有宽度检查或函数 lower。
+- `assert` 目前只被 parser/AST 接收，SystemVerilog emitter 仅保留为注释，不等价于 formal assertion 支持。
+- `tests/golden/counter.sv` 是人工 golden 文件，尚未接入自动 golden test。
+
+## 当前不支持能力
+
+以下是设计目标或后续研究方向，不能作为当前已实现功能宣传：
+
+- 多模块、层次化实例化、参数系统。
+- 表达式 parser、类型推导、位宽检查、符号引用完整检查、隐式/显式扩展规则。
+- enum、FSM 专用语义、`when` / `match` block。
+- ready/valid stream、pipeline stage、sync memory、QoR hints。
+- 可执行 assertion / assume / cover lowering。
+- Verilator、Icarus、Yosys 仿真或综合 gate。
+- CIRCT/MLIR textual emitter、`firtool` / `circt-opt` 集成、MLIR binding。
+- 可调用真实模型 API 的 LLM repair loop。
+
+`examples/ready_valid_pipeline.rvl`、`examples/sync_fifo.rvl`、`examples/memory_accumulator.rvl` 等 advanced examples 是语言设计目标。它们存在的目的是约束路线图和论文叙事，不代表 seed compiler 已支持。
+
+## Phase 0 / v0.1 MVP 冻结范围
+
+Phase 0 以 `PROJECT_MANIFEST.json` 的 `compiler_mvp` 和 `docs/04_implementation_plan_rust_zh.md` 的 Phase 1-3 为准：
+
+- parse `module` / ports / registers / seq / drive；
+- check duplicate symbols；
+- check outputs are driven；
+- check register assignments appear in seq blocks；
+- emit simple SystemVerilog for the counter-class subset；
+- provide stable local and Docker validation commands。
+
+不纳入 Phase 0 的内容：
+
+- 不扩展语言语法；
+- 不引入 CIRCT/MLIR、Verilator、Yosys 强依赖；
+- 不把 benchmark advanced task 作为当前 gate；
+- 不把 raw-expression examples 宣称为 synthesizable baseline。
+
+## Phase 1-3 近期路线图
+
+Phase 1：parser / AST hardening。
+
+- 为当前 MVP 语法补 parser unit tests。
+- 为 `ast-json examples/counter.rvl` 补 CLI 验证。
+- 暂不扩展新语法。
+
+Phase 2：checker hardening。
+
+- 为 duplicate symbol、missing drive、bad reg assignment、clock/reset 类型错误补 diagnostics tests。
+- 保持 diagnostics JSON 稳定，服务后续 LLM repair loop。
+- 暂不引入表达式 parser 或位宽检查。
+
+Phase 3：SystemVerilog emitter hardening。
+
+- 把 `examples/counter.rvl` 到 `tests/golden/counter.sv` 做成自动 golden test。
+- 明确 `saturating_add` 这类 raw-expression 示例不是当前 synthesizable gate。
+- 后续再决定 `wire` / `comb` / `assert` 是否进入 v0.1 supported surface。
+
+## Benchmark / Evaluation Scale
+
+当前 benchmark 是 seed scale：
+
+- `benchmarks/seed_tasks.csv` 包含 counter、saturating add、arbiter、pipeline、FIFO、memory accumulator 等任务类别。
+- 只有 counter-class subset 可作为当前 compiler validation gate。
+- 其他任务用于定义研究目标、baseline prompt 和后续 issue，不用于 Phase 0 pass/fail。
+- Python scripts 当前输出占位结果或分析已有 JSONL，不调用 EDA 工具或模型 API。
+
+## Docker Ubuntu 24.04 开发方式
+
+Docker 镜像只负责提供一致的 Ubuntu 24.04 Rust/Python 开发与验证环境，不承担项目架构职责。
+
+Host commands（Windows PowerShell）：
+
+```powershell
+docker build -t ravel-hdl-dev:ubuntu24.04 .
+docker run --rm -v "${PWD}:/workspace" -w /workspace ravel-hdl-dev:ubuntu24.04 make validate
+```
+
+Host commands（Make 可用时）：
+
+```bash
+make docker-build
+make docker-validate
+```
+
+Container commands：
+
+```bash
+make validate
+```
+
+容器包含：
+
+- Ubuntu 24.04；
+- Rust stable、cargo、rustfmt、clippy；
+- Python 3、uv；
+- build-essential、pkg-config、curl、git、ca-certificates、make。
+
+容器不包含：
+
+- CIRCT/MLIR；
+- Verilator、Icarus、Yosys；
+- vendor model SDK。
+
+这些工具可以作为后续可选工具链加入，但不能成为 Phase 0 validation gate。
+
+## Windows 宿主机推荐流程
+
+推荐 Windows 用户：
+
+1. 在宿主机安装 Git、编辑器和 Docker Desktop。
+2. 用 PowerShell 或 IDE 编辑源码。
+3. 用 Docker Desktop 构建 `ravel-hdl-dev:ubuntu24.04`。
+4. 优先通过 `docker run ... make validate` 或 `make docker-validate` 运行验证。
+5. 仅在 Docker 不可用时才退回宿主机 Rust/Python，并在 `VALIDATION.md` 记录原因。
+
+宿主机可以安装 Rust 和 uv 以加快本地开发，但不作为项目推荐基线。
+
+## Validation Commands
+
+Phase 0 gate：
+
+```bash
+cargo fmt --all --check
+cargo test --workspace
+cargo clippy --workspace --all-targets -- -D warnings
+cargo run -p ravel-cli -- check examples/counter.rvl
+cargo run -p ravel-cli -- emit-sv examples/counter.rvl
+uv run python scripts/run_benchmarks.py --help
+uv run python scripts/analyze_results.py --help
+uv run python scripts/llm_repair_loop.py --help
+```
+
+当前不作为 gate：
+
+```bash
+verilator --version
+iverilog -V
+yosys -V
+firtool --version
+circt-opt --version
+```
+
+## Open-Source Readiness Checklist
+
+- [x] Rust workspace crate 分层已建立。
+- [x] README 说明 advanced examples 不是当前已支持功能。
+- [x] Phase 0 MVP 范围与 manifest / Rust implementation plan 对齐。
+- [x] Docker Ubuntu 24.04 开发环境已定义。
+- [x] Windows + Docker Desktop 推荐流程已记录。
+- [x] Phase 0 validation commands 已定义。
+- [ ] Rust unit tests 覆盖 parser/checker/emitter。
+- [ ] SystemVerilog golden test 自动化。
+- [ ] Python harness 依赖通过 `pyproject.toml` / `uv.lock` 锁定。
+- [ ] CI 覆盖 Python help gate。
+- [ ] issue tracker 拆分 Phase 1-3 work items。

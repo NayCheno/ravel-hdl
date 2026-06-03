@@ -7,6 +7,7 @@ client where `call_model` is defined.
 
 from __future__ import annotations
 
+import argparse
 import json
 import subprocess
 from dataclasses import dataclass
@@ -67,3 +68,26 @@ def repair_loop(
         source = model_fn(prompt)
 
     return RepairResult(task_id, False, max_iters, source, diagnostics)
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description=(
+            "RavelHDL LLM repair-loop harness skeleton. "
+            "This Phase 0 entrypoint exposes help only and does not call a model API."
+        )
+    )
+    parser.add_argument(
+        "--version",
+        action="version",
+        version="ravel llm repair harness 0.1.0",
+    )
+    return parser.parse_args()
+
+
+def main() -> None:
+    parse_args()
+
+
+if __name__ == "__main__":
+    main()

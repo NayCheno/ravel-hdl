@@ -44,6 +44,14 @@ cargo run -p ravel-cli --bin ravel -- check examples/counter.rvl
 cargo run -p ravel-cli --bin ravelc -- check examples/counter.rvl
 ```
 
+On Windows, the recommended baseline is Docker Desktop with the Ubuntu 24.04
+development image:
+
+```powershell
+docker build -t ravel-hdl-dev:ubuntu24.04 .
+docker run --rm -v "${PWD}:/workspace" -w /workspace ravel-hdl-dev:ubuntu24.04 make validate
+```
+
 The included Rust compiler skeleton is intentionally small. It supports a narrow subset of RavelHDL for bootstrapping:
 
 ```ravel
@@ -112,4 +120,9 @@ This is a seed package for starting the project and paper. It contains:
 - LLM generation contract;
 - implementation and evaluation plans.
 
-The Rust workspace is expected to pass `cargo fmt`, `cargo test`, and `cargo clippy` before publishing changes.
+The Phase 0 / v0.1 MVP is frozen to the counter-class compiler subset in
+`PROJECT_MANIFEST.json` and `docs/04_implementation_plan_rust_zh.md`. See
+`docs/project_status_zh.md` for the current support matrix, Docker workflow,
+and open-source readiness checklist.
+
+The workspace is expected to pass `make validate` before publishing changes.

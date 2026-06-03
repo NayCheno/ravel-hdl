@@ -138,6 +138,16 @@ Docs/paper/prompts only:
 - Cross-check claims against `README.md`, `PROJECT_MANIFEST.json`, and the current compiler behavior.
 - Skip cargo only when no code, grammar, examples, or CLI behavior changed.
 
+## Engineering Discipline
+
+Keep project interfaces small and durable:
+
+- Prefer stable workflow entries such as `make fmt`, `make test`, `make lint`, `make validate`, `make docker-build`, and `make docker-validate`.
+- Do not turn README, Makefile, Docker, or scripts into collections of temporary debugging commands.
+- Keep Docker focused on a reproducible Ubuntu 24.04 development and validation environment; do not use it to hide project architecture decisions.
+- Separate Windows host commands from container commands in docs.
+- Treat each language/compiler/tooling feature as an atomic change set with matching docs and validation; consider a commit after each complete slice.
+
 ## Engineering Management
 
 For planning and triage:
