@@ -19,8 +19,10 @@ counter-class subset: `module`, ports, `reg reset`, `seq`, and `drive`.
   guidance for future expression lowering. The current checker validates their
   call shape, operand types, and widening/narrowing direction when parsed,
   infers direct helper-call result types for assignment compatibility, and
-  checks direct integer literal fit for `bit` / `uN` assignment targets. Helpers
-  are not lowered by the Phase 0 compiler.
+  checks direct integer literal fit for `bit` / `uN` assignment targets. Direct
+  `zext` / `sext` / `trunc(identifier, width)` RHS forms are lowered by the SV
+  emitter; helper calls inside binary or ternary expressions are still outside
+  the current gate.
 
 ## Required layout
 
@@ -72,8 +74,8 @@ y = a + b;
 
 when width behavior matters.
 
-Do not use these helper-call forms in current validation gates until expression
-parsing, type checking, and lowering are implemented.
+Do not use helper calls inside compound expressions in current validation gates
+until expression parsing, type checking, and lowering cover those forms.
 
 The planned expression and width-checking boundary is recorded in
 `docs/expression_width_policy_zh.md`; it is a design prerequisite for later

@@ -19,7 +19,7 @@ Current automated seed coverage:
 - parser unit tests for internal seed `Expr` parser and serde-skipped parsed RHS fields; module AST JSON still stores raw RHS strings;
 - AST unit tests for internal `Expr` identifier reference traversal;
 - checker diagnostics tests for missing drives, empty reset values, invalid seq targets, duplicate symbols, parsed/fallback RHS symbol references, width helper shape/type/direction errors, direct helper-call result compatibility, direct integer literal fit, simple identifier assignment compatibility, and clock/reset type errors;
-- CLI integration tests for `check`, `check --json`, `emit-sv` stdout/file output, invalid `emit-sv`, `ast-json`, and `format`;
+- CLI integration tests for `check`, `check --json`, `emit-sv` stdout/file output, direct helper-call lowering, invalid `emit-sv`, `ast-json`, and `format`;
 - AST JSON schema documentation and golden fixture for `examples/counter.rvl`;
 - diagnostics JSON contract tests for ok payloads, parse-phase errors, spanless diagnostics, spanned diagnostics, RHS symbol references, width helper shape/type/direction errors, direct helper-call result compatibility, direct integer literal fit, simple identifier assignment compatibility, and the current checker code taxonomy;
 - diagnostics JSON golden fixtures for ok, checker-error, empty-reset, and parser-error payloads, including current parser code coverage;
@@ -28,10 +28,13 @@ Current automated seed coverage:
 - Python unittest coverage for benchmark JSONL harness placeholder output, no-model compiler-check rows, repair-loop replay prompt assembly, redacted provider config parsing, and analysis status summaries;
 - benchmark JSONL seed schema documented in `docs/benchmark_jsonl_schema.md`;
 - canonical source formatting golden and round-trip tests for counter-class and limited `wire` / `comb` / `assert` source via `ravel-format`;
-- SystemVerilog golden tests for `examples/counter.rvl` and the limited `wire` / `comb` / `assert` emitter contract.
+- SystemVerilog golden tests for `examples/counter.rvl`, direct helper-call lowering, and the limited `wire` / `comb` / `assert` emitter contract.
 
 Current `wire` / `comb` coverage proves only the limited seed surface: declared
 wire targets, duplicate-LHS checks, and simple `always_comb` emission. Current
 `assert` coverage proves parser/AST acceptance and SV comment preservation only;
 `tests/golden/limited_wire_comb_assert.sv` is not formal assertion lowering or
 a synthesizable advanced-example gate.
+`tests/golden/direct_helper_lowering.sv` covers direct `zext` / `sext` /
+`trunc(identifier, width)` lowering only; helper calls inside binary or ternary
+expressions remain outside the current gate.

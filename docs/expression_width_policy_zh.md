@@ -34,11 +34,11 @@
 - simple identifier assignment 已做最小 compatibility check；`bit` 和 `u1`
   视作兼容，`uN` / `iN` 要求同 signedness 和同宽度，错误使用 `RVL0620`。
   `Custom` / `Raw` 类型和复杂表达式仍未纳入。
-- `ravel-emit-sv` 的 `lower_expr` 当前原样返回 RHS；不会 lower helper、enum
-  constant、typed literal 或位宽转换。
-- `examples/saturating_add.rvl` 能通过当前 check，但这只证明 raw RHS 中的
-  helper-like token 不会触发未声明符号误报；不代表 helper 已被类型检查或
-  SystemVerilog lowering。
+- `ravel-emit-sv` 已 lower direct `zext` / `sext` / `trunc(identifier, width)`
+  RHS；binary / ternary 内部 helper、enum constant、typed literal 和复杂位宽
+  转换仍保持 raw RHS。
+- `examples/saturating_add.rvl` 能通过当前 check，但它包含 binary / ternary
+  helper expression；这仍不代表该 example 已成为 synthesizable gate。
 
 ## 决策
 

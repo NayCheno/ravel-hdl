@@ -566,6 +566,30 @@ cargo test -p ravel-cli --test diagnostics_json
 make validate
 ```
 
+### P6E-10 Lower direct width helper calls in SV emitter（已完成）
+
+范围：
+
+- `ravel-emit-sv` lower direct `zext(identifier, width)` RHS。
+- `ravel-emit-sv` lower direct `sext(identifier, width)` RHS。
+- `ravel-emit-sv` lower direct `trunc(identifier, width)` RHS。
+- 只使用已声明 symbol type 和 parsed RHS；缺失或不支持时保留 raw RHS fallback。
+- 不 lower binary / ternary 内部 helper expression，不把 `saturating_add` 升级为 SV gate。
+
+验收：
+
+- `ravel-emit-sv` golden 覆盖三种 direct helper lowering。
+- CLI `emit-sv` integration test 覆盖同一 golden。
+- project status 明确 direct helper lowering 与 compound expression lowering 的边界。
+
+验证：
+
+```bash
+cargo test -p ravel-emit-sv
+cargo test -p ravel-cli --test cli
+make validate
+```
+
 ## Phase 6+ Parking Lot
 
 以下仍是设计目标，不是下一批实现 gate：

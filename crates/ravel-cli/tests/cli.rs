@@ -128,6 +128,38 @@ fn emit_sv_counter_matches_golden() {
 }
 
 #[test]
+fn emit_sv_direct_helper_lowering_matches_golden() {
+    let temp_dir = temp_dir("direct-helper-lowering");
+    let source_path = temp_dir.join("direct_helper_lowering.rvl");
+    std::fs::write(
+        &source_path,
+        r#"module HelperLowering {
+  input a: u8;
+  input b: i8;
+  output y: u9;
+  output z: i9;
+  output w: u4;
+
+  drive y = zext(a, 9);
+  drive z = sext(b, 9);
+  drive w = trunc(a, 4);
+}
+"#,
+    )
+    .expect("direct helper lowering fixture should be written");
+
+    let output = run("ravel", &["emit-sv", source_path.to_str().unwrap()]);
+
+    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
+    assert_eq!(
+        stdout(&output),
+        include_str!("../../../tests/golden/direct_helper_lowering.sv")
+    );
+
+    let _ = std::fs::remove_dir_all(temp_dir);
+}
+
+#[test]
 fn emit_sv_counter_writes_output_file() {
     let temp_dir = temp_dir("emit-sv");
     let output_path = temp_dir.join("nested").join("counter.sv");

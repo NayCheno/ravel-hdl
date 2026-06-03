@@ -60,8 +60,9 @@ Counter-class tasks:
 Raw-expression arithmetic tasks:
 
 - expression parser/checker tests;
-- helper lowering tests for `zext` / `sext` / `trunc`;
-- SV golden proving helper lowering is not raw passthrough.
+- direct helper lowering tests for `zext` / `sext` / `trunc`;
+- compound expression lowering tests proving helper calls inside binary /
+  ternary expressions are not raw passthrough.
 
 FSM tasks:
 

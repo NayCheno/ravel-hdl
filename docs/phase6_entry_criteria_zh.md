@@ -45,7 +45,8 @@ docs 同步完成后，才能进入 current support 声明。
   width helper call shape, operand types, and width direction, infers direct
   helper-call result types for assignment compatibility, and checks direct
   integer literal fit for `bit` / `uN` assignment targets and simple identifier assignment
-  compatibility; emitter / `ast-json` still keep raw-RHS behavior.
+  compatibility; emitter lowers direct helper-call RHS only, and `ast-json`
+  still keeps raw-RHS behavior.
 
 ## 不作为进入条件
 

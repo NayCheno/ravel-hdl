@@ -1,6 +1,9 @@
-use ravel_ast::{Direction, Module, Type};
+use std::collections::HashMap;
+
+use ravel_ast::{Direction, Expr, Module, Type};
 
 pub fn emit_systemverilog(module: &Module) -> String {
+    let symbols = symbol_types(module);
     let mut out = String::new();
     out.push_str(&format!("module {} (\n", module.name));
     for (i, port) in module.ports.iter().enumerate() {
@@ -25,7 +28,7 @@ pub fn emit_systemverilog(module: &Module) -> String {
             out.push_str(&format!(
                 "    {} = {};\n",
                 assign.lhs,
-                lower_expr(&assign.rhs)
+                lower_assignment_expr(assign.rhs_expr.as_ref(), &assign.rhs, &symbols)
             ));
         }
         out.push_str("  end\n\n");
@@ -46,7 +49,7 @@ pub fn emit_systemverilog(module: &Module) -> String {
             out.push_str(&format!(
                 "      {} <= {};\n",
                 assign.lhs,
-                lower_expr(&assign.rhs)
+                lower_assignment_expr(assign.rhs_expr.as_ref(), &assign.rhs, &symbols)
             ));
         }
         out.push_str("    end\n");
@@ -57,7 +60,7 @@ pub fn emit_systemverilog(module: &Module) -> String {
         out.push_str(&format!(
             "  assign {} = {};\n",
             drive.lhs,
-            lower_expr(&drive.rhs)
+            lower_assignment_expr(drive.rhs_expr.as_ref(), &drive.rhs, &symbols)
         ));
     }
 
@@ -90,9 +93,116 @@ fn sv_logic_decl(ty: &Type) -> String {
     }
 }
 
+fn symbol_types(module: &Module) -> HashMap<String, Type> {
+    let mut symbols = HashMap::new();
+    for port in &module.ports {
+        symbols.insert(port.name.clone(), port.ty.clone());
+    }
+    for wire in &module.wires {
+        symbols.insert(wire.name.clone(), wire.ty.clone());
+    }
+    for reg in &module.regs {
+        symbols.insert(reg.name.clone(), reg.ty.clone());
+    }
+    symbols
+}
+
+fn lower_assignment_expr(
+    rhs_expr: Option<&Expr>,
+    raw_rhs: &str,
+    symbols: &HashMap<String, Type>,
+) -> String {
+    match rhs_expr {
+        Some(expr) => lower_parsed_expr(expr, symbols).unwrap_or_else(|| lower_expr(raw_rhs)),
+        None => lower_expr(raw_rhs),
+    }
+}
+
+fn lower_parsed_expr(expr: &Expr, symbols: &HashMap<String, Type>) -> Option<String> {
+    match expr {
+        Expr::Call { callee, args } if is_width_helper(callee) => {
+            lower_width_helper(callee, args, symbols)
+        }
+        _ => None,
+    }
+}
+
+fn lower_width_helper(
+    callee: &str,
+    args: &[Expr],
+    symbols: &HashMap<String, Type>,
+) -> Option<String> {
+    let [Expr::Ident(name), Expr::IntLiteral(width)] = args else {
+        return None;
+    };
+    let target_width = width.parse::<u32>().ok()?;
+    let source_ty = symbols.get(name)?;
+    let source_width = sv_type_width(source_ty)?;
+
+    match callee {
+        "zext" => lower_zero_extend(name, source_width, target_width),
+        "sext" => lower_sign_extend(name, source_width, target_width),
+        "trunc" => lower_truncate(name, source_width, target_width),
+        _ => None,
+    }
+}
+
+fn lower_zero_extend(name: &str, source_width: u32, target_width: u32) -> Option<String> {
+    if target_width == source_width {
+        return Some(name.to_string());
+    }
+    if target_width < source_width {
+        return None;
+    }
+    let extra = target_width - source_width;
+    Some(format!("{{{{{extra}{{1'b0}}}}, {name}}}"))
+}
+
+fn lower_sign_extend(name: &str, source_width: u32, target_width: u32) -> Option<String> {
+    if target_width == source_width {
+        return Some(name.to_string());
+    }
+    if target_width < source_width {
+        return None;
+    }
+    let extra = target_width - source_width;
+    let sign_bit = if source_width == 1 {
+        name.to_string()
+    } else {
+        format!("{name}[{}]", source_width - 1)
+    };
+    Some(format!("{{{{{extra}{{{sign_bit}}}}}, {name}}}"))
+}
+
+fn lower_truncate(name: &str, source_width: u32, target_width: u32) -> Option<String> {
+    if target_width == source_width {
+        return Some(name.to_string());
+    }
+    if target_width == 0 || target_width > source_width {
+        return None;
+    }
+    if target_width == 1 {
+        Some(format!("{name}[0]"))
+    } else {
+        Some(format!("{name}[{}:0]", target_width - 1))
+    }
+}
+
+fn sv_type_width(ty: &Type) -> Option<u32> {
+    match ty {
+        Type::Bit | Type::Bool => Some(1),
+        Type::UInt(width) | Type::Int(width) => Some(*width),
+        _ => None,
+    }
+}
+
+fn is_width_helper(callee: &str) -> bool {
+    matches!(callee, "zext" | "sext" | "trunc")
+}
+
 fn lower_expr(expr: &str) -> String {
-    // v0.1 leaves expressions mostly unchanged. A later expression parser should
-    // lower zext/sext/trunc, enum constants, and typed integer literals.
+    // Fallback path for expressions that are not in the narrow parsed helper
+    // lowering slice yet.
     expr.to_string()
 }
 
@@ -155,6 +265,36 @@ mod tests {
         assert_eq!(
             emit_systemverilog(&module),
             include_str!("../../../tests/golden/limited_wire_comb_assert.sv")
+        );
+    }
+
+    #[test]
+    fn emits_direct_width_helper_lowering_contract() {
+        let module = ravel_parser::parse_module(
+            r#"module HelperLowering {
+  input a: u8;
+  input b: i8;
+  output y: u9;
+  output z: i9;
+  output w: u4;
+
+  drive y = zext(a, 9);
+  drive z = sext(b, 9);
+  drive w = trunc(a, 4);
+}
+"#,
+            "helper_lowering.rvl",
+        )
+        .expect("direct helper lowering source should parse");
+        let diagnostics = ravel_check::check_module(&module);
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected checked direct helper lowering before emission, got {diagnostics:#?}"
+        );
+        assert_eq!(
+            emit_systemverilog(&module),
+            include_str!("../../../tests/golden/direct_helper_lowering.sv")
         );
     }
 }
