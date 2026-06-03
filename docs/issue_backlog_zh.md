@@ -12,6 +12,29 @@
 - 不引入 CIRCT/MLIR、Verilator、Yosys 必需依赖。
 - 完成后更新相关 docs、tests、golden fixtures 和 validation 记录。
 
+## Repository Governance
+
+### G-01 校验 `FILE_LIST.json` 与 tracked files 一致（已完成）
+
+范围：
+
+- 用当前 `git ls-files` 结果刷新 `FILE_LIST.json`。
+- 新增 Python unittest，校验 `FILE_LIST.json.files` 与 `git ls-files` 完全一致。
+- 校验 `FILE_LIST.json.count` 与文件数量一致。
+- 不修改 compiler、grammar、examples 或 golden payload 行为。
+
+验收：
+
+- 新增 tracked file 后，如果忘记同步 `FILE_LIST.json`，Python unittest 会失败。
+- `FILE_LIST.json` 不再漏列 diagnostics fixtures、goldens 和 coverage matrix test。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_file_list
+git diff --check
+```
+
 ## Phase 1：Parser / AST Hardening
 
 ### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态（已完成）

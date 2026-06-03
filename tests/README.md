@@ -28,6 +28,7 @@ Current automated seed coverage:
 - diagnostics code stability policy documented in `prompts/diagnostics_json_contract.md`, with new-code updates tied to owning tests and JSON goldens;
 - advanced design target examples covered as unsupported parse/check diagnostics, not current pass gates;
 - Python unittest coverage for benchmark JSONL harness placeholder output, no-model compiler-check rows, repair-loop replay prompt assembly, redacted provider config parsing, and analysis status summaries;
+- Python unittest coverage for `FILE_LIST.json` consistency against `git ls-files`;
 - benchmark JSONL seed schema documented in `docs/benchmark_jsonl_schema.md`;
 - canonical source formatting golden and round-trip tests for counter-class and limited `wire` / `comb` / `assert` source via `ravel-format`;
 - SystemVerilog golden tests for `examples/counter.rvl`, `examples/saturating_add.rvl`, `examples/ready_valid_pass.rvl`, `examples/ready_valid_fire.rvl`, `examples/ready_valid_when.rvl`, `examples/guarded_sync_memory.rvl`, `examples/single_port_mem.rvl`, direct helper-call lowering, binary helper-call lowering, comparison lowering, ternary lowering, boolean lowering, and the limited `wire` / `comb` / `assert` emitter contract.
