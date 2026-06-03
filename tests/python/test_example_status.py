@@ -1,0 +1,117 @@
+import json
+import re
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[2]
+EXAMPLE_STATUS = ROOT / "examples" / "status.json"
+MANIFEST = ROOT / "PROJECT_MANIFEST.json"
+MAKEFILE = ROOT / "Makefile"
+
+ALLOWED_STATUSES = {
+    "phase0_mvp_gate",
+    "limited_current_gate",
+    "advanced_design_target",
+}
+PATH_REF = re.compile(r"\b(examples/[A-Za-z0-9_./-]+\.rvl)")
+
+
+def status_payload() -> dict[str, object]:
+    payload = json.loads(EXAMPLE_STATUS.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict):
+        raise AssertionError("examples/status.json must contain an object")
+    return payload
+
+
+def example_entries() -> list[dict[str, object]]:
+    entries = status_payload().get("examples")
+    if not isinstance(entries, list) or not entries:
+        raise AssertionError("examples/status.json must contain a non-empty examples list")
+    for entry in entries:
+        if not isinstance(entry, dict):
+            raise AssertionError("each example entry must be an object")
+    return entries
+
+
+def manifest_limited_gate_examples() -> set[str]:
+    payload = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    texts = payload.get("implemented_but_limited")
+    if not isinstance(texts, list):
+        raise AssertionError("PROJECT_MANIFEST.json implemented_but_limited must be a list")
+    gates: set[str] = set()
+    for text in texts:
+        if isinstance(text, str):
+            gates.update(PATH_REF.findall(text))
+    return gates
+
+
+class ExampleStatusTest(unittest.TestCase):
+    def test_schema_and_status_vocabulary_are_stable(self) -> None:
+        payload = status_payload()
+
+        self.assertEqual(payload.get("schema"), "ravel.examples.status.v1")
+        self.assertIn("Top-level examples/*.rvl only", payload.get("scope", ""))
+        self.assertIn("examples/invalid/*.rvl", payload.get("scope", ""))
+        self.assertEqual(set(payload.get("statuses", {})), ALLOWED_STATUSES)
+
+    def test_all_top_level_examples_are_classified_once(self) -> None:
+        expected = {
+            path.relative_to(ROOT).as_posix()
+            for path in (ROOT / "examples").glob("*.rvl")
+            if path.is_file()
+        }
+        entries = example_entries()
+        actual = [entry.get("path") for entry in entries]
+
+        self.assertEqual(len(actual), len(set(actual)))
+        self.assertEqual(set(actual), expected)
+
+        for entry in entries:
+            path = entry.get("path")
+            status = entry.get("status")
+            commands = entry.get("validation_commands")
+
+            self.assertIsInstance(path, str)
+            assert isinstance(path, str)
+            self.assertTrue((ROOT / path).is_file(), path)
+            self.assertIn(status, ALLOWED_STATUSES)
+            self.assertIsInstance(commands, list)
+            self.assertTrue(all(isinstance(command, str) for command in commands))
+
+    def test_limited_gate_status_matches_manifest(self) -> None:
+        limited = {
+            entry["path"]
+            for entry in example_entries()
+            if entry.get("status") == "limited_current_gate"
+        }
+
+        self.assertEqual(limited, manifest_limited_gate_examples())
+
+    def test_validation_commands_match_make_validate(self) -> None:
+        makefile = MAKEFILE.read_text(encoding="utf-8")
+
+        for entry in example_entries():
+            path = entry["path"]
+            commands = entry["validation_commands"]
+            assert isinstance(path, str)
+            assert isinstance(commands, list)
+
+            for command in commands:
+                self.assertIn(f"cargo run -p ravel-cli -- {command} {path}", makefile)
+
+            if entry.get("status") == "advanced_design_target":
+                self.assertEqual(commands, [])
+                self.assertNotIn(f"cargo run -p ravel-cli -- check {path}", makefile)
+                self.assertNotIn(f"cargo run -p ravel-cli -- emit-sv {path}", makefile)
+
+    def test_current_gates_have_non_empty_notes(self) -> None:
+        for entry in example_entries():
+            notes = entry.get("notes")
+            self.assertIsInstance(notes, str)
+            assert isinstance(notes, str)
+            self.assertTrue(notes.strip())
+
+
+if __name__ == "__main__":
+    unittest.main()

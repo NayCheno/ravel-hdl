@@ -176,6 +176,31 @@ uv run python -m unittest discover -s tests/python
 git diff --check
 ```
 
+### G-08 建立顶层 examples 状态索引（已完成）
+
+范围：
+
+- 新增 `examples/status.json`，把顶层 `.rvl` 示例分为 `phase0_mvp_gate`、
+  `limited_current_gate` 和 `advanced_design_target`。
+- 新增 Python unittest，校验顶层 examples 全部登记且只登记一次。
+- 校验 limited current gates 与 `PROJECT_MANIFEST.json` 对齐，validation
+  commands 与 `Makefile` 的 `make validate` 对齐，advanced targets 不进入 gate。
+- 不修改 compiler、examples 源码或 golden payload。
+
+验收：
+
+- 新增顶层 example 后，如果没有明确分类，Python unittest 会失败。
+- 如果 advanced target 被误加入 `make validate`，或 manifest limited gate 与索引
+  分歧，Python unittest 会失败。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_example_status
+uv run python -m unittest discover -s tests/python
+git diff --check
+```
+
 ## Phase 1：Parser / AST Hardening
 
 ### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态（已完成）

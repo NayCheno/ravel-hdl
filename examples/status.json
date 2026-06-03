@@ -1,0 +1,99 @@
+{
+  "schema": "ravel.examples.status.v1",
+  "scope": "Top-level examples/*.rvl only. examples/invalid/*.rvl are diagnostics fixtures, not feature-support examples.",
+  "statuses": {
+    "phase0_mvp_gate": "Counter-class Phase 0 compiler gate.",
+    "limited_current_gate": "Implemented limited slice with check and SystemVerilog emission gates.",
+    "advanced_design_target": "Language-design target retained for roadmap and papers, not current compiler support."
+  },
+  "examples": [
+    {
+      "path": "examples/counter.rvl",
+      "status": "phase0_mvp_gate",
+      "validation_commands": [
+        "check",
+        "ast-json",
+        "emit-sv"
+      ],
+      "notes": "Counter-class MVP path."
+    },
+    {
+      "path": "examples/fsm_arbiter.rvl",
+      "status": "advanced_design_target",
+      "validation_commands": [],
+      "notes": "FSM-specific semantics are not implemented."
+    },
+    {
+      "path": "examples/guarded_sync_memory.rvl",
+      "status": "limited_current_gate",
+      "validation_commands": [
+        "check",
+        "emit-sv"
+      ],
+      "notes": "Single-port sync memory operations inside one-level seq when guards."
+    },
+    {
+      "path": "examples/memory_accumulator.rvl",
+      "status": "advanced_design_target",
+      "validation_commands": [],
+      "notes": "Memory accumulator and ready-valid memory integration are not implemented."
+    },
+    {
+      "path": "examples/ready_valid_fire.rvl",
+      "status": "limited_current_gate",
+      "validation_commands": [
+        "check",
+        "emit-sv"
+      ],
+      "notes": "RHS .fire helper lowering only."
+    },
+    {
+      "path": "examples/ready_valid_pass.rvl",
+      "status": "limited_current_gate",
+      "validation_commands": [
+        "check",
+        "emit-sv"
+      ],
+      "notes": "Minimal register-free ready/valid passthrough."
+    },
+    {
+      "path": "examples/ready_valid_pipeline.rvl",
+      "status": "advanced_design_target",
+      "validation_commands": [],
+      "notes": "Pipeline/stage scheduling is not implemented."
+    },
+    {
+      "path": "examples/ready_valid_when.rvl",
+      "status": "limited_current_gate",
+      "validation_commands": [
+        "check",
+        "emit-sv"
+      ],
+      "notes": "One-level seq when guard over ready/valid helper expressions."
+    },
+    {
+      "path": "examples/saturating_add.rvl",
+      "status": "limited_current_gate",
+      "validation_commands": [
+        "check",
+        "emit-sv"
+      ],
+      "notes": "Current limited expression and width-helper slice."
+    },
+    {
+      "path": "examples/single_port_mem.rvl",
+      "status": "limited_current_gate",
+      "validation_commands": [
+        "check",
+        "emit-sv"
+      ],
+      "notes": "Single-port read-first sync memory core slice."
+    },
+    {
+      "path": "examples/sync_fifo.rvl",
+      "status": "advanced_design_target",
+      "validation_commands": [],
+      "notes": "FIFO and ready/valid buffering are not implemented."
+    }
+  ]
+}

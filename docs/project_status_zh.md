@@ -48,6 +48,8 @@ RavelHDL 是一门人类可读、LLM 易生成、编译器可严格检查的硬�
 
 `examples/ready_valid_pipeline.rvl`、`examples/sync_fifo.rvl`、`examples/memory_accumulator.rvl` 等 advanced examples 是语言设计目标。它们存在的目的是约束路线图和论文叙事，不代表 seed compiler 已支持；当前 ready/valid 支持只覆盖 `examples/ready_valid_pass.rvl` 这种 passthrough slice、`examples/ready_valid_fire.rvl` 这种 RHS helper slice 和 `examples/ready_valid_when.rvl` 这种 one-level seq guard slice，当前 memory 支持只覆盖 `examples/single_port_mem.rvl` 和 `examples/guarded_sync_memory.rvl` 这种 single-port read-first slice。
 
+顶层示例的机器可读状态索引见 `examples/status.json`；`examples/invalid/` 下的文件是 diagnostics fixtures，不是功能支持示例。
+
 ## Phase 0 / v0.1 MVP 冻结范围
 
 Phase 0 以 `PROJECT_MANIFEST.json` 的 `compiler_mvp` 和 `docs/04_implementation_plan_rust_zh.md` 的 Phase 1-3 为准：
