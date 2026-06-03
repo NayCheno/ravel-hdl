@@ -207,3 +207,4 @@ circt-opt --version
 - [x] Advanced design target examples 已作为 unsupported diagnostics 测试锁定，不作为当前 pass gate。
 - [x] Expression AST / width policy 边界已文档化；当前仍未实现表达式 parser 或位宽检查。
 - [x] Ready/valid primitive 的第一垂直切片计划已文档化；当前仍未实现 `stream` 语法。
+- [x] Sync memory primitive 的第一垂直切片计划已文档化；当前仍未实现 `memory` 语法。

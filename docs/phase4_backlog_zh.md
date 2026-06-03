@@ -286,7 +286,7 @@ git diff --check
 git diff --check
 ```
 
-### P6R-05 设计 sync memory primitive 的最小垂直切片
+### P6R-05 设计 sync memory primitive 的最小垂直切片（已完成）
 
 范围：
 
@@ -298,6 +298,7 @@ git diff --check
 
 - 有 memory primitive 的 grammar / checker / emitter / golden test checklist。
 - 文档明确哪些 memory accumulator 示例仍是 future target。
+- `docs/sync_memory_slice_plan_zh.md` 记录 single-port read-first memory contract、core-style read/write syntax、checker/emitter boundary、non-goals 和 graduation rule。
 
 验证：
 

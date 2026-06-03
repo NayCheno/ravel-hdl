@@ -67,6 +67,7 @@
     "docs/project_status_zh.md",
     "docs/ready_valid_slice_plan_zh.md",
     "docs/source_notes.md",
+    "docs/sync_memory_slice_plan_zh.md",
     "examples/counter.rvl",
     "examples/fsm_arbiter.rvl",
     "examples/invalid/bad_reg_assignment.rvl",
@@ -109,5 +110,5 @@
     "tests/python/test_llm_repair_loop.py",
     "tests/python/test_run_benchmarks.py"
   ],
-  "count": 108
+  "count": 109
 }
