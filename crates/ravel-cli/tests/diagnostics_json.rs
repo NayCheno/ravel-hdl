@@ -793,6 +793,46 @@ fn ready_valid_fire_target_json_preserves_assignment_span_and_hint() {
 }
 
 #[test]
+fn ready_valid_field_diagnostics_json_preserve_assignment_spans_and_hints() {
+    let cases = [
+        (
+            "examples/invalid/unknown_ready_valid_field.rvl",
+            "RVL0701",
+            "stream field `in.payload` is not declared",
+            "Use `.valid`, `.ready`, or `.data` on ready_valid streams.",
+            7,
+        ),
+        (
+            "examples/invalid/ready_valid_wrong_direction_drive.rvl",
+            "RVL0702",
+            "cannot drive input-direction stream field `out.ready`",
+            "Drive only module-owned ready/valid fields.",
+            6,
+        ),
+    ];
+
+    for (path, expected_code, expected_message, expected_hint, expected_line) in cases {
+        let payload = payload_for(workspace_path(path));
+
+        assert_check_payload_contract(&payload, false);
+        let diagnostic = &payload["diagnostics"][0];
+        assert_eq!(diagnostic["code"], expected_code);
+        assert_eq!(diagnostic["severity"], "Error");
+        assert_eq!(diagnostic["message"], expected_message);
+        assert_eq!(diagnostic["hint"], expected_hint);
+
+        let span = &diagnostic["span"];
+        assert!(
+            span.is_object(),
+            "{expected_code} should include a source span"
+        );
+        assert!(normalized_path(&span["file"]).ends_with(path));
+        assert_eq!(span["line"], expected_line);
+        assert_eq!(span["column"], 1);
+    }
+}
+
+#[test]
 fn bad_reg_assignment_json_preserves_source_span() {
     let payload = payload_for(workspace_path("examples/invalid/bad_reg_assignment.rvl"));
 
