@@ -74,6 +74,20 @@ fn check_missing_drive_json_reports_structured_diagnostic() {
 }
 
 #[test]
+fn check_advanced_example_without_json_returns_parse_error() {
+    let advanced_example = workspace_path("examples/ready_valid_pipeline.rvl");
+    let output = run("ravel", &["check", advanced_example.to_str().unwrap()]);
+
+    assert!(!output.status.success(), "stdout:\n{}", stdout(&output));
+    let stderr = stderr(&output);
+    assert!(stderr.contains("BadLine"), "stderr:\n{stderr}");
+    assert!(
+        stderr.contains("stream in: input ready_valid<u32>;"),
+        "stderr:\n{stderr}"
+    );
+}
+
+#[test]
 fn emit_sv_counter_matches_golden() {
     let counter = workspace_path("examples/counter.rvl");
     let output = run("ravel", &["emit-sv", counter.to_str().unwrap()]);

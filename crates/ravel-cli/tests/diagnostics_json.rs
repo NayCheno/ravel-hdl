@@ -1,5 +1,6 @@
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde_json::Value;
 
@@ -26,8 +27,16 @@ fn payload_for(path: impl AsRef<Path>) -> Value {
 }
 
 fn assert_check_payload_contract(payload: &Value, expected_ok: bool) {
+    assert_payload_contract(payload, expected_ok, "check");
+}
+
+fn assert_parse_payload_contract(payload: &Value) {
+    assert_payload_contract(payload, false, "parse");
+}
+
+fn assert_payload_contract(payload: &Value, expected_ok: bool, expected_phase: &str) {
     assert_eq!(payload["ok"], expected_ok);
-    assert_eq!(payload["phase"], "check");
+    assert_eq!(payload["phase"], expected_phase);
 
     let diagnostics = payload["diagnostics"]
         .as_array()
@@ -72,6 +81,16 @@ fn normalized_path(value: &Value) -> String {
     value.as_str().unwrap_or_default().replace('\\', "/")
 }
 
+fn write_temp_ravel_file(stem: &str, source: &str) -> PathBuf {
+    let suffix = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .expect("system clock should be after Unix epoch")
+        .as_nanos();
+    let path = std::env::temp_dir().join(format!("ravel-cli-{stem}-{suffix}.rvl"));
+    std::fs::write(&path, source).expect("temporary RavelHDL fixture should be written");
+    path
+}
+
 #[test]
 fn check_json_ok_payload_has_empty_diagnostics() {
     let payload = payload_for(workspace_path("examples/counter.rvl"));
@@ -105,4 +124,46 @@ fn bad_reg_assignment_json_preserves_source_span() {
     assert!(normalized_path(&span["file"]).ends_with("examples/invalid/bad_reg_assignment.rvl"));
     assert_eq!(span["line"], 9);
     assert_eq!(span["column"], 1);
+}
+
+#[test]
+fn advanced_example_json_reports_parse_phase_diagnostic() {
+    let payload = payload_for(workspace_path("examples/ready_valid_pipeline.rvl"));
+
+    assert_parse_payload_contract(&payload);
+    let diagnostic = &payload["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "RVL0002");
+    assert_eq!(diagnostic["severity"], "Error");
+    assert_eq!(
+        diagnostic["message"],
+        "could not parse line 6: stream in: input ready_valid<u32>;"
+    );
+    assert_eq!(
+        diagnostic["hint"],
+        "Use the Phase 0 module/port/reg/seq/drive subset."
+    );
+
+    let span = &diagnostic["span"];
+    assert!(span.is_object(), "RVL0002 should include a source span");
+    assert!(normalized_path(&span["file"]).ends_with("examples/ready_valid_pipeline.rvl"));
+    assert_eq!(span["line"], 6);
+    assert_eq!(span["column"], 1);
+}
+
+#[test]
+fn unterminated_module_json_reports_parse_phase_diagnostic() {
+    let fixture = write_temp_ravel_file(
+        "unterminated-module",
+        "module Broken {\n  output y: u1;\n  drive y = 0;\n",
+    );
+    let payload = payload_for(&fixture);
+    let _ = std::fs::remove_file(&fixture);
+
+    assert_parse_payload_contract(&payload);
+    let diagnostic = &payload["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "RVL0004");
+    assert_eq!(diagnostic["severity"], "Error");
+    assert_eq!(diagnostic["message"], "unterminated module");
+    assert_eq!(diagnostic["hint"], "Close the module with `}`.");
+    assert_eq!(diagnostic["span"], Value::Null);
 }
