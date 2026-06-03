@@ -204,3 +204,4 @@ circt-opt --version
 - [x] Benchmark JSONL seed schema 已文档化，覆盖 placeholder `todo` 和 no-model check rows。
 - [x] Benchmark runner no-model check mode 已覆盖 check-pass 和 check-failed seed rows。
 - [x] Repair-loop replay fixture 已覆盖 diagnostics JSON prompt assembly，且不调用模型 API。
+- [x] Advanced design target examples 已作为 unsupported diagnostics 测试锁定，不作为当前 pass gate。

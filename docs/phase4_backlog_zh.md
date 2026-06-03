@@ -225,7 +225,7 @@ examples 升级为 validation gate。
 git diff --check
 ```
 
-### P6R-02 锁定 advanced examples 的 unsupported diagnostics
+### P6R-02 锁定 advanced examples 的 unsupported diagnostics（已完成）
 
 范围：
 
@@ -237,6 +237,7 @@ git diff --check
 
 - advanced examples 的失败模式有测试记录。
 - 测试名称明确说明这些 examples 是 design targets，不是 current gates。
+- FSM、ready/valid pipeline、FIFO、memory accumulator examples 已在 CLI JSON tests 中锁定为 parse-phase `RVL0002` diagnostics。
 
 验证：
 

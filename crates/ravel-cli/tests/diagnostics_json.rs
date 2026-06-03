@@ -254,27 +254,52 @@ fn undeclared_rhs_symbol_json_preserves_assignment_span() {
 }
 
 #[test]
-fn advanced_example_json_reports_parse_phase_diagnostic() {
-    let payload = payload_for(workspace_path("examples/ready_valid_pipeline.rvl"));
+fn advanced_design_target_examples_report_parse_phase_diagnostics() {
+    let cases = [
+        (
+            "examples/fsm_arbiter.rvl",
+            12,
+            "could not parse line 12: state := state == Idle  ? (req0 ? Grant0 : (req1 ? Grant1 : Idle)) :",
+        ),
+        (
+            "examples/ready_valid_pipeline.rvl",
+            6,
+            "could not parse line 6: stream in: input ready_valid<u32>;",
+        ),
+        (
+            "examples/sync_fifo.rvl",
+            6,
+            "could not parse line 6: stream in: input ready_valid<u32>;",
+        ),
+        (
+            "examples/memory_accumulator.rvl",
+            11,
+            "could not parse line 11: memory ram: sync_mem<u32, depth=65536, read_latency=1, ports=1>;",
+        ),
+    ];
 
-    assert_parse_payload_contract(&payload);
-    let diagnostic = &payload["diagnostics"][0];
-    assert_eq!(diagnostic["code"], "RVL0002");
-    assert_eq!(diagnostic["severity"], "Error");
-    assert_eq!(
-        diagnostic["message"],
-        "could not parse line 6: stream in: input ready_valid<u32>;"
-    );
-    assert_eq!(
-        diagnostic["hint"],
-        "Use the Phase 0 module/port/reg/seq/drive subset."
-    );
+    for (path, expected_line, expected_message) in cases {
+        let payload = payload_for(workspace_path(path));
 
-    let span = &diagnostic["span"];
-    assert!(span.is_object(), "RVL0002 should include a source span");
-    assert!(normalized_path(&span["file"]).ends_with("examples/ready_valid_pipeline.rvl"));
-    assert_eq!(span["line"], 6);
-    assert_eq!(span["column"], 1);
+        assert_parse_payload_contract(&payload);
+        let diagnostic = &payload["diagnostics"][0];
+        assert_eq!(diagnostic["code"], "RVL0002", "advanced example: {path}");
+        assert_eq!(diagnostic["severity"], "Error", "advanced example: {path}");
+        assert_eq!(
+            diagnostic["message"], expected_message,
+            "advanced example: {path}"
+        );
+        assert_eq!(
+            diagnostic["hint"], "Use the Phase 0 module/port/reg/seq/drive subset.",
+            "advanced example: {path}"
+        );
+
+        let span = &diagnostic["span"];
+        assert!(span.is_object(), "RVL0002 should include a source span");
+        assert!(normalized_path(&span["file"]).ends_with(path));
+        assert_eq!(span["line"], expected_line);
+        assert_eq!(span["column"], 1);
+    }
 }
 
 #[test]

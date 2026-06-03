@@ -22,6 +22,7 @@ Current automated seed coverage:
 - diagnostics JSON contract tests for ok payloads, parse-phase errors, spanless diagnostics, spanned diagnostics, RHS symbol references, and the current checker code taxonomy;
 - diagnostics JSON golden fixtures for ok, checker-error, empty-reset, and parser-error payloads, including current parser code coverage;
 - diagnostics code stability policy documented in `prompts/diagnostics_json_contract.md`, with new-code updates tied to owning tests and JSON goldens;
+- advanced design target examples covered as unsupported parse-phase diagnostics, not current pass gates;
 - Python unittest coverage for benchmark JSONL harness placeholder output, no-model compiler-check rows, repair-loop replay prompt assembly, and analysis status summaries;
 - benchmark JSONL seed schema documented in `docs/benchmark_jsonl_schema.md`;
 - canonical source formatting golden and round-trip tests for counter-class and limited `wire` / `comb` / `assert` source via `ravel-format`;
