@@ -230,6 +230,10 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_comb_duplicate_wire_target.json"),
         ),
         (
+            "examples/invalid/undeclared_rhs_symbol.rvl",
+            include_str!("../../../tests/golden/check_undeclared_rhs_symbol.json"),
+        ),
+        (
             "examples/invalid/bad_sync_memory.rvl",
             include_str!("../../../tests/golden/check_bad_sync_memory.json"),
         ),
@@ -1139,12 +1143,31 @@ fn boolean_result_assignment_mismatch_json_preserves_assignment_span_and_hint() 
 
 #[test]
 fn undeclared_rhs_symbol_json_preserves_assignment_span() {
+    let fixed_payload = payload_for(workspace_path("examples/invalid/undeclared_rhs_symbol.rvl"));
+    assert_check_payload_contract(&fixed_payload, false);
+
+    let fixed_diagnostic = &fixed_payload["diagnostics"][0];
+    assert_eq!(fixed_diagnostic["code"], "RVL0501");
+    assert_eq!(
+        fixed_diagnostic["message"],
+        "expression references undeclared symbol `missing`"
+    );
+    assert_eq!(
+        fixed_diagnostic["hint"],
+        "Declare `missing` or replace it with a declared signal."
+    );
+
+    let fixed_span = &fixed_diagnostic["span"];
+    assert!(
+        fixed_span.is_object(),
+        "RVL0501 should include a source span"
+    );
+    assert!(normalized_path(&fixed_span["file"])
+        .ends_with("examples/invalid/undeclared_rhs_symbol.rvl"));
+    assert_eq!(fixed_span["line"], 4);
+    assert_eq!(fixed_span["column"], 1);
+
     let cases = [
-        (
-            "drive-rhs-unknown",
-            "module UnknownDriveRhs {\n  output y: u1;\n\n  drive y = missing;\n}\n",
-            4,
-        ),
         (
             "seq-rhs-unknown",
             "module UnknownSeqRhs {\n  input clk: clock;\n  input rst: reset;\n  output y: u1;\n  reg r: u1 reset 0;\n\n  seq on rising(clk) reset rst {\n    r := missing;\n  }\n\n  drive y = r;\n}\n",

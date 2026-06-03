@@ -1,0 +1,5 @@
+module UndeclaredRhsSymbol {
+  output y: u1;
+
+  drive y = missing;
+}

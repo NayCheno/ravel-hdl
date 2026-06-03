@@ -259,6 +259,28 @@ make validate
 git diff --check
 ```
 
+### P2-08 锁定 RHS undeclared symbol diagnostic golden（已完成）
+
+范围：
+
+- 为 `RVL0501` 增加 fixed drive-RHS invalid fixture 和 CLI JSON golden。
+- 保留 diagnostics JSON test 中的 seq-RHS 临时 fixture 覆盖，不改变 RHS
+  reference checker 语义。
+- 同步 diagnostics coverage matrix、tests docs 和 project status。
+
+验收：
+
+- `tests/golden/` 对 `RVL0501` 有 representative CLI JSON payload。
+- `undeclared_rhs_symbol_json_preserves_assignment_span` 同时覆盖 fixed drive
+  fixture 和 seq RHS 临时 fixture。
+
+验证：
+
+```bash
+cargo test -p ravel-cli --test diagnostics_json
+make validate
+```
+
 ## Phase 3：SystemVerilog Emitter Hardening
 
 ### P3-01 覆盖 `emit-sv -o` CLI 行为（已完成）
