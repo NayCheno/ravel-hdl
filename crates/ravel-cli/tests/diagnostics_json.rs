@@ -740,6 +740,74 @@ fn bad_sync_memory_json_preserves_declaration_span_and_hint() {
 }
 
 #[test]
+fn sync_memory_operation_diagnostics_json_preserve_spans_and_hints() {
+    let cases = [
+        (
+            "examples/invalid/unknown_sync_memory.rvl",
+            "RVL0802",
+            "memory `ram` is not declared",
+            "Declare the target with `memory name: sync_mem<...>;`.",
+            10,
+        ),
+        (
+            "examples/invalid/sync_memory_address_too_narrow.rvl",
+            "RVL0803",
+            "memory `ram` address width 2 cannot cover depth 16",
+            "Use an address type at least `u4`.",
+            11,
+        ),
+        (
+            "examples/invalid/sync_memory_write_data_mismatch.rvl",
+            "RVL0804",
+            "memory `ram` write data type u16 does not match element type u32",
+            "Write data must exactly match the memory element type.",
+            12,
+        ),
+        (
+            "examples/invalid/sync_memory_write_enable_mismatch.rvl",
+            "RVL0805",
+            "memory write enable must be bool or one-bit, got type u2",
+            "Use a `bit`, `u1`, or `bool` write enable.",
+            13,
+        ),
+        (
+            "examples/invalid/sync_memory_read_target_error.rvl",
+            "RVL0806",
+            "memory read target `y` is not a register",
+            "Read sync memory data into a declared `reg`.",
+            11,
+        ),
+        (
+            "examples/invalid/duplicate_sync_memory_operation.rvl",
+            "RVL0807",
+            "memory `ram` has more than one write in the same seq block",
+            "Previous write appears near line 12.",
+            13,
+        ),
+    ];
+
+    for (path, expected_code, expected_message, expected_hint, expected_line) in cases {
+        let payload = payload_for(workspace_path(path));
+
+        assert_check_payload_contract(&payload, false);
+        let diagnostic = &payload["diagnostics"][0];
+        assert_eq!(diagnostic["code"], expected_code);
+        assert_eq!(diagnostic["severity"], "Error");
+        assert_eq!(diagnostic["message"], expected_message);
+        assert_eq!(diagnostic["hint"], expected_hint);
+
+        let span = &diagnostic["span"];
+        assert!(
+            span.is_object(),
+            "{expected_code} should include a source span"
+        );
+        assert!(normalized_path(&span["file"]).ends_with(path));
+        assert_eq!(span["line"], expected_line);
+        assert_eq!(span["column"], 1);
+    }
+}
+
+#[test]
 fn bad_seq_when_condition_json_preserves_span_and_hint() {
     let payload = payload_for(workspace_path(
         "examples/invalid/bad_seq_when_condition.rvl",

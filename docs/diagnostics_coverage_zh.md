@@ -77,12 +77,12 @@
 | `RVL0705` | ready/valid stream field is driven more than once | `examples/invalid/duplicate_ready_valid_drive.rvl` | `tests/golden/check_duplicate_ready_valid_drive.json` | `duplicate_ready_valid_drive_json_preserves_assignment_span_and_hint` |
 | `RVL0706` | ready/valid `.fire` helper used in unsupported target/context | `examples/invalid/unsupported_ready_valid_fire.rvl` | `tests/golden/check_unsupported_ready_valid_fire.json` | `ready_valid_fire_target_json_preserves_assignment_span_and_hint` |
 | `RVL0801` | sync memory declaration parameter or element type is invalid | `examples/invalid/bad_sync_memory.rvl` | `tests/golden/check_bad_sync_memory.json` | `bad_sync_memory_json_preserves_declaration_span_and_hint` |
-| `RVL0802` | memory operation target is missing or not a memory | `examples/invalid/unknown_sync_memory.rvl` | `tests/golden/check_unknown_sync_memory.json` | checker sync memory unit test |
-| `RVL0803` | sync memory address is too narrow or wrong type | `examples/invalid/sync_memory_address_too_narrow.rvl` | `tests/golden/check_sync_memory_address_too_narrow.json` | checker sync memory unit test |
-| `RVL0804` | sync memory write data type does not match element type | `examples/invalid/sync_memory_write_data_mismatch.rvl` | `tests/golden/check_sync_memory_write_data_mismatch.json` | checker sync memory unit test |
-| `RVL0805` | sync memory write enable is not bool or one-bit | `examples/invalid/sync_memory_write_enable_mismatch.rvl` | `tests/golden/check_sync_memory_write_enable_mismatch.json` | checker sync memory unit test |
-| `RVL0806` | sync memory read target is not a matching register | `examples/invalid/sync_memory_read_target_error.rvl` | `tests/golden/check_sync_memory_read_target_error.json` | checker sync memory unit test |
-| `RVL0807` | sync memory has duplicate read or write operation in one `seq` block | `examples/invalid/duplicate_sync_memory_operation.rvl` | `tests/golden/check_duplicate_sync_memory_operation.json` | checker sync memory unit test |
+| `RVL0802` | memory operation target is missing or not a memory | `examples/invalid/unknown_sync_memory.rvl` | `tests/golden/check_unknown_sync_memory.json` | `sync_memory_operation_diagnostics_json_preserve_spans_and_hints`; checker sync memory unit test |
+| `RVL0803` | sync memory address is too narrow or wrong type | `examples/invalid/sync_memory_address_too_narrow.rvl` | `tests/golden/check_sync_memory_address_too_narrow.json` | `sync_memory_operation_diagnostics_json_preserve_spans_and_hints`; checker sync memory unit test |
+| `RVL0804` | sync memory write data type does not match element type | `examples/invalid/sync_memory_write_data_mismatch.rvl` | `tests/golden/check_sync_memory_write_data_mismatch.json` | `sync_memory_operation_diagnostics_json_preserve_spans_and_hints`; checker sync memory unit test |
+| `RVL0805` | sync memory write enable is not bool or one-bit | `examples/invalid/sync_memory_write_enable_mismatch.rvl` | `tests/golden/check_sync_memory_write_enable_mismatch.json` | `sync_memory_operation_diagnostics_json_preserve_spans_and_hints`; checker sync memory unit test |
+| `RVL0806` | sync memory read target is not a matching register | `examples/invalid/sync_memory_read_target_error.rvl` | `tests/golden/check_sync_memory_read_target_error.json` | `sync_memory_operation_diagnostics_json_preserve_spans_and_hints`; checker sync memory unit test |
+| `RVL0807` | sync memory has duplicate read or write operation in one `seq` block | `examples/invalid/duplicate_sync_memory_operation.rvl` | `tests/golden/check_duplicate_sync_memory_operation.json` | `sync_memory_operation_diagnostics_json_preserve_spans_and_hints`; checker sync memory unit test |
 
 ## Non-Error Payloads
 
