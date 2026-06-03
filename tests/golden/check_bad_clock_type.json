@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0301",
+      "hint": "Declare the clock as `input clk: clock;`.",
+      "message": "clock `clk` is not typed as `clock`",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/bad_clock_type.rvl",
+        "line": 8,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}

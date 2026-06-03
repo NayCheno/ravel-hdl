@@ -1,0 +1,14 @@
+module DuplicateSeqAssignment {
+  input clk: clock;
+  input rst: reset;
+  output y: u1;
+
+  reg r: u1 reset 0;
+
+  seq on rising(clk) reset rst {
+    r := r;
+    r := 0;
+  }
+
+  drive y = r;
+}

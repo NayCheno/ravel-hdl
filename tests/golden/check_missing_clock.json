@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0302",
+      "hint": "Declare the clock as `input clk: clock;`.",
+      "message": "clock `clk` is not declared",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/missing_clock.rvl",
+        "line": 7,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}

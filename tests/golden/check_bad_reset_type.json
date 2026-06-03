@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0307",
+      "hint": "Declare the reset as `input rst: reset;`.",
+      "message": "reset `rst` is not typed as `reset`",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/bad_reset_type.rvl",
+        "line": 8,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}

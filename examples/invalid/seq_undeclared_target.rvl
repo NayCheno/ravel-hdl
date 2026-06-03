@@ -1,0 +1,11 @@
+module SeqUndeclaredTarget {
+  input clk: clock;
+  input rst: reset;
+  output y: u1;
+
+  seq on rising(clk) reset rst {
+    missing := 0;
+  }
+
+  drive y = 0;
+}

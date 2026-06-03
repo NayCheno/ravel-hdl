@@ -158,6 +158,38 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_bad_width_helper.json"),
         ),
         (
+            "examples/invalid/bad_clock_type.rvl",
+            include_str!("../../../tests/golden/check_bad_clock_type.json"),
+        ),
+        (
+            "examples/invalid/missing_clock.rvl",
+            include_str!("../../../tests/golden/check_missing_clock.json"),
+        ),
+        (
+            "examples/invalid/bad_reg_assignment.rvl",
+            include_str!("../../../tests/golden/check_bad_reg_assignment.json"),
+        ),
+        (
+            "examples/invalid/seq_undeclared_target.rvl",
+            include_str!("../../../tests/golden/check_seq_undeclared_target.json"),
+        ),
+        (
+            "examples/invalid/duplicate_seq_assignment.rvl",
+            include_str!("../../../tests/golden/check_duplicate_seq_assignment.json"),
+        ),
+        (
+            "examples/invalid/multi_seq_assignment.rvl",
+            include_str!("../../../tests/golden/check_multi_seq_assignment.json"),
+        ),
+        (
+            "examples/invalid/bad_reset_type.rvl",
+            include_str!("../../../tests/golden/check_bad_reset_type.json"),
+        ),
+        (
+            "examples/invalid/missing_reset.rvl",
+            include_str!("../../../tests/golden/check_missing_reset.json"),
+        ),
+        (
             "examples/invalid/comb_output_target.rvl",
             include_str!("../../../tests/golden/check_comb_output_target.json"),
         ),

@@ -335,6 +335,7 @@ impl Checker {
                 Some(assign.span.clone()),
             )
             .with_hint("Merge the next-state logic into one assignment.");
+            return;
         }
 
         if let Some(previous) = globally_assigned.insert(assign.lhs.clone(), assign.span.clone()) {
@@ -389,6 +390,7 @@ impl Checker {
                 Some(read.span.clone()),
             )
             .with_hint("Use one assignment or one memory read target per register.");
+            return;
         }
 
         if let Some(previous) = globally_assigned.insert(read.target_reg.clone(), read.span.clone())
@@ -2119,6 +2121,37 @@ mod tests {
         ));
 
         assert!(codes(&diagnostics).contains(&"RVL0303"));
+    }
+
+    #[test]
+    fn reports_duplicate_seq_assignment_without_multi_seq_noise() {
+        let diagnostics = diagnostics_for(
+            r#"
+module DuplicateSeqAssignment {
+  input clk: clock;
+  input rst: reset;
+  output y: u1;
+  reg r: u1 reset 0;
+
+  seq on rising(clk) reset rst {
+    r := r;
+    r := 0;
+  }
+
+  drive y = r;
+}
+"#,
+        );
+        let codes = codes(&diagnostics);
+
+        assert!(
+            codes.contains(&"RVL0305"),
+            "expected duplicate seq assignment diagnostic, got {diagnostics:#?}"
+        );
+        assert!(
+            !codes.contains(&"RVL0306"),
+            "same-block duplicate assignment should not also report multi-seq assignment"
+        );
     }
 
     #[test]

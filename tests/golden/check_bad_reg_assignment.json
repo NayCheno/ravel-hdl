@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0303",
+      "hint": "Use `drive` for outputs/wires, and `:=` only for declared registers.",
+      "message": "`:=` target `y` is not a register",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/bad_reg_assignment.rvl",
+        "line": 9,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}

@@ -150,6 +150,31 @@ git diff --check
 cargo test --workspace
 ```
 
+### P2-04 锁定 seq / clock / reset diagnostics goldens（已完成）
+
+范围：
+
+- 为 `RVL0301`-`RVL0308` 增加 representative invalid fixtures 和 CLI JSON
+  golden，并复用已有 `RVL0310` bad `seq when` condition golden。
+- 修正同一 `seq` block 内重复赋值同时误报跨 block `RVL0306` 的 diagnostics
+  噪声；同块重复只报告 `RVL0305`，跨 block 赋值继续报告 `RVL0306`。
+- 不修改 `seq` 语法，不引入 `else`、nested `when` 或 `match`。
+
+验收：
+
+- `tests/golden/` 对 `RVL0301`-`RVL0308` 和 `RVL0310` 均有 representative
+  CLI JSON payload。
+- checker unit test 覆盖同块 duplicate assignment 不再误报 `RVL0306`。
+- tests docs 同步当前 seq diagnostics coverage。
+
+验证：
+
+```bash
+cargo test -p ravel-check
+cargo test -p ravel-cli --test diagnostics_json
+make validate
+```
+
 ## Phase 3：SystemVerilog Emitter Hardening
 
 ### P3-01 覆盖 `emit-sv -o` CLI 行为（已完成）

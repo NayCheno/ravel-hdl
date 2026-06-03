@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0308",
+      "hint": "Declare the reset as `input rst: reset;`.",
+      "message": "reset `rst` is not declared",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/missing_reset.rvl",
+        "line": 7,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}
