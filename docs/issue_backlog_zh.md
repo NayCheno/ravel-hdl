@@ -214,12 +214,11 @@ make validate
 
 ## Parking Lot：Phase 4+
 
-以下任务不是 Phase 1-3 immediate backlog，先保持设计目标状态：
+Phase 4+ 的下一批 issue-sized tasks 已拆到 `docs/phase4_backlog_zh.md`。以下能力仍保持设计目标状态，不是当前 Phase 4-5 gate：
 
-- formatter / canonicalizer；
-- real LLM model client；
 - ready/valid stream；
 - sync memory primitive；
 - pipeline/QoR hints；
 - Verilator/Yosys gates；
 - CIRCT/MLIR backend。
+- real model client integration。
