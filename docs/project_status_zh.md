@@ -179,7 +179,7 @@ circt-opt --version
 - [x] Rust seed tests 覆盖 parser/checker/emitter Phase 0 行为和 parser diagnostic mapping。
 - [x] SystemVerilog counter golden test 自动化。
 - [x] CLI integration tests 覆盖 Phase 0 happy path 和 JSON diagnostics。
-- [x] Diagnostics JSON contract tests 覆盖 ok、parse-phase error、spanless、spanned payload 和当前 checker code taxonomy。
+- [x] Diagnostics JSON contract tests / golden fixtures 覆盖 ok、parse-phase error、spanless、spanned payload 和当前 checker code taxonomy。
 - [x] CI workflow 覆盖 Rust gate、counter CLI gate 和 Python help gate。
 - [x] Python harness 依赖通过 `pyproject.toml` / `uv.lock` 锁定。
 - [ ] issue tracker 拆分 Phase 1-3 work items。

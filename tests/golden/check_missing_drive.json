@@ -1,0 +1,13 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0201",
+      "hint": "Add `drive y = <expr>;` at module scope.",
+      "message": "output `y` is not driven",
+      "severity": "Error",
+      "span": null
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}

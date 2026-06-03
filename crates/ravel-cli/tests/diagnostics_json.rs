@@ -10,6 +10,10 @@ fn workspace_path(path: impl AsRef<Path>) -> PathBuf {
         .join(path)
 }
 
+fn workspace_root() -> PathBuf {
+    workspace_path("")
+}
+
 fn run_check_json(path: &Path) -> Output {
     Command::new(env!("CARGO_BIN_EXE_ravel"))
         .args(["check", path.to_str().unwrap(), "--json"])
@@ -17,8 +21,25 @@ fn run_check_json(path: &Path) -> Output {
         .expect("ravel check --json should launch")
 }
 
+fn run_check_json_relative(path: &str) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_ravel"))
+        .current_dir(workspace_root())
+        .args(["check", path, "--json"])
+        .output()
+        .expect("ravel check --json should launch")
+}
+
 fn payload_for(path: impl AsRef<Path>) -> Value {
     let output = run_check_json(path.as_ref());
+    assert!(
+        output.status.success(),
+        "check --json should report diagnostics in JSON without failing the process"
+    );
+    serde_json::from_slice(&output.stdout).expect("stdout should be JSON")
+}
+
+fn payload_for_relative(path: &str) -> Value {
+    let output = run_check_json_relative(path);
     assert!(
         output.status.success(),
         "check --json should report diagnostics in JSON without failing the process"
@@ -111,6 +132,30 @@ fn check_json_ok_payload_has_empty_diagnostics() {
 
     assert_check_payload_contract(&payload, true);
     assert_eq!(payload["diagnostics"].as_array().unwrap().len(), 0);
+}
+
+#[test]
+fn check_json_matches_golden_payloads() {
+    let cases = [
+        (
+            "examples/counter.rvl",
+            include_str!("../../../tests/golden/check_counter.json"),
+        ),
+        (
+            "examples/invalid/missing_drive.rvl",
+            include_str!("../../../tests/golden/check_missing_drive.json"),
+        ),
+        (
+            "examples/ready_valid_pipeline.rvl",
+            include_str!("../../../tests/golden/check_ready_valid_parse_error.json"),
+        ),
+    ];
+
+    for (path, golden) in cases {
+        let actual = payload_for_relative(path);
+        let expected: Value = serde_json::from_str(golden).expect("golden JSON should parse");
+        assert_eq!(actual, expected, "golden mismatch for {path}");
+    }
 }
 
 #[test]

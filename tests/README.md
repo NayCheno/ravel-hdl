@@ -19,4 +19,5 @@ Current automated seed coverage:
 - checker diagnostics tests for missing drives, invalid seq targets, duplicate symbols, and clock/reset type errors;
 - CLI integration tests for `check`, `check --json`, `emit-sv`, and `ast-json`;
 - diagnostics JSON contract tests for ok payloads, parse-phase errors, spanless diagnostics, spanned diagnostics, and the current checker code taxonomy;
+- diagnostics JSON golden fixtures for ok, checker-error, and parser-error payloads;
 - SystemVerilog golden test for `examples/counter.rvl`.
