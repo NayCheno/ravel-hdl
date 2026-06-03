@@ -1,0 +1,6 @@
+module IdentifierWidthMismatch {
+  input a: u8;
+  output y: u4;
+
+  drive y = a;
+}

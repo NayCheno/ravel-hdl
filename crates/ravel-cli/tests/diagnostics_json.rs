@@ -158,6 +158,10 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_int_literal_overflow.json"),
         ),
         (
+            "examples/invalid/identifier_width_mismatch.rvl",
+            include_str!("../../../tests/golden/check_identifier_width_mismatch.json"),
+        ),
+        (
             "examples/invalid/expected_module.rvl",
             include_str!("../../../tests/golden/check_expected_module_parse_error.json"),
         ),
@@ -267,6 +271,34 @@ fn int_literal_overflow_json_preserves_assignment_span_and_hint() {
     assert!(span.is_object(), "RVL0610 should include a source span");
     assert!(normalized_path(&span["file"]).ends_with("examples/invalid/int_literal_overflow.rvl"));
     assert_eq!(span["line"], 4);
+    assert_eq!(span["column"], 1);
+}
+
+#[test]
+fn identifier_width_mismatch_json_preserves_assignment_span_and_hint() {
+    let payload = payload_for(workspace_path(
+        "examples/invalid/identifier_width_mismatch.rvl",
+    ));
+
+    assert_check_payload_contract(&payload, false);
+    let diagnostic = &payload["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "RVL0620");
+    assert_eq!(diagnostic["severity"], "Error");
+    assert_eq!(
+        diagnostic["message"],
+        "cannot assign `a` of type u8 to `y` of type u4"
+    );
+    assert_eq!(
+        diagnostic["hint"],
+        "Use matching signal types or add an explicit width conversion."
+    );
+
+    let span = &diagnostic["span"];
+    assert!(span.is_object(), "RVL0620 should include a source span");
+    assert!(
+        normalized_path(&span["file"]).ends_with("examples/invalid/identifier_width_mismatch.rvl")
+    );
+    assert_eq!(span["line"], 5);
     assert_eq!(span["column"], 1);
 }
 
@@ -681,6 +713,17 @@ module BadWidthHelperShape {
 module IntLiteralOverflow {
   output y: u1;
   drive y = 2;
+}
+"#,
+        ),
+        (
+            "identifier-width-mismatch",
+            "RVL0620",
+            r#"
+module IdentifierWidthMismatch {
+  input a: u8;
+  output y: u4;
+  drive y = a;
 }
 "#,
         ),

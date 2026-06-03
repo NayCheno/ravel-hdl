@@ -26,6 +26,9 @@
   这仍不是 typed width checking。
 - direct integer literal assignment 已对 `bit` / `uN` target 做最小 fit check；
   放不下时报 `RVL0610`。复杂表达式、signed target 和 reset literal 仍未纳入。
+- simple identifier assignment 已做最小 compatibility check；`bit` 和 `u1`
+  视作兼容，`uN` / `iN` 要求同 signedness 和同宽度，错误使用 `RVL0620`。
+  `Custom` / `Raw` 类型和复杂表达式仍未纳入。
 - `ravel-emit-sv` 的 `lower_expr` 当前原样返回 RHS；不会 lower helper、enum
   constant、typed literal 或位宽转换。
 - `examples/saturating_add.rvl` 能通过当前 check，但这只证明 raw RHS 中的
@@ -98,7 +101,8 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 | `RVL0602`-`RVL0609` | checker | expression name / literal / additional helper shape errors |
 | `RVL0610` | checker | direct integer literal does not fit `bit` / `uN` assignment target |
 | `RVL0611`-`RVL0619` | checker | width mismatch and explicit conversion errors |
-| `RVL0620`-`RVL0629` | checker | assignment compatibility errors |
+| `RVL0620` | checker | simple identifier assignment type or width incompatibility |
+| `RVL0621`-`RVL0629` | checker | additional assignment compatibility errors |
 
 新增 code 时必须同步 owning tests、CLI JSON contract/golden、
 `prompts/diagnostics_json_contract.md` 和 repair prompt 文本。

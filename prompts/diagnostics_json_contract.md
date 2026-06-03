@@ -50,6 +50,7 @@ Current Phase 0 code taxonomy:
 | `RVL0501` | checker | RHS undeclared symbol reference; parsed RHS refs are used when available, with raw scanner fallback |
 | `RVL0601` | checker | parsed width helper call shape errors for `zext` / `sext` / `trunc` |
 | `RVL0610` | checker | integer literal does not fit `bit` / `uN` assignment target width |
+| `RVL0620` | checker | simple identifier assignment type or width incompatibility |
 
 Code stability policy:
 

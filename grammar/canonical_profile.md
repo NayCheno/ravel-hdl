@@ -18,8 +18,8 @@ counter-class subset: `module`, ports, `reg reset`, `seq`, and `drive`.
 - Function-style expressions such as `zext(...)` and `trunc(...)` are style
   guidance for future expression lowering. The current checker validates their
   call shape when parsed and checks direct integer literal fit for `bit` / `uN`
-  assignment targets, but helpers are not type-checked or lowered by the Phase
-  0 compiler.
+  assignment targets. It also checks simple identifier assignment compatibility,
+  but helpers are not type-checked or lowered by the Phase 0 compiler.
 
 ## Required layout
 

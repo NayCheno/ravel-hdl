@@ -488,6 +488,31 @@ cargo test -p ravel-cli --test diagnostics_json
 make validate
 ```
 
+### P6E-07 检查 simple identifier assignment compatibility（已完成）
+
+范围：
+
+- 对 parsed RHS 中单个 identifier assignment 做最小类型/位宽兼容检查。
+- 覆盖 `drive`、limited `comb` 和 `seq` assignment。
+- `bit` 和 `u1` 视作兼容；`uN` / `iN` 要求同 signedness 和同宽度。
+- 新增 `RVL0620` 用于 simple identifier assignment 不兼容。
+- 不检查复杂表达式、`Custom` / `Raw` 类型、隐式扩展/截断或 helper lowering。
+
+验收：
+
+- checker unit tests 覆盖 `drive` / `comb` / `seq` 三类 assignment mismatch。
+- checker unit test 覆盖 `bit` / `u1` compatibility。
+- CLI JSON golden 覆盖 `examples/invalid/identifier_width_mismatch.rvl`。
+- diagnostics taxonomy 和 LLM generation contract 同步 `RVL0620`。
+
+验证：
+
+```bash
+cargo test -p ravel-check
+cargo test -p ravel-cli --test diagnostics_json
+make validate
+```
+
 ## Phase 6+ Parking Lot
 
 以下仍是设计目标，不是下一批实现 gate：

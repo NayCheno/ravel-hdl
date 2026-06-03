@@ -43,7 +43,8 @@ docs 同步完成后，才能进入 current support 声明。
   parser tests；assignment AST nodes carry serde-skipped parsed RHS when
   available, checker uses parsed RHS references with raw fallback, validates
   width helper call shape, and checks direct integer literal fit for `bit` /
-  `uN` assignment targets; emitter / `ast-json` still keep raw-RHS behavior.
+  `uN` assignment targets and simple identifier assignment compatibility;
+  emitter / `ast-json` still keep raw-RHS behavior.
 
 ## 不作为进入条件
 

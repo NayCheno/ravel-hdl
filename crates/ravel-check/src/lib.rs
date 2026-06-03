@@ -297,7 +297,7 @@ impl Checker {
     fn check_assignment_expression_widths(&mut self, module: &Module) {
         for seq in &module.seqs {
             for assign in &seq.assigns {
-                self.check_assignment_expr_width(
+                self.check_assignment_expr_constraints(
                     &assign.lhs,
                     assign.rhs_expr.as_ref(),
                     &assign.span,
@@ -307,7 +307,7 @@ impl Checker {
 
         for comb in &module.combs {
             for assign in &comb.assigns {
-                self.check_assignment_expr_width(
+                self.check_assignment_expr_constraints(
                     &assign.lhs,
                     assign.rhs_expr.as_ref(),
                     &assign.span,
@@ -316,14 +316,30 @@ impl Checker {
         }
 
         for drive in &module.drives {
-            self.check_assignment_expr_width(&drive.lhs, drive.rhs_expr.as_ref(), &drive.span);
+            self.check_assignment_expr_constraints(
+                &drive.lhs,
+                drive.rhs_expr.as_ref(),
+                &drive.span,
+            );
         }
     }
 
-    fn check_assignment_expr_width(&mut self, lhs: &str, rhs_expr: Option<&Expr>, span: &Span) {
-        let Some(Expr::IntLiteral(value)) = rhs_expr else {
-            return;
-        };
+    fn check_assignment_expr_constraints(
+        &mut self,
+        lhs: &str,
+        rhs_expr: Option<&Expr>,
+        span: &Span,
+    ) {
+        match rhs_expr {
+            Some(Expr::IntLiteral(value)) => self.check_int_literal_fit(lhs, value, span),
+            Some(Expr::Ident(rhs)) => {
+                self.check_identifier_assignment_compatibility(lhs, rhs, span)
+            }
+            _ => {}
+        }
+    }
+
+    fn check_int_literal_fit(&mut self, lhs: &str, value: &str, span: &Span) {
         let Some(target_ty) = self.symbols.get(lhs).map(|symbol| symbol.ty.clone()) else {
             return;
         };
@@ -342,6 +358,32 @@ impl Checker {
             )
             .with_hint("Use a literal within the target width or increase the target type width.");
         }
+    }
+
+    fn check_identifier_assignment_compatibility(&mut self, lhs: &str, rhs: &str, span: &Span) {
+        let Some(target_ty) = self.symbols.get(lhs).map(|symbol| symbol.ty.clone()) else {
+            return;
+        };
+        let Some(source_ty) = self.symbols.get(rhs).map(|symbol| symbol.ty.clone()) else {
+            return;
+        };
+        let Some(compatible) = assignment_compatible(&target_ty, &source_ty) else {
+            return;
+        };
+        if compatible {
+            return;
+        }
+
+        self.error(
+            "RVL0620",
+            format!(
+                "cannot assign `{rhs}` of type {} to `{lhs}` of type {}",
+                type_label(&source_ty),
+                type_label(&target_ty)
+            ),
+            Some(span.clone()),
+        )
+        .with_hint("Use matching signal types or add an explicit width conversion.");
     }
 
     fn check_rhs_symbols(&mut self, rhs_expr: Option<&Expr>, rhs: &str, span: &Span) {
@@ -551,6 +593,40 @@ fn unsigned_target_width(ty: &Type) -> Option<u32> {
         Type::Bit => Some(1),
         Type::UInt(width) => Some(*width),
         _ => None,
+    }
+}
+
+fn assignment_compatible(target: &Type, source: &Type) -> Option<bool> {
+    match (type_family(target)?, type_family(source)?) {
+        (TypeFamily::SingleBit, TypeFamily::SingleBit) => Some(true),
+        (TypeFamily::UInt(target), TypeFamily::UInt(source)) => Some(target == source),
+        (TypeFamily::Int(target), TypeFamily::Int(source)) => Some(target == source),
+        (TypeFamily::Bool, TypeFamily::Bool)
+        | (TypeFamily::Clock, TypeFamily::Clock)
+        | (TypeFamily::Reset, TypeFamily::Reset) => Some(true),
+        _ => Some(false),
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum TypeFamily {
+    SingleBit,
+    Bool,
+    Clock,
+    Reset,
+    UInt(u32),
+    Int(u32),
+}
+
+fn type_family(ty: &Type) -> Option<TypeFamily> {
+    match ty {
+        Type::Bit | Type::UInt(1) => Some(TypeFamily::SingleBit),
+        Type::Bool => Some(TypeFamily::Bool),
+        Type::Clock => Some(TypeFamily::Clock),
+        Type::Reset => Some(TypeFamily::Reset),
+        Type::UInt(width) => Some(TypeFamily::UInt(*width)),
+        Type::Int(width) => Some(TypeFamily::Int(*width)),
+        Type::Custom(_) | Type::Raw(_) => None,
     }
 }
 
@@ -806,6 +882,82 @@ module BadSeqLiteral {
                 "case {name} should report RVL0610, got {diagnostics:#?}"
             );
         }
+    }
+
+    #[test]
+    fn reports_incompatible_identifier_assignment_types() {
+        let cases = [
+            (
+                "drive-ident-width",
+                r#"
+module BadDriveIdentWidth {
+  input a: u8;
+  output y: u4;
+  drive y = a;
+}
+"#,
+            ),
+            (
+                "comb-ident-width",
+                r#"
+module BadCombIdentWidth {
+  input a: u8;
+  output y: u4;
+  wire tmp: u4;
+  comb {
+    tmp = a;
+  }
+  drive y = tmp;
+}
+"#,
+            ),
+            (
+                "seq-ident-width",
+                r#"
+module BadSeqIdentWidth {
+  input clk: clock;
+  input rst: reset;
+  input a: u8;
+  output y: u4;
+  reg r: u4 reset 0;
+  seq on rising(clk) reset rst {
+    r := a;
+  }
+  drive y = r;
+}
+"#,
+            ),
+        ];
+
+        for (name, source) in cases {
+            let diagnostics = diagnostics_for(source);
+            assert!(
+                codes(&diagnostics).contains(&"RVL0620"),
+                "case {name} should report RVL0620, got {diagnostics:#?}"
+            );
+        }
+    }
+
+    #[test]
+    fn accepts_bit_and_u1_identifier_assignment_compatibility() {
+        let diagnostics = diagnostics_for(
+            r#"
+module BitU1Compat {
+  input a: bit;
+  output y: u1;
+  wire tmp: u1;
+  comb {
+    tmp = a;
+  }
+  drive y = tmp;
+}
+"#,
+        );
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected no diagnostics for bit/u1 assignment compatibility, got {diagnostics:#?}"
+        );
     }
 
     #[test]
