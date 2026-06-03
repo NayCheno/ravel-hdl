@@ -24,8 +24,8 @@ RavelHDL 是一门人类可读、LLM 易生成、编译器可严格检查的硬�
 
 已有但仅为有限骨架的能力：
 
-- `wire` / `comb` 已能被 parser/AST/checker/emitter 处理一部分，但表达式仍是 raw string，没有宽度检查或函数 lower。
-- `assert` 目前只被 parser/AST 接收，SystemVerilog emitter 仅保留为注释，不等价于 formal assertion 支持。
+- `wire` / `comb` 是 v0.1 limited seed surface：parser/AST 接收 `wire name: type;` 和 `comb { lhs = rhs; }`，checker 只检查 LHS 是否为已声明 wire、是否重复赋值、是否错误赋给 output/reg/input，SystemVerilog emitter 生成 wire declaration 和 `always_comb`。RHS 仍是 raw string，没有 RHS 符号扫描、宽度/类型检查、函数 lower、latch 分析或综合 gate。
+- `assert` 目前只是 parser/AST skeleton；checker 不检查 property 语义，SystemVerilog emitter 仅保留为注释，不等价于 formal assertion 支持，也不是当前 validation gate。
 - `tests/golden/counter.sv` 已接入 seed golden test，但目前只覆盖 counter-class subset。
 
 ## 当前不支持能力
@@ -59,7 +59,7 @@ Phase 0 以 `PROJECT_MANIFEST.json` 的 `compiler_mvp` 和 `docs/04_implementati
 - 不扩展语言语法；
 - 不引入 CIRCT/MLIR、Verilator、Yosys 强依赖；
 - 不把 benchmark advanced task 作为当前 gate；
-- 不把 raw-expression examples 宣称为 synthesizable baseline。
+- 不把 `assert` 或 raw-expression examples 宣称为 synthesizable baseline。
 
 ## Phase 1-3 近期路线图
 
@@ -79,7 +79,7 @@ Phase 3：SystemVerilog emitter hardening。
 
 - 把 `examples/counter.rvl` 到 `tests/golden/counter.sv` 做成自动 golden test。
 - 明确 `saturating_add` 这类 raw-expression 示例不是当前 synthesizable gate。
-- 后续再决定 `wire` / `comb` / `assert` 是否进入 v0.1 supported surface。
+- `wire` / `comb` 已冻结为 limited seed surface；`assert` 保持 parser/comment skeleton。后续 P3 work 可以补对应 emitter golden，但不能暗示表达式宽度检查或 formal assertion lowering。
 
 ## Benchmark / Evaluation Scale
 
@@ -182,6 +182,7 @@ circt-opt --version
 - [x] SystemVerilog counter golden test 自动化。
 - [x] CLI integration tests 覆盖 Phase 0 happy path、AST JSON golden 和 JSON diagnostics。
 - [x] AST JSON seed schema 已文档化，并以 `tests/golden/ast_counter.json` 验证。
+- [x] `wire` / `comb` / `assert` v0.1 状态已冻结：`wire` / `comb` 是 limited seed surface，`assert` 是 parser/comment skeleton。
 - [x] Diagnostics JSON contract tests / golden fixtures 覆盖 ok、parse-phase error、spanless、spanned payload 和当前 checker code taxonomy。
 - [x] CI workflow 覆盖 Rust gate、counter CLI gate 和 Python help gate。
 - [x] Python harness 依赖通过 `pyproject.toml` / `uv.lock` 锁定。

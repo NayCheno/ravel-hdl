@@ -14,13 +14,19 @@
 
 ## Phase 1：Parser / AST Hardening
 
-### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态
+### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态（已完成）
 
 范围：
 
 - 决定它们是 v0.1 supported limited surface，还是继续标为 parser skeleton。
 - 同步 `grammar/`、`docs/project_status_zh.md`、`tests/README.md`。
 - 不扩展新语法。
+
+决策：
+
+- `wire` / `comb` 是 v0.1 limited seed surface：parser/AST 接收，checker 只检查 LHS target class 和重复赋值，emitter 生成 wire declaration 与简单 `always_comb`。
+- `assert` 保持 parser/AST skeleton；emitter 只保留注释，不进入 formal assertion lowering 或当前 validation gate。
+- RHS expression 继续是 raw string；不在此 issue 引入 RHS 符号检查、位宽/类型检查或函数 lower。
 
 验收：
 
@@ -30,7 +36,10 @@
 验证：
 
 ```bash
-make validate
+git diff --check
+cargo test -p ravel-parser
+cargo test -p ravel-check
+cargo test -p ravel-emit-sv
 ```
 
 ### P1-02 补 CLI parse-error golden fixtures（已完成）
@@ -176,9 +185,9 @@ make validate
 
 范围：
 
-- 依赖 P1-01 的状态决策。
-- 如果进入 v0.1 limited surface，则增加对应 SV golden。
-- 如果保持 skeleton，则文档明确 emitter 行为不作为 synthesizable gate。
+- 基于 P1-01 的状态决策：`wire` / `comb` 是 limited seed surface，`assert` 是 parser/comment skeleton。
+- 为 `wire` / `comb` 增加对应 SV golden，并明确 RHS raw string 不代表宽度或函数 lowering。
+- 为 `assert` 注释输出增加 golden 或 CLI fixture，并明确它不是 synthesizable/formal gate。
 
 验收：
 

@@ -19,7 +19,7 @@
     "emit simple SystemVerilog"
   ],
   "implemented_but_limited": [
-    "wire/comb skeleton exists but expressions are still raw strings and width/function lowering is not implemented",
+    "wire/comb limited seed surface exists: declarations, LHS checks, and simple always_comb emission; expressions are still raw strings and width/function lowering is not implemented",
     "assert skeleton exists but the v0.1 SystemVerilog emitter preserves assertions as comments only",
     "Python benchmark, analysis, and repair-loop scripts are harness skeletons"
   ],

@@ -2,6 +2,22 @@
 
 The canonical profile is the subset that LLMs should generate by default.
 
+## Phase 0 compiler status
+
+This profile is generation guidance, not a claim that every listed design idea
+is fully checked today. The strict Phase 0 validation gate is the
+counter-class subset: `module`, ports, `reg reset`, `seq`, and `drive`.
+
+- `wire` / `comb` are a v0.1 limited seed surface. The compiler accepts wire
+  declarations and `comb` assignments to declared wires, checks only the LHS
+  target class and duplicate assignment, and emits simple `always_comb` blocks.
+  RHS expressions remain raw text.
+- `assert` is not part of default v0.1 generation. The parser/AST accept it,
+  but the SystemVerilog emitter preserves it as a comment only.
+- Function-style expressions such as `zext(...)` and `trunc(...)` are style
+  guidance for future expression lowering. They are not type-checked or lowered
+  by the Phase 0 compiler.
+
 ## Required layout
 
 ```text
@@ -21,6 +37,9 @@ module Name {
   drive ... = ...;
 }
 ```
+
+Treat `wire` / `comb` as optional limited seed constructs. Omit them for
+counter-class validation examples unless a temporary wire is necessary.
 
 ## Restrictions
 
@@ -48,3 +67,6 @@ y = a + b;
 ```
 
 when width behavior matters.
+
+Do not use these helper-call forms in current validation gates until expression
+parsing, type checking, and lowering are implemented.
