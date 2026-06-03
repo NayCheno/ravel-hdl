@@ -62,7 +62,9 @@
     "examples/counter.rvl",
     "examples/fsm_arbiter.rvl",
     "examples/invalid/bad_reg_assignment.rvl",
+    "examples/invalid/expected_module.rvl",
     "examples/invalid/missing_drive.rvl",
+    "examples/invalid/unterminated_seq.rvl",
     "examples/memory_accumulator.rvl",
     "examples/ready_valid_pipeline.rvl",
     "examples/saturating_add.rvl",
@@ -84,11 +86,13 @@
     "tests/README.md",
     "tests/golden/ast_counter.json",
     "tests/golden/check_counter.json",
+    "tests/golden/check_expected_module_parse_error.json",
     "tests/golden/check_missing_drive.json",
     "tests/golden/check_ready_valid_parse_error.json",
+    "tests/golden/check_unterminated_seq_parse_error.json",
     "tests/golden/counter.sv",
     "tests/python/test_analyze_results.py",
     "tests/python/test_run_benchmarks.py"
   ],
-  "count": 89
+  "count": 93
 }

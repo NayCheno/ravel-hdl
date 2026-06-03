@@ -1,0 +1,7 @@
+module UnterminatedSeq {
+  input clk: clock;
+  input rst: reset;
+  reg r: u1 reset 0;
+
+  seq on rising(clk) reset rst {
+    r := r;

@@ -146,8 +146,16 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_missing_drive.json"),
         ),
         (
+            "examples/invalid/expected_module.rvl",
+            include_str!("../../../tests/golden/check_expected_module_parse_error.json"),
+        ),
+        (
             "examples/ready_valid_pipeline.rvl",
             include_str!("../../../tests/golden/check_ready_valid_parse_error.json"),
+        ),
+        (
+            "examples/invalid/unterminated_seq.rvl",
+            include_str!("../../../tests/golden/check_unterminated_seq_parse_error.json"),
         ),
     ];
 

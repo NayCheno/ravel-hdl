@@ -1,0 +1,13 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0003",
+      "hint": "Close the current `seq` block with `}`.",
+      "message": "unterminated seq block",
+      "severity": "Error",
+      "span": null
+    }
+  ],
+  "ok": false,
+  "phase": "parse"
+}

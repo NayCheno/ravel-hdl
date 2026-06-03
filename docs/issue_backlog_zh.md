@@ -33,7 +33,7 @@
 make validate
 ```
 
-### P1-02 补 CLI parse-error golden fixtures
+### P1-02 补 CLI parse-error golden fixtures（已完成）
 
 范围：
 

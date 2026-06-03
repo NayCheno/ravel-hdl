@@ -1,0 +1,2 @@
+// Invalid fixture: source item before the module header.
+input a: bit;
