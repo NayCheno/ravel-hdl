@@ -271,6 +271,32 @@ uv run python -m unittest discover -s tests/python
 git diff --check
 ```
 
+### G-12 校验 TOOLCHAIN 文档与工程入口一致（已完成）
+
+范围：
+
+- 新增 Python unittest，校验 `TOOLCHAIN.md` 中的 Windows host commands、Make
+  host commands 和 container command。
+- 校验 Docker install baseline 与 `Dockerfile` 对齐。
+- 校验 uv / Python harness 命令、LLM provider example config 字段和真实 config
+  ignore 规则。
+- 校验 Verilator/Icarus/Yosys/firtool/circt-opt 仍是 optional future hardware
+  tools，不是 Phase 0 gates。
+- 不修改 compiler、Dockerfile、Makefile 或 provider config。
+
+验收：
+
+- 如果 TOOLCHAIN 命令与 Makefile/Docker baseline 漂移，Python unittest 会失败。
+- 如果真实 provider config 不再被 gitignore/dockerignore，测试会失败。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_toolchain_doc
+uv run python -m unittest discover -s tests/python
+git diff --check
+```
+
 ## Phase 1：Parser / AST Hardening
 
 ### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态（已完成）
