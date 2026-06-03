@@ -255,6 +255,7 @@
     "tests/golden/single_port_mem.sv",
     "tests/golden/ternary_lowering.sv",
     "tests/python/test_analyze_results.py",
+    "tests/python/test_ci_workflow.py",
     "tests/python/test_diagnostics_coverage_matrix.py",
     "tests/python/test_example_status.py",
     "tests/python/test_file_list.py",
@@ -265,5 +266,5 @@
     "tests/python/test_run_benchmarks.py",
     "uv.lock"
   ],
-  "count": 264
+  "count": 265
 }

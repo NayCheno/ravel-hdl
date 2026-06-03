@@ -201,6 +201,29 @@ uv run python -m unittest discover -s tests/python
 git diff --check
 ```
 
+### G-09 校验 CI workflow 使用稳定验证入口（已完成）
+
+范围：
+
+- 新增 Python unittest，校验 `.github/workflows/ci.yml` 安装 Rust stable 和 uv。
+- 校验 CI 使用单一稳定入口 `make validate`。
+- 校验 Phase 0 CI 不安装 Verilator、Icarus、Yosys、firtool、circt-opt 或 MLIR
+  后续工具链。
+- 不修改 CI workflow 行为。
+
+验收：
+
+- 如果 CI 被削弱为不跑 `make validate`，或把后续 EDA/CIRCT 工具变成 Phase 0
+  必需依赖，Python unittest 会失败。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_ci_workflow
+uv run python -m unittest discover -s tests/python
+git diff --check
+```
+
 ## Phase 1：Parser / AST Hardening
 
 ### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态（已完成）
