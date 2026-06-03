@@ -51,6 +51,7 @@ Python environment:
 ```bash
 # Use uv for Python scripts, benchmarks, and LLM repair tooling.
 uv lock --check
+uv run python -m unittest discover -s tests/python
 uv run python scripts/run_benchmarks.py --help
 uv run python scripts/analyze_results.py --help
 uv run python scripts/llm_repair_loop.py --help

@@ -85,7 +85,8 @@
     "tests/golden/check_counter.json",
     "tests/golden/check_missing_drive.json",
     "tests/golden/check_ready_valid_parse_error.json",
-    "tests/golden/counter.sv"
+    "tests/golden/counter.sv",
+    "tests/python/test_run_benchmarks.py"
   ],
-  "count": 86
+  "count": 87
 }

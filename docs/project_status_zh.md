@@ -153,6 +153,7 @@ cargo run -p ravel-cli -- check examples/counter.rvl
 cargo run -p ravel-cli -- ast-json examples/counter.rvl
 cargo run -p ravel-cli -- emit-sv examples/counter.rvl
 uv lock --check
+uv run python -m unittest discover -s tests/python
 uv run python scripts/run_benchmarks.py --help
 uv run python scripts/analyze_results.py --help
 uv run python scripts/llm_repair_loop.py --help
@@ -182,4 +183,5 @@ circt-opt --version
 - [x] Diagnostics JSON contract tests / golden fixtures 覆盖 ok、parse-phase error、spanless、spanned payload 和当前 checker code taxonomy。
 - [x] CI workflow 覆盖 Rust gate、counter CLI gate 和 Python help gate。
 - [x] Python harness 依赖通过 `pyproject.toml` / `uv.lock` 锁定。
+- [x] Python benchmark harness JSONL 输出有 seed unittest 覆盖。
 - [ ] issue tracker 拆分 Phase 1-3 work items。
