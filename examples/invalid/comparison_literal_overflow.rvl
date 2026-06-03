@@ -1,0 +1,6 @@
+module ComparisonLiteralOverflow {
+  input a: u8;
+  output y: bit;
+
+  drive y = a < 256;
+}

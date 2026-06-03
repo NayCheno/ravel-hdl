@@ -31,7 +31,9 @@
 - helper width direction 已做最小检查：`zext` / `sext` 不能变窄，`trunc`
   不能变宽；错误使用 `RVL0611`。
 - direct integer literal assignment 已对 `bit` / `uN` target 做最小 fit check；
-  放不下时报 `RVL0610`。复杂表达式、signed target 和 reset literal 仍未纳入。
+  comparison 中的 unsigned contextual integer literal 也会按已知 operand width
+  检查；放不下时报 `RVL0610`。signed target、reset literal 和其他 expression
+  literal contexts 仍未纳入。
 - simple identifier assignment 已做最小 compatibility check；`bit` 和 `u1`
   视作兼容，`uN` / `iN` 要求同 signedness 和同宽度，错误使用 `RVL0620`。
   `Custom` / `Raw` 类型和复杂表达式仍未纳入。
@@ -40,16 +42,17 @@
   会继续用于 assignment compatibility，target mismatch 仍使用 `RVL0620`。
 - comparison 已对 inferable operands 做最小 exact-match type inference：两侧
   必须是同 signedness、同宽度的 integer-like 类型，错误使用 `RVL0613`；
-  result type 当前为 one-bit `bit` 并继续用于 assignment compatibility。
-  contextual integer literal、boolean operator 和 ternary 仍未纳入 typed checking。
+  result type 当前为 one-bit `bit` 并继续用于 assignment compatibility。comparison
+  已支持 unsigned contextual integer literal，例如 `sum > 255`。boolean operator
+  和 ternary 仍未纳入 typed checking。
 - `ravel-emit-sv` 已 lower direct `zext` / `sext` / `trunc(identifier, width)`
   RHS，以及 supported `+` / `-` binary arithmetic tree 中的 helper calls；
   comparison、boolean operator、ternary、enum constant、typed literal 和复杂位宽
   转换仍保持 raw RHS。
 - `examples/saturating_add.rvl` 能通过当前 check，且其中 `zext + zext`
-  binary sum 已进入当前 checker/emitter 小切片；但 `sum > 255` 仍需要
-  contextual integer literal support，ternary helper expression 仍未纳入，这仍
-  不代表该 example 已成为 synthesizable gate。
+  binary sum 与 `sum > 255` comparison 已进入当前 checker 小切片；但 ternary
+  helper expression 和 comparison / ternary SV lowering 仍未纳入，这仍不代表
+  该 example 已成为 synthesizable gate。
 
 ## 决策
 
@@ -117,7 +120,7 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 | `RVL0601` | checker | parsed width helper call shape errors |
 | `RVL0602` | checker | parsed width helper operand type errors |
 | `RVL0603`-`RVL0609` | checker | expression name / literal / additional helper shape errors |
-| `RVL0610` | checker | direct integer literal does not fit `bit` / `uN` assignment target |
+| `RVL0610` | checker | integer literal does not fit assignment or comparison `bit` / `uN` context |
 | `RVL0611` | checker | width helper direction does not match widening/narrowing semantics |
 | `RVL0612` | checker | binary arithmetic operand type/width mismatch |
 | `RVL0613` | checker | comparison operand type/width mismatch |

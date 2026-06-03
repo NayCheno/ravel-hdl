@@ -673,6 +673,34 @@ cargo test -p ravel-cli --test diagnostics_json
 make validate
 ```
 
+### P6E-14 Check comparison contextual integer literals（已完成）
+
+范围：
+
+- `ravel-check` 在 comparison expression 中支持 unsigned contextual integer
+  literal，例如 `sum > 255`。
+- Literal 会按另一侧已知 `bit` / `uN` operand width 检查 fit。
+- 复用 `RVL0610` 报告 comparison literal 放不进已知 operand width。
+- 支持 literal 在左侧或右侧，例如 `0 < sum` 和 `sum > 255`。
+- 不处理 signed literal、reset literal、ternary literal context、boolean operator
+  或 comparison SV lowering。
+
+验收：
+
+- checker unit tests 覆盖 comparison contextual literal pass 和 overflow。
+- CLI JSON golden 覆盖 `examples/invalid/comparison_literal_overflow.rvl`。
+- diagnostics taxonomy、project status、canonical profile 和 expression width
+  policy 同步 comparison literal 边界。
+
+验证：
+
+```bash
+cargo test -p ravel-check
+cargo test -p ravel-cli --test diagnostics_json
+cargo run -p ravel-cli -- check examples/saturating_add.rvl
+make validate
+```
+
 ## Phase 6+ Parking Lot
 
 以下仍是设计目标，不是下一批实现 gate：

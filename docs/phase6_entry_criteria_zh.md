@@ -46,7 +46,8 @@ docs 同步完成后，才能进入 current support 声明。
   helper-call result types for assignment compatibility, and checks direct
   integer literal fit for `bit` / `uN` assignment targets, simple identifier
   assignment compatibility, exact-match binary arithmetic result types for
-  `+` / `-`, and inferable comparison operand types with one-bit results;
+  `+` / `-`, comparison operand types with one-bit results, and unsigned
+  contextual integer literals in comparisons;
   emitter lowers direct helper-call RHS and supported binary arithmetic helper
   expressions, and `ast-json` still keeps raw-RHS behavior.
 

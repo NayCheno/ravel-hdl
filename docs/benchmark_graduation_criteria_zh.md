@@ -65,8 +65,9 @@ Raw-expression arithmetic tasks:
 - binary arithmetic helper lowering tests proving helper calls inside `+` / `-`
   expressions are not raw passthrough;
 - comparison operand checker tests for inferable operands;
-- contextual integer literal, comparison lowering, and ternary expression tests
-  before the full `saturating_add` example can become an SV gate.
+- comparison unsigned contextual integer literal tests;
+- comparison lowering and ternary expression tests before the full
+  `saturating_add` example can become an SV gate.
 
 FSM tasks:
 

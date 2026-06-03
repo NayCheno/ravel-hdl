@@ -182,6 +182,10 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_comparison_operand_mismatch.json"),
         ),
         (
+            "examples/invalid/comparison_literal_overflow.rvl",
+            include_str!("../../../tests/golden/check_comparison_literal_overflow.json"),
+        ),
+        (
             "examples/invalid/expected_module.rvl",
             include_str!("../../../tests/golden/check_expected_module_parse_error.json"),
         ),
@@ -454,6 +458,33 @@ fn comparison_operand_mismatch_json_preserves_assignment_span_and_hint() {
     assert!(normalized_path(&span["file"])
         .ends_with("examples/invalid/comparison_operand_mismatch.rvl"));
     assert_eq!(span["line"], 6);
+    assert_eq!(span["column"], 1);
+}
+
+#[test]
+fn comparison_literal_overflow_json_preserves_assignment_span_and_hint() {
+    let payload = payload_for(workspace_path(
+        "examples/invalid/comparison_literal_overflow.rvl",
+    ));
+
+    assert_check_payload_contract(&payload, false);
+    let diagnostic = &payload["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "RVL0610");
+    assert_eq!(diagnostic["severity"], "Error");
+    assert_eq!(
+        diagnostic["message"],
+        "integer literal `256` does not fit comparison operand type u8"
+    );
+    assert_eq!(
+        diagnostic["hint"],
+        "Use a literal within the target width or increase the compared signal width."
+    );
+
+    let span = &diagnostic["span"];
+    assert!(span.is_object(), "RVL0610 should include a source span");
+    assert!(normalized_path(&span["file"])
+        .ends_with("examples/invalid/comparison_literal_overflow.rvl"));
+    assert_eq!(span["line"], 5);
     assert_eq!(span["column"], 1);
 }
 
@@ -868,6 +899,17 @@ module BadWidthHelperShape {
 module IntLiteralOverflow {
   output y: u1;
   drive y = 2;
+}
+"#,
+        ),
+        (
+            "comparison-literal-overflow",
+            "RVL0610",
+            r#"
+module ComparisonLiteralOverflow {
+  input a: u8;
+  output y: bit;
+  drive y = a < 256;
 }
 "#,
         ),

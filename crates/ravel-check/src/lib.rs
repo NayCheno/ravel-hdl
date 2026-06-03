@@ -485,8 +485,20 @@ impl Checker {
         rhs: &Expr,
         span: &Span,
     ) -> Option<Type> {
-        let lhs_ty = self.infer_expr_type(lhs, span)?;
-        let rhs_ty = self.infer_expr_type(rhs, span)?;
+        let lhs_ty = self.infer_expr_type(lhs, span);
+        let rhs_ty = self.infer_expr_type(rhs, span);
+        let (lhs_ty, rhs_ty) = match (lhs_ty, rhs_ty) {
+            (Some(lhs_ty), Some(rhs_ty)) => (lhs_ty, rhs_ty),
+            (Some(lhs_ty), None) => {
+                let rhs_ty = self.infer_contextual_comparison_literal(rhs, &lhs_ty, span)?;
+                (lhs_ty, rhs_ty)
+            }
+            (None, Some(rhs_ty)) => {
+                let lhs_ty = self.infer_contextual_comparison_literal(lhs, &rhs_ty, span)?;
+                (lhs_ty, rhs_ty)
+            }
+            (None, None) => return None,
+        };
 
         if comparable_operand_types(&lhs_ty, &rhs_ty) {
             return Some(Type::Bit);
@@ -506,6 +518,35 @@ impl Checker {
             "Use explicit `zext`/`sext`/`trunc` so both comparison operands have the same signedness and width.",
         );
         None
+    }
+
+    fn infer_contextual_comparison_literal(
+        &mut self,
+        expr: &Expr,
+        context_ty: &Type,
+        span: &Span,
+    ) -> Option<Type> {
+        let Expr::IntLiteral(value) = expr else {
+            return None;
+        };
+        let width = unsigned_target_width(context_ty)?;
+
+        if !int_literal_fits_unsigned_width(value, width) {
+            self.error(
+                "RVL0610",
+                format!(
+                    "integer literal `{value}` does not fit comparison operand type {}",
+                    type_label(context_ty)
+                ),
+                Some(span.clone()),
+            )
+            .with_hint(
+                "Use a literal within the target width or increase the compared signal width.",
+            );
+            return None;
+        }
+
+        Some(context_ty.clone())
     }
 
     fn infer_width_helper_type(
@@ -1470,6 +1511,46 @@ module ComparisonAssignmentMismatch {
         assert!(
             codes(&diagnostics).contains(&"RVL0620"),
             "expected comparison result assignment mismatch, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn accepts_comparison_contextual_integer_literals() {
+        let diagnostics = diagnostics_for(
+            r#"
+module ComparisonLiteralOk {
+  input sum: u9;
+  output gt: bit;
+  output lt: bit;
+
+  drive gt = sum > 255;
+  drive lt = 0 < sum;
+}
+"#,
+        );
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected contextual comparison literals to pass, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_comparison_contextual_integer_literal_overflow() {
+        let diagnostics = diagnostics_for(
+            r#"
+module ComparisonLiteralOverflow {
+  input a: u8;
+  output y: bit;
+
+  drive y = a < 256;
+}
+"#,
+        );
+
+        assert!(
+            codes(&diagnostics).contains(&"RVL0610"),
+            "expected comparison literal overflow, got {diagnostics:#?}"
         );
     }
 
