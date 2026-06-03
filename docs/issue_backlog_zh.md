@@ -35,6 +35,32 @@ uv run python -m unittest tests.python.test_file_list
 git diff --check
 ```
 
+### G-02 校验 `PROJECT_MANIFEST.json` 结构和路径引用（已完成）
+
+范围：
+
+- 新增 Python unittest，校验 manifest 的 identity fields、scope lists 和
+  development baseline。
+- 校验 `phase0_scope_source` 指向当前权威范围文件。
+- 校验 manifest 中显式 `docs/...` / `examples/...` 路径存在。
+- 校验 limited gate examples 仍在 manifest 中出现，advanced targets 仍被描述为
+  design targets / not fully implemented。
+- 不修改 compiler、examples 或 manifest 文案含义。
+
+验收：
+
+- manifest 路径引用失效、关键字段缺失或 advanced-target limitation 被误删时，
+  Python unittest 会失败。
+- `FILE_LIST.json` 同步新增 manifest test。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_project_manifest
+uv run python -m unittest discover -s tests/python
+git diff --check
+```
+
 ## Phase 1：Parser / AST Hardening
 
 ### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态（已完成）
