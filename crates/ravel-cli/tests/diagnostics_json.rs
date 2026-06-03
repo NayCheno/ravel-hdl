@@ -576,6 +576,60 @@ fn seq_missing_symbol_diagnostics_json_preserve_spans_and_hints() {
 }
 
 #[test]
+fn seq_clock_reset_and_duplicate_diagnostics_json_preserve_spans_and_hints() {
+    let cases = [
+        (
+            "examples/invalid/bad_clock_type.rvl",
+            "RVL0301",
+            "clock `clk` is not typed as `clock`",
+            "Declare the clock as `input clk: clock;`.",
+            8,
+        ),
+        (
+            "examples/invalid/duplicate_seq_assignment.rvl",
+            "RVL0305",
+            "register `r` is assigned more than once in the same seq block",
+            "Merge the next-state logic into one assignment.",
+            10,
+        ),
+        (
+            "examples/invalid/multi_seq_assignment.rvl",
+            "RVL0306",
+            "register `r` is assigned in multiple seq blocks",
+            "Previous assignment appears near line 9.",
+            13,
+        ),
+        (
+            "examples/invalid/bad_reset_type.rvl",
+            "RVL0307",
+            "reset `rst` is not typed as `reset`",
+            "Declare the reset as `input rst: reset;`.",
+            8,
+        ),
+    ];
+
+    for (path, expected_code, expected_message, expected_hint, expected_line) in cases {
+        let payload = payload_for(workspace_path(path));
+
+        assert_check_payload_contract(&payload, false);
+        let diagnostic = &payload["diagnostics"][0];
+        assert_eq!(diagnostic["code"], expected_code, "fixture: {path}");
+        assert_eq!(diagnostic["severity"], "Error", "fixture: {path}");
+        assert_eq!(diagnostic["message"], expected_message, "fixture: {path}");
+        assert_eq!(diagnostic["hint"], expected_hint, "fixture: {path}");
+
+        let span = &diagnostic["span"];
+        assert!(
+            span.is_object(),
+            "{expected_code} should include a source span"
+        );
+        assert!(normalized_path(&span["file"]).ends_with(path));
+        assert_eq!(span["line"], expected_line);
+        assert_eq!(span["column"], 1);
+    }
+}
+
+#[test]
 fn comb_target_diagnostics_json_preserve_assignment_spans_and_hints() {
     let cases = [
         (
