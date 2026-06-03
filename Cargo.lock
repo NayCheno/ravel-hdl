@@ -173,6 +173,7 @@ dependencies = [
  "ravel-check",
  "ravel-diagnostics",
  "ravel-emit-sv",
+ "ravel-format",
  "ravel-parser",
  "serde_json",
 ]

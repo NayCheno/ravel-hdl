@@ -38,6 +38,7 @@ cargo build
 cargo run -p ravel-cli -- check examples/counter.rvl
 cargo run -p ravel-cli -- emit-sv examples/counter.rvl -o build/counter.sv
 cargo run -p ravel-cli -- ast-json examples/counter.rvl
+cargo run -p ravel-cli -- format examples/counter.rvl
 
 # The package also builds both user-facing and compiler-oriented binaries.
 cargo run -p ravel-cli --bin ravel -- check examples/counter.rvl

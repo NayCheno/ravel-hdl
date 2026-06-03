@@ -27,6 +27,9 @@ enum Command {
     AstJson {
         file: PathBuf,
     },
+    Format {
+        file: PathBuf,
+    },
 }
 
 pub fn run() -> Result<(), Box<dyn std::error::Error>> {
@@ -79,6 +82,17 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         Command::AstJson { file } => {
             let module = load_module(&file)?;
             println!("{}", serde_json::to_string_pretty(&module)?);
+        }
+        Command::Format { file } => {
+            let module = load_module(&file)?;
+            let diagnostics = ravel_check::check_module(&module);
+            if !diagnostics.is_empty() {
+                for diagnostic in &diagnostics {
+                    eprintln!("{}\n", diagnostic.render_text());
+                }
+                std::process::exit(1);
+            }
+            print!("{}", ravel_format::format_module(&module));
         }
     }
     Ok(())

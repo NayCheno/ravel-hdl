@@ -19,7 +19,7 @@ RavelHDL 是一门人类可读、LLM 易生成、编译器可严格检查的硬�
 - 解析 `input` / `output` port、`reg ... reset ...`、`seq on rising(clk) reset rst { ... }`、`drive ... = ...;`。
 - 对重复符号、未驱动输出、非法 `:=` 目标、重复 seq assignment、clock/reset 类型、raw RHS 未声明标识符做基础检查。
 - 输出简单 SystemVerilog，包括 port declaration、register declaration、`always_ff` reset branch 和 continuous assign。
-- `ravel` 与 `ravelc` 两个 binary 共享同一 CLI driver。
+- `ravel` 与 `ravelc` 两个 binary 共享同一 CLI driver；`format` 子命令可预览 canonical source 到 stdout。
 - Python benchmark / analysis / repair-loop 脚本是 harness skeleton，支持 `--help` 基线验证。
 
 已有但仅为有限骨架的能力：
@@ -27,7 +27,7 @@ RavelHDL 是一门人类可读、LLM 易生成、编译器可严格检查的硬�
 - `wire` / `comb` 是 v0.1 limited seed surface：parser/AST 接收 `wire name: type;` 和 `comb { lhs = rhs; }`，checker 检查 LHS 是否为已声明 wire、是否重复赋值、是否错误赋给 output/reg/input，并对 RHS 做保守未声明标识符扫描；SystemVerilog emitter 生成 wire declaration 和 `always_comb`。RHS 仍是 raw string，没有表达式 parser、宽度/类型检查、函数 lower、latch 分析或综合 gate。
 - `assert` 目前只是 parser/AST skeleton；checker 不检查 property 语义，SystemVerilog emitter 仅保留为注释，不等价于 formal assertion 支持，也不是当前 validation gate。
 - `tests/golden/counter.sv` 覆盖 counter-class subset；`tests/golden/limited_wire_comb_assert.sv` 只锁定 limited emitter contract，不代表 formal assertion lowering 或 advanced example 可综合。
-- `ravel-format` library crate 已能把 counter-class 和 limited `wire` / `comb` / `assert` AST 渲染为 canonical source；CLI format command 尚未实现。
+- `ravel-format` library crate 已能把 counter-class 和 limited `wire` / `comb` / `assert` AST 渲染为 canonical source；CLI `format` 目前只做 stdout preview，不写回文件。
 
 ## 当前不支持能力
 
@@ -194,8 +194,9 @@ circt-opt --version
 - [x] Python benchmark / analysis harness JSONL 输出和 status summary 有 seed unittest 覆盖。
 - [x] Phase 1-3 work items 已拆分到 repo-local backlog。
 - [x] Phase 4+ formatter/canonicalizer 与 no-model repair harness work items 已拆分到 repo-local backlog。
-- [x] Phase 4 canonical formatting contract 已文档化；CLI format command 尚未实现。
+- [x] Phase 4 canonical formatting contract 已文档化。
 - [x] Phase 4 formatter crate/API 边界已决策并新增 `ravel-format` crate。
 - [x] Counter-class canonical renderer 已有 crate-local test 和 `tests/golden/format_counter.rvl`。
 - [x] Limited `wire` / `comb` / `assert` canonical renderer 已有 crate-local test 和 `tests/golden/format_limited_wire_comb_assert.rvl`。
 - [x] Counter-class canonical formatting 已有 `parse -> format -> parse` round-trip test。
+- [x] CLI `format` preview command 已覆盖 counter stdout golden 和 invalid-input failure。

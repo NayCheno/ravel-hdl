@@ -80,7 +80,7 @@ cargo test --workspace
 cargo test --workspace
 ```
 
-### P4-04 增加 CLI format preview 命令
+### P4-04 增加 CLI format preview 命令（已完成）
 
 范围：
 
@@ -92,6 +92,7 @@ cargo test --workspace
 
 - CLI integration test 验证 stdout 与 golden 一致。
 - invalid input 不产生格式化输出。
+- `ravel format <file.rvl>` 只输出 stdout，不写回文件，也不新增 Makefile target。
 
 验证：
 

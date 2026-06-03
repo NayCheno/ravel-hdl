@@ -208,3 +208,28 @@ fn ast_json_counter_matches_golden() {
 
     assert_eq!(actual, expected);
 }
+
+#[test]
+fn format_counter_matches_golden() {
+    let output = run_from_workspace("ravel", &["format", "examples/counter.rvl"]);
+
+    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
+    assert_eq!(
+        stdout(&output),
+        include_str!("../../../tests/golden/format_counter.rvl")
+    );
+}
+
+#[test]
+fn format_invalid_input_fails_without_output() {
+    let output = run_from_workspace("ravel", &["format", "examples/invalid/missing_drive.rvl"]);
+
+    assert!(!output.status.success(), "stdout:\n{}", stdout(&output));
+    assert_eq!(stdout(&output), "");
+    let stderr = stderr(&output);
+    assert!(stderr.contains("error[RVL0201]"), "stderr:\n{stderr}");
+    assert!(
+        stderr.contains("output `y` is not driven"),
+        "stderr:\n{stderr}"
+    );
+}

@@ -20,4 +20,5 @@ ravel-ast = { path = "../ravel-ast" }
 ravel-diagnostics = { path = "../ravel-diagnostics" }
 ravel-parser = { path = "../ravel-parser" }
 ravel-check = { path = "../ravel-check" }
+ravel-format = { path = "../ravel-format" }
 ravel-emit-sv = { path = "../ravel-emit-sv" }
