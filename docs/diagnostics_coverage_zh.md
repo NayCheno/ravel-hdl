@@ -10,8 +10,8 @@
 通过相对路径比对。更细的 span/hint 断言放在同一 test file 的命名测试中。
 `tests/python/test_diagnostics_coverage_matrix.py` 会检查本矩阵中显式写出的
 fixture/golden 路径存在、显式 golden payload 的 diagnostic code 与矩阵一致，
-确认这些 golden 已注册到 CLI golden table，并确认矩阵中的 diagnostic code
-已记录在 `prompts/diagnostics_json_contract.md`。本矩阵 owner 栏中反引号标出的
+确认这些 fixture/golden pair 已成对注册到 CLI golden table，并确认矩阵中的
+diagnostic code 已记录在 `prompts/diagnostics_json_contract.md`。本矩阵 owner 栏中反引号标出的
 CLI diagnostics test function 也会被检查为真实存在，并且每一行至少需要一个
 可机检的 owner function。Non-error payload rows 同样会检查路径、CLI golden
 table 注册和 ok/empty diagnostics payload shape。所有已签入的
@@ -24,6 +24,8 @@ Checker taxonomy smoke test 也会被检查为覆盖本矩阵的 checker code �
 - 新增或修改 diagnostic code 时，同步 parser/checker owning tests。
 - 用户可见 JSON payload 变化时，同步 `examples/invalid/` fixture、
   `tests/golden/check_*.json` 和 `check_json_matches_golden_payloads`。
+- 本矩阵中同一 row 的 fixture 和 golden payload 按顺序一一对应；新增多
+  fixture 行时必须保持数量一致，并在 CLI golden table 中成对注册。
 - 新增 `tests/golden/check_*.json` 时，同步本矩阵；未登记的 check golden 会让
   consistency test 失败。
 - 更新本矩阵时，优先写出具体 fixture/golden 路径；只有多 fixture 汇总行才使用

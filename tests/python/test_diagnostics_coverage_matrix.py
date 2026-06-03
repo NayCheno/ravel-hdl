@@ -16,6 +16,12 @@ TAXONOMY_CASE = re.compile(
     r'\(\s*"((?:examples|tests/golden)/[^"]+)"\s*,\s*"(RVL\d{4})"\s*,?\s*\)',
     re.MULTILINE,
 )
+CLI_GOLDEN_CASE = re.compile(
+    r'\(\s*"((?:examples|tests/golden)/[^"]+)"\s*,\s*'
+    r'include_str!\(\s*"\.\./\.\./\.\./(tests/golden/check_[^"]+\.json)"\s*\)'
+    r"\s*,?\s*\)",
+    re.MULTILINE,
+)
 
 
 def explicit_paths(cell: str) -> list[str]:
@@ -162,6 +168,34 @@ def checked_in_check_golden_paths() -> set[str]:
     }
 
 
+def row_payload_pairs(
+    label: str,
+    fixture_paths: list[str],
+    golden_paths: list[str],
+) -> list[tuple[str, str]]:
+    if len(fixture_paths) != len(golden_paths):
+        raise AssertionError(
+            f"{label}: fixture/golden count mismatch "
+            f"({len(fixture_paths)} fixtures, {len(golden_paths)} goldens)"
+        )
+    return list(zip(fixture_paths, golden_paths))
+
+
+def documented_payload_pairs() -> set[tuple[str, str]]:
+    pairs: set[tuple[str, str]] = set()
+    for code, fixture_paths, golden_paths, _ in diagnostic_rows():
+        pairs.update(row_payload_pairs(code, fixture_paths, golden_paths))
+    for fixture_paths, golden_paths, _ in non_error_rows():
+        pairs.update(row_payload_pairs(", ".join(golden_paths), fixture_paths, golden_paths))
+    return pairs
+
+
+def cli_golden_table_pairs() -> set[tuple[str, str]]:
+    test_source = DIAGNOSTICS_JSON_TEST.read_text(encoding="utf-8")
+    body = rust_function_body(test_source, "check_json_matches_golden_payloads")
+    return set(CLI_GOLDEN_CASE.findall(body))
+
+
 class DiagnosticsCoverageMatrixTest(unittest.TestCase):
     def test_explicit_matrix_paths_exist(self) -> None:
         missing: list[str] = []
@@ -204,6 +238,11 @@ class DiagnosticsCoverageMatrixTest(unittest.TestCase):
 
     def test_checked_in_check_golden_payloads_are_documented_in_matrix(self) -> None:
         missing = sorted(checked_in_check_golden_paths() - documented_golden_paths())
+
+        self.assertEqual(missing, [])
+
+    def test_matrix_fixture_golden_pairs_are_registered_in_cli_golden_table(self) -> None:
+        missing = sorted(documented_payload_pairs() - cli_golden_table_pairs())
 
         self.assertEqual(missing, [])
 

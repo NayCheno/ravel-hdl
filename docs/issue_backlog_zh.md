@@ -673,6 +673,30 @@ uv run python -m unittest tests.python.test_diagnostics_coverage_matrix
 git diff --check
 ```
 
+### P2-26 校验 diagnostics matrix fixture/golden pair 注册（已完成）
+
+范围：
+
+- 扩展 diagnostics coverage matrix Python unittest，解析
+  `check_json_matches_golden_payloads` 中的 `(fixture, golden)` table。
+- 校验 diagnostics matrix 和 non-error table 中显式写出的 fixture/golden pair
+  均已成对注册到 CLI golden table。
+- 对多 fixture row 要求 fixture 和 golden 数量一致，按顺序一一对应。
+- 不修改 compiler 行为，不新增 golden。
+
+验收：
+
+- 如果 matrix 中 fixture/golden 路径各自存在但配对错误，Python consistency
+  test 会失败。
+- matrix 维护规则明确多 fixture row 的一一对应约束。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_diagnostics_coverage_matrix
+git diff --check
+```
+
 ## Phase 3：SystemVerilog Emitter Hardening
 
 ### P3-01 覆盖 `emit-sv -o` CLI 行为（已完成）
