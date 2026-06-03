@@ -1104,6 +1104,33 @@ uv run python -m unittest tests.python.test_diagnostics_coverage_matrix
 git diff --check
 ```
 
+### P2-27 锁定 current gate `check --json` ok payload goldens（已完成）
+
+范围：
+
+- 为 `examples/saturating_add.rvl`、`examples/ready_valid_fire.rvl`、
+  `examples/ready_valid_when.rvl`、`examples/guarded_sync_memory.rvl` 和
+  `examples/single_port_mem.rvl` 增加 `check --json` ok golden。
+- 在 `crates/ravel-cli/tests/diagnostics_json.rs` 中登记这些 fixture/golden pair。
+- 在 diagnostics coverage matrix 的 Non-Error Payloads 表中登记对应 owner。
+- 不修改 checker 行为，不把 advanced examples 加入 pass gate。
+
+验收：
+
+- current limited gates 的 `check --json` empty diagnostics contract 有固定
+  golden。
+- coverage matrix consistency test 会阻止新增 `check_*.json` 后忘记登记。
+
+验证：
+
+```bash
+cargo fmt --all --check
+cargo test -p ravel-cli --test diagnostics_json
+uv run python -m unittest tests.python.test_diagnostics_coverage_matrix
+uv run python -m unittest discover -s tests/python
+git diff --check
+```
+
 ## Phase 3：SystemVerilog Emitter Hardening
 
 ### P3-01 覆盖 `emit-sv -o` CLI 行为（已完成）

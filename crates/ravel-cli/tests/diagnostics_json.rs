@@ -132,6 +132,28 @@ fn ready_valid_check_json_ok_payload_has_empty_diagnostics() {
 }
 
 #[test]
+fn current_limited_gate_check_json_ok_payloads_have_empty_diagnostics() {
+    let cases = [
+        "examples/saturating_add.rvl",
+        "examples/ready_valid_fire.rvl",
+        "examples/ready_valid_when.rvl",
+        "examples/guarded_sync_memory.rvl",
+        "examples/single_port_mem.rvl",
+    ];
+
+    for path in cases {
+        let payload = payload_for(workspace_path(path));
+
+        assert_check_payload_contract(&payload, true);
+        assert_eq!(
+            payload["diagnostics"].as_array().unwrap().len(),
+            0,
+            "fixture: {path}"
+        );
+    }
+}
+
+#[test]
 fn check_json_matches_golden_payloads() {
     let cases = [
         (
@@ -139,8 +161,28 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_counter.json"),
         ),
         (
+            "examples/saturating_add.rvl",
+            include_str!("../../../tests/golden/check_saturating_add.json"),
+        ),
+        (
             "examples/ready_valid_pass.rvl",
             include_str!("../../../tests/golden/check_ready_valid_pass.json"),
+        ),
+        (
+            "examples/ready_valid_fire.rvl",
+            include_str!("../../../tests/golden/check_ready_valid_fire.json"),
+        ),
+        (
+            "examples/ready_valid_when.rvl",
+            include_str!("../../../tests/golden/check_ready_valid_when.json"),
+        ),
+        (
+            "examples/guarded_sync_memory.rvl",
+            include_str!("../../../tests/golden/check_guarded_sync_memory.json"),
+        ),
+        (
+            "examples/single_port_mem.rvl",
+            include_str!("../../../tests/golden/check_single_port_mem.json"),
         ),
         (
             "examples/invalid/duplicate_symbol.rvl",

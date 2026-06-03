@@ -113,6 +113,11 @@ Checker taxonomy smoke test 也会被检查为覆盖本矩阵的 checker code �
 | --- | --- | --- | --- |
 | ok check payload | `examples/counter.rvl` | `tests/golden/check_counter.json` | `check_json_ok_payload_has_empty_diagnostics`; golden table |
 | ready/valid ok check payload | `examples/ready_valid_pass.rvl` | `tests/golden/check_ready_valid_pass.json` | `ready_valid_check_json_ok_payload_has_empty_diagnostics`; golden table |
+| saturating-add ok check payload | `examples/saturating_add.rvl` | `tests/golden/check_saturating_add.json` | `current_limited_gate_check_json_ok_payloads_have_empty_diagnostics`; golden table |
+| ready/valid `.fire` ok check payload | `examples/ready_valid_fire.rvl` | `tests/golden/check_ready_valid_fire.json` | `current_limited_gate_check_json_ok_payloads_have_empty_diagnostics`; golden table |
+| ready/valid `when` ok check payload | `examples/ready_valid_when.rvl` | `tests/golden/check_ready_valid_when.json` | `current_limited_gate_check_json_ok_payloads_have_empty_diagnostics`; golden table |
+| guarded sync-memory ok check payload | `examples/guarded_sync_memory.rvl` | `tests/golden/check_guarded_sync_memory.json` | `current_limited_gate_check_json_ok_payloads_have_empty_diagnostics`; golden table |
+| single-port memory ok check payload | `examples/single_port_mem.rvl` | `tests/golden/check_single_port_mem.json` | `current_limited_gate_check_json_ok_payloads_have_empty_diagnostics`; golden table |
 
 ## Known Coverage Notes
 

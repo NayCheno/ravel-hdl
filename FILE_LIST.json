@@ -202,6 +202,7 @@
     "tests/golden/check_empty_reset.json",
     "tests/golden/check_expected_module_parse_error.json",
     "tests/golden/check_fsm_arbiter_parse_error.json",
+    "tests/golden/check_guarded_sync_memory.json",
     "tests/golden/check_helper_operand_type_mismatch.json",
     "tests/golden/check_helper_result_width_mismatch.json",
     "tests/golden/check_helper_width_direction_mismatch.json",
@@ -213,13 +214,17 @@
     "tests/golden/check_missing_ready_valid_drive.json",
     "tests/golden/check_missing_reset.json",
     "tests/golden/check_multi_seq_assignment.json",
+    "tests/golden/check_ready_valid_fire.json",
     "tests/golden/check_ready_valid_parse_error.json",
     "tests/golden/check_ready_valid_pass.json",
+    "tests/golden/check_ready_valid_when.json",
     "tests/golden/check_ready_valid_wrong_direction_drive.json",
     "tests/golden/check_reset_literal_overflow.json",
+    "tests/golden/check_saturating_add.json",
     "tests/golden/check_seq_undeclared_rhs_symbol.json",
     "tests/golden/check_seq_undeclared_target.json",
     "tests/golden/check_signed_reset_literal_overflow.json",
+    "tests/golden/check_single_port_mem.json",
     "tests/golden/check_sync_fifo_parse_error.json",
     "tests/golden/check_sync_memory_address_too_narrow.json",
     "tests/golden/check_sync_memory_read_target_error.json",
@@ -274,5 +279,5 @@
     "tests/python/test_validation_doc.py",
     "uv.lock"
   ],
-  "count": 273
+  "count": 278
 }
