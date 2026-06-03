@@ -512,6 +512,27 @@ uv run python -m unittest tests.python.test_diagnostics_coverage_matrix
 uv run python -m unittest tests.python.test_diagnostics_coverage_matrix
 ```
 
+### P2-20 具体化 diagnostics matrix 中的多 fixture CLI owner（已完成）
+
+范围：
+
+- 将 `RVL0605` advanced target owner、`RVL0610` overflow owner、`RVL0616`
+  boolean operand owner 和 `RVL0620` assignment mismatch owner 改为显式 CLI
+  test function 名。
+- 不改变 fixtures/goldens，不改变 diagnostics 行为。
+- 让 owner-name consistency test 覆盖这些多 fixture 行。
+
+验收：
+
+- `tests/python/test_diagnostics_coverage_matrix.py` 能验证新增 owner function
+  names 存在。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_diagnostics_coverage_matrix
+```
+
 ## Phase 3：SystemVerilog Emitter Hardening
 
 ### P3-01 覆盖 `emit-sv -o` CLI 行为（已完成）
