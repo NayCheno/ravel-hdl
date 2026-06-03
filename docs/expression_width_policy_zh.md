@@ -27,6 +27,8 @@
 - parsed `zext` / `sext` / `trunc` 已能推导最小 result type，并用于 direct
   helper-call assignment compatibility；helper result 与 target 不兼容时使用
   `RVL0620`。这仍不是完整 typed width checking。
+- helper width direction 已做最小检查：`zext` / `sext` 不能变窄，`trunc`
+  不能变宽；错误使用 `RVL0611`。
 - direct integer literal assignment 已对 `bit` / `uN` target 做最小 fit check；
   放不下时报 `RVL0610`。复杂表达式、signed target 和 reset literal 仍未纳入。
 - simple identifier assignment 已做最小 compatibility check；`bit` 和 `u1`
@@ -104,7 +106,8 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 | `RVL0602` | checker | parsed width helper operand type errors |
 | `RVL0603`-`RVL0609` | checker | expression name / literal / additional helper shape errors |
 | `RVL0610` | checker | direct integer literal does not fit `bit` / `uN` assignment target |
-| `RVL0611`-`RVL0619` | checker | width mismatch and explicit conversion errors |
+| `RVL0611` | checker | width helper direction does not match widening/narrowing semantics |
+| `RVL0612`-`RVL0619` | checker | width mismatch and explicit conversion errors |
 | `RVL0620` | checker | simple identifier or helper-result assignment type/width incompatibility |
 | `RVL0621`-`RVL0629` | checker | additional assignment compatibility errors |
 

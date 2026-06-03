@@ -51,6 +51,7 @@ Current Phase 0 code taxonomy:
 | `RVL0601` | checker | parsed width helper call shape errors for `zext` / `sext` / `trunc` |
 | `RVL0602` | checker | parsed width helper operand type errors |
 | `RVL0610` | checker | integer literal does not fit `bit` / `uN` assignment target width |
+| `RVL0611` | checker | width helper direction does not match widening/narrowing semantics |
 | `RVL0620` | checker | simple identifier assignment type or width incompatibility |
 
 Code stability policy:

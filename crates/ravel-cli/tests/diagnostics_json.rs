@@ -170,6 +170,10 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_helper_result_width_mismatch.json"),
         ),
         (
+            "examples/invalid/helper_width_direction_mismatch.rvl",
+            include_str!("../../../tests/golden/check_helper_width_direction_mismatch.json"),
+        ),
+        (
             "examples/invalid/expected_module.rvl",
             include_str!("../../../tests/golden/check_expected_module_parse_error.json"),
         ),
@@ -360,6 +364,33 @@ fn helper_result_width_mismatch_json_preserves_assignment_span_and_hint() {
     assert!(span.is_object(), "RVL0620 should include a source span");
     assert!(normalized_path(&span["file"])
         .ends_with("examples/invalid/helper_result_width_mismatch.rvl"));
+    assert_eq!(span["line"], 5);
+    assert_eq!(span["column"], 1);
+}
+
+#[test]
+fn helper_width_direction_mismatch_json_preserves_assignment_span_and_hint() {
+    let payload = payload_for(workspace_path(
+        "examples/invalid/helper_width_direction_mismatch.rvl",
+    ));
+
+    assert_check_payload_contract(&payload, false);
+    let diagnostic = &payload["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "RVL0611");
+    assert_eq!(diagnostic["severity"], "Error");
+    assert_eq!(
+        diagnostic["message"],
+        "width helper `zext` target width 4 must be at least as wide as the unsigned input, got input type u8"
+    );
+    assert_eq!(
+        diagnostic["hint"],
+        "Use `zext`/`sext` for widening and `trunc` for narrowing."
+    );
+
+    let span = &diagnostic["span"];
+    assert!(span.is_object(), "RVL0611 should include a source span");
+    assert!(normalized_path(&span["file"])
+        .ends_with("examples/invalid/helper_width_direction_mismatch.rvl"));
     assert_eq!(span["line"], 5);
     assert_eq!(span["column"], 1);
 }
@@ -808,6 +839,17 @@ module HelperResultWidthMismatch {
   input a: u8;
   output y: u8;
   drive y = zext(a, 9);
+}
+"#,
+        ),
+        (
+            "helper-width-direction-mismatch",
+            "RVL0611",
+            r#"
+module HelperWidthDirectionMismatch {
+  input a: u8;
+  output y: u4;
+  drive y = zext(a, 4);
 }
 "#,
         ),

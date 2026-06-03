@@ -437,12 +437,65 @@ impl Checker {
         let width = width_helper_literal(args)?;
         let source_ty = self.infer_expr_type(args.first()?, span)?;
         let source_family = type_family(&source_ty)?;
+        let source_width = type_family_width(source_family);
 
         match (callee, source_family) {
-            ("zext", TypeFamily::SingleBit | TypeFamily::UInt(_)) => Some(Type::UInt(width)),
-            ("sext", TypeFamily::Int(_)) => Some(Type::Int(width)),
-            ("trunc", TypeFamily::SingleBit | TypeFamily::UInt(_)) => Some(Type::UInt(width)),
-            ("trunc", TypeFamily::Int(_)) => Some(Type::Int(width)),
+            ("zext", TypeFamily::SingleBit | TypeFamily::UInt(_)) => {
+                if width < source_width {
+                    self.report_width_helper_direction_error(
+                        callee,
+                        width,
+                        &source_ty,
+                        "at least as wide as the unsigned input",
+                        span,
+                    );
+                    None
+                } else {
+                    Some(Type::UInt(width))
+                }
+            }
+            ("sext", TypeFamily::Int(_)) => {
+                if width < source_width {
+                    self.report_width_helper_direction_error(
+                        callee,
+                        width,
+                        &source_ty,
+                        "at least as wide as the signed input",
+                        span,
+                    );
+                    None
+                } else {
+                    Some(Type::Int(width))
+                }
+            }
+            ("trunc", TypeFamily::SingleBit | TypeFamily::UInt(_)) => {
+                if width > source_width {
+                    self.report_width_helper_direction_error(
+                        callee,
+                        width,
+                        &source_ty,
+                        "no wider than the input",
+                        span,
+                    );
+                    None
+                } else {
+                    Some(Type::UInt(width))
+                }
+            }
+            ("trunc", TypeFamily::Int(_)) => {
+                if width > source_width {
+                    self.report_width_helper_direction_error(
+                        callee,
+                        width,
+                        &source_ty,
+                        "no wider than the input",
+                        span,
+                    );
+                    None
+                } else {
+                    Some(Type::Int(width))
+                }
+            }
             ("zext", _) => {
                 self.report_width_helper_type_error(callee, "unsigned input", &source_ty, span);
                 None
@@ -480,6 +533,25 @@ impl Checker {
             Some(span.clone()),
         )
         .with_hint("Use a helper that matches the source signedness or adjust the source type.");
+    }
+
+    fn report_width_helper_direction_error(
+        &mut self,
+        callee: &str,
+        width: u32,
+        source_ty: &Type,
+        expected: &str,
+        span: &Span,
+    ) {
+        self.error(
+            "RVL0611",
+            format!(
+                "width helper `{callee}` target width {width} must be {expected}, got input type {}",
+                type_label(source_ty)
+            ),
+            Some(span.clone()),
+        )
+        .with_hint("Use `zext`/`sext` for widening and `trunc` for narrowing.");
     }
 
     fn check_rhs_symbols(&mut self, rhs_expr: Option<&Expr>, rhs: &str, span: &Span) {
@@ -730,6 +802,13 @@ fn type_family(ty: &Type) -> Option<TypeFamily> {
         Type::UInt(width) => Some(TypeFamily::UInt(*width)),
         Type::Int(width) => Some(TypeFamily::Int(*width)),
         Type::Custom(_) | Type::Raw(_) => None,
+    }
+}
+
+fn type_family_width(family: TypeFamily) -> u32 {
+    match family {
+        TypeFamily::SingleBit | TypeFamily::Bool | TypeFamily::Clock | TypeFamily::Reset => 1,
+        TypeFamily::UInt(width) | TypeFamily::Int(width) => width,
     }
 }
 
@@ -1084,6 +1163,50 @@ module BadTruncResult {
             assert!(
                 codes(&diagnostics).contains(&expected_code),
                 "case {name} should report {expected_code}, got {diagnostics:#?}"
+            );
+        }
+    }
+
+    #[test]
+    fn reports_width_helper_direction_mismatch() {
+        let cases = [
+            (
+                "zext-narrows",
+                r#"
+module BadZextDirection {
+  input a: u8;
+  output y: u4;
+  drive y = zext(a, 4);
+}
+"#,
+            ),
+            (
+                "sext-narrows",
+                r#"
+module BadSextDirection {
+  input a: i8;
+  output y: i4;
+  drive y = sext(a, 4);
+}
+"#,
+            ),
+            (
+                "trunc-widens",
+                r#"
+module BadTruncDirection {
+  input a: u8;
+  output y: u9;
+  drive y = trunc(a, 9);
+}
+"#,
+            ),
+        ];
+
+        for (name, source) in cases {
+            let diagnostics = diagnostics_for(source);
+            assert!(
+                codes(&diagnostics).contains(&"RVL0611"),
+                "case {name} should report RVL0611, got {diagnostics:#?}"
             );
         }
     }

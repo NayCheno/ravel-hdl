@@ -542,6 +542,30 @@ cargo test -p ravel-cli --test diagnostics_json
 make validate
 ```
 
+### P6E-09 检查 width helper widening/narrowing direction（已完成）
+
+范围：
+
+- 对 parsed RHS 中 direct `zext` / `sext` / `trunc` helper call 检查 width direction。
+- `zext` / `sext` 目标 width 必须大于等于 source width。
+- `trunc` 目标 width 必须小于等于 source width。
+- 新增 `RVL0611` 用于 helper direction diagnostics。
+- 不做 binary/ternary 复杂表达式整体类型检查，不做 SystemVerilog helper lowering。
+
+验收：
+
+- checker unit tests 覆盖 `zext` / `sext` 变窄和 `trunc` 变宽。
+- CLI JSON golden 覆盖 `examples/invalid/helper_width_direction_mismatch.rvl`。
+- diagnostics taxonomy 和 LLM generation contract 同步 `RVL0611`。
+
+验证：
+
+```bash
+cargo test -p ravel-check
+cargo test -p ravel-cli --test diagnostics_json
+make validate
+```
+
 ## Phase 6+ Parking Lot
 
 以下仍是设计目标，不是下一批实现 gate：
