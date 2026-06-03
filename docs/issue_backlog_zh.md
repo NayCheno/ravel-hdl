@@ -100,6 +100,31 @@ cargo test -p ravel-cli --test diagnostics_json
 make validate
 ```
 
+### P1-05 补 parser diagnostics 命名 CLI owner tests（已完成）
+
+范围：
+
+- 为 `RVL0001` expected-module parse diagnostic 增加命名 CLI JSON payload
+  test。
+- 为 `RVL0003` unterminated `seq` parse diagnostic 增加命名 CLI JSON payload
+  test。
+- 将 diagnostics coverage matrix 中对应 owner 从泛化描述改为真实 test function。
+- 不修改 parser 行为，不新增 golden。
+
+验收：
+
+- `RVL0001` 和 `RVL0003` 的 code、phase、message、hint 和 span/null span
+  形态有直接断言。
+- matrix owner-name consistency test 能检查这两行 owner 是否真实存在。
+
+验证：
+
+```bash
+cargo fmt --all --check
+cargo test -p ravel-cli --test diagnostics_json
+uv run python -m unittest tests.python.test_diagnostics_coverage_matrix
+```
+
 ## Phase 2：Checker Hardening
 
 ### P2-01 定义 RHS symbol reference policy（已完成）

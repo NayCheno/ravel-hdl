@@ -38,9 +38,9 @@ Checker taxonomy smoke test 也会被检查为覆盖本矩阵的 checker code �
 
 | Code | Meaning | Representative fixture | Golden payload | Additional owning tests |
 | --- | --- | --- | --- | --- |
-| `RVL0001` | source does not start with `module Name {` | `examples/invalid/expected_module.rvl` | `tests/golden/check_expected_module_parse_error.json` | parser diagnostic mapping tests |
+| `RVL0001` | source does not start with `module Name {` | `examples/invalid/expected_module.rvl` | `tests/golden/check_expected_module_parse_error.json` | `expected_module_json_reports_parse_phase_diagnostic` |
 | `RVL0002` | unrecognized or malformed source line | `examples/fsm_arbiter.rvl`; `examples/ready_valid_pipeline.rvl`; `examples/sync_fifo.rvl` | `tests/golden/check_fsm_arbiter_parse_error.json`; `tests/golden/check_ready_valid_parse_error.json`; `tests/golden/check_sync_fifo_parse_error.json` | `advanced_design_target_examples_report_unsupported_diagnostics` |
-| `RVL0003` | unterminated `seq` block | `examples/invalid/unterminated_seq.rvl` | `tests/golden/check_unterminated_seq_parse_error.json` | parser unit tests |
+| `RVL0003` | unterminated `seq` block | `examples/invalid/unterminated_seq.rvl` | `tests/golden/check_unterminated_seq_parse_error.json` | `unterminated_seq_json_reports_parse_phase_diagnostic` |
 | `RVL0004` | unterminated `module` block | `examples/invalid/unterminated_module.rvl` | `tests/golden/check_unterminated_module_parse_error.json` | `unterminated_module_json_reports_parse_phase_diagnostic` |
 | `RVL0005` | nested sequential `when` block is unsupported | `examples/invalid/unsupported_nested_seq_when.rvl` | `tests/golden/check_unsupported_nested_seq_when_parse_error.json` | `unsupported_seq_control_blocks_report_parse_diagnostics` |
 | `RVL0006` | sequential `when` else branch is unsupported | `examples/invalid/unsupported_seq_when_else.rvl` | `tests/golden/check_unsupported_seq_when_else_parse_error.json` | `unsupported_seq_control_blocks_report_parse_diagnostics` |

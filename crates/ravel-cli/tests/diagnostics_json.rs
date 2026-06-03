@@ -1600,6 +1600,43 @@ fn advanced_design_target_examples_report_unsupported_diagnostics() {
 }
 
 #[test]
+fn expected_module_json_reports_parse_phase_diagnostic() {
+    let payload = payload_for_relative("examples/invalid/expected_module.rvl");
+
+    assert_parse_payload_contract(&payload);
+    let diagnostic = &payload["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "RVL0001");
+    assert_eq!(diagnostic["severity"], "Error");
+    assert_eq!(
+        diagnostic["message"],
+        "expected `module Name {` before any module items"
+    );
+    assert_eq!(diagnostic["hint"], "Start the file with `module Name {`.");
+
+    let span = &diagnostic["span"];
+    assert!(span.is_object(), "RVL0001 should include a source span");
+    assert!(normalized_path(&span["file"]).ends_with("examples/invalid/expected_module.rvl"));
+    assert_eq!(span["line"], 2);
+    assert_eq!(span["column"], 1);
+}
+
+#[test]
+fn unterminated_seq_json_reports_parse_phase_diagnostic() {
+    let payload = payload_for_relative("examples/invalid/unterminated_seq.rvl");
+
+    assert_parse_payload_contract(&payload);
+    let diagnostic = &payload["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "RVL0003");
+    assert_eq!(diagnostic["severity"], "Error");
+    assert_eq!(diagnostic["message"], "unterminated seq block");
+    assert_eq!(
+        diagnostic["hint"],
+        "Close the current `seq` block with `}`."
+    );
+    assert_eq!(diagnostic["span"], Value::Null);
+}
+
+#[test]
 fn unsupported_seq_control_blocks_report_parse_diagnostics() {
     let cases = [
         (
