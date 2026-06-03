@@ -63,7 +63,9 @@ Do not include Markdown fences.
 }
 ```
 
-`RVL0001`-`RVL0004` 当前保留给 parser diagnostics；`RVL0101` 之后用于 checker diagnostics。repair prompt 应优先消费 `ravel check --json` 的结构化输出，不应该解析普通 stderr。
+`RVL0001`-`RVL0004` 当前保留给 parser diagnostics。checker diagnostics 当前按主题分段：`RVL0101`-`RVL0102` 用于声明/reset，`RVL0201`-`RVL0205` 用于 `drive` 和 output drive，`RVL0301`-`RVL0308` 用于 seq/clock/reset/`:=`，`RVL0401`-`RVL0405` 用于 limited `comb` assignment。repair prompt 应优先消费 `ravel check --json` 的结构化输出，不应该解析普通 stderr。
+
+diagnostic code 是 repair contract：已有 code 不应为了重新分组而重编号或复用到不同修复语义。新增 code 时必须同步 parser/checker 测试、CLI JSON contract/golden、`prompts/diagnostics_json_contract.md`，以及依赖该 code 的 repair prompt 文本。
 
 ## 评估指标
 

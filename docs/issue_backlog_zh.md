@@ -122,7 +122,7 @@ cargo test -p ravel-check
 make validate
 ```
 
-### P2-03 稳定 diagnostics code policy
+### P2-03 稳定 diagnostics code policy（已完成）
 
 范围：
 
@@ -133,6 +133,7 @@ make validate
 
 - 新增 diagnostics 时有明确更新 checklist。
 - 现有 `RVL0001`-`RVL0405` 不被无理由重编号。
+- `prompts/diagnostics_json_contract.md` 记录 code stability policy 和新增/修改 diagnostics checklist。
 
 验证：
 

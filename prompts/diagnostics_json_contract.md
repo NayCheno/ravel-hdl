@@ -48,6 +48,32 @@ Current Phase 0 code taxonomy:
 | `RVL0301`-`RVL0308` | checker | sequential block clock/reset and `:=` assignment errors |
 | `RVL0401`-`RVL0405` | checker | limited `comb` assignment errors |
 
+Code stability policy:
+
+- Treat existing codes in this table as append-only Phase 0 repair contracts.
+  Do not renumber or reuse a code for a different repair meaning just to improve
+  grouping.
+- Add a new code only when the compiler reports a distinct user action or a
+  distinct source location class. Prefer extending the relevant owner/range
+  rather than overloading a generic code.
+- Message and hint text may be improved, but the code must continue to imply the
+  same repair action unless the change is intentionally documented with updated
+  tests and prompts.
+- Parser codes stay in the `RVL000x` range. Checker codes use the existing
+  topic ranges while they fit; introduce a new documented checker range when a
+  new checker topic does not belong to declarations, drives, seq blocks, or
+  limited comb assignments.
+
+Diagnostics change checklist:
+
+- Update the parser/checker unit test that owns the behavior.
+- Update `crates/ravel-cli/tests/diagnostics_json.rs` when the JSON payload,
+  code taxonomy, span shape, or golden fixture contract changes.
+- Update `tests/golden/check_*.json` when user-visible JSON payloads change.
+- Update this file and any repair prompt text that depends on the code.
+- Keep stderr text and JSON diagnostics consistent enough that humans and repair
+  harnesses see the same code, severity, message, and hint intent.
+
 The parser code range and current checker code taxonomy are covered by CLI JSON
 tests. The checker code range is seed-scale and may grow, but existing codes
 should not be casually renumbered because repair prompts and tests consume them.
