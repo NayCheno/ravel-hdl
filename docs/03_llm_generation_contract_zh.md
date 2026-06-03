@@ -50,11 +50,11 @@ Do not include Markdown fences.
 
 ```json
 {
-  "phase": "check",
+  "phase": "parse | check",
   "diagnostics": [
     {
       "code": "RVL0201",
-      "severity": "error",
+      "severity": "Error",
       "message": "output `value` is not driven",
       "line": 4,
       "hint": "Add drive value = <expr>;"
@@ -62,6 +62,8 @@ Do not include Markdown fences.
   ]
 }
 ```
+
+`RVL0001`-`RVL0004` 当前保留给 parser diagnostics；`RVL0101` 之后用于 checker diagnostics。repair prompt 应优先消费 `ravel check --json` 的结构化输出，不应该解析普通 stderr。
 
 ## 评估指标
 
