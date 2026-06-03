@@ -175,7 +175,7 @@ circt-opt --version
 - [x] Docker Ubuntu 24.04 开发环境已定义。
 - [x] Windows + Docker Desktop 推荐流程已记录。
 - [x] Phase 0 validation commands 已定义。
-- [x] Rust seed tests 覆盖 parser/checker/emitter Phase 0 行为。
+- [x] Rust seed tests 覆盖 parser/checker/emitter Phase 0 行为和 parser diagnostic mapping。
 - [x] SystemVerilog counter golden test 自动化。
 - [x] CLI integration tests 覆盖 Phase 0 happy path 和 JSON diagnostics。
 - [x] Diagnostics JSON contract tests 覆盖 ok、parse-phase error、spanless、spanned payload 和当前 checker code taxonomy。
