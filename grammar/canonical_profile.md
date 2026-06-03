@@ -9,28 +9,30 @@ is fully checked today. The strict Phase 0 validation gate is the
 counter-class subset: `module`, ports, `reg reset`, `seq`, and `drive`.
 
 - `wire` / `comb` are a v0.1 limited seed surface. The compiler accepts wire
-  declarations and `comb` assignments to declared wires, checks only the LHS
-  target class, duplicate assignment, and conservative undeclared RHS
-  identifiers, then emits simple `always_comb` blocks. RHS expressions remain
-  raw text.
+  declarations and `comb` assignments to declared wires, checks the LHS target
+  class, duplicate assignment, conservative undeclared RHS identifiers, and
+  the current parsed-expression slice when available, then emits simple
+  `always_comb` blocks. RHS source text still remains raw outside the supported
+  expression lowering slice.
 - `assert` is not part of default v0.1 generation. The parser/AST accept it,
   but the SystemVerilog emitter preserves it as a comment only.
-- Function-style expressions such as `zext(...)` and `trunc(...)` are style
-  guidance for future expression lowering. The current checker validates their
-  call shape, operand types, and widening/narrowing direction when parsed,
-  infers direct helper-call result types for assignment compatibility, and
-  checks direct integer literal fit for `bit` / `uN` assignment targets. Binary
-  arithmetic `+` / `-` has exact-match checker inference for integer-like
-  operands, and comparison operands are checked with one-bit results when
-  both operands are inferable or one side is an unsigned contextual integer
-  literal. Ternary expressions are checked when the condition and branches are
-  inferable, including unsigned contextual integer literal branches. Boolean
-  operators are checked when operands are inferable, with `bool` results.
-  Direct `zext` / `sext` /
-  `trunc(identifier, width)` RHS forms and supported `+` / `-` binary helper
-  expressions are lowered by the SV emitter, as are supported comparison
-  expressions, ternary expressions, and boolean expressions. Field access,
-  method calls, and arbitrary helper nesting are still outside the emitter gate.
+- Function-style expressions such as `zext(...)`, `sext(...)`, and `trunc(...)`
+  are the current limited expression style, not a full expression language. The
+  current checker validates their call shape, operand types, and
+  widening/narrowing direction when parsed, infers direct helper-call result
+  types for assignment compatibility, checks direct integer literal fit for
+  `bit` / `uN` assignment targets, and checks decimal `reg reset` literals for
+  `bit` / `uN` registers. Binary arithmetic `+` / `-` has exact-match checker
+  inference for integer-like operands, and comparison operands are checked with
+  one-bit results when both operands are inferable or one side is an unsigned
+  contextual integer literal. Ternary expressions are checked when the
+  condition and branches are inferable, including unsigned contextual integer
+  literal branches. Boolean operators are checked when operands are inferable,
+  with `bool` results. Direct `zext` / `sext` / `trunc(identifier, width)` RHS
+  forms and supported `+` / `-` binary helper expressions are lowered by the SV
+  emitter, as are supported comparison expressions, ternary expressions, and
+  boolean expressions. Field access, method calls, and arbitrary helper nesting
+  are still outside the emitter gate.
 
 ## Required layout
 
@@ -85,6 +87,6 @@ when width behavior matters.
 Do not use field access, method calls, or arbitrary helper nesting in current
 `emit-sv` validation gates until expression lowering covers those forms.
 
-The planned expression and width-checking boundary is recorded in
+The limited expression and width-checking boundary is recorded in
 `docs/expression_width_policy_zh.md`; it is a design prerequisite for later
-protocol and memory primitives, not a current compiler capability.
+protocol and memory primitives, not a claim of complete expression support.

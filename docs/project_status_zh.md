@@ -17,7 +17,7 @@ RavelHDL 是一门人类可读、LLM 易生成、编译器可严格检查的硬�
 
 - 解析单个 `module`。
 - 解析 `input` / `output` port、`reg ... reset ...`、`seq on rising(clk) reset rst { ... }`、`drive ... = ...;`。
-- 对重复符号、未驱动输出、非法 `:=` 目标、重复 seq assignment、clock/reset 类型、raw RHS 未声明标识符做基础检查。
+- 对重复符号、未驱动输出、非法 `:=` 目标、重复 seq assignment、clock/reset 类型、RHS 未声明标识符和当前表达式小切片做基础检查。
 - 输出简单 SystemVerilog，包括 port declaration、register declaration、`always_ff` reset branch 和 continuous assign。
 - `ravel` 与 `ravelc` 两个 binary 共享同一 CLI driver；`format` 子命令可预览 canonical source 到 stdout。
 - Python benchmark / analysis / repair-loop 脚本是 harness skeleton；benchmark runner 支持 placeholder mode 和 no-model local check mode，repair-loop 支持 fixed diagnostics JSON replay，并能解析脱敏的 provider config 占位配置。
@@ -28,7 +28,7 @@ RavelHDL 是一门人类可读、LLM 易生成、编译器可严格检查的硬�
 - `assert` 目前只是 parser/AST skeleton；checker 不检查 property 语义，SystemVerilog emitter 仅保留为注释，不等价于 formal assertion 支持，也不是当前 validation gate。
 - `tests/golden/counter.sv` 覆盖 counter-class subset；`tests/golden/limited_wire_comb_assert.sv` 只锁定 limited emitter contract，不代表 formal assertion lowering 或 advanced example 可综合。
 - `ravel-format` library crate 已能把 counter-class 和 limited `wire` / `comb` / `assert` AST 渲染为 canonical source；CLI `format` 目前只做 stdout preview，不写回文件。
-- `ravel-ast` / `ravel-parser` 已有 internal seed `Expr` AST、identifier reference walker 和 `parse_expr` API；assignment AST nodes 会在可解析时携带 serde-skipped parsed RHS。`ast-json` 仍只暴露 raw RHS，checker 已优先使用 parsed RHS refs、验证 `zext` / `sext` / `trunc` call shape、operand type 和 width direction、推导 direct helper-call result type 以检查 assignment compatibility、检查 direct integer literal 是否能放入 `bit` / `uN` assignment target、检查 simple identifier assignment compatibility、推导 exact-match binary arithmetic result type、检查 comparison operands 和 unsigned contextual integer literals、检查 ternary condition / branch types 以及 ternary unsigned contextual integer literals、检查 boolean operator operands，并保留 raw fallback；emitter 已 lower direct `zext` / `sext` / `trunc(identifier, width)` RHS、supported `+` / `-` binary helper expressions、supported comparison expressions、supported ternary expressions 和 supported boolean expressions，其余 RHS 仍保持 raw string。`examples/saturating_add.rvl` 已有 checked SystemVerilog golden gate。
+- `ravel-ast` / `ravel-parser` 已有 internal seed `Expr` AST、identifier reference walker 和 `parse_expr` API；assignment AST nodes 会在可解析时携带 serde-skipped parsed RHS。`ast-json` 仍只暴露 raw RHS，checker 已优先使用 parsed RHS refs、验证 `zext` / `sext` / `trunc` call shape、operand type 和 width direction、推导 direct helper-call result type 以检查 assignment compatibility、检查 direct integer literal 是否能放入 `bit` / `uN` assignment target、检查十进制 reset literal 是否能放入 `bit` / `uN` register、检查 simple identifier assignment compatibility、推导 exact-match binary arithmetic result type、检查 comparison operands 和 unsigned contextual integer literals、检查 ternary condition / branch types 以及 ternary unsigned contextual integer literals、检查 boolean operator operands，并保留 raw fallback；emitter 已 lower direct `zext` / `sext` / `trunc(identifier, width)` RHS、supported `+` / `-` binary helper expressions、supported comparison expressions、supported ternary expressions 和 supported boolean expressions，其余 RHS 仍保持 raw string。`examples/saturating_add.rvl` 已有 checked SystemVerilog golden gate。
 
 ## 当前不支持能力
 
@@ -75,7 +75,7 @@ Phase 2：checker hardening。
 
 - 为 duplicate symbol、missing drive、bad reg assignment、clock/reset 类型错误补 diagnostics tests。
 - 保持 diagnostics JSON 稳定，服务后续 LLM repair loop。
-- 已加入 raw RHS 未声明标识符的保守 scanner；暂不引入表达式 parser 或位宽检查。
+- raw RHS 未声明标识符 scanner 仍作为 fallback；当前只接入有限 parsed expression / width checker 小切片，不代表完整表达式系统。
 
 Phase 3：SystemVerilog emitter hardening。
 
