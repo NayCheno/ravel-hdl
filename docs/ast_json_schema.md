@@ -1,0 +1,134 @@
+# AST JSON Contract
+
+`ravel ast-json <file.rvl>` emits the parsed Phase 0 AST as pretty JSON.
+This output is a seed contract for local tests, repair prompts, and Python
+analysis harnesses. It is not a long-term stable ABI.
+
+The executable fixture is:
+
+```text
+tests/golden/ast_counter.json
+```
+
+The validating CLI test is:
+
+```bash
+cargo test -p ravel-cli --test cli
+```
+
+## Top-Level Module
+
+The top-level payload is a module object:
+
+| Field | Shape | Notes |
+| --- | --- | --- |
+| `name` | string | Module name. |
+| `ports` | array of port objects | Input and output declarations in source order. |
+| `regs` | array of register objects | Register declarations in source order. |
+| `wires` | array of wire objects | Limited skeleton surface; no width/expression inference. |
+| `combs` | array of comb block objects | Limited skeleton surface; assignments keep raw RHS strings. |
+| `seqs` | array of seq block objects | Sequential blocks in source order. |
+| `drives` | array of drive objects | Module-scope continuous output/wire drives. |
+| `assertions` | array of assertion objects | Parser skeleton; not formal assertion lowering. |
+| `span` | span object | Source location for the module header. |
+
+Empty collections are serialized as empty arrays, not omitted.
+
+## Node Shapes
+
+Ports:
+
+```json
+{
+  "name": "value",
+  "direction": "Output",
+  "ty": { "UInt": 8 },
+  "span": { "file": "examples/counter.rvl", "start": 0, "end": 0, "line": 5, "column": 1 }
+}
+```
+
+Registers:
+
+```json
+{
+  "name": "count",
+  "ty": { "UInt": 8 },
+  "reset": "0",
+  "span": { "file": "examples/counter.rvl", "start": 0, "end": 0, "line": 7, "column": 1 }
+}
+```
+
+Sequential blocks:
+
+```json
+{
+  "clock": "clk",
+  "reset": "rst",
+  "assigns": [
+    {
+      "lhs": "count",
+      "rhs": "en ? count + 1 : count",
+      "span": { "file": "examples/counter.rvl", "start": 0, "end": 0, "line": 10, "column": 1 }
+    }
+  ],
+  "span": { "file": "examples/counter.rvl", "start": 0, "end": 0, "line": 9, "column": 1 }
+}
+```
+
+Drives, comb assignments, and seq assignments use `lhs`, raw-string `rhs`, and
+`span`. Assertions use `property` and `span`.
+
+## Type Encoding
+
+Simple built-in types serialize as strings:
+
+```json
+"Bit"
+"Bool"
+"Clock"
+"Reset"
+```
+
+Sized integer and non-built-in types serialize as tagged objects:
+
+```json
+{ "UInt": 8 }
+{ "Int": 9 }
+{ "Custom": "MyType" }
+{ "Raw": "ready_valid<u32>" }
+```
+
+The current parser stores expressions as raw strings. `ast-json` does not prove
+expression syntax, symbol references, width inference, truncation, extension, or
+hardware type semantics.
+
+## Span Encoding
+
+Every AST node currently carries a span object:
+
+```json
+{
+  "file": "examples/counter.rvl",
+  "start": 0,
+  "end": 0,
+  "line": 1,
+  "column": 1
+}
+```
+
+Phase 0 spans preserve file, line, and column for repairability. `start` and
+`end` are placeholders in the seed parser and should not be used as byte ranges
+yet.
+
+Use relative paths when generating golden fixtures so `span.file` stays stable
+across Windows hosts and Ubuntu containers.
+
+## Stability Policy
+
+- Adding fields requires a golden update and a note in this document.
+- Removing or renaming fields should be treated as a breaking change for local
+  repair/analysis harnesses.
+- Changes to type encoding or span shape must update
+  `tests/golden/ast_counter.json`.
+- Advanced examples remain design targets unless parser/checker tests prove
+  support.

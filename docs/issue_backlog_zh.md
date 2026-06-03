@@ -52,7 +52,7 @@ cargo test -p ravel-cli --test diagnostics_json
 make validate
 ```
 
-### P1-03 文档化 AST JSON schema
+### P1-03 文档化 AST JSON schema（已完成）
 
 范围：
 
