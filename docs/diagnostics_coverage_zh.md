@@ -1,0 +1,103 @@
+# RavelHDL Diagnostics Coverage Matrix
+
+本文档记录当前 CLI JSON diagnostics 的代表性覆盖关系：diagnostic code、
+触发 fixture、golden payload 和 owning test。它是维护索引，不是语言能力
+清单；当前支持能力仍以 `docs/project_status_zh.md`、`PROJECT_MANIFEST.json`
+和测试结果为准。
+
+除非另有说明，所有 golden payload 都由
+`crates/ravel-cli/tests/diagnostics_json.rs::check_json_matches_golden_payloads`
+通过相对路径比对。更细的 span/hint 断言放在同一 test file 的命名测试中。
+
+## 维护规则
+
+- 新增或修改 diagnostic code 时，同步 parser/checker owning tests。
+- 用户可见 JSON payload 变化时，同步 `examples/invalid/` fixture、
+  `tests/golden/check_*.json` 和 `check_json_matches_golden_payloads`。
+- 改变 code taxonomy 时，同步 `prompts/diagnostics_json_contract.md`。
+- advanced examples 的 parse/check goldens 只表示当前 unsupported behavior，
+  不表示对应高级功能已经支持。
+- 只为稳定工作流增加 fixture；不要把临时调试输入固化为项目接口。
+
+## Parser Diagnostics
+
+| Code | Meaning | Representative fixture | Golden payload | Additional owning tests |
+| --- | --- | --- | --- | --- |
+| `RVL0001` | source does not start with `module Name {` | `examples/invalid/expected_module.rvl` | `tests/golden/check_expected_module_parse_error.json` | parser diagnostic mapping tests |
+| `RVL0002` | unrecognized or malformed source line | `examples/fsm_arbiter.rvl`; `examples/ready_valid_pipeline.rvl`; `examples/sync_fifo.rvl` | `tests/golden/check_fsm_arbiter_parse_error.json`; `tests/golden/check_ready_valid_parse_error.json`; `tests/golden/check_sync_fifo_parse_error.json` | `advanced_design_target_examples_report_unsupported_diagnostics` |
+| `RVL0003` | unterminated `seq` block | `examples/invalid/unterminated_seq.rvl` | `tests/golden/check_unterminated_seq_parse_error.json` | parser unit tests |
+| `RVL0004` | unterminated `module` block | `examples/invalid/unterminated_module.rvl` | `tests/golden/check_unterminated_module_parse_error.json` | `unterminated_module_json_reports_parse_phase_diagnostic` |
+| `RVL0005` | nested sequential `when` block is unsupported | `examples/invalid/unsupported_nested_seq_when.rvl` | `tests/golden/check_unsupported_nested_seq_when_parse_error.json` | `unsupported_seq_control_blocks_report_parse_diagnostics` |
+| `RVL0006` | sequential `when` else branch is unsupported | `examples/invalid/unsupported_seq_when_else.rvl` | `tests/golden/check_unsupported_seq_when_else_parse_error.json` | `unsupported_seq_control_blocks_report_parse_diagnostics` |
+| `RVL0007` | sequential `match` block is unsupported | `examples/invalid/unsupported_seq_match.rvl` | `tests/golden/check_unsupported_seq_match_parse_error.json` | `unsupported_seq_control_blocks_report_parse_diagnostics` |
+
+## Checker Diagnostics
+
+| Code | Meaning | Representative fixture | Golden payload | Additional owning tests |
+| --- | --- | --- | --- | --- |
+| `RVL0101` | duplicate declaration | `examples/invalid/duplicate_symbol.rvl` | `tests/golden/check_duplicate_symbol.json` | `duplicate_symbol_json_preserves_source_span_and_hint`; checker duplicate-symbol unit test |
+| `RVL0102` | register reset value is empty | `examples/invalid/empty_reset.rvl` | `tests/golden/check_empty_reset.json` | `empty_reset_json_preserves_source_span_and_hint` |
+| `RVL0201` | output is not driven | `examples/invalid/missing_drive.rvl` | `tests/golden/check_missing_drive.json` | `missing_drive_json_uses_spanless_diagnostic_shape` |
+| `RVL0202` | module-scope `drive` targets an input | `examples/invalid/drive_input.rvl` | `tests/golden/check_drive_input.json` | checker taxonomy test |
+| `RVL0203` | module-scope target is driven more than once | `examples/invalid/duplicate_drive.rvl` | `tests/golden/check_duplicate_drive.json` | checker taxonomy test |
+| `RVL0204` | module-scope `drive` targets a register | `examples/invalid/drive_register.rvl` | `tests/golden/check_drive_register.json` | checker taxonomy test |
+| `RVL0205` | module-scope `drive` target is undeclared | `examples/invalid/drive_undeclared.rvl` | `tests/golden/check_drive_undeclared.json` | checker taxonomy test |
+| `RVL0301` | sequential clock is not `clock` | `examples/invalid/bad_clock_type.rvl` | `tests/golden/check_bad_clock_type.json` | checker clock/reset unit test |
+| `RVL0302` | sequential clock is undeclared | `examples/invalid/missing_clock.rvl` | `tests/golden/check_missing_clock.json` | checker taxonomy test |
+| `RVL0303` | `seq` assignment target is not a register | `examples/invalid/bad_reg_assignment.rvl` | `tests/golden/check_bad_reg_assignment.json` | `bad_reg_assignment_json_preserves_source_span` |
+| `RVL0304` | `seq` assignment target is undeclared | `examples/invalid/seq_undeclared_target.rvl` | `tests/golden/check_seq_undeclared_target.json` | checker taxonomy test |
+| `RVL0305` | duplicate assignment in one `seq` block | `examples/invalid/duplicate_seq_assignment.rvl` | `tests/golden/check_duplicate_seq_assignment.json` | checker duplicate-seq unit test |
+| `RVL0306` | register assigned in multiple `seq` blocks | `examples/invalid/multi_seq_assignment.rvl` | `tests/golden/check_multi_seq_assignment.json` | checker duplicate-seq unit test |
+| `RVL0307` | sequential reset is not `reset` | `examples/invalid/bad_reset_type.rvl` | `tests/golden/check_bad_reset_type.json` | checker clock/reset unit test |
+| `RVL0308` | sequential reset is undeclared | `examples/invalid/missing_reset.rvl` | `tests/golden/check_missing_reset.json` | checker taxonomy test |
+| `RVL0310` | sequential `when` condition is not bool or one-bit | `examples/invalid/bad_seq_when_condition.rvl` | `tests/golden/check_bad_seq_when_condition.json` | `bad_seq_when_condition_json_preserves_span_and_hint` |
+| `RVL0401` | `comb` assignment targets an output | `examples/invalid/comb_output_target.rvl` | `tests/golden/check_comb_output_target.json` | checker taxonomy test |
+| `RVL0402` | `comb` assignment targets a register | `examples/invalid/comb_register_target.rvl` | `tests/golden/check_comb_register_target.json` | checker taxonomy test |
+| `RVL0403` | `comb` assignment targets an input | `examples/invalid/comb_input_target.rvl` | `tests/golden/check_comb_input_target.json` | checker taxonomy test |
+| `RVL0404` | `comb` assignment target is undeclared | `examples/invalid/comb_undeclared_target.rvl` | `tests/golden/check_comb_undeclared_target.json` | checker taxonomy test |
+| `RVL0405` | `comb` wire target is assigned more than once | `examples/invalid/comb_duplicate_wire_target.rvl` | `tests/golden/check_comb_duplicate_wire_target.json` | checker taxonomy test |
+| `RVL0501` | RHS references an undeclared symbol | temp fixtures in diagnostics JSON tests | no fixed golden yet | `undeclared_rhs_symbol_json_preserves_assignment_span`; checker RHS reference tests |
+| `RVL0601` | width helper call shape is invalid | `examples/invalid/bad_width_helper.rvl` | `tests/golden/check_bad_width_helper.json` | `bad_width_helper_json_preserves_assignment_span_and_hint` |
+| `RVL0602` | width helper operand type is invalid | `examples/invalid/helper_operand_type_mismatch.rvl` | `tests/golden/check_helper_operand_type_mismatch.json` | `helper_operand_type_mismatch_json_preserves_assignment_span_and_hint` |
+| `RVL0603` | unsupported non-stream RHS field access | `examples/invalid/unsupported_field_access.rvl` | `tests/golden/check_unsupported_field_access.json` | `unsupported_field_access_json_preserves_assignment_span_and_hint` |
+| `RVL0604` | unsupported non-stream LHS field target | `examples/invalid/unsupported_field_target.rvl` | `tests/golden/check_unsupported_field_target.json` | `unsupported_field_target_json_preserves_assignment_span_and_hint` |
+| `RVL0605` | unsupported RHS method call | `examples/invalid/unsupported_method_call.rvl`; `examples/memory_accumulator.rvl` | `tests/golden/check_unsupported_method_call.json`; `tests/golden/check_memory_accumulator_check_error.json` | `unsupported_method_call_json_preserves_assignment_span_and_hint`; advanced target test |
+| `RVL0610` | integer literal does not fit known context | `examples/invalid/int_literal_overflow.rvl`; `examples/invalid/reset_literal_overflow.rvl`; `examples/invalid/signed_reset_literal_overflow.rvl`; `examples/invalid/comparison_literal_overflow.rvl`; `examples/invalid/ternary_literal_overflow.rvl` | matching `tests/golden/check_*_overflow.json` files | named span/hint tests for each overflow fixture |
+| `RVL0611` | width helper direction is invalid | `examples/invalid/helper_width_direction_mismatch.rvl` | `tests/golden/check_helper_width_direction_mismatch.json` | `helper_width_direction_mismatch_json_preserves_assignment_span_and_hint` |
+| `RVL0612` | binary arithmetic operands mismatch | `examples/invalid/binary_arithmetic_operand_mismatch.rvl` | `tests/golden/check_binary_arithmetic_operand_mismatch.json` | `binary_arithmetic_operand_mismatch_json_preserves_assignment_span_and_hint` |
+| `RVL0613` | comparison operands mismatch | `examples/invalid/comparison_operand_mismatch.rvl` | `tests/golden/check_comparison_operand_mismatch.json` | `comparison_operand_mismatch_json_preserves_assignment_span_and_hint` |
+| `RVL0614` | ternary condition is not bool or one-bit | `examples/invalid/ternary_condition_type_mismatch.rvl` | `tests/golden/check_ternary_condition_type_mismatch.json` | `ternary_condition_type_mismatch_json_preserves_assignment_span_and_hint` |
+| `RVL0615` | ternary branches mismatch | `examples/invalid/ternary_branch_type_mismatch.rvl` | `tests/golden/check_ternary_branch_type_mismatch.json` | `ternary_branch_type_mismatch_json_preserves_assignment_span_and_hint` |
+| `RVL0616` | boolean operator operand is not bool or one-bit | `examples/invalid/boolean_unary_operand_mismatch.rvl`; `examples/invalid/boolean_binary_operand_mismatch.rvl` | `tests/golden/check_boolean_unary_operand_mismatch.json`; `tests/golden/check_boolean_binary_operand_mismatch.json` | named boolean operand span/hint tests |
+| `RVL0620` | inferred assignment result does not match target | `examples/invalid/identifier_width_mismatch.rvl`; `examples/invalid/helper_result_width_mismatch.rvl`; `examples/invalid/boolean_result_assignment_mismatch.rvl` | matching `tests/golden/check_*_mismatch.json` files | named assignment mismatch span/hint tests |
+| `RVL0701` | ready/valid stream field name is unknown | `examples/invalid/unknown_ready_valid_field.rvl` | `tests/golden/check_unknown_ready_valid_field.json` | checker ready/valid unit test |
+| `RVL0702` | ready/valid stream field driven from wrong direction | `examples/invalid/ready_valid_wrong_direction_drive.rvl` | `tests/golden/check_ready_valid_wrong_direction_drive.json` | checker ready/valid unit test |
+| `RVL0703` | module-owned ready/valid stream field is missing a drive | `examples/invalid/missing_ready_valid_drive.rvl` | `tests/golden/check_missing_ready_valid_drive.json` | `missing_ready_valid_drive_json_uses_spanless_diagnostic_shape` |
+| `RVL0704` | bare ready/valid stream used where scalar field is required | `examples/invalid/bare_ready_valid_stream_rhs.rvl` | `tests/golden/check_bare_ready_valid_stream_rhs.json` | checker taxonomy test |
+| `RVL0705` | ready/valid stream field is driven more than once | `examples/invalid/duplicate_ready_valid_drive.rvl` | `tests/golden/check_duplicate_ready_valid_drive.json` | `duplicate_ready_valid_drive_json_preserves_assignment_span_and_hint` |
+| `RVL0706` | ready/valid `.fire` helper used in unsupported target/context | `examples/invalid/unsupported_ready_valid_fire.rvl` | `tests/golden/check_unsupported_ready_valid_fire.json` | `ready_valid_fire_target_json_preserves_assignment_span_and_hint` |
+| `RVL0801` | sync memory declaration parameter or element type is invalid | `examples/invalid/bad_sync_memory.rvl` | `tests/golden/check_bad_sync_memory.json` | `bad_sync_memory_json_preserves_declaration_span_and_hint` |
+| `RVL0802` | memory operation target is missing or not a memory | `examples/invalid/unknown_sync_memory.rvl` | `tests/golden/check_unknown_sync_memory.json` | checker sync memory unit test |
+| `RVL0803` | sync memory address is too narrow or wrong type | `examples/invalid/sync_memory_address_too_narrow.rvl` | `tests/golden/check_sync_memory_address_too_narrow.json` | checker sync memory unit test |
+| `RVL0804` | sync memory write data type does not match element type | `examples/invalid/sync_memory_write_data_mismatch.rvl` | `tests/golden/check_sync_memory_write_data_mismatch.json` | checker sync memory unit test |
+| `RVL0805` | sync memory write enable is not bool or one-bit | `examples/invalid/sync_memory_write_enable_mismatch.rvl` | `tests/golden/check_sync_memory_write_enable_mismatch.json` | checker sync memory unit test |
+| `RVL0806` | sync memory read target is not a matching register | `examples/invalid/sync_memory_read_target_error.rvl` | `tests/golden/check_sync_memory_read_target_error.json` | checker sync memory unit test |
+| `RVL0807` | sync memory has duplicate read or write operation in one `seq` block | `examples/invalid/duplicate_sync_memory_operation.rvl` | `tests/golden/check_duplicate_sync_memory_operation.json` | checker sync memory unit test |
+
+## Non-Error Payloads
+
+| Payload | Fixture | Golden payload | Owner |
+| --- | --- | --- | --- |
+| ok check payload | `examples/counter.rvl` | `tests/golden/check_counter.json` | `check_json_ok_payload_has_empty_diagnostics`; golden table |
+| ready/valid ok check payload | `examples/ready_valid_pass.rvl` | `tests/golden/check_ready_valid_pass.json` | golden table |
+
+## Known Coverage Notes
+
+- `RVL0501` has deterministic CLI JSON tests with temporary fixtures, but no fixed
+  `examples/invalid/` fixture or golden file yet. Add one before changing RHS
+  reference diagnostics.
+- `RVL0610` and `RVL0620` intentionally have multiple representative fixtures
+  because one code covers several expression-context checks.
+- `examples/memory_accumulator.rvl` remains an advanced design target; its golden
+  locks current unsupported checker diagnostics and is not a memory-method support
+  gate.

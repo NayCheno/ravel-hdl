@@ -239,6 +239,26 @@ cargo test -p ravel-cli --test diagnostics_json
 make validate
 ```
 
+### P2-07 文档化 diagnostics coverage matrix（已完成）
+
+范围：
+
+- 新增一个轻量矩阵，记录当前 diagnostic code 到 representative fixture、
+  golden payload 和 owning test 的关系。
+- 明确 advanced example goldens 只锁定 unsupported behavior。
+- 不修改 parser/checker/emitter 行为。
+
+验收：
+
+- 后续新增 diagnostic code 时有明确的 fixture/golden/test 更新入口。
+- tests docs 链接该矩阵。
+
+验证：
+
+```bash
+git diff --check
+```
+
 ## Phase 3：SystemVerilog Emitter Hardening
 
 ### P3-01 覆盖 `emit-sv -o` CLI 行为（已完成）
