@@ -258,8 +258,9 @@
     "tests/python/test_file_list.py",
     "tests/python/test_llm_repair_loop.py",
     "tests/python/test_project_manifest.py",
+    "tests/python/test_project_status.py",
     "tests/python/test_run_benchmarks.py",
     "uv.lock"
   ],
-  "count": 260
+  "count": 261
 }

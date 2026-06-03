@@ -129,6 +129,30 @@ uv run python -m unittest discover -s tests/python
 git diff --check
 ```
 
+### G-06 校验 project status 文档的 Phase 0 状态声明（已完成）
+
+范围：
+
+- 新增 Python unittest，校验 `docs/project_status_zh.md` 仍命名 Phase 0
+  scope authorities。
+- 校验 current gate examples、unsupported advanced targets、Docker/Windows
+  baseline、external-toolchain non-gates 和 LLM provider placeholder schema。
+- 不修改 compiler、examples、golden payload 或项目状态文案含义。
+
+验收：
+
+- 如果 project status 误删 current validation gate、把 advanced example 写成当前
+  支持、移除 Docker/Windows 基线或把真实模型 API 写成 Phase 0 能力，Python
+  unittest 会失败。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_project_status
+uv run python -m unittest discover -s tests/python
+git diff --check
+```
+
 ## Phase 1：Parser / AST Hardening
 
 ### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态（已完成）
