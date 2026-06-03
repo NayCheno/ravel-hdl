@@ -1,0 +1,5 @@
+module IntLiteralOverflow {
+  output y: u1;
+
+  drive y = 2;
+}

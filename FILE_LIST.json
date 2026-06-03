@@ -77,6 +77,7 @@
     "examples/invalid/bad_width_helper.rvl",
     "examples/invalid/empty_reset.rvl",
     "examples/invalid/expected_module.rvl",
+    "examples/invalid/int_literal_overflow.rvl",
     "examples/invalid/missing_drive.rvl",
     "examples/invalid/unterminated_seq.rvl",
     "examples/memory_accumulator.rvl",
@@ -104,6 +105,7 @@
     "tests/golden/check_bad_width_helper.json",
     "tests/golden/check_empty_reset.json",
     "tests/golden/check_expected_module_parse_error.json",
+    "tests/golden/check_int_literal_overflow.json",
     "tests/golden/check_missing_drive.json",
     "tests/golden/check_ready_valid_parse_error.json",
     "tests/golden/check_unterminated_seq_parse_error.json",
@@ -115,5 +117,5 @@
     "tests/python/test_llm_repair_loop.py",
     "tests/python/test_run_benchmarks.py"
   ],
-  "count": 114
+  "count": 116
 }

@@ -24,6 +24,8 @@
 - parsed RHS 中的 `zext` / `sext` / `trunc` 已做最小 call shape check：
   必须写成两个参数，第二个参数必须是正整数字面量；错误使用 `RVL0601`。
   这仍不是 typed width checking。
+- direct integer literal assignment 已对 `bit` / `uN` target 做最小 fit check；
+  放不下时报 `RVL0610`。复杂表达式、signed target 和 reset literal 仍未纳入。
 - `ravel-emit-sv` 的 `lower_expr` 当前原样返回 RHS；不会 lower helper、enum
   constant、typed literal 或位宽转换。
 - `examples/saturating_add.rvl` 能通过当前 check，但这只证明 raw RHS 中的
@@ -94,7 +96,8 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 | `RVL0005`-`RVL0009` | parser | assignment RHS expression parse errors, only after expression parser exists |
 | `RVL0601` | checker | parsed width helper call shape errors |
 | `RVL0602`-`RVL0609` | checker | expression name / literal / additional helper shape errors |
-| `RVL0610`-`RVL0619` | checker | width mismatch and explicit conversion errors |
+| `RVL0610` | checker | direct integer literal does not fit `bit` / `uN` assignment target |
+| `RVL0611`-`RVL0619` | checker | width mismatch and explicit conversion errors |
 | `RVL0620`-`RVL0629` | checker | assignment compatibility errors |
 
 新增 code 时必须同步 owning tests、CLI JSON contract/golden、

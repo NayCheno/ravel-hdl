@@ -41,8 +41,9 @@ docs 同步完成后，才能进入 current support 声明。
 - `docs/benchmark_graduation_criteria_zh.md` 定义 advanced benchmark 升级规则。
 - `ravel-ast` / `ravel-parser` 已有 internal seed `Expr` AST 和 `parse_expr`
   parser tests；assignment AST nodes carry serde-skipped parsed RHS when
-  available, checker uses parsed RHS references with raw fallback and validates
-  width helper call shape, and emitter / `ast-json` still keep raw-RHS behavior.
+  available, checker uses parsed RHS references with raw fallback, validates
+  width helper call shape, and checks direct integer literal fit for `bit` /
+  `uN` assignment targets; emitter / `ast-json` still keep raw-RHS behavior.
 
 ## 不作为进入条件
 

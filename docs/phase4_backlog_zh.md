@@ -464,6 +464,30 @@ cargo test -p ravel-cli --test diagnostics_json
 make validate
 ```
 
+### P6E-06 检查 direct integer literal 是否适配 assignment target（已完成）
+
+范围：
+
+- 对 parsed RHS 中直接出现的整数字面量做最小 fit check。
+- 覆盖 `drive`、limited `comb` 和 `seq` assignment。
+- 当前只检查 `bit` / `uN` assignment target。
+- 新增 `RVL0610` 用于整数字面量无法放入目标位宽。
+- 不检查复杂表达式、signed target、reset literal、隐式扩展/截断或 helper lowering。
+
+验收：
+
+- checker unit tests 覆盖 `drive` / `comb` / `seq` 三类 assignment。
+- CLI JSON golden 覆盖 `examples/invalid/int_literal_overflow.rvl`。
+- diagnostics taxonomy 和 LLM generation contract 同步 `RVL0610`。
+
+验证：
+
+```bash
+cargo test -p ravel-check
+cargo test -p ravel-cli --test diagnostics_json
+make validate
+```
+
 ## Phase 6+ Parking Lot
 
 以下仍是设计目标，不是下一批实现 gate：

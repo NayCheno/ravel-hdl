@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0610",
+      "hint": "Use a literal within the target width or increase the target type width.",
+      "message": "integer literal `2` does not fit target `y` of type u1",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/int_literal_overflow.rvl",
+        "line": 4,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}

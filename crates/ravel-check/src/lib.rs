@@ -29,6 +29,7 @@ pub fn check_module(module: &Module) -> Vec<Diagnostic> {
     cx.check_comb_blocks(module);
     cx.check_drives(module);
     cx.check_rhs_references(module);
+    cx.check_assignment_expression_widths(module);
     cx.check_clock_reset(module);
     cx.diagnostics
 }
@@ -293,6 +294,56 @@ impl Checker {
         }
     }
 
+    fn check_assignment_expression_widths(&mut self, module: &Module) {
+        for seq in &module.seqs {
+            for assign in &seq.assigns {
+                self.check_assignment_expr_width(
+                    &assign.lhs,
+                    assign.rhs_expr.as_ref(),
+                    &assign.span,
+                );
+            }
+        }
+
+        for comb in &module.combs {
+            for assign in &comb.assigns {
+                self.check_assignment_expr_width(
+                    &assign.lhs,
+                    assign.rhs_expr.as_ref(),
+                    &assign.span,
+                );
+            }
+        }
+
+        for drive in &module.drives {
+            self.check_assignment_expr_width(&drive.lhs, drive.rhs_expr.as_ref(), &drive.span);
+        }
+    }
+
+    fn check_assignment_expr_width(&mut self, lhs: &str, rhs_expr: Option<&Expr>, span: &Span) {
+        let Some(Expr::IntLiteral(value)) = rhs_expr else {
+            return;
+        };
+        let Some(target_ty) = self.symbols.get(lhs).map(|symbol| symbol.ty.clone()) else {
+            return;
+        };
+        let Some(width) = unsigned_target_width(&target_ty) else {
+            return;
+        };
+
+        if !int_literal_fits_unsigned_width(value, width) {
+            self.error(
+                "RVL0610",
+                format!(
+                    "integer literal `{value}` does not fit target `{lhs}` of type {}",
+                    type_label(&target_ty)
+                ),
+                Some(span.clone()),
+            )
+            .with_hint("Use a literal within the target width or increase the target type width.");
+        }
+    }
+
     fn check_rhs_symbols(&mut self, rhs_expr: Option<&Expr>, rhs: &str, span: &Span) {
         let mut reported = HashSet::<String>::new();
         if let Some(expr) = rhs_expr {
@@ -495,6 +546,39 @@ fn width_helper_hint() -> &'static str {
     "Use `zext(expr, width)`, `sext(expr, width)`, or `trunc(expr, width)` with a positive integer width literal."
 }
 
+fn unsigned_target_width(ty: &Type) -> Option<u32> {
+    match ty {
+        Type::Bit => Some(1),
+        Type::UInt(width) => Some(*width),
+        _ => None,
+    }
+}
+
+fn int_literal_fits_unsigned_width(value: &str, width: u32) -> bool {
+    let Ok(value) = value.parse::<u128>() else {
+        return false;
+    };
+    if width == 0 {
+        return false;
+    }
+    if width >= 128 {
+        return true;
+    }
+    value <= ((1u128 << width) - 1)
+}
+
+fn type_label(ty: &Type) -> String {
+    match ty {
+        Type::Bit => "bit".to_string(),
+        Type::Bool => "bool".to_string(),
+        Type::Clock => "clock".to_string(),
+        Type::Reset => "reset".to_string(),
+        Type::UInt(width) => format!("u{width}"),
+        Type::Int(width) => format!("i{width}"),
+        Type::Custom(name) | Type::Raw(name) => name.clone(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -669,6 +753,57 @@ module BadWidthHelper {{
                     .expect("RVL0601 should be reported")
                     .message,
                 expected_message
+            );
+        }
+    }
+
+    #[test]
+    fn reports_integer_literal_that_does_not_fit_assignment_target() {
+        let cases = [
+            (
+                "drive-literal",
+                r#"
+module BadDriveLiteral {
+  output y: u1;
+  drive y = 2;
+}
+"#,
+            ),
+            (
+                "comb-literal",
+                r#"
+module BadCombLiteral {
+  output y: u1;
+  wire tmp: bit;
+  comb {
+    tmp = 2;
+  }
+  drive y = tmp;
+}
+"#,
+            ),
+            (
+                "seq-literal",
+                r#"
+module BadSeqLiteral {
+  input clk: clock;
+  input rst: reset;
+  output y: u1;
+  reg r: u1 reset 0;
+  seq on rising(clk) reset rst {
+    r := 2;
+  }
+  drive y = r;
+}
+"#,
+            ),
+        ];
+
+        for (name, source) in cases {
+            let diagnostics = diagnostics_for(source);
+            assert!(
+                codes(&diagnostics).contains(&"RVL0610"),
+                "case {name} should report RVL0610, got {diagnostics:#?}"
             );
         }
     }

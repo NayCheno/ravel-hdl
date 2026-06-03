@@ -154,6 +154,10 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_bad_width_helper.json"),
         ),
         (
+            "examples/invalid/int_literal_overflow.rvl",
+            include_str!("../../../tests/golden/check_int_literal_overflow.json"),
+        ),
+        (
             "examples/invalid/expected_module.rvl",
             include_str!("../../../tests/golden/check_expected_module_parse_error.json"),
         ),
@@ -239,6 +243,30 @@ fn bad_width_helper_json_preserves_assignment_span_and_hint() {
     assert!(span.is_object(), "RVL0601 should include a source span");
     assert!(normalized_path(&span["file"]).ends_with("examples/invalid/bad_width_helper.rvl"));
     assert_eq!(span["line"], 7);
+    assert_eq!(span["column"], 1);
+}
+
+#[test]
+fn int_literal_overflow_json_preserves_assignment_span_and_hint() {
+    let payload = payload_for(workspace_path("examples/invalid/int_literal_overflow.rvl"));
+
+    assert_check_payload_contract(&payload, false);
+    let diagnostic = &payload["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "RVL0610");
+    assert_eq!(diagnostic["severity"], "Error");
+    assert_eq!(
+        diagnostic["message"],
+        "integer literal `2` does not fit target `y` of type u1"
+    );
+    assert_eq!(
+        diagnostic["hint"],
+        "Use a literal within the target width or increase the target type width."
+    );
+
+    let span = &diagnostic["span"];
+    assert!(span.is_object(), "RVL0610 should include a source span");
+    assert!(normalized_path(&span["file"]).ends_with("examples/invalid/int_literal_overflow.rvl"));
+    assert_eq!(span["line"], 4);
     assert_eq!(span["column"], 1);
 }
 
@@ -643,6 +671,16 @@ module BadWidthHelperShape {
   input a: u8;
   output y: u9;
   drive y = zext(a);
+}
+"#,
+        ),
+        (
+            "int-literal-overflow",
+            "RVL0610",
+            r#"
+module IntLiteralOverflow {
+  output y: u1;
+  drive y = 2;
 }
 "#,
         ),
