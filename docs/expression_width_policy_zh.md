@@ -103,3 +103,7 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 
 在这些测试和文档到位之前，不应把 ready/valid、sync memory 或 pipeline
 examples 升级为当前支持能力。
+
+Ready/valid 的第一垂直切片计划见 `docs/ready_valid_slice_plan_zh.md`。该计划
+需要 field-level symbol 和 lowering 支持；在 expression AST 覆盖 field access
+前，不应通过 ad hoc raw-string replacement 实现 stream field 语义。

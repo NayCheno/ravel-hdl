@@ -266,7 +266,7 @@ make validate
 git diff --check
 ```
 
-### P6R-04 设计 ready/valid primitive 的最小垂直切片
+### P6R-04 设计 ready/valid primitive 的最小垂直切片（已完成）
 
 范围：
 
@@ -278,6 +278,7 @@ git diff --check
 
 - 有明确 grammar / parser / checker / emitter / tests / docs checklist。
 - 不把 pipeline、FIFO 或 memory example 纳入同一切片。
+- `docs/ready_valid_slice_plan_zh.md` 记录 stream flattening contract、field ownership、checker/emitter rules、non-goals 和 graduation rule。
 
 验证：
 

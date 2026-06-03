@@ -65,6 +65,7 @@
     "docs/issue_backlog_zh.md",
     "docs/phase4_backlog_zh.md",
     "docs/project_status_zh.md",
+    "docs/ready_valid_slice_plan_zh.md",
     "docs/source_notes.md",
     "examples/counter.rvl",
     "examples/fsm_arbiter.rvl",
@@ -108,5 +109,5 @@
     "tests/python/test_llm_repair_loop.py",
     "tests/python/test_run_benchmarks.py"
   ],
-  "count": 107
+  "count": 108
 }
