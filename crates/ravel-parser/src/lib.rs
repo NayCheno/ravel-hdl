@@ -283,3 +283,61 @@ fn is_ident(s: &str) -> bool {
     matches!(chars.next(), Some(c) if c.is_ascii_alphabetic() || c == '_')
         && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_counter_mvp_subset() {
+        let module = parse_module(
+            include_str!("../../../examples/counter.rvl"),
+            "examples/counter.rvl",
+        )
+        .expect("counter example should parse");
+
+        assert_eq!(module.name, "Counter");
+        assert_eq!(module.ports.len(), 4);
+        assert_eq!(module.regs.len(), 1);
+        assert_eq!(module.seqs.len(), 1);
+        assert_eq!(module.drives.len(), 1);
+
+        assert_eq!(module.ports[0].name, "clk");
+        assert_eq!(module.ports[0].direction, Direction::Input);
+        assert_eq!(module.ports[0].ty, Type::Clock);
+        assert_eq!(module.ports[3].name, "value");
+        assert_eq!(module.ports[3].direction, Direction::Output);
+        assert_eq!(module.ports[3].ty, Type::UInt(8));
+
+        assert_eq!(module.regs[0].name, "count");
+        assert_eq!(module.regs[0].ty, Type::UInt(8));
+        assert_eq!(module.regs[0].reset, "0");
+
+        let seq = &module.seqs[0];
+        assert_eq!(seq.clock, "clk");
+        assert_eq!(seq.reset, "rst");
+        assert_eq!(seq.assigns.len(), 1);
+        assert_eq!(seq.assigns[0].lhs, "count");
+        assert_eq!(seq.assigns[0].rhs, "en ? count + 1 : count");
+
+        assert_eq!(module.drives[0].lhs, "value");
+        assert_eq!(module.drives[0].rhs, "count");
+    }
+
+    #[test]
+    fn reports_bad_line_for_unsupported_stream_syntax() {
+        let err = parse_module(
+            include_str!("../../../examples/ready_valid_pipeline.rvl"),
+            "examples/ready_valid_pipeline.rvl",
+        )
+        .expect_err("advanced stream syntax is not in the Phase 0 parser");
+
+        match err {
+            ParseError::BadLine { line, text } => {
+                assert_eq!(line, 6);
+                assert_eq!(text, "stream in: input ready_valid<u32>;");
+            }
+            other => panic!("expected BadLine, got {other:?}"),
+        }
+    }
+}

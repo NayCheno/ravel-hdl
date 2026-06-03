@@ -160,6 +160,7 @@ version = "0.1.0"
 dependencies = [
  "ravel-ast",
  "ravel-diagnostics",
+ "ravel-parser",
  "ravel-span",
 ]
 
@@ -188,6 +189,8 @@ name = "ravel-emit-sv"
 version = "0.1.0"
 dependencies = [
  "ravel-ast",
+ "ravel-check",
+ "ravel-parser",
 ]
 
 [[package]]

@@ -8,3 +8,6 @@ license.workspace = true
 ravel-ast = { path = "../ravel-ast" }
 ravel-diagnostics = { path = "../ravel-diagnostics" }
 ravel-span = { path = "../ravel-span" }
+
+[dev-dependencies]
+ravel-parser = { path = "../ravel-parser" }

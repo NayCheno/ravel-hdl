@@ -32,6 +32,7 @@ cargo fmt --all --check
 cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 cargo run -p ravel-cli -- check examples/counter.rvl
+cargo run -p ravel-cli -- ast-json examples/counter.rvl
 cargo run -p ravel-cli -- emit-sv examples/counter.rvl
 uv run python scripts/run_benchmarks.py --help
 uv run python scripts/analyze_results.py --help
@@ -42,8 +43,8 @@ Result: passed in Docker Ubuntu 24.04.
 
 Known validation gaps:
 
-- `cargo test --workspace` currently runs successfully but there are no Rust unit, integration, or golden tests yet.
-- `tests/golden/counter.sv` is not wired into an automated test.
+- Rust tests are seed-scale only; parser/checker/emitter coverage is focused on Phase 0 behavior and is not exhaustive.
+- CLI behavior is validated by `make validate`, not by dedicated Rust integration-test harnesses yet.
 - Verilator, Icarus, Yosys, CIRCT, and MLIR tools are not installed in the Phase 0 Docker image and are not required gates.
 
 Current compiler skeleton supports the small MVP subset in `examples/counter.rvl`.

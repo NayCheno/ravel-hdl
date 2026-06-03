@@ -331,3 +331,89 @@ impl Checker {
         self.diagnostics.last_mut().expect("diagnostic just pushed")
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn diagnostics_for(source: &str) -> Vec<Diagnostic> {
+        let module =
+            ravel_parser::parse_module(source, "test.rvl").expect("checker fixture should parse");
+        check_module(&module)
+    }
+
+    fn codes(diagnostics: &[Diagnostic]) -> Vec<&str> {
+        diagnostics
+            .iter()
+            .map(|diagnostic| diagnostic.code.as_str())
+            .collect()
+    }
+
+    #[test]
+    fn accepts_counter_mvp_subset() {
+        let diagnostics = diagnostics_for(include_str!("../../../examples/counter.rvl"));
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected no diagnostics, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_missing_output_drive() {
+        let diagnostics =
+            diagnostics_for(include_str!("../../../examples/invalid/missing_drive.rvl"));
+
+        assert!(codes(&diagnostics).contains(&"RVL0201"));
+    }
+
+    #[test]
+    fn reports_seq_assignment_to_non_register() {
+        let diagnostics = diagnostics_for(include_str!(
+            "../../../examples/invalid/bad_reg_assignment.rvl"
+        ));
+
+        assert!(codes(&diagnostics).contains(&"RVL0303"));
+    }
+
+    #[test]
+    fn reports_duplicate_symbol() {
+        let diagnostics = diagnostics_for(
+            r#"
+module DuplicateSymbol {
+  input a: bit;
+  output a: bit;
+
+  drive a = 0;
+}
+"#,
+        );
+
+        assert!(codes(&diagnostics).contains(&"RVL0101"));
+    }
+
+    #[test]
+    fn reports_clock_and_reset_type_errors() {
+        let diagnostics = diagnostics_for(
+            r#"
+module BadClockReset {
+  input clk: bit;
+  input rst: bit;
+  output y: u8;
+
+  reg count: u8 reset 0;
+
+  seq on rising(clk) reset rst {
+    count := count;
+  }
+
+  drive y = count;
+}
+"#,
+        );
+        let codes = codes(&diagnostics);
+
+        assert!(codes.contains(&"RVL0301"));
+        assert!(codes.contains(&"RVL0307"));
+    }
+}

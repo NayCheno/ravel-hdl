@@ -26,7 +26,7 @@ RavelHDL 是一门人类可读、LLM 易生成、编译器可严格检查的硬�
 
 - `wire` / `comb` 已能被 parser/AST/checker/emitter 处理一部分，但表达式仍是 raw string，没有宽度检查或函数 lower。
 - `assert` 目前只被 parser/AST 接收，SystemVerilog emitter 仅保留为注释，不等价于 formal assertion 支持。
-- `tests/golden/counter.sv` 是人工 golden 文件，尚未接入自动 golden test。
+- `tests/golden/counter.sv` 已接入 seed golden test，但目前只覆盖 counter-class subset。
 
 ## 当前不支持能力
 
@@ -67,7 +67,7 @@ Phase 1：parser / AST hardening。
 
 - 为当前 MVP 语法补 parser unit tests。
 - 为 `ast-json examples/counter.rvl` 补 CLI 验证。
-- 暂不扩展新语法。
+- 暂不扩展新语法；advanced stream syntax 仍作为 unsupported target 测试记录。
 
 Phase 2：checker hardening。
 
@@ -150,6 +150,7 @@ cargo fmt --all --check
 cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 cargo run -p ravel-cli -- check examples/counter.rvl
+cargo run -p ravel-cli -- ast-json examples/counter.rvl
 cargo run -p ravel-cli -- emit-sv examples/counter.rvl
 uv run python scripts/run_benchmarks.py --help
 uv run python scripts/analyze_results.py --help
@@ -174,8 +175,8 @@ circt-opt --version
 - [x] Docker Ubuntu 24.04 开发环境已定义。
 - [x] Windows + Docker Desktop 推荐流程已记录。
 - [x] Phase 0 validation commands 已定义。
-- [ ] Rust unit tests 覆盖 parser/checker/emitter。
-- [ ] SystemVerilog golden test 自动化。
+- [x] Rust seed tests 覆盖 parser/checker/emitter Phase 0 行为。
+- [x] SystemVerilog counter golden test 自动化。
+- [x] CI workflow 覆盖 Rust gate、counter CLI gate 和 Python help gate。
 - [ ] Python harness 依赖通过 `pyproject.toml` / `uv.lock` 锁定。
-- [ ] CI 覆盖 Python help gate。
 - [ ] issue tracker 拆分 Phase 1-3 work items。

@@ -95,3 +95,27 @@ fn lower_expr(expr: &str) -> String {
     // lower zext/sext/trunc, enum constants, and typed integer literals.
     expr.to_string()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn emits_counter_golden_systemverilog() {
+        let module = ravel_parser::parse_module(
+            include_str!("../../../examples/counter.rvl"),
+            "examples/counter.rvl",
+        )
+        .expect("counter example should parse");
+        let diagnostics = ravel_check::check_module(&module);
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected checked counter before emission, got {diagnostics:#?}"
+        );
+        assert_eq!(
+            emit_systemverilog(&module),
+            include_str!("../../../tests/golden/counter.sv")
+        );
+    }
+}

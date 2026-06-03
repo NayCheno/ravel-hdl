@@ -6,3 +6,7 @@ license.workspace = true
 
 [dependencies]
 ravel-ast = { path = "../ravel-ast" }
+
+[dev-dependencies]
+ravel-check = { path = "../ravel-check" }
+ravel-parser = { path = "../ravel-parser" }

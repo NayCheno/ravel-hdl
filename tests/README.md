@@ -10,4 +10,11 @@ Suggested test layers:
 6. Verilator/Icarus simulation tests;
 7. Yosys synthesis smoke tests.
 
-The seed package includes golden output for the counter example and a basic Rust CI workflow.
+The seed package includes golden output for the counter example and a basic
+`make validate` CI workflow.
+
+Current automated seed coverage:
+
+- parser unit tests for the counter-class Phase 0 subset;
+- checker diagnostics tests for missing drives, invalid seq targets, duplicate symbols, and clock/reset type errors;
+- SystemVerilog golden test for `examples/counter.rvl`.
