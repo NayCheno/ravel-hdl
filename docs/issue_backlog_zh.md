@@ -224,6 +224,29 @@ uv run python -m unittest discover -s tests/python
 git diff --check
 ```
 
+### G-10 校验 validation 文档与 Makefile gate 一致（已完成）
+
+范围：
+
+- 新增 Python unittest，解析 `Makefile` 中 `validate` 的依赖 target 和命令。
+- 校验 `VALIDATION.md` 的 container command block 与展开后的 `make validate`
+  命令完全一致。
+- 校验 host Docker commands 和 future-toolchain non-gate 说明仍存在。
+- 不修改 Makefile、compiler、examples 或 golden payload。
+
+验收：
+
+- 如果 `make validate` 增删命令但 `VALIDATION.md` 未同步，Python unittest 会失败。
+- 如果 validation 文档把 Verilator/Yosys/CIRCT/MLIR 写成 Phase 0 gate，测试会失败。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_validation_doc
+uv run python -m unittest discover -s tests/python
+git diff --check
+```
+
 ## Phase 1：Parser / AST Hardening
 
 ### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态（已完成）

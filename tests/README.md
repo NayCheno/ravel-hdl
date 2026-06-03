@@ -34,6 +34,7 @@ Current automated seed coverage:
 - Python unittest coverage for `README.md` project identity, Phase 0 quick-start entrypoints, Windows Docker baseline, limited-gate wording, advanced-target limitations, and links to authoritative status docs;
 - Python unittest coverage for `examples/status.json` top-level example classification, manifest limited-gate alignment, and `make validate` command alignment;
 - Python unittest coverage for `.github/workflows/ci.yml` Rust/uv setup, single `make validate` entrypoint, and absence of future-toolchain Phase 0 gates;
+- Python unittest coverage for `VALIDATION.md` container command alignment with expanded `make validate`, host Docker commands, and future-toolchain non-gate wording;
 - benchmark JSONL seed schema documented in `docs/benchmark_jsonl_schema.md`;
 - canonical source formatting golden and round-trip tests for counter-class and limited `wire` / `comb` / `assert` source via `ravel-format`;
 - SystemVerilog golden tests for `examples/counter.rvl`, `examples/saturating_add.rvl`, `examples/ready_valid_pass.rvl`, `examples/ready_valid_fire.rvl`, `examples/ready_valid_when.rvl`, `examples/guarded_sync_memory.rvl`, `examples/single_port_mem.rvl`, direct helper-call lowering, binary helper-call lowering, comparison lowering, ternary lowering, boolean lowering, and the limited `wire` / `comb` / `assert` emitter contract.
