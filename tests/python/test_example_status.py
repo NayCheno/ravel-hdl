@@ -11,6 +11,8 @@ MAKEFILE = ROOT / "Makefile"
 README = ROOT / "README.md"
 PROJECT_STATUS = ROOT / "docs" / "project_status_zh.md"
 CLI_TEST = ROOT / "crates" / "ravel-cli" / "tests" / "cli.rs"
+DIAGNOSTICS_JSON_TEST = ROOT / "crates" / "ravel-cli" / "tests" / "diagnostics_json.rs"
+DIAGNOSTICS_MATRIX = ROOT / "docs" / "diagnostics_coverage_zh.md"
 FORMAT_LIB = ROOT / "crates" / "ravel-format" / "src" / "lib.rs"
 
 ALLOWED_STATUSES = {
@@ -58,6 +60,11 @@ def format_golden_for(example_path: str) -> str:
 def ast_json_golden_for(example_path: str) -> str:
     stem = Path(example_path).stem
     return f"tests/golden/ast_{stem}.json"
+
+
+def check_json_golden_for(example_path: str) -> str:
+    stem = Path(example_path).stem
+    return f"tests/golden/check_{stem}.json"
 
 
 class ExampleStatusTest(unittest.TestCase):
@@ -169,6 +176,29 @@ class ExampleStatusTest(unittest.TestCase):
             elif status == "advanced_design_target":
                 self.assertFalse((ROOT / golden).exists(), golden)
                 self.assertNotIn(f'"ast-json", "{path}"', cli_test)
+
+    def test_current_gates_have_check_json_ok_golden_coverage(self) -> None:
+        diagnostics_test = DIAGNOSTICS_JSON_TEST.read_text(encoding="utf-8")
+        matrix = DIAGNOSTICS_MATRIX.read_text(encoding="utf-8")
+
+        for entry in example_entries():
+            path = entry["path"]
+            status = entry["status"]
+            assert isinstance(path, str)
+            golden = check_json_golden_for(path)
+
+            if status in {"phase0_mvp_gate", "limited_current_gate"}:
+                self.assertTrue((ROOT / golden).is_file(), golden)
+                self.assertIn(f'"{path}"', diagnostics_test)
+                include_path = re.escape(f"../../../{golden}")
+                self.assertRegex(
+                    diagnostics_test,
+                    rf'include_str!\(\s*"{include_path}"\s*\)',
+                )
+                self.assertIn(f"`{path}`", matrix)
+                self.assertIn(f"`{golden}`", matrix)
+            elif status == "advanced_design_target":
+                self.assertFalse((ROOT / golden).exists(), golden)
 
 
 if __name__ == "__main__":
