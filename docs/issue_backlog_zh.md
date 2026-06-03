@@ -368,11 +368,13 @@ make validate
 ## Parking Lot：Phase 4+
 
 Phase 4+ 和 Phase 6 readiness 的下一批 issue-sized tasks 已拆到
-`docs/phase4_backlog_zh.md`。以下能力仍保持设计目标状态，不是当前
-Phase 4-6 readiness gate：
+`docs/phase4_backlog_zh.md`。`examples/ready_valid_pass.rvl`、
+`examples/ready_valid_fire.rvl`、`examples/ready_valid_when.rvl`、
+`examples/single_port_mem.rvl` 和 `examples/guarded_sync_memory.rvl`
+已经是 limited gates；以下仍是后续 advanced targets：
 
-- ready/valid pipeline / FIFO / `fire` helper；
-- sync memory primitive；
+- ready/valid pipeline / FIFO / registered backpressure scheduling；
+- memory accumulator、memory method-call surface、ready-valid memory integration；
 - pipeline/QoR hints；
 - Verilator/Yosys gates；
 - CIRCT/MLIR backend。
