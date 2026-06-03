@@ -39,6 +39,8 @@ docs 同步完成后，才能进入 current support 声明。
 - `docs/ready_valid_slice_plan_zh.md` 定义 ready/valid 第一垂直切片；
 - `docs/sync_memory_slice_plan_zh.md` 定义 sync memory 第一垂直切片；
 - `docs/benchmark_graduation_criteria_zh.md` 定义 advanced benchmark 升级规则。
+- `ravel-ast` / `ravel-parser` 已有 internal seed `Expr` AST 和 `parse_expr`
+  parser tests；它尚未接入 checker、emitter 或 `ast-json`。
 
 ## 不作为进入条件
 

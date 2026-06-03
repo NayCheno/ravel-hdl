@@ -100,7 +100,8 @@ Sized integer and non-built-in types serialize as tagged objects:
 
 The current parser stores expressions as raw strings. `ast-json` does not prove
 expression syntax, symbol references, width inference, truncation, extension, or
-hardware type semantics.
+hardware type semantics. The internal seed `Expr` parser is not currently
+reflected in `ast-json` output.
 
 ## Span Encoding
 

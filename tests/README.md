@@ -16,6 +16,7 @@ The seed package includes golden output for the counter example and a basic
 Current automated seed coverage:
 
 - parser unit tests for the counter-class Phase 0 subset, limited `wire` / `comb` / `assert` skeleton syntax, and parse diagnostic mapping;
+- parser unit tests for the internal seed `Expr` parser; module AST JSON still stores raw RHS strings;
 - checker diagnostics tests for missing drives, empty reset values, invalid seq targets, duplicate symbols, conservative RHS symbol references, and clock/reset type errors;
 - CLI integration tests for `check`, `check --json`, `emit-sv` stdout/file output, invalid `emit-sv`, `ast-json`, and `format`;
 - AST JSON schema documentation and golden fixture for `examples/counter.rvl`;

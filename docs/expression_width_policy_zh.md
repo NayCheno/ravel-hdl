@@ -9,7 +9,11 @@
 
 - `ravel-ast` 中 `Drive`、`CombAssign`、`SeqAssign` 的 `rhs` 都是 raw
   string；`Reg.reset` 也是 raw string。
-- `ravel-parser` 只按 `=`, `:=`, `reset` 分割并 trim RHS，不解析表达式。
+- `parse_module` 仍只按 `=`, `:=`, `reset` 分割并 trim RHS，module AST JSON
+  仍保存 raw string。
+- `ravel_parser::parse_expr` 已有 seed internal API，可解析 counter 和
+  saturating-add style RHS 的最小 `Expr` AST；它还没有接入 `parse_module`、
+  checker 或 emitter。
 - `ravel-check` 只做保守 RHS identifier scanner；`zext`、`sext`、`trunc`、
   `true`、`false` 被视作内建名字，避免误报 `RVL0501`。
 - `ravel-emit-sv` 的 `lower_expr` 当前原样返回 RHS；不会 lower helper、enum

@@ -15,6 +15,302 @@ pub enum ParseError {
     UnterminatedModule,
 }
 
+#[derive(Clone, Debug, Error, PartialEq, Eq)]
+pub enum ExprParseError {
+    #[error("empty expression")]
+    Empty,
+    #[error("unexpected token `{token}`")]
+    UnexpectedToken { token: String },
+    #[error("unexpected end of expression")]
+    UnexpectedEof,
+    #[error("trailing token `{token}`")]
+    TrailingToken { token: String },
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum ExprToken {
+    Ident(String),
+    Int(String),
+    Symbol(&'static str),
+}
+
+impl ExprToken {
+    fn text(&self) -> String {
+        match self {
+            ExprToken::Ident(text) | ExprToken::Int(text) => text.clone(),
+            ExprToken::Symbol(text) => (*text).to_string(),
+        }
+    }
+}
+
+struct ExprParser {
+    tokens: Vec<ExprToken>,
+    pos: usize,
+}
+
+pub fn parse_expr(src: &str) -> Result<Expr, ExprParseError> {
+    let tokens = lex_expr(src)?;
+    if tokens.is_empty() {
+        return Err(ExprParseError::Empty);
+    }
+    let mut parser = ExprParser { tokens, pos: 0 };
+    let expr = parser.parse_ternary()?;
+    if let Some(token) = parser.peek() {
+        return Err(ExprParseError::TrailingToken {
+            token: token.text(),
+        });
+    }
+    Ok(expr)
+}
+
+fn lex_expr(src: &str) -> Result<Vec<ExprToken>, ExprParseError> {
+    let bytes = src.as_bytes();
+    let mut tokens = Vec::new();
+    let mut i = 0;
+
+    while i < bytes.len() {
+        let c = bytes[i] as char;
+        if c.is_ascii_whitespace() {
+            i += 1;
+            continue;
+        }
+
+        if c.is_ascii_digit() {
+            let start = i;
+            i += 1;
+            while i < bytes.len() {
+                let next = bytes[i] as char;
+                if next.is_ascii_alphanumeric() || next == '_' || next == '\'' {
+                    i += 1;
+                } else {
+                    break;
+                }
+            }
+            tokens.push(ExprToken::Int(src[start..i].to_string()));
+            continue;
+        }
+
+        if is_ident_start(c) {
+            let start = i;
+            i += 1;
+            while i < bytes.len() && is_ident_continue(bytes[i] as char) {
+                i += 1;
+            }
+            tokens.push(ExprToken::Ident(src[start..i].to_string()));
+            continue;
+        }
+
+        if let Some(symbol) = src[i..].strip_prefix("==").map(|_| "==") {
+            tokens.push(ExprToken::Symbol(symbol));
+            i += symbol.len();
+            continue;
+        }
+        if let Some(symbol) = src[i..].strip_prefix("!=").map(|_| "!=") {
+            tokens.push(ExprToken::Symbol(symbol));
+            i += symbol.len();
+            continue;
+        }
+        if let Some(symbol) = src[i..].strip_prefix("<=").map(|_| "<=") {
+            tokens.push(ExprToken::Symbol(symbol));
+            i += symbol.len();
+            continue;
+        }
+        if let Some(symbol) = src[i..].strip_prefix(">=").map(|_| ">=") {
+            tokens.push(ExprToken::Symbol(symbol));
+            i += symbol.len();
+            continue;
+        }
+        if let Some(symbol) = src[i..].strip_prefix("&&").map(|_| "&&") {
+            tokens.push(ExprToken::Symbol(symbol));
+            i += symbol.len();
+            continue;
+        }
+        if let Some(symbol) = src[i..].strip_prefix("||").map(|_| "||") {
+            tokens.push(ExprToken::Symbol(symbol));
+            i += symbol.len();
+            continue;
+        }
+
+        let symbol = match c {
+            '!' => "!",
+            '+' => "+",
+            '-' => "-",
+            '<' => "<",
+            '>' => ">",
+            '?' => "?",
+            ':' => ":",
+            '(' => "(",
+            ')' => ")",
+            ',' => ",",
+            _ => {
+                return Err(ExprParseError::UnexpectedToken {
+                    token: c.to_string(),
+                });
+            }
+        };
+        tokens.push(ExprToken::Symbol(symbol));
+        i += symbol.len();
+    }
+
+    Ok(tokens)
+}
+
+impl ExprParser {
+    fn parse_ternary(&mut self) -> Result<Expr, ExprParseError> {
+        let cond = self.parse_or()?;
+        if !self.take_symbol("?") {
+            return Ok(cond);
+        }
+
+        let when_true = self.parse_ternary()?;
+        self.expect_symbol(":")?;
+        let when_false = self.parse_ternary()?;
+        Ok(Expr::Ternary {
+            cond: Box::new(cond),
+            when_true: Box::new(when_true),
+            when_false: Box::new(when_false),
+        })
+    }
+
+    fn parse_or(&mut self) -> Result<Expr, ExprParseError> {
+        self.parse_binary(Self::parse_and, &[("||", BinaryOp::Or)])
+    }
+
+    fn parse_and(&mut self) -> Result<Expr, ExprParseError> {
+        self.parse_binary(Self::parse_equality, &[("&&", BinaryOp::And)])
+    }
+
+    fn parse_equality(&mut self) -> Result<Expr, ExprParseError> {
+        self.parse_binary(
+            Self::parse_comparison,
+            &[("==", BinaryOp::Eq), ("!=", BinaryOp::NotEq)],
+        )
+    }
+
+    fn parse_comparison(&mut self) -> Result<Expr, ExprParseError> {
+        self.parse_binary(
+            Self::parse_additive,
+            &[
+                ("<", BinaryOp::Lt),
+                ("<=", BinaryOp::Le),
+                (">", BinaryOp::Gt),
+                (">=", BinaryOp::Ge),
+            ],
+        )
+    }
+
+    fn parse_additive(&mut self) -> Result<Expr, ExprParseError> {
+        self.parse_binary(
+            Self::parse_unary,
+            &[("+", BinaryOp::Add), ("-", BinaryOp::Sub)],
+        )
+    }
+
+    fn parse_binary(
+        &mut self,
+        parse_operand: fn(&mut Self) -> Result<Expr, ExprParseError>,
+        ops: &[(&'static str, BinaryOp)],
+    ) -> Result<Expr, ExprParseError> {
+        let mut lhs = parse_operand(self)?;
+        while let Some((_, op)) = ops
+            .iter()
+            .find(|(symbol, _)| self.check_symbol(symbol))
+            .copied()
+        {
+            self.pos += 1;
+            let rhs = parse_operand(self)?;
+            lhs = Expr::Binary {
+                op,
+                lhs: Box::new(lhs),
+                rhs: Box::new(rhs),
+            };
+        }
+        Ok(lhs)
+    }
+
+    fn parse_unary(&mut self) -> Result<Expr, ExprParseError> {
+        if self.take_symbol("!") {
+            return Ok(Expr::Unary {
+                op: UnaryOp::Not,
+                expr: Box::new(self.parse_unary()?),
+            });
+        }
+        self.parse_primary()
+    }
+
+    fn parse_primary(&mut self) -> Result<Expr, ExprParseError> {
+        let Some(token) = self.take() else {
+            return Err(ExprParseError::UnexpectedEof);
+        };
+
+        match token {
+            ExprToken::Ident(name) if name == "true" => Ok(Expr::BoolLiteral(true)),
+            ExprToken::Ident(name) if name == "false" => Ok(Expr::BoolLiteral(false)),
+            ExprToken::Ident(name) => {
+                if self.take_symbol("(") {
+                    let mut args = Vec::new();
+                    if !self.check_symbol(")") {
+                        loop {
+                            args.push(self.parse_ternary()?);
+                            if !self.take_symbol(",") {
+                                break;
+                            }
+                        }
+                    }
+                    self.expect_symbol(")")?;
+                    Ok(Expr::Call { callee: name, args })
+                } else {
+                    Ok(Expr::Ident(name))
+                }
+            }
+            ExprToken::Int(value) => Ok(Expr::IntLiteral(value)),
+            ExprToken::Symbol("(") => {
+                let expr = self.parse_ternary()?;
+                self.expect_symbol(")")?;
+                Ok(expr)
+            }
+            other => Err(ExprParseError::UnexpectedToken {
+                token: other.text(),
+            }),
+        }
+    }
+
+    fn peek(&self) -> Option<&ExprToken> {
+        self.tokens.get(self.pos)
+    }
+
+    fn take(&mut self) -> Option<ExprToken> {
+        let token = self.peek()?.clone();
+        self.pos += 1;
+        Some(token)
+    }
+
+    fn check_symbol(&self, expected: &str) -> bool {
+        matches!(self.peek(), Some(ExprToken::Symbol(actual)) if *actual == expected)
+    }
+
+    fn take_symbol(&mut self, expected: &str) -> bool {
+        if self.check_symbol(expected) {
+            self.pos += 1;
+            true
+        } else {
+            false
+        }
+    }
+
+    fn expect_symbol(&mut self, expected: &str) -> Result<(), ExprParseError> {
+        if self.take_symbol(expected) {
+            Ok(())
+        } else if let Some(token) = self.peek() {
+            Err(ExprParseError::UnexpectedToken {
+                token: token.text(),
+            })
+        } else {
+            Err(ExprParseError::UnexpectedEof)
+        }
+    }
+}
+
 impl ParseError {
     pub fn to_diagnostic(&self, file: &str) -> Diagnostic {
         match self {
@@ -323,13 +619,24 @@ fn parse_comb_assign(line: &str, file: &str, line_no: usize) -> Result<CombAssig
 
 fn is_ident(s: &str) -> bool {
     let mut chars = s.chars();
-    matches!(chars.next(), Some(c) if c.is_ascii_alphabetic() || c == '_')
-        && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
+    matches!(chars.next(), Some(c) if is_ident_start(c)) && chars.all(is_ident_continue)
+}
+
+fn is_ident_start(c: char) -> bool {
+    c.is_ascii_alphabetic() || c == '_'
+}
+
+fn is_ident_continue(c: char) -> bool {
+    c.is_ascii_alphanumeric() || c == '_'
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn boxed(expr: Expr) -> Box<Expr> {
+        Box::new(expr)
+    }
 
     #[test]
     fn parses_counter_mvp_subset() {
@@ -422,6 +729,113 @@ mod tests {
         assert_eq!(module.assertions[0].property, "never tmp == 9'h1ff");
         assert_eq!(module.drives[0].lhs, "y");
         assert_eq!(module.drives[0].rhs, "tmp");
+    }
+
+    #[test]
+    fn parses_counter_rhs_expression_ast() {
+        let expr = parse_expr("en ? count + 1 : count").expect("counter RHS should parse");
+
+        assert_eq!(
+            expr,
+            Expr::Ternary {
+                cond: boxed(Expr::Ident("en".to_string())),
+                when_true: boxed(Expr::Binary {
+                    op: BinaryOp::Add,
+                    lhs: boxed(Expr::Ident("count".to_string())),
+                    rhs: boxed(Expr::IntLiteral("1".to_string())),
+                }),
+                when_false: boxed(Expr::Ident("count".to_string())),
+            }
+        );
+    }
+
+    #[test]
+    fn parses_width_helper_calls_and_comparisons() {
+        let sum = parse_expr("zext(a, 9) + zext(b, 9)").expect("helper calls should parse");
+        assert_eq!(
+            sum,
+            Expr::Binary {
+                op: BinaryOp::Add,
+                lhs: boxed(Expr::Call {
+                    callee: "zext".to_string(),
+                    args: vec![
+                        Expr::Ident("a".to_string()),
+                        Expr::IntLiteral("9".to_string())
+                    ],
+                }),
+                rhs: boxed(Expr::Call {
+                    callee: "zext".to_string(),
+                    args: vec![
+                        Expr::Ident("b".to_string()),
+                        Expr::IntLiteral("9".to_string())
+                    ],
+                }),
+            }
+        );
+
+        let overflow = parse_expr("sum > 255").expect("comparison should parse");
+        assert_eq!(
+            overflow,
+            Expr::Binary {
+                op: BinaryOp::Gt,
+                lhs: boxed(Expr::Ident("sum".to_string())),
+                rhs: boxed(Expr::IntLiteral("255".to_string())),
+            }
+        );
+
+        let truncated =
+            parse_expr("overflow ? 255 : trunc(sum, 8)").expect("ternary helper should parse");
+        assert_eq!(
+            truncated,
+            Expr::Ternary {
+                cond: boxed(Expr::Ident("overflow".to_string())),
+                when_true: boxed(Expr::IntLiteral("255".to_string())),
+                when_false: boxed(Expr::Call {
+                    callee: "trunc".to_string(),
+                    args: vec![
+                        Expr::Ident("sum".to_string()),
+                        Expr::IntLiteral("8".to_string()),
+                    ],
+                }),
+            }
+        );
+    }
+
+    #[test]
+    fn parses_boolean_operators_with_expected_precedence() {
+        let expr = parse_expr("!busy && count != 0 || done").expect("boolean RHS should parse");
+
+        assert_eq!(
+            expr,
+            Expr::Binary {
+                op: BinaryOp::Or,
+                lhs: boxed(Expr::Binary {
+                    op: BinaryOp::And,
+                    lhs: boxed(Expr::Unary {
+                        op: UnaryOp::Not,
+                        expr: boxed(Expr::Ident("busy".to_string())),
+                    }),
+                    rhs: boxed(Expr::Binary {
+                        op: BinaryOp::NotEq,
+                        lhs: boxed(Expr::Ident("count".to_string())),
+                        rhs: boxed(Expr::IntLiteral("0".to_string())),
+                    }),
+                }),
+                rhs: boxed(Expr::Ident("done".to_string())),
+            }
+        );
+    }
+
+    #[test]
+    fn expression_parser_rejects_field_access_until_stream_slice() {
+        let err = parse_expr("in.ready").expect_err("field access is not in the first Expr slice");
+
+        assert_eq!(
+            err,
+            ExprParseError::UnexpectedToken {
+                token: ".".to_string(),
+            }
+        );
     }
 
     #[test]

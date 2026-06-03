@@ -327,6 +327,33 @@ git diff --check
 git diff --check
 ```
 
+## Phase 6 Implementation Foundations
+
+以下任务开始进入 Phase 6 的前置实现，但仍不把 ready/valid、sync memory、
+pipeline/QoR hints 升级为当前支持能力。
+
+### P6E-01 增加 internal seed Expr AST 和 parser API（已完成）
+
+范围：
+
+- 在 `ravel-ast` 中增加最小 `Expr` / operator AST。
+- 在 `ravel-parser` 中增加 `parse_expr` internal API。
+- 覆盖 counter RHS、saturating-add helper calls、boolean/comparison precedence。
+- 明确 field access 仍不在第一切片，`parse_module` 继续保存 raw RHS string。
+
+验收：
+
+- parser unit tests 覆盖表达式 parser。
+- `ast-json` golden 不变化，不宣称 checker / emitter 已接入 typed expression。
+- 状态文档明确这是 internal foundation，不是用户可见语言能力升级。
+
+验证：
+
+```bash
+cargo test -p ravel-parser
+make validate
+```
+
 ## Phase 6+ Parking Lot
 
 以下仍是设计目标，不是下一批实现 gate：
