@@ -8,6 +8,8 @@ ROOT = Path(__file__).resolve().parents[2]
 EXAMPLE_STATUS = ROOT / "examples" / "status.json"
 MANIFEST = ROOT / "PROJECT_MANIFEST.json"
 MAKEFILE = ROOT / "Makefile"
+README = ROOT / "README.md"
+PROJECT_STATUS = ROOT / "docs" / "project_status_zh.md"
 
 ALLOWED_STATUSES = {
     "phase0_mvp_gate",
@@ -111,6 +113,12 @@ class ExampleStatusTest(unittest.TestCase):
             self.assertIsInstance(notes, str)
             assert isinstance(notes, str)
             self.assertTrue(notes.strip())
+
+    def test_status_index_is_discoverable_from_entry_docs(self) -> None:
+        for doc_path in [README, PROJECT_STATUS]:
+            doc = doc_path.read_text(encoding="utf-8")
+            self.assertIn("examples/status.json", doc, doc_path.as_posix())
+            self.assertIn("examples/invalid/", doc, doc_path.as_posix())
 
 
 if __name__ == "__main__":

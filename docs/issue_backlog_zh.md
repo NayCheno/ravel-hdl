@@ -297,6 +297,29 @@ uv run python -m unittest discover -s tests/python
 git diff --check
 ```
 
+### G-13 暴露 examples 状态索引到入口文档（已完成）
+
+范围：
+
+- 在 `README.md` 中链接 `examples/status.json`。
+- 明确 `examples/invalid/` 是 diagnostics fixtures，不是功能支持示例。
+- 扩展 Python unittest，校验 README 和 `docs/project_status_zh.md` 都能发现
+  `examples/status.json` 和 `examples/invalid/` 边界。
+- 不修改 compiler、examples 源码或 golden payload。
+
+验收：
+
+- 如果入口文档无法指向机器可读 examples 状态索引，Python unittest 会失败。
+- 如果入口文档丢失 invalid fixture 边界说明，测试会失败。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_example_status
+uv run python -m unittest discover -s tests/python
+git diff --check
+```
+
 ## Phase 1：Parser / AST Hardening
 
 ### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态（已完成）

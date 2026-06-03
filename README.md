@@ -81,6 +81,9 @@ one-level guard.
 Advanced examples such as `ready_valid_pipeline.rvl`, `sync_fifo.rvl`, and
 `memory_accumulator.rvl` are language-design targets and are not yet fully
 implemented in the seed compiler.
+Top-level example support status is tracked in `examples/status.json`;
+`examples/invalid/` contains diagnostics fixtures rather than feature-support
+examples.
 
 ## Repository structure
 
