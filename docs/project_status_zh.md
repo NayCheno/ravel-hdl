@@ -177,6 +177,7 @@ circt-opt --version
 - [x] Phase 0 validation commands 已定义。
 - [x] Rust seed tests 覆盖 parser/checker/emitter Phase 0 行为。
 - [x] SystemVerilog counter golden test 自动化。
+- [x] CLI integration tests 覆盖 Phase 0 happy path 和 JSON diagnostics。
 - [x] CI workflow 覆盖 Rust gate、counter CLI gate 和 Python help gate。
 - [ ] Python harness 依赖通过 `pyproject.toml` / `uv.lock` 锁定。
 - [ ] issue tracker 拆分 Phase 1-3 work items。

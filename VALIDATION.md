@@ -44,7 +44,7 @@ Result: passed in Docker Ubuntu 24.04.
 Known validation gaps:
 
 - Rust tests are seed-scale only; parser/checker/emitter coverage is focused on Phase 0 behavior and is not exhaustive.
-- CLI behavior is validated by `make validate`, not by dedicated Rust integration-test harnesses yet.
+- CLI integration tests cover the Phase 0 happy path, JSON diagnostics, AST JSON, and SV emission, but not every failure mode yet.
 - Verilator, Icarus, Yosys, CIRCT, and MLIR tools are not installed in the Phase 0 Docker image and are not required gates.
 
 Current compiler skeleton supports the small MVP subset in `examples/counter.rvl`.

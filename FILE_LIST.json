@@ -30,6 +30,7 @@
     "crates/ravel-cli/src/bin/ravelc.rs",
     "crates/ravel-cli/src/lib.rs",
     "crates/ravel-cli/src/main.rs",
+    "crates/ravel-cli/tests/cli.rs",
     "crates/ravel-diagnostics/Cargo.toml",
     "crates/ravel-diagnostics/src/lib.rs",
     "crates/ravel-emit-sv/Cargo.toml",
@@ -79,5 +80,5 @@
     "tests/README.md",
     "tests/golden/counter.sv"
   ],
-  "count": 78
+  "count": 79
 }

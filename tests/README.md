@@ -17,4 +17,5 @@ Current automated seed coverage:
 
 - parser unit tests for the counter-class Phase 0 subset;
 - checker diagnostics tests for missing drives, invalid seq targets, duplicate symbols, and clock/reset type errors;
+- CLI integration tests for `check`, `check --json`, `emit-sv`, and `ast-json`;
 - SystemVerilog golden test for `examples/counter.rvl`.
