@@ -1,0 +1,97 @@
+import json
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[2]
+README = ROOT / "README.md"
+MANIFEST = ROOT / "PROJECT_MANIFEST.json"
+
+LIMITED_GATE_EXAMPLES = {
+    "examples/ready_valid_pass.rvl",
+    "examples/ready_valid_fire.rvl",
+    "examples/ready_valid_when.rvl",
+    "examples/guarded_sync_memory.rvl",
+    "examples/single_port_mem.rvl",
+}
+
+ADVANCED_TARGETS = {
+    "ready_valid_pipeline.rvl",
+    "sync_fifo.rvl",
+    "memory_accumulator.rvl",
+}
+
+
+def readme() -> str:
+    return README.read_text(encoding="utf-8")
+
+
+def manifest() -> dict[str, object]:
+    payload = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict):
+        raise AssertionError("PROJECT_MANIFEST.json must contain an object")
+    return payload
+
+
+class ReadmeStatusTest(unittest.TestCase):
+    def test_identity_block_matches_manifest(self) -> None:
+        doc = readme()
+        payload = manifest()
+
+        self.assertIn(f"Project:   {payload['project']}", doc)
+        self.assertIn(f"Compiler:  {payload['compiler']}", doc)
+        self.assertIn(f"CLI:       {payload['cli']}", doc)
+        self.assertIn(f"Extension: {payload['extension']}", doc)
+        self.assertIn(f"Repo:      {payload['repo']}", doc)
+
+    def test_quick_start_uses_phase0_entrypoints(self) -> None:
+        doc = readme()
+
+        self.assertIn("cargo run -p ravel-cli -- check examples/counter.rvl", doc)
+        self.assertIn("cargo run -p ravel-cli -- emit-sv examples/counter.rvl", doc)
+        self.assertIn("cargo run -p ravel-cli -- ast-json examples/counter.rvl", doc)
+        self.assertIn("cargo run -p ravel-cli -- format examples/counter.rvl", doc)
+        self.assertIn("cargo run -p ravel-cli --bin ravel -- check examples/counter.rvl", doc)
+        self.assertIn("cargo run -p ravel-cli --bin ravelc -- check examples/counter.rvl", doc)
+
+    def test_windows_docker_baseline_is_the_recommended_path(self) -> None:
+        doc = readme()
+
+        self.assertIn("Docker Desktop", doc)
+        self.assertIn("Ubuntu 24.04", doc)
+        self.assertIn("docker build -t ravel-hdl-dev:ubuntu24.04 .", doc)
+        self.assertIn(
+            'docker run --rm -v "${PWD}:/workspace" -w /workspace '
+            "ravel-hdl-dev:ubuntu24.04 make validate",
+            doc,
+        )
+
+    def test_limited_gates_and_advanced_targets_are_distinguished(self) -> None:
+        doc = readme()
+
+        self.assertIn("examples/counter.rvl", doc)
+        for example in sorted(LIMITED_GATE_EXAMPLES):
+            self.assertTrue((ROOT / example).is_file(), example)
+            self.assertIn(example, doc)
+
+        for target in sorted(ADVANCED_TARGETS):
+            self.assertIn(target, doc)
+
+        self.assertIn("limited ready/valid passthrough gate", doc)
+        self.assertIn(".fire` RHS helper only", doc)
+        self.assertIn("limited single-port sync memory gate", doc)
+        self.assertIn("language-design targets", doc)
+        self.assertIn("not yet fully", doc)
+
+    def test_current_status_links_to_authoritative_docs(self) -> None:
+        doc = readme()
+
+        self.assertIn("PROJECT_MANIFEST.json", doc)
+        self.assertIn("docs/04_implementation_plan_rust_zh.md", doc)
+        self.assertIn("docs/project_status_zh.md", doc)
+        self.assertIn("make validate", doc)
+        self.assertIn("CIRCT/MLIR = staged backend target, not a day-one blocker", doc)
+
+
+if __name__ == "__main__":
+    unittest.main()

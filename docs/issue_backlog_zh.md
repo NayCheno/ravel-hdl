@@ -153,6 +153,29 @@ uv run python -m unittest discover -s tests/python
 git diff --check
 ```
 
+### G-07 校验 README 入口状态声明（已完成）
+
+范围：
+
+- 新增 Python unittest，校验 `README.md` 的 project identity 与 manifest 对齐。
+- 校验 Phase 0 quick-start commands、Windows Docker baseline、limited gates、
+  advanced targets 和 authoritative docs 链接仍存在。
+- 不修改 compiler、examples、golden payload 或 README 文案含义。
+
+验收：
+
+- 如果 README 删除 Docker 推荐流程、误删 current quick-start entrypoint、把
+  advanced examples 写成当前支持，或移除 status/manifest 链接，Python unittest
+  会失败。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_readme_status
+uv run python -m unittest discover -s tests/python
+git diff --check
+```
+
 ## Phase 1：Parser / AST Hardening
 
 ### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态（已完成）
