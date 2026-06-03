@@ -84,7 +84,7 @@ Phase 3：SystemVerilog emitter hardening。
 
 - 把 `examples/counter.rvl` 到 `tests/golden/counter.sv` 做成自动 golden test。
 - 明确 `saturating_add`、`ready_valid_pass`、`ready_valid_fire`、`ready_valid_when`、`single_port_mem` 和 `guarded_sync_memory` 已是 limited gates，但不能带动 pipeline、FIFO、memory accumulator、FSM 等 advanced examples 自动毕业。
-- `wire` / `comb` 已冻结为 limited seed surface；`assert` 保持 parser/comment skeleton。后续 P3 work 可以补对应 emitter golden，但不能暗示表达式宽度检查或 formal assertion lowering。
+- `wire` / `comb` 已冻结为 limited seed surface；`assert` 保持 parser/comment skeleton。对应 emitter golden 已锁定当前输出契约，但不能暗示表达式宽度检查或 formal assertion lowering。
 
 ## Benchmark / Evaluation Scale
 
