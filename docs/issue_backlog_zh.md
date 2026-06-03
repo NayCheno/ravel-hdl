@@ -61,6 +61,28 @@ uv run python -m unittest discover -s tests/python
 git diff --check
 ```
 
+### G-03 校验 manifest limited gates 具备 SV golden 测试资产（已完成）
+
+范围：
+
+- 扩展 `PROJECT_MANIFEST.json` Python unittest，校验 manifest 中声明的 limited
+  gate examples 都有 `tests/golden/<stem>.sv`。
+- 校验这些 example 和 SV golden 均被 `crates/ravel-cli/tests/cli.rs` 引用。
+- 不修改 compiler、examples、golden payload 或 manifest 文案。
+
+验收：
+
+- 如果 manifest 声称某 example 有 checked SystemVerilog golden gate，但 CLI
+  golden test 或 golden asset 缺失，Python unittest 会失败。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_project_manifest
+uv run python -m unittest discover -s tests/python
+git diff --check
+```
+
 ## Phase 1：Parser / AST Hardening
 
 ### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态（已完成）

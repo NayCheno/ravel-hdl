@@ -6,7 +6,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "PROJECT_MANIFEST.json"
+CLI_TEST = ROOT / "crates" / "ravel-cli" / "tests" / "cli.rs"
 PATH_REF = re.compile(r"\b((?:docs|examples)/[A-Za-z0-9_./-]+)")
+LIMITED_GATE_EXAMPLES = {
+    "examples/saturating_add.rvl",
+    "examples/ready_valid_pass.rvl",
+    "examples/ready_valid_fire.rvl",
+    "examples/ready_valid_when.rvl",
+    "examples/guarded_sync_memory.rvl",
+    "examples/single_port_mem.rvl",
+}
 
 
 def manifest() -> dict[str, object]:
@@ -95,18 +104,21 @@ class ProjectManifestTest(unittest.TestCase):
     def test_limited_gate_examples_are_present(self) -> None:
         payload = manifest()
         text = "\n".join(all_manifest_strings(payload))
-        gates = {
-            "examples/saturating_add.rvl",
-            "examples/ready_valid_pass.rvl",
-            "examples/ready_valid_fire.rvl",
-            "examples/ready_valid_when.rvl",
-            "examples/guarded_sync_memory.rvl",
-            "examples/single_port_mem.rvl",
-        }
 
-        for gate in sorted(gates):
+        for gate in sorted(LIMITED_GATE_EXAMPLES):
             self.assertIn(gate, text)
             self.assertTrue((ROOT / gate).is_file(), gate)
+
+    def test_limited_gate_examples_have_cli_sv_golden_tests(self) -> None:
+        cli_test_source = CLI_TEST.read_text(encoding="utf-8")
+
+        for gate in sorted(LIMITED_GATE_EXAMPLES):
+            stem = Path(gate).stem
+            golden = f"tests/golden/{stem}.sv"
+
+            self.assertTrue((ROOT / golden).is_file(), golden)
+            self.assertIn(gate, cli_test_source)
+            self.assertIn(f'include_str!("../../../{golden}")', cli_test_source)
 
     def test_advanced_targets_remain_limited_by_manifest(self) -> None:
         limitations = "\n".join(string_list(manifest(), "important_limitations"))
