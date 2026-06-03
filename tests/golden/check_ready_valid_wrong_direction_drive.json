@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0702",
+      "hint": "Drive only module-owned ready/valid fields.",
+      "message": "cannot drive input-direction stream field `out.ready`",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/ready_valid_wrong_direction_drive.rvl",
+        "line": 6,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}

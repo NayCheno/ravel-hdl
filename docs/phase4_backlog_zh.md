@@ -1336,6 +1336,31 @@ cargo test -p ravel-cli --test diagnostics_json
 make validate
 ```
 
+### P6E-36 Lock ready/valid diagnostics goldens（已完成）
+
+范围：
+
+- 为 `RVL0701`、`RVL0702` 和 `RVL0704` 增加 per-code invalid fixtures 和
+  CLI JSON golden。
+- 保留已有 `missing_ready_valid_drive`、`duplicate_ready_valid_drive` 和
+  `unsupported_ready_valid_fire` fixtures 覆盖 `RVL0703`、`RVL0705` 和
+  `RVL0706`。
+- 不修改 ready/valid checker/emitter 语义，不引入 pipeline、FIFO、registered
+  backpressure 或 memory coupling。
+
+验收：
+
+- `tests/golden/` 对 `RVL0701`-`RVL0706` 均有 representative CLI JSON payload。
+- `crates/ravel-cli/tests/diagnostics_json.rs` 通过相对路径比对这些 payload。
+- ready/valid slice plan 和 tests docs 同步当前 diagnostics coverage。
+
+验证：
+
+```bash
+cargo test -p ravel-cli --test diagnostics_json
+make validate
+```
+
 ## Phase 6+ Parking Lot
 
 以下仍是设计目标，不是下一批实现 gate：

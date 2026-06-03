@@ -135,6 +135,8 @@ foundation 之上接入 field-level symbols、checker 和 lowering 测试。
 - checker diagnostics：missing module-owned field drive、drive wrong direction、
   unknown field、bare stream RHS、duplicate field drive、`.fire` invalid target、
   bad seq `when` condition；
+- CLI JSON diagnostics：`RVL0701`-`RVL0706` 均有 representative invalid
+  fixture 和 golden payload；
 - emitter golden：ready/valid passthrough flattened SV、`.fire` RHS lowering 和
   one-level seq `when` lowering；
 - CLI invalid test：advanced syntax outside the first slice still fails with

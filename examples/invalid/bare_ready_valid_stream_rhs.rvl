@@ -1,0 +1,8 @@
+module BareReadyValidStreamRhs {
+  stream in: input ready_valid<u32>;
+  stream out: output ready_valid<u32>;
+
+  drive in.ready = out.ready;
+  drive out.valid = in;
+  drive out.data = in.data;
+}

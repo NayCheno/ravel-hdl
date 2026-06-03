@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0704",
+      "hint": "Reference an explicit ready/valid field such as `.valid`, `.ready`, or `.data`.",
+      "message": "bare stream `in` cannot be used as a scalar expression",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/bare_ready_valid_stream_rhs.rvl",
+        "line": 6,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}

@@ -280,8 +280,20 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_boolean_result_assignment_mismatch.json"),
         ),
         (
+            "examples/invalid/unknown_ready_valid_field.rvl",
+            include_str!("../../../tests/golden/check_unknown_ready_valid_field.json"),
+        ),
+        (
+            "examples/invalid/ready_valid_wrong_direction_drive.rvl",
+            include_str!("../../../tests/golden/check_ready_valid_wrong_direction_drive.json"),
+        ),
+        (
             "examples/invalid/missing_ready_valid_drive.rvl",
             include_str!("../../../tests/golden/check_missing_ready_valid_drive.json"),
+        ),
+        (
+            "examples/invalid/bare_ready_valid_stream_rhs.rvl",
+            include_str!("../../../tests/golden/check_bare_ready_valid_stream_rhs.json"),
         ),
         (
             "examples/invalid/duplicate_ready_valid_drive.rvl",
