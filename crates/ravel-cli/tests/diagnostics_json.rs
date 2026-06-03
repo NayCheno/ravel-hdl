@@ -525,6 +525,53 @@ fn drive_target_diagnostics_json_preserve_assignment_spans_and_hints() {
 }
 
 #[test]
+fn seq_missing_symbol_diagnostics_json_preserve_spans_and_hints() {
+    let cases = [
+        (
+            "examples/invalid/missing_clock.rvl",
+            "RVL0302",
+            "clock `clk` is not declared",
+            "Declare the clock as `input clk: clock;`.",
+            7,
+        ),
+        (
+            "examples/invalid/seq_undeclared_target.rvl",
+            "RVL0304",
+            "assignment target `missing` is not declared",
+            "Declare the state with `reg name: type reset value;`.",
+            7,
+        ),
+        (
+            "examples/invalid/missing_reset.rvl",
+            "RVL0308",
+            "reset `rst` is not declared",
+            "Declare the reset as `input rst: reset;`.",
+            7,
+        ),
+    ];
+
+    for (path, expected_code, expected_message, expected_hint, expected_line) in cases {
+        let payload = payload_for(workspace_path(path));
+
+        assert_check_payload_contract(&payload, false);
+        let diagnostic = &payload["diagnostics"][0];
+        assert_eq!(diagnostic["code"], expected_code, "fixture: {path}");
+        assert_eq!(diagnostic["severity"], "Error", "fixture: {path}");
+        assert_eq!(diagnostic["message"], expected_message, "fixture: {path}");
+        assert_eq!(diagnostic["hint"], expected_hint, "fixture: {path}");
+
+        let span = &diagnostic["span"];
+        assert!(
+            span.is_object(),
+            "{expected_code} should include a source span"
+        );
+        assert!(normalized_path(&span["file"]).ends_with(path));
+        assert_eq!(span["line"], expected_line);
+        assert_eq!(span["column"], 1);
+    }
+}
+
+#[test]
 fn missing_ready_valid_drive_json_uses_spanless_diagnostic_shape() {
     let payload = payload_for(workspace_path(
         "examples/invalid/missing_ready_valid_drive.rvl",

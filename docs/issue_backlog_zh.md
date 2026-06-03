@@ -325,6 +325,26 @@ cargo test -p ravel-cli --test diagnostics_json
 make validate
 ```
 
+### P2-11 强化 seq missing-symbol diagnostics span/hint tests（已完成）
+
+范围：
+
+- 为 `RVL0302`、`RVL0304` 和 `RVL0308` 增加命名 CLI JSON span/hint test。
+- 不新增 fixtures 或 golden，不修改 `seq` / clock / reset checker 语义。
+- 同步 diagnostics coverage matrix 和 tests docs。
+
+验收：
+
+- 这三个 missing-symbol diagnostics 不再只依赖 checker taxonomy test 作为命名 owner。
+- 每个 payload 的 code、message、hint、span line/column 都有直接断言。
+
+验证：
+
+```bash
+cargo test -p ravel-cli --test diagnostics_json
+make validate
+```
+
 ## Phase 3：SystemVerilog Emitter Hardening
 
 ### P3-01 覆盖 `emit-sv -o` CLI 行为（已完成）
