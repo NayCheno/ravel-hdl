@@ -38,14 +38,18 @@
 - binary arithmetic `+` / `-` 已做最小 exact-match type inference：两侧必须是
   同 signedness、同宽度的 integer-like 类型，错误使用 `RVL0612`；result type
   会继续用于 assignment compatibility，target mismatch 仍使用 `RVL0620`。
-  comparison、boolean operator 和 ternary 仍未纳入 typed checking。
+- comparison 已对 inferable operands 做最小 exact-match type inference：两侧
+  必须是同 signedness、同宽度的 integer-like 类型，错误使用 `RVL0613`；
+  result type 当前为 one-bit `bit` 并继续用于 assignment compatibility。
+  contextual integer literal、boolean operator 和 ternary 仍未纳入 typed checking。
 - `ravel-emit-sv` 已 lower direct `zext` / `sext` / `trunc(identifier, width)`
   RHS，以及 supported `+` / `-` binary arithmetic tree 中的 helper calls；
   comparison、boolean operator、ternary、enum constant、typed literal 和复杂位宽
   转换仍保持 raw RHS。
 - `examples/saturating_add.rvl` 能通过当前 check，且其中 `zext + zext`
-  binary sum 已进入当前 checker/emitter 小切片；但它仍包含 comparison 和
-  ternary helper expression，这仍不代表该 example 已成为 synthesizable gate。
+  binary sum 已进入当前 checker/emitter 小切片；但 `sum > 255` 仍需要
+  contextual integer literal support，ternary helper expression 仍未纳入，这仍
+  不代表该 example 已成为 synthesizable gate。
 
 ## 决策
 
@@ -97,7 +101,8 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 - `sext(expr, width)` 要求 `expr` 是 signed-like，结果为 `Int(width)`。
 - `trunc(expr, width)` 必须显式写出目标 width，结果保留输入 signedness。
 - `+` / `-` 的两侧必须 signedness 和 width 一致；结果保持该 width。
-- comparison 结果为 `Bool`。
+- 当前 seed checker 中，comparison 结果为 one-bit `bit`；后续如需要 strict
+  `Bool` 语义，必须单独迁移并同步 examples / tests。
 - boolean operators 要求 `Bool` 或一位 signal；结果为 `Bool`。
 - ternary condition 要求 `Bool` 或一位 signal，两个分支类型必须一致。
 
@@ -115,8 +120,9 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 | `RVL0610` | checker | direct integer literal does not fit `bit` / `uN` assignment target |
 | `RVL0611` | checker | width helper direction does not match widening/narrowing semantics |
 | `RVL0612` | checker | binary arithmetic operand type/width mismatch |
-| `RVL0613`-`RVL0619` | checker | width mismatch and explicit conversion errors |
-| `RVL0620` | checker | identifier, helper-result, or binary arithmetic result assignment type/width incompatibility |
+| `RVL0613` | checker | comparison operand type/width mismatch |
+| `RVL0614`-`RVL0619` | checker | width mismatch and explicit conversion errors |
+| `RVL0620` | checker | identifier, helper-result, binary arithmetic result, or comparison result assignment type/width incompatibility |
 | `RVL0621`-`RVL0629` | checker | additional assignment compatibility errors |
 
 新增 code 时必须同步 owning tests、CLI JSON contract/golden、

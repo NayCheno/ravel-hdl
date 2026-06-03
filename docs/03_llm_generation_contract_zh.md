@@ -63,7 +63,7 @@ Do not include Markdown fences.
 }
 ```
 
-`RVL0001`-`RVL0004` 当前保留给 parser diagnostics。checker diagnostics 当前按主题分段：`RVL0101`-`RVL0102` 用于声明/reset，`RVL0201`-`RVL0205` 用于 `drive` 和 output drive，`RVL0301`-`RVL0308` 用于 seq/clock/reset/`:=`，`RVL0401`-`RVL0405` 用于 limited `comb` assignment，`RVL0501` 用于 RHS 未声明符号检查；checker 优先使用 parsed RHS refs，缺失时回退 raw scanner。`RVL0601` 用于 parsed `zext` / `sext` / `trunc` helper call shape 错误，`RVL0602` 用于 width helper operand type 错误，`RVL0610` 用于直接整数字面量无法放入 `bit` / `uN` assignment target，`RVL0611` 用于 helper widening/narrowing direction 错误，`RVL0612` 用于 binary arithmetic operand 类型或位宽不匹配，`RVL0620` 用于 simple identifier、helper-result 或 binary arithmetic result assignment 的类型或位宽不兼容。repair prompt 应优先消费 `ravel check --json` 的结构化输出，不应该解析普通 stderr。
+`RVL0001`-`RVL0004` 当前保留给 parser diagnostics。checker diagnostics 当前按主题分段：`RVL0101`-`RVL0102` 用于声明/reset，`RVL0201`-`RVL0205` 用于 `drive` 和 output drive，`RVL0301`-`RVL0308` 用于 seq/clock/reset/`:=`，`RVL0401`-`RVL0405` 用于 limited `comb` assignment，`RVL0501` 用于 RHS 未声明符号检查；checker 优先使用 parsed RHS refs，缺失时回退 raw scanner。`RVL0601` 用于 parsed `zext` / `sext` / `trunc` helper call shape 错误，`RVL0602` 用于 width helper operand type 错误，`RVL0610` 用于直接整数字面量无法放入 `bit` / `uN` assignment target，`RVL0611` 用于 helper widening/narrowing direction 错误，`RVL0612` 用于 binary arithmetic operand 类型或位宽不匹配，`RVL0613` 用于 comparison operand 类型或位宽不匹配，`RVL0620` 用于 simple identifier、helper-result、binary arithmetic result 或 comparison result assignment 的类型或位宽不兼容。repair prompt 应优先消费 `ravel check --json` 的结构化输出，不应该解析普通 stderr。
 
 diagnostic code 是 repair contract：已有 code 不应为了重新分组而重编号或复用到不同修复语义。新增 code 时必须同步 parser/checker 测试、CLI JSON contract/golden、`prompts/diagnostics_json_contract.md`，以及依赖该 code 的 repair prompt 文本。
 
@@ -71,8 +71,9 @@ diagnostic code 是 repair contract：已有 code 不应为了重新分组而重
 `docs/expression_width_policy_zh.md`。在对应 parser/checker/emitter/tests
 完全落地前，direct `zext` / `sext` / `trunc(identifier, width)` RHS 和
 supported `+` / `-` binary helper expressions 已有 SystemVerilog lowering；
-comparison、boolean operator、ternary 或其他 nested helper expressions 仍不代表
-完整 typed width checking 或 SystemVerilog lowering 已支持。
+comparison 已有 inferable operand checker 小切片，但 comparison emitter、
+contextual integer literal、boolean operator、ternary 或其他 nested helper
+expressions 仍不代表完整 typed width checking 或 SystemVerilog lowering 已支持。
 
 ## 评估指标
 

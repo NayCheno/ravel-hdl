@@ -1,0 +1,7 @@
+module ComparisonOperandMismatch {
+  input a: u8;
+  input b: u9;
+  output y: bit;
+
+  drive y = a < b;
+}

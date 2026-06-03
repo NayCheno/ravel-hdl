@@ -438,6 +438,12 @@ impl Checker {
     ) -> Option<Type> {
         match op {
             BinaryOp::Add | BinaryOp::Sub => self.infer_binary_arithmetic_type(op, lhs, rhs, span),
+            BinaryOp::Eq
+            | BinaryOp::NotEq
+            | BinaryOp::Lt
+            | BinaryOp::Le
+            | BinaryOp::Gt
+            | BinaryOp::Ge => self.infer_comparison_type(op, lhs, rhs, span),
             _ => None,
         }
     }
@@ -468,6 +474,36 @@ impl Checker {
         )
         .with_hint(
             "Use explicit `zext`/`sext`/`trunc` so both operands have the same signedness and width.",
+        );
+        None
+    }
+
+    fn infer_comparison_type(
+        &mut self,
+        op: BinaryOp,
+        lhs: &Expr,
+        rhs: &Expr,
+        span: &Span,
+    ) -> Option<Type> {
+        let lhs_ty = self.infer_expr_type(lhs, span)?;
+        let rhs_ty = self.infer_expr_type(rhs, span)?;
+
+        if comparable_operand_types(&lhs_ty, &rhs_ty) {
+            return Some(Type::Bit);
+        }
+
+        self.error(
+            "RVL0613",
+            format!(
+                "comparison `{}` operands must have matching integer types, got {} and {}",
+                binary_op_label(op),
+                type_label(&lhs_ty),
+                type_label(&rhs_ty)
+            ),
+            Some(span.clone()),
+        )
+        .with_hint(
+            "Use explicit `zext`/`sext`/`trunc` so both comparison operands have the same signedness and width.",
         );
         None
     }
@@ -833,6 +869,15 @@ fn arithmetic_result_type(lhs: &Type, rhs: &Type) -> Option<Type> {
         (TypeFamily::UInt(lhs), TypeFamily::UInt(rhs)) if lhs == rhs => Some(Type::UInt(lhs)),
         (TypeFamily::Int(lhs), TypeFamily::Int(rhs)) if lhs == rhs => Some(Type::Int(lhs)),
         _ => None,
+    }
+}
+
+fn comparable_operand_types(lhs: &Type, rhs: &Type) -> bool {
+    match (type_family(lhs), type_family(rhs)) {
+        (Some(TypeFamily::SingleBit), Some(TypeFamily::SingleBit)) => true,
+        (Some(TypeFamily::UInt(lhs)), Some(TypeFamily::UInt(rhs))) => lhs == rhs,
+        (Some(TypeFamily::Int(lhs)), Some(TypeFamily::Int(rhs))) => lhs == rhs,
+        _ => false,
     }
 }
 
@@ -1365,6 +1410,66 @@ module BinaryArithmeticOperandMismatch {
         assert!(
             codes(&diagnostics).contains(&"RVL0612"),
             "expected binary arithmetic operand mismatch, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn accepts_comparison_inferred_bit_result_assignment() {
+        let diagnostics = diagnostics_for(
+            r#"
+module ComparisonResultOk {
+  input a: u8;
+  input b: u8;
+  output y: bit;
+
+  drive y = a == b;
+}
+"#,
+        );
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected comparison result assignment to pass, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_comparison_operand_mismatch() {
+        let diagnostics = diagnostics_for(
+            r#"
+module ComparisonOperandMismatch {
+  input a: u8;
+  input b: u9;
+  output y: bit;
+
+  drive y = a < b;
+}
+"#,
+        );
+
+        assert!(
+            codes(&diagnostics).contains(&"RVL0613"),
+            "expected comparison operand mismatch, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_comparison_result_assignment_mismatch() {
+        let diagnostics = diagnostics_for(
+            r#"
+module ComparisonAssignmentMismatch {
+  input a: u8;
+  input b: u8;
+  output y: u2;
+
+  drive y = a == b;
+}
+"#,
+        );
+
+        assert!(
+            codes(&diagnostics).contains(&"RVL0620"),
+            "expected comparison result assignment mismatch, got {diagnostics:#?}"
         );
     }
 

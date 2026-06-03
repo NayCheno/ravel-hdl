@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0613",
+      "hint": "Use explicit `zext`/`sext`/`trunc` so both comparison operands have the same signedness and width.",
+      "message": "comparison `<` operands must have matching integer types, got u8 and u9",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/comparison_operand_mismatch.rvl",
+        "line": 6,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}

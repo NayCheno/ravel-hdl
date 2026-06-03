@@ -644,6 +644,35 @@ cargo test -p ravel-cli --test cli
 make validate
 ```
 
+### P6E-13 Check inferable comparison operand types（已完成）
+
+范围：
+
+- `ravel-check` 对 parsed comparison operators `==` / `!=` / `<` / `<=` /
+  `>` / `>=` 做最小 type inference。
+- 只有两侧 operands 都能推导类型时才检查；两侧必须是同 signedness、同宽度的
+  integer-like 类型。
+- Comparison result 当前为 one-bit `bit`，并继续用于 assignment compatibility。
+- 新增 `RVL0613` 用于 comparison operand type/width mismatch。
+- 不处理 contextual integer literal，例如 `sum > 255`；不实现 boolean operator、
+  ternary 或 comparison SV lowering。
+
+验收：
+
+- checker unit tests 覆盖 comparison pass、operand mismatch 和 result assignment
+  mismatch。
+- CLI JSON golden 覆盖 `examples/invalid/comparison_operand_mismatch.rvl`。
+- diagnostics taxonomy、project status、canonical profile 和 expression width
+  policy 同步 `RVL0613` 与当前 comparison 边界。
+
+验证：
+
+```bash
+cargo test -p ravel-check
+cargo test -p ravel-cli --test diagnostics_json
+make validate
+```
+
 ## Phase 6+ Parking Lot
 
 以下仍是设计目标，不是下一批实现 gate：

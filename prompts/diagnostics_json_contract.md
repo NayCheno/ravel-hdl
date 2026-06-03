@@ -53,7 +53,8 @@ Current Phase 0 code taxonomy:
 | `RVL0610` | checker | integer literal does not fit `bit` / `uN` assignment target width |
 | `RVL0611` | checker | width helper direction does not match widening/narrowing semantics |
 | `RVL0612` | checker | binary arithmetic operands do not have matching integer types |
-| `RVL0620` | checker | identifier, helper-result, or binary arithmetic result assignment type or width incompatibility |
+| `RVL0613` | checker | comparison operands do not have matching integer types |
+| `RVL0620` | checker | identifier, helper-result, binary arithmetic result, or comparison result assignment type or width incompatibility |
 
 Code stability policy:
 

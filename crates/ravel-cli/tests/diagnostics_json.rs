@@ -178,6 +178,10 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_binary_arithmetic_operand_mismatch.json"),
         ),
         (
+            "examples/invalid/comparison_operand_mismatch.rvl",
+            include_str!("../../../tests/golden/check_comparison_operand_mismatch.json"),
+        ),
+        (
             "examples/invalid/expected_module.rvl",
             include_str!("../../../tests/golden/check_expected_module_parse_error.json"),
         ),
@@ -423,6 +427,33 @@ fn binary_arithmetic_operand_mismatch_json_preserves_assignment_span_and_hint() 
     assert!(normalized_path(&span["file"])
         .ends_with("examples/invalid/binary_arithmetic_operand_mismatch.rvl"));
     assert_eq!(span["line"], 8);
+    assert_eq!(span["column"], 1);
+}
+
+#[test]
+fn comparison_operand_mismatch_json_preserves_assignment_span_and_hint() {
+    let payload = payload_for(workspace_path(
+        "examples/invalid/comparison_operand_mismatch.rvl",
+    ));
+
+    assert_check_payload_contract(&payload, false);
+    let diagnostic = &payload["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "RVL0613");
+    assert_eq!(diagnostic["severity"], "Error");
+    assert_eq!(
+        diagnostic["message"],
+        "comparison `<` operands must have matching integer types, got u8 and u9"
+    );
+    assert_eq!(
+        diagnostic["hint"],
+        "Use explicit `zext`/`sext`/`trunc` so both comparison operands have the same signedness and width."
+    );
+
+    let span = &diagnostic["span"];
+    assert!(span.is_object(), "RVL0613 should include a source span");
+    assert!(normalized_path(&span["file"])
+        .ends_with("examples/invalid/comparison_operand_mismatch.rvl"));
+    assert_eq!(span["line"], 6);
     assert_eq!(span["column"], 1);
 }
 
@@ -897,6 +928,18 @@ module BinaryArithmeticOperandMismatch {
     sum = zext(a, 9) + zext(b, 8);
   }
   drive y = sum;
+}
+"#,
+        ),
+        (
+            "comparison-operand-mismatch",
+            "RVL0613",
+            r#"
+module ComparisonOperandMismatch {
+  input a: u8;
+  input b: u9;
+  output y: bit;
+  drive y = a < b;
 }
 "#,
         ),

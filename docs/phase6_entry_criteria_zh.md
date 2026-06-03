@@ -45,9 +45,10 @@ docs 同步完成后，才能进入 current support 声明。
   width helper call shape, operand types, and width direction, infers direct
   helper-call result types for assignment compatibility, and checks direct
   integer literal fit for `bit` / `uN` assignment targets, simple identifier
-  assignment compatibility, and exact-match binary arithmetic result types for
-  `+` / `-`; emitter lowers direct helper-call RHS and supported binary
-  arithmetic helper expressions, and `ast-json` still keeps raw-RHS behavior.
+  assignment compatibility, exact-match binary arithmetic result types for
+  `+` / `-`, and inferable comparison operand types with one-bit results;
+  emitter lowers direct helper-call RHS and supported binary arithmetic helper
+  expressions, and `ast-json` still keeps raw-RHS behavior.
 
 ## 不作为进入条件
 
@@ -81,7 +82,7 @@ implementation slice。
 
 1. Expression parser / typed expression AST 的最小内部切片。
 2. Width checker 和 helper lowering for `zext` / `sext` / `trunc` plus minimal
-   binary arithmetic inference。
+   binary arithmetic and comparison inference。
 3. `satadd_001` 升级评估，前提是 SV golden 证明 helper 已 lower。
 4. Ready/valid passthrough primitive，前提是 field access 不依赖 raw string hack。
 5. Single-port sync memory primitive。
