@@ -57,8 +57,9 @@
   转换仍保持 raw RHS。
 - `examples/saturating_add.rvl` 能通过当前 check，且其中 `zext + zext`
   binary sum、`sum > 255` comparison 与 ternary drive RHS 已进入当前
-  checker/emitter 小切片；但该 example 仍需要显式 golden/gate 决策后才
-  能成为正式 synthesizable benchmark gate。
+  checker/emitter 小切片；该 example 已有 full-example SystemVerilog golden，
+  可作为 limited expression/SV gate，但不代表完整表达式系统或 advanced
+  protocol/memory examples 已支持。
 
 ## 决策
 

@@ -792,6 +792,33 @@ cargo run -p ravel-cli -- emit-sv examples/saturating_add.rvl
 make validate
 ```
 
+### P6E-18 Graduate saturating_add as an expression SV gate（已完成）
+
+范围：
+
+- 将 `examples/saturating_add.rvl` 固化为 current limited expression/SV gate。
+- 新增 full-example SystemVerilog golden `tests/golden/saturating_add.sv`。
+- `ravel-emit-sv` 和 CLI `emit-sv` tests 覆盖该 full example。
+- 不扩大到 boolean operator、field access、method call、ready/valid、memory、
+  FSM 或 assertion lowering。
+
+验收：
+
+- `cargo test -p ravel-emit-sv` 覆盖 `examples/saturating_add.rvl` golden。
+- `cargo test -p ravel-cli --test cli` 覆盖 CLI `emit-sv` 输出。
+- benchmark graduation criteria 明确 `satadd_001` 已毕业，同时 advanced
+  protocol/memory/FSM examples 仍是 design targets。
+- project status 和 test docs 同步 current gate 范围。
+
+验证：
+
+```bash
+cargo test -p ravel-emit-sv
+cargo test -p ravel-cli --test cli
+cargo run -p ravel-cli -- emit-sv examples/saturating_add.rvl
+make validate
+```
+
 ## Phase 6+ Parking Lot
 
 以下仍是设计目标，不是下一批实现 gate：

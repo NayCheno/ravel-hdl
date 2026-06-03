@@ -128,6 +128,18 @@ fn emit_sv_counter_matches_golden() {
 }
 
 #[test]
+fn emit_sv_saturating_add_matches_golden() {
+    let source = workspace_path("examples/saturating_add.rvl");
+    let output = run("ravel", &["emit-sv", source.to_str().unwrap()]);
+
+    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
+    assert_eq!(
+        stdout(&output),
+        include_str!("../../../tests/golden/saturating_add.sv")
+    );
+}
+
+#[test]
 fn emit_sv_direct_helper_lowering_matches_golden() {
     let temp_dir = temp_dir("direct-helper-lowering");
     let source_path = temp_dir.join("direct_helper_lowering.rvl");

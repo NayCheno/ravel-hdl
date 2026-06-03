@@ -133,6 +133,7 @@
     "tests/golden/comparison_lowering.sv",
     "tests/golden/counter.sv",
     "tests/golden/direct_helper_lowering.sv",
+    "tests/golden/saturating_add.sv",
     "tests/golden/ternary_lowering.sv",
     "tests/golden/format_counter.rvl",
     "tests/golden/format_limited_wire_comb_assert.rvl",
@@ -141,5 +142,5 @@
     "tests/python/test_llm_repair_loop.py",
     "tests/python/test_run_benchmarks.py"
   ],
-  "count": 140
+  "count": 141
 }

@@ -33,7 +33,7 @@
 | Task | Current status | Graduation blocker |
 | --- | --- | --- |
 | `counter_001` | current compiler gate | 已覆盖 parser/checker/SV/CLI validation |
-| `satadd_001` | check-pass partial typed-expression example | SV golden、explicit synthesizable gate decision |
+| `satadd_001` | current limited expression/SV gate | 已覆盖 parser/checker/SV/CLI validation；不代表完整表达式系统 |
 | `arbiter_001` | design target, parse diagnostic | enum/FSM state modeling、expression parser、assertion policy |
 | `pipe_001` | design target, parse diagnostic | ready/valid slice、field access、pipeline semantics |
 | `fifo_001` | design target, parse diagnostic | ready/valid slice、sync memory slice、FIFO semantics |
@@ -41,11 +41,10 @@
 
 ## Suggested Upgrade Order
 
-1. `satadd_001` after expression AST / width policy implementation.
-2. A small ready/valid passthrough fixture before `pipe_001`.
-3. A small single-port memory fixture before `memacc_001`.
-4. FIFO only after ready/valid and memory slices both have gates.
-5. FSM/arbiter after enum/state modeling and assertion policy are explicit.
+1. A small ready/valid passthrough fixture before `pipe_001`.
+2. A small single-port memory fixture before `memacc_001`.
+3. FIFO only after ready/valid and memory slices both have gates.
+4. FSM/arbiter after enum/state modeling and assertion policy are explicit.
 
 This order prevents a large advanced example from forcing several independent
 language features into one change.
@@ -69,7 +68,7 @@ Raw-expression arithmetic tasks:
 - comparison lowering tests;
 - ternary expression checker tests;
 - ternary lowering tests;
-- explicit full-example SV golden before `saturating_add` becomes an SV gate.
+- full-example SV golden before a task becomes an SV gate.
 
 FSM tasks:
 

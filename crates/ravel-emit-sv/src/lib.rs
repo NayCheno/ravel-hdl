@@ -294,6 +294,25 @@ mod tests {
     }
 
     #[test]
+    fn emits_saturating_add_golden_systemverilog() {
+        let module = ravel_parser::parse_module(
+            include_str!("../../../examples/saturating_add.rvl"),
+            "examples/saturating_add.rvl",
+        )
+        .expect("saturating_add example should parse");
+        let diagnostics = ravel_check::check_module(&module);
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected checked saturating_add before emission, got {diagnostics:#?}"
+        );
+        assert_eq!(
+            emit_systemverilog(&module),
+            include_str!("../../../tests/golden/saturating_add.sv")
+        );
+    }
+
+    #[test]
     fn emits_limited_wire_comb_assert_contract() {
         let module = ravel_parser::parse_module(
             r#"module LimitedSurface {

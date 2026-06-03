@@ -28,7 +28,7 @@ RavelHDL 是一门人类可读、LLM 易生成、编译器可严格检查的硬�
 - `assert` 目前只是 parser/AST skeleton；checker 不检查 property 语义，SystemVerilog emitter 仅保留为注释，不等价于 formal assertion 支持，也不是当前 validation gate。
 - `tests/golden/counter.sv` 覆盖 counter-class subset；`tests/golden/limited_wire_comb_assert.sv` 只锁定 limited emitter contract，不代表 formal assertion lowering 或 advanced example 可综合。
 - `ravel-format` library crate 已能把 counter-class 和 limited `wire` / `comb` / `assert` AST 渲染为 canonical source；CLI `format` 目前只做 stdout preview，不写回文件。
-- `ravel-ast` / `ravel-parser` 已有 internal seed `Expr` AST、identifier reference walker 和 `parse_expr` API；assignment AST nodes 会在可解析时携带 serde-skipped parsed RHS。`ast-json` 仍只暴露 raw RHS，checker 已优先使用 parsed RHS refs、验证 `zext` / `sext` / `trunc` call shape、operand type 和 width direction、推导 direct helper-call result type 以检查 assignment compatibility、检查 direct integer literal 是否能放入 `bit` / `uN` assignment target、检查 simple identifier assignment compatibility、推导 exact-match binary arithmetic result type、检查 comparison operands 和 unsigned contextual integer literals、检查 ternary condition / branch types 以及 ternary unsigned contextual integer literals，并保留 raw fallback；emitter 已 lower direct `zext` / `sext` / `trunc(identifier, width)` RHS、supported `+` / `-` binary helper expressions、supported comparison expressions 和 supported ternary expressions，其余 RHS 仍保持 raw string。
+- `ravel-ast` / `ravel-parser` 已有 internal seed `Expr` AST、identifier reference walker 和 `parse_expr` API；assignment AST nodes 会在可解析时携带 serde-skipped parsed RHS。`ast-json` 仍只暴露 raw RHS，checker 已优先使用 parsed RHS refs、验证 `zext` / `sext` / `trunc` call shape、operand type 和 width direction、推导 direct helper-call result type 以检查 assignment compatibility、检查 direct integer literal 是否能放入 `bit` / `uN` assignment target、检查 simple identifier assignment compatibility、推导 exact-match binary arithmetic result type、检查 comparison operands 和 unsigned contextual integer literals、检查 ternary condition / branch types 以及 ternary unsigned contextual integer literals，并保留 raw fallback；emitter 已 lower direct `zext` / `sext` / `trunc(identifier, width)` RHS、supported `+` / `-` binary helper expressions、supported comparison expressions 和 supported ternary expressions，其余 RHS 仍保持 raw string。`examples/saturating_add.rvl` 已有 checked SystemVerilog golden gate。
 
 ## 当前不支持能力
 
@@ -61,7 +61,7 @@ Phase 0 以 `PROJECT_MANIFEST.json` 的 `compiler_mvp` 和 `docs/04_implementati
 - 不扩展语言语法；
 - 不引入 CIRCT/MLIR、Verilator、Yosys 强依赖；
 - 不把 benchmark advanced task 作为当前 gate；
-- 不把 `assert` 或 raw-expression examples 宣称为 synthesizable baseline。
+- 不把 `assert`、unsupported raw-expression examples 或 advanced protocol/memory examples 宣称为 synthesizable baseline。
 
 ## Phase 1-3 近期路线图
 
@@ -80,7 +80,7 @@ Phase 2：checker hardening。
 Phase 3：SystemVerilog emitter hardening。
 
 - 把 `examples/counter.rvl` 到 `tests/golden/counter.sv` 做成自动 golden test。
-- 明确 `saturating_add` 这类 expression 示例在正式 golden/gate 决策前仍不是当前 benchmark graduation gate。
+- 明确 `saturating_add` 已是 limited expression/SV golden gate，但不能带动 ready/valid、memory、FSM 等 advanced examples 自动毕业。
 - `wire` / `comb` 已冻结为 limited seed surface；`assert` 保持 parser/comment skeleton。后续 P3 work 可以补对应 emitter golden，但不能暗示表达式宽度检查或 formal assertion lowering。
 
 ## Benchmark / Evaluation Scale
@@ -88,7 +88,7 @@ Phase 3：SystemVerilog emitter hardening。
 当前 benchmark 是 seed scale：
 
 - `benchmarks/seed_tasks.csv` 包含 counter、saturating add、arbiter、pipeline、FIFO、memory accumulator 等任务类别。
-- 只有 counter-class subset 可作为当前 compiler validation gate。
+- counter-class subset 和 `satadd_001` limited expression slice 可作为当前 compiler validation gate。
 - 其他任务用于定义研究目标、baseline prompt 和后续 issue，不用于 Phase 0 pass/fail。
 - Python scripts 当前输出占位结果、运行 no-model local compiler checks、replay fixed diagnostics JSON、解析脱敏 provider config，或分析已有 JSONL；不调用 EDA 工具或模型 API。Python harness 已由 `pyproject.toml` / `uv.lock` 锁定，当前无第三方依赖。
 
@@ -201,6 +201,7 @@ circt-opt --version
 - [x] Integer literal fit diagnostic `RVL0610` 已覆盖 `drive` / `comb` / `seq` assignment、comparison unsigned contextual literal 和 ternary unsigned contextual literal；当前仍不检查 signed target 或 reset literal。
 - [x] Assignment compatibility diagnostic `RVL0620` 已覆盖 simple identifier、direct helper-call result、binary arithmetic result、inferable comparison result 和 inferable ternary result；当前仍不检查 boolean operator result 或 `Custom` / `Raw` 类型。
 - [x] SystemVerilog expression lowering 已覆盖 direct `zext` / `sext` / `trunc(identifier, width)`、supported `+` / `-` binary helper expressions、supported comparison expressions 和 supported ternary expressions，并有 emitter golden 与 CLI `emit-sv` tests；当前仍不 lower boolean operator、field access、method call 或 arbitrary helper expression。
+- [x] `examples/saturating_add.rvl` 已有 checked SystemVerilog golden 和 CLI `emit-sv` test，作为 limited expression slice 的 current gate；这不升级其他 advanced examples。
 - [x] Diagnostics code stability policy 已文档化，新增 code 需要同步 owning tests、CLI JSON contract/golden 和 repair prompt contract。
 - [x] CI workflow 覆盖 Rust gate、counter CLI gate 和 Python help gate。
 - [x] Python harness 依赖通过 `pyproject.toml` / `uv.lock` 锁定。
