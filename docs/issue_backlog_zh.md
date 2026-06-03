@@ -1,0 +1,206 @@
+# RavelHDL Issue Backlog
+
+更新时间：2026-06-03。
+
+本文件是 repo-local backlog，用于把 Phase 1-3 后续工作拆成 issue-sized tasks。它不是当前支持能力清单；当前已支持能力仍以 `docs/project_status_zh.md`、`PROJECT_MANIFEST.json` 和测试为准。
+
+## 使用规则
+
+- 每个条目应能以一个小 PR 或一个原子 commit 完成。
+- 每个条目必须包含对应测试或明确说明为什么暂不测试。
+- 不把 advanced examples 当作当前 gate。
+- 不引入 CIRCT/MLIR、Verilator、Yosys 必需依赖。
+- 完成后更新相关 docs、tests、golden fixtures 和 validation 记录。
+
+## Phase 1：Parser / AST Hardening
+
+### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态
+
+范围：
+
+- 决定它们是 v0.1 supported limited surface，还是继续标为 parser skeleton。
+- 同步 `grammar/`、`docs/project_status_zh.md`、`tests/README.md`。
+- 不扩展新语法。
+
+验收：
+
+- 文档中没有把未验证能力写成当前功能。
+- 现有 parser/checker/emitter tests 仍能证明对应状态。
+
+验证：
+
+```bash
+make validate
+```
+
+### P1-02 补 CLI parse-error golden fixtures
+
+范围：
+
+- 为 `RVL0001` expected module 和 `RVL0003` unterminated seq 增加 `check --json` golden fixtures。
+- 保持相对路径，避免 Windows/Linux path 差异。
+- 不改变 parser 行为。
+
+验收：
+
+- `tests/golden/` 覆盖 parser code `RVL0001`-`RVL0004` 的代表性 CLI JSON payload。
+
+验证：
+
+```bash
+cargo test -p ravel-cli --test diagnostics_json
+make validate
+```
+
+### P1-03 文档化 AST JSON schema
+
+范围：
+
+- 新增或更新一个小文档，说明当前 `ast-json` 输出字段、span 形态、raw expression 限制。
+- 链接 `tests/golden/ast_counter.json` 作为 contract fixture。
+
+验收：
+
+- repair / analysis harness 不需要阅读 Rust AST 源码也能理解当前 JSON shape。
+- 文档明确 schema 仍是 Phase 0 seed contract，不是稳定长期 ABI。
+
+验证：
+
+```bash
+git diff --check
+cargo test -p ravel-cli --test cli
+```
+
+## Phase 2：Checker Hardening
+
+### P2-01 定义 RHS symbol reference policy
+
+范围：
+
+- 明确 raw expression 下 RHS undeclared symbol 是否在 v0.1 检查。
+- 如果实现，只做保守 scanner，不引入完整表达式 parser。
+- 同步 diagnostics code taxonomy 和 invalid-input tests。
+
+验收：
+
+- 对 `drive y = missing;`、`r := missing;` 的行为有明确测试和文档。
+- 没有把位宽检查、类型推导混入此 issue。
+
+验证：
+
+```bash
+cargo test -p ravel-check
+cargo test -p ravel-cli --test diagnostics_json
+make validate
+```
+
+### P2-02 强化 reset value 检查
+
+范围：
+
+- 当前已有 empty reset diagnostic；补更明确的 fixtures 和 CLI JSON/golden 覆盖。
+- 不做 reset expression 类型检查。
+
+验收：
+
+- 空 reset、缺 reset、格式错误 reset 的行为边界清楚。
+- `reg name: type reset value;` 仍是唯一推荐形态。
+
+验证：
+
+```bash
+cargo test -p ravel-check
+make validate
+```
+
+### P2-03 稳定 diagnostics code policy
+
+范围：
+
+- 记录何时可以新增 code、何时不能重编号、repair prompt 如何消费 code。
+- 将 `prompts/diagnostics_json_contract.md` 与 checker/parser tests 对齐。
+
+验收：
+
+- 新增 diagnostics 时有明确更新 checklist。
+- 现有 `RVL0001`-`RVL0405` 不被无理由重编号。
+
+验证：
+
+```bash
+git diff --check
+cargo test --workspace
+```
+
+## Phase 3：SystemVerilog Emitter Hardening
+
+### P3-01 覆盖 `emit-sv -o` CLI 行为
+
+范围：
+
+- 为 `cargo run -p ravel-cli -- emit-sv examples/counter.rvl -o <tmp>` 增加 CLI integration test。
+- 验证输出文件内容与 `tests/golden/counter.sv` 一致。
+
+验收：
+
+- stdout 模式和 `-o` 文件模式都被测试覆盖。
+- 测试使用临时目录，不写入 repo build artifacts。
+
+验证：
+
+```bash
+cargo test -p ravel-cli --test cli
+make validate
+```
+
+### P3-02 覆盖 invalid input 阻止 SV emission
+
+范围：
+
+- 为 missing drive 或 bad reg assignment 增加 `emit-sv` 失败测试。
+- 验证 stderr 包含结构化 diagnostic text 的关键字段。
+
+验收：
+
+- checker error 不会生成 SystemVerilog。
+- CLI exit status 为失败。
+
+验证：
+
+```bash
+cargo test -p ravel-cli --test cli
+make validate
+```
+
+### P3-03 决定 limited `wire` / `comb` / `assert` emitter contract
+
+范围：
+
+- 依赖 P1-01 的状态决策。
+- 如果进入 v0.1 limited surface，则增加对应 SV golden。
+- 如果保持 skeleton，则文档明确 emitter 行为不作为 synthesizable gate。
+
+验收：
+
+- `assert` 注释输出不被宣传为 formal assertion lowering。
+- `comb` / `wire` 的 golden test 不暗示表达式宽度检查。
+
+验证：
+
+```bash
+cargo test -p ravel-emit-sv
+cargo test -p ravel-cli --test cli
+make validate
+```
+
+## Parking Lot：Phase 4+
+
+以下任务不是 Phase 1-3 immediate backlog，先保持设计目标状态：
+
+- formatter / canonicalizer；
+- real LLM model client；
+- ready/valid stream；
+- sync memory primitive；
+- pipeline/QoR hints；
+- Verilator/Yosys gates；
+- CIRCT/MLIR backend。

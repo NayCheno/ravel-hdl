@@ -185,4 +185,4 @@ circt-opt --version
 - [x] CI workflow 覆盖 Rust gate、counter CLI gate 和 Python help gate。
 - [x] Python harness 依赖通过 `pyproject.toml` / `uv.lock` 锁定。
 - [x] Python benchmark / analysis harness JSONL 输出和 status summary 有 seed unittest 覆盖。
-- [ ] issue tracker 拆分 Phase 1-3 work items。
+- [x] Phase 1-3 work items 已拆分到 repo-local backlog。
