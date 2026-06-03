@@ -13,7 +13,9 @@ pass gate。
 - 当前 AST 没有 stream/bundle port。
 - 当前 checker 只知道 flat symbol：input、output、wire、reg。
 - 当前 emitter 只能输出 flat SystemVerilog `logic` ports。
-- 当前 expression policy 尚未实现 field access，例如 `in.valid` / `out.ready`。
+- 当前 expression policy 只有 parser-only field access AST foundation；还没有
+  field-level symbol、checker 或 lowering，例如 `in.valid` / `out.ready` 仍不是
+  current gate。
 
 ## 第一垂直切片决策
 
@@ -89,8 +91,8 @@ output logic [31:0] out_data
 ```
 
 RHS/LHS field access lowering 使用同一映射：`stream.field` -> `stream_field`。
-如果 expression AST 尚未支持 field access，则不得用 ad hoc string replace
-隐藏实现；应先完成对应 parser/checker/lowering 测试。
+Field access 不得用 ad hoc string replace 隐藏实现；必须在 parser foundation
+之上继续完成 field-level symbols、checker 和 lowering 测试。
 
 ## Non-Goals
 

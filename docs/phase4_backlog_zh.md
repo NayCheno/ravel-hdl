@@ -934,6 +934,39 @@ cargo test -p ravel-cli --test diagnostics_json
 make validate
 ```
 
+### P6E-23 Add parser-only field access Expr foundation（已完成）
+
+范围：
+
+- 在 `ravel-ast::Expr` 增加 field access AST node。
+- `ravel_parser::parse_expr` 可解析 `in.valid` / `out.ready` 这类 field
+  access expression，并保持 method call 例如 `ram.read(addr)` 不支持。
+- `Expr::identifier_refs` 对 field access 只收集 base identifier，不把 field
+  name 当作普通 symbol。
+- `parse_module` 继续对含 field access 的 RHS 保持 `rhs_expr = None`，直到
+  field-level symbol、checker 和 lowering 切片落地。
+- 不实现 `stream` 语法，不实现 ready/valid checker，不实现 field access
+  SystemVerilog lowering，不改变 advanced examples 的 unsupported gate。
+
+验收：
+
+- `ravel-parser` unit tests 覆盖 field access expression AST、method call
+  仍 unsupported，以及 module RHS field access 仍不进入 parsed RHS。
+- `ravel-ast` unit test 覆盖 field access identifier reference traversal。
+- `ravel-check` / `ravel-emit-sv` 保持当前 unsupported boundary。
+- project status、expression width policy、ready/valid slice plan 和 tests docs
+  同步 parser-only 边界。
+
+验证：
+
+```bash
+cargo test -p ravel-ast
+cargo test -p ravel-parser
+cargo test -p ravel-check
+cargo test -p ravel-emit-sv
+make validate
+```
+
 ## Phase 6+ Parking Lot
 
 以下仍是设计目标，不是下一批实现 gate：

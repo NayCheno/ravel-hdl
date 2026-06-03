@@ -130,6 +130,7 @@ fn lower_parsed_expr(expr: &Expr, symbols: &HashMap<String, Type>) -> Option<Str
             when_true,
             when_false,
         } => lower_ternary_expr(cond, when_true, when_false, symbols),
+        Expr::FieldAccess { .. } => None,
         Expr::Call { callee, args } if is_width_helper(callee) => {
             lower_width_helper(callee, args, symbols)
         }

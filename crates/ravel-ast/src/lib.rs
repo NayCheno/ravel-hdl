@@ -38,6 +38,10 @@ pub enum Expr {
         when_true: Box<Expr>,
         when_false: Box<Expr>,
     },
+    FieldAccess {
+        base: Box<Expr>,
+        field: String,
+    },
     Call {
         callee: String,
         args: Vec<Expr>,
@@ -69,6 +73,7 @@ impl Expr {
                 when_true.collect_identifier_refs(refs);
                 when_false.collect_identifier_refs(refs);
             }
+            Expr::FieldAccess { base, .. } => base.collect_identifier_refs(refs),
             Expr::Call { args, .. } => {
                 for arg in args {
                     arg.collect_identifier_refs(refs);
@@ -245,6 +250,10 @@ mod tests {
             when_false: boxed(Expr::Call {
                 callee: "trunc".to_string(),
                 args: vec![
+                    Expr::FieldAccess {
+                        base: boxed(Expr::Ident("stream".to_string())),
+                        field: "data".to_string(),
+                    },
                     Expr::Binary {
                         op: BinaryOp::Add,
                         lhs: boxed(Expr::Ident("sum".to_string())),
@@ -255,6 +264,9 @@ mod tests {
             }),
         };
 
-        assert_eq!(expr.identifier_refs(), vec!["overflow", "sum", "carry"]);
+        assert_eq!(
+            expr.identifier_refs(),
+            vec!["overflow", "stream", "sum", "carry"]
+        );
     }
 }

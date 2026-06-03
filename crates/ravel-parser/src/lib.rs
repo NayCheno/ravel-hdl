@@ -133,6 +133,7 @@ fn lex_expr(src: &str) -> Result<Vec<ExprToken>, ExprParseError> {
 
         let symbol = match c {
             '!' => "!",
+            '.' => ".",
             '+' => "+",
             '-' => "-",
             '<' => "<",
@@ -235,7 +236,26 @@ impl ExprParser {
                 expr: Box::new(self.parse_unary()?),
             });
         }
-        self.parse_primary()
+        self.parse_postfix()
+    }
+
+    fn parse_postfix(&mut self) -> Result<Expr, ExprParseError> {
+        let mut expr = self.parse_primary()?;
+        while self.take_symbol(".") {
+            let Some(token) = self.take() else {
+                return Err(ExprParseError::UnexpectedEof);
+            };
+            let ExprToken::Ident(field) = token else {
+                return Err(ExprParseError::UnexpectedToken {
+                    token: token.text(),
+                });
+            };
+            expr = Expr::FieldAccess {
+                base: Box::new(expr),
+                field,
+            };
+        }
+        Ok(expr)
     }
 
     fn parse_primary(&mut self) -> Result<Expr, ExprParseError> {
@@ -561,7 +581,7 @@ fn parse_drive(line: &str, file: &str, line_no: usize) -> Result<Option<Drive>, 
     Ok(Some(Drive {
         lhs: lhs.trim().to_string(),
         rhs: rhs.to_string(),
-        rhs_expr: parse_expr(rhs).ok(),
+        rhs_expr: parse_module_rhs_expr(rhs),
         span: Span::line(file, line_no),
     }))
 }
@@ -600,7 +620,7 @@ fn parse_seq_assign(line: &str, file: &str, line_no: usize) -> Result<SeqAssign,
     Ok(SeqAssign {
         lhs: lhs.trim().to_string(),
         rhs: rhs.to_string(),
-        rhs_expr: parse_expr(rhs).ok(),
+        rhs_expr: parse_module_rhs_expr(rhs),
         span: Span::line(file, line_no),
     })
 }
@@ -618,9 +638,37 @@ fn parse_comb_assign(line: &str, file: &str, line_no: usize) -> Result<CombAssig
     Ok(CombAssign {
         lhs: lhs.trim().to_string(),
         rhs: rhs.to_string(),
-        rhs_expr: parse_expr(rhs).ok(),
+        rhs_expr: parse_module_rhs_expr(rhs),
         span: Span::line(file, line_no),
     })
+}
+
+fn parse_module_rhs_expr(rhs: &str) -> Option<Expr> {
+    let expr = parse_expr(rhs).ok()?;
+    if contains_field_access(&expr) {
+        None
+    } else {
+        Some(expr)
+    }
+}
+
+fn contains_field_access(expr: &Expr) -> bool {
+    match expr {
+        Expr::FieldAccess { .. } => true,
+        Expr::Unary { expr, .. } => contains_field_access(expr),
+        Expr::Binary { lhs, rhs, .. } => contains_field_access(lhs) || contains_field_access(rhs),
+        Expr::Ternary {
+            cond,
+            when_true,
+            when_false,
+        } => {
+            contains_field_access(cond)
+                || contains_field_access(when_true)
+                || contains_field_access(when_false)
+        }
+        Expr::Call { args, .. } => args.iter().any(contains_field_access),
+        Expr::Ident(_) | Expr::IntLiteral(_) | Expr::BoolLiteral(_) => false,
+    }
 }
 
 fn is_ident(s: &str) -> bool {
@@ -789,7 +837,7 @@ mod tests {
     }
 
     #[test]
-    fn parsed_module_preserves_raw_rhs_when_internal_expr_parse_is_unsupported() {
+    fn parsed_module_preserves_raw_rhs_when_field_access_semantics_are_unsupported() {
         let module = parse_module(
             "module FieldAccess {\n  input in_valid: bit;\n  output y: bit;\n\n  drive y = in.ready;\n}\n",
             "field_access.rvl",
@@ -896,13 +944,36 @@ mod tests {
     }
 
     #[test]
-    fn expression_parser_rejects_field_access_until_stream_slice() {
-        let err = parse_expr("in.ready").expect_err("field access is not in the first Expr slice");
+    fn parses_field_access_expression_ast() {
+        let expr = parse_expr("!in.valid || out.ready").expect("field access should parse");
+
+        assert_eq!(
+            expr,
+            Expr::Binary {
+                op: BinaryOp::Or,
+                lhs: boxed(Expr::Unary {
+                    op: UnaryOp::Not,
+                    expr: boxed(Expr::FieldAccess {
+                        base: boxed(Expr::Ident("in".to_string())),
+                        field: "valid".to_string(),
+                    }),
+                }),
+                rhs: boxed(Expr::FieldAccess {
+                    base: boxed(Expr::Ident("out".to_string())),
+                    field: "ready".to_string(),
+                }),
+            }
+        );
+    }
+
+    #[test]
+    fn expression_parser_rejects_method_call_until_memory_slice() {
+        let err = parse_expr("ram.read(addr)").expect_err("method calls are not in the Expr slice");
 
         assert_eq!(
             err,
-            ExprParseError::UnexpectedToken {
-                token: ".".to_string(),
+            ExprParseError::TrailingToken {
+                token: "(".to_string(),
             }
         );
     }

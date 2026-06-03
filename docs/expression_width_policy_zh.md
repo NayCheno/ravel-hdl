@@ -12,13 +12,16 @@
 - `parse_module` 仍只按 `=`, `:=`, `reset` 分割并 trim RHS，module AST JSON
   仍保存 raw string。
 - `ravel_parser::parse_expr` 已有 seed internal API，可解析 counter 和
-  saturating-add style RHS 的最小 `Expr` AST。
+  saturating-add style RHS 的最小 `Expr` AST，并已有 parser-only field access
+  AST foundation。
 - `parse_module` 会在 assignment AST nodes 上保存 serde-skipped parsed RHS
-  when available；`ast-json` 仍只暴露 raw RHS string。checker 已优先使用
-  parsed RHS；emitter 只在 direct helper-call、supported binary arithmetic 和
-  supported comparison lowering 中使用 parsed RHS。
+  when available；含 field access 的 RHS 仍保持 `rhs_expr = None`，直到
+  field-level symbols / checker / lowering 落地。`ast-json` 仍只暴露 raw RHS
+  string。checker 已优先使用 parsed RHS；emitter 只在当前 supported
+  expression lowering slice 中使用 parsed RHS。
 - `Expr::identifier_refs` 已能遍历 identifier references，并跳过 helper call
-  callee。
+  callee；field access 当前只收集 base identifier，不把 field name 当作普通
+  symbol。
 - `ravel-check` 对 assignment RHS 优先使用 parsed RHS refs，并在 `rhs_expr`
   缺失时回退到 raw scanner；`zext`、`sext`、`trunc`、`true`、`false` 被视作
   内建名字，避免误报 `RVL0501`。
@@ -95,7 +98,7 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 
 明确不纳入第一切片：
 
-- field access，例如 `in.ready`、`out.data`；
+- field access checker / lowering，例如 `in.ready`、`out.data`；
 - method call，例如 `data.read(addr)`、`data.write(addr, data)`；
 - enum declaration / enum literal resolution；
 - stream `fire` helper；
@@ -165,5 +168,5 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 examples 升级为当前支持能力。
 
 Ready/valid 的第一垂直切片计划见 `docs/ready_valid_slice_plan_zh.md`。该计划
-需要 field-level symbol 和 lowering 支持；在 expression AST 覆盖 field access
-前，不应通过 ad hoc raw-string replacement 实现 stream field 语义。
+已有 parser-only field access AST foundation，但仍需要 field-level symbol 和
+lowering 支持；不应通过 ad hoc raw-string replacement 实现 stream field 语义。

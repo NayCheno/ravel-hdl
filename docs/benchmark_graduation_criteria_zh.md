@@ -35,7 +35,7 @@
 | `counter_001` | current compiler gate | 已覆盖 parser/checker/SV/CLI validation |
 | `satadd_001` | current limited expression/SV gate | 已覆盖 parser/checker/SV/CLI validation；不代表完整表达式系统 |
 | `arbiter_001` | design target, parse diagnostic | enum/FSM state modeling、expression parser、assertion policy |
-| `pipe_001` | design target, parse diagnostic | ready/valid slice、field access、pipeline semantics |
+| `pipe_001` | design target, parse diagnostic | ready/valid slice、field access semantics/lowering、pipeline semantics |
 | `fifo_001` | design target, parse diagnostic | ready/valid slice、sync memory slice、FIFO semantics |
 | `memacc_001` | design target, parse diagnostic | sync memory slice、method/core memory syntax、expression checking |
 

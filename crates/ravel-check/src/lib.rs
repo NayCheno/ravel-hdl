@@ -873,6 +873,7 @@ impl Checker {
                 self.check_expr_symbols(when_true, span, reported);
                 self.check_expr_symbols(when_false, span, reported);
             }
+            Expr::FieldAccess { base, .. } => self.check_expr_symbols(base, span, reported),
             Expr::Call { callee, args } => {
                 if is_width_helper(callee) {
                     self.check_width_helper_shape(callee, args, span);

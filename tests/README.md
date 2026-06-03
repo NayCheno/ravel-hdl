@@ -16,7 +16,7 @@ The seed package includes golden output for the counter example and a basic
 Current automated seed coverage:
 
 - parser unit tests for the counter-class Phase 0 subset, limited `wire` / `comb` / `assert` skeleton syntax, and parse diagnostic mapping;
-- parser unit tests for internal seed `Expr` parser and serde-skipped parsed RHS fields; module AST JSON still stores raw RHS strings;
+- parser unit tests for internal seed `Expr` parser, parser-only field access AST foundation, and serde-skipped parsed RHS fields; module AST JSON still stores raw RHS strings, and module RHS containing field access still keeps `rhs_expr = None`;
 - AST unit tests for internal `Expr` identifier reference traversal;
 - checker diagnostics tests for missing drives, empty reset values, invalid seq targets, duplicate symbols, parsed/fallback RHS symbol references, width helper shape/type/direction errors, direct helper-call result compatibility, binary arithmetic exact-match type inference, comparison operand and unsigned contextual literal checking, ternary condition/branch and unsigned contextual literal checking, boolean operator operand checking, direct integer literal fit, signed/unsigned decimal reset literal fit, simple identifier assignment compatibility, and clock/reset type errors;
 - CLI integration tests for `check`, `check --json`, `emit-sv` stdout/file output, `examples/saturating_add.rvl`, direct helper-call, binary helper-call, comparison lowering, ternary lowering, boolean lowering, invalid `emit-sv`, `ast-json`, and `format`;
