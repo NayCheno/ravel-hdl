@@ -4,7 +4,7 @@ Generated package date: 2026-06-03.
 
 Last Docker validation: 2026-06-04 after commit `20b9352`.
 
-Last host validation: 2026-06-04 after commit `55aa8ae`.
+Last host validation: 2026-06-04 after commit `ced3f8a`.
 
 Environment:
 
@@ -69,7 +69,7 @@ Observed latest run:
 
 Observed latest host run:
 
-- `make validate`: passed on the Windows host after commit `55aa8ae`.
+- `make validate`: passed on the Windows host after commit `ced3f8a`.
 - `uv run python -m unittest discover -s tests/python`: 62 tests passed on the host.
 
 Known validation gaps:
