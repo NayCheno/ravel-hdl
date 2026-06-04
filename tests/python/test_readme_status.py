@@ -6,27 +6,19 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 README = ROOT / "README.md"
 MANIFEST = ROOT / "PROJECT_MANIFEST.json"
+EXAMPLE_STATUS = ROOT / "examples" / "status.json"
+EXAMPLE_ENTRIES = json.loads(EXAMPLE_STATUS.read_text(encoding="utf-8"))["examples"]
 
 LIMITED_GATE_EXAMPLES = {
-    "examples/ready_valid_pass.rvl",
-    "examples/ready_valid_fire.rvl",
-    "examples/ready_valid_when.rvl",
-    "examples/seq_when_else.rvl",
-    "examples/seq_else_if.rvl",
-    "examples/nested_seq_when.rvl",
-    "examples/deep_nested_seq_when.rvl",
-    "examples/nested_sync_memory.rvl",
-    "examples/fsm_minimal.rvl",
-    "examples/fsm_memory.rvl",
-    "examples/guarded_sync_memory.rvl",
-    "examples/single_port_mem.rvl",
+    entry["path"]
+    for entry in EXAMPLE_ENTRIES
+    if entry["status"] == "limited_current_gate"
 }
 
 ADVANCED_TARGETS = {
-    "fsm_arbiter.rvl",
-    "ready_valid_pipeline.rvl",
-    "sync_fifo.rvl",
-    "memory_accumulator.rvl",
+    Path(entry["path"]).name
+    for entry in EXAMPLE_ENTRIES
+    if entry["status"] == "advanced_design_target"
 }
 
 

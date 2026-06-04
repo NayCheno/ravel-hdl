@@ -74,6 +74,8 @@ module Counter {
 
 `examples/ready_valid_pass.rvl` is a limited ready/valid passthrough gate, and
 `examples/ready_valid_fire.rvl` covers the `.fire` RHS helper only.
+`examples/saturating_add.rvl` covers the current limited expression and
+SystemVerilog lowering slice.
 `examples/ready_valid_when.rvl` covers a one-level sequential `when` guard, and
 `examples/seq_when_else.rvl` covers the one-level sequential `when/else` slice.
 `examples/seq_else_if.rvl` covers sequential `else if` parser sugar; the

@@ -448,6 +448,32 @@ uv run python -m unittest discover -s tests/python
 git diff --check
 ```
 
+### G-19 从 examples 状态索引派生入口文档测试（已完成）
+
+范围：
+
+- 将 `tests/python/test_project_status.py` 的 current gate、advanced target 和
+  format golden 集合改为从 `examples/status.json` 派生。
+- 将 `tests/python/test_readme_status.py` 的 limited gate 和 advanced target
+  集合改为从 `examples/status.json` 派生。
+- 保留 `tests/python/test_project_manifest.py` 的 expected baseline subset，
+  防止 manifest 中已有 gate 被误删。
+- 不修改 compiler、examples、golden payload 或项目状态语义。
+
+验收：
+
+- 新增或调整顶层 example 状态时，README/project status 测试自动跟随
+  `examples/status.json` 的分类。
+- 入口文档测试仍会检查每个 current gate 和 advanced target 被实际写入文档。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_project_status tests.python.test_readme_status
+uv run python -m unittest discover -s tests/python
+git diff --check
+```
+
 ## Phase 1：Parser / AST Hardening
 
 ### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态（已完成）

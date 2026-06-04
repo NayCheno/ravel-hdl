@@ -1,3 +1,4 @@
+import json
 import re
 import unittest
 from pathlib import Path
@@ -7,47 +8,24 @@ ROOT = Path(__file__).resolve().parents[2]
 STATUS_DOC = ROOT / "docs" / "project_status_zh.md"
 PROJECT_MANIFEST = ROOT / "PROJECT_MANIFEST.json"
 RUST_PLAN = ROOT / "docs" / "04_implementation_plan_rust_zh.md"
+EXAMPLE_STATUS = ROOT / "examples" / "status.json"
+EXAMPLE_ENTRIES = json.loads(EXAMPLE_STATUS.read_text(encoding="utf-8"))["examples"]
 
 CURRENT_GATE_EXAMPLES = {
-    "examples/counter.rvl",
-    "examples/saturating_add.rvl",
-    "examples/ready_valid_pass.rvl",
-    "examples/ready_valid_fire.rvl",
-    "examples/ready_valid_when.rvl",
-    "examples/seq_when_else.rvl",
-    "examples/seq_else_if.rvl",
-    "examples/nested_seq_when.rvl",
-    "examples/deep_nested_seq_when.rvl",
-    "examples/nested_sync_memory.rvl",
-    "examples/fsm_minimal.rvl",
-    "examples/fsm_memory.rvl",
-    "examples/guarded_sync_memory.rvl",
-    "examples/single_port_mem.rvl",
+    entry["path"]
+    for entry in EXAMPLE_ENTRIES
+    if entry["status"] in {"phase0_mvp_gate", "limited_current_gate"}
 }
 
 ADVANCED_TARGET_EXAMPLES = {
-    "examples/ready_valid_pipeline.rvl",
-    "examples/sync_fifo.rvl",
-    "examples/memory_accumulator.rvl",
+    entry["path"]
+    for entry in EXAMPLE_ENTRIES
+    if entry["status"] == "advanced_design_target"
 }
 
 CURRENT_FORMAT_GOLDENS = {
-    "tests/golden/format_counter.rvl",
-    "tests/golden/format_saturating_add.rvl",
-    "tests/golden/format_ready_valid_pass.rvl",
-    "tests/golden/format_ready_valid_fire.rvl",
-    "tests/golden/format_ready_valid_when.rvl",
-    "tests/golden/format_seq_when_else.rvl",
-    "tests/golden/format_seq_else_if.rvl",
-    "tests/golden/format_nested_seq_when.rvl",
-    "tests/golden/format_deep_nested_seq_when.rvl",
-    "tests/golden/format_nested_sync_memory.rvl",
-    "tests/golden/format_fsm_minimal.rvl",
-    "tests/golden/format_fsm_memory.rvl",
-    "tests/golden/format_guarded_sync_memory.rvl",
-    "tests/golden/format_single_port_mem.rvl",
-    "tests/golden/format_limited_wire_comb_assert.rvl",
-}
+    f"tests/golden/format_{Path(example).stem}.rvl" for example in CURRENT_GATE_EXAMPLES
+} | {"tests/golden/format_limited_wire_comb_assert.rvl"}
 
 
 def status_doc() -> str:
