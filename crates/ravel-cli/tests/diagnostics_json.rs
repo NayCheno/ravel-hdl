@@ -379,6 +379,10 @@ fn check_json_matches_golden_payloads() {
             ),
         ),
         (
+            "examples/invalid/unsupported_seq_match_skeleton.rvl",
+            include_str!("../../../tests/golden/check_unsupported_seq_match_skeleton.json"),
+        ),
+        (
             "examples/invalid/unsupported_seq_when_else.rvl",
             include_str!("../../../tests/golden/check_unsupported_seq_when_else_parse_error.json"),
         ),
@@ -480,7 +484,7 @@ fn check_json_matches_golden_payloads() {
         ),
         (
             "examples/fsm_minimal.rvl",
-            include_str!("../../../tests/golden/check_fsm_minimal_parse_error.json"),
+            include_str!("../../../tests/golden/check_fsm_minimal_check_error.json"),
         ),
         (
             "examples/invalid/expected_module.rvl",
@@ -1722,11 +1726,11 @@ fn advanced_design_target_examples_report_unsupported_diagnostics() {
         ),
         (
             "examples/fsm_minimal.rvl",
-            "parse",
-            "RVL0007",
-            12,
-            "sequential `match` block is not supported at line 12: match state {",
-            "Keep FSM and match-style control flow as design targets until parser/checker/emitter support exists.",
+            "check",
+            "RVL0309",
+            17,
+            "sequential `match` on `state` is parsed but checker support is not implemented",
+            "Keep match/FSM examples as advanced targets until match checker and emitter lowering land.",
         ),
         (
             "examples/ready_valid_pipeline.rvl",
@@ -1826,6 +1830,30 @@ fn unterminated_seq_json_reports_parse_phase_diagnostic() {
 }
 
 #[test]
+fn seq_match_skeleton_json_reports_check_phase_gate() {
+    let payload = payload_for_relative("examples/invalid/unsupported_seq_match_skeleton.rvl");
+
+    assert_check_payload_contract(&payload, false);
+    let diagnostic = &payload["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "RVL0309");
+    assert_eq!(
+        diagnostic["message"],
+        "sequential `match` on `state` is parsed but checker support is not implemented"
+    );
+    assert_eq!(
+        diagnostic["hint"],
+        "Keep match/FSM examples as advanced targets until match checker and emitter lowering land."
+    );
+
+    let span = &diagnostic["span"];
+    assert!(span.is_object(), "RVL0309 should include a source span");
+    assert!(normalized_path(&span["file"])
+        .ends_with("examples/invalid/unsupported_seq_match_skeleton.rvl"));
+    assert_eq!(span["line"], 14);
+    assert_eq!(span["column"], 1);
+}
+
+#[test]
 fn unsupported_seq_control_blocks_report_parse_diagnostics() {
     let cases = [
         (
@@ -1845,8 +1873,8 @@ fn unsupported_seq_control_blocks_report_parse_diagnostics() {
         (
             "examples/invalid/unsupported_seq_match.rvl",
             "RVL0007",
-            10,
-            "sequential `match` block is not supported at line 10: match state {",
+            11,
+            "sequential `match` block is not supported at line 11: 0 { r := 0; }",
             "Keep FSM and match-style control flow as design targets until parser/checker/emitter support exists.",
         ),
         (
@@ -1957,6 +1985,10 @@ fn checker_json_covers_current_code_taxonomy() {
         ("examples/invalid/multi_seq_assignment.rvl", "RVL0306"),
         ("examples/invalid/bad_reset_type.rvl", "RVL0307"),
         ("examples/invalid/missing_reset.rvl", "RVL0308"),
+        (
+            "examples/invalid/unsupported_seq_match_skeleton.rvl",
+            "RVL0309",
+        ),
         ("examples/invalid/bad_seq_when_condition.rvl", "RVL0310"),
         ("examples/invalid/comb_output_target.rvl", "RVL0401"),
         ("examples/invalid/comb_register_target.rvl", "RVL0402"),

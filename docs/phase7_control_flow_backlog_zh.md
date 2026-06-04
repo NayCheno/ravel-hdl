@@ -4,8 +4,8 @@
 issue-sized tasks。当前 RavelHDL 已支持 `seq` 内一层
 `when expr { ... }` guard、一层 `when expr { ... } else { ... }` guard，以及
 一层 nested `when` guard；更深 nested `when`、`else if`、dangling `else` 和
-`match` / enum/state declaration 仍是 unsupported design targets，并由 `RVL0005`-`RVL0008`
-diagnostics 锁定。
+executable `match` / full enum-state semantics 仍是 unsupported design targets，并由
+`RVL0005`-`RVL0008` 和 `RVL0309` diagnostics 锁定。
 
 权威状态仍以 `docs/project_status_zh.md`、`PROJECT_MANIFEST.json` 和实际
 CLI/tests 为准。任何条目只有在 grammar、AST/parser、checker、formatter、
@@ -264,7 +264,9 @@ uv run python -m unittest tests.python.test_file_list
 
 验收：
 
-- `RVL0007` 在实现前继续保持 unsupported diagnostic。
+- `RVL0007` 在 parser skeleton 前保持 unsupported diagnostic；parser skeleton
+  落地后保留给 malformed/unsupported match syntax，well-formed skeleton 用
+  `RVL0309` 在 checker 阶段拒绝。
 - FSM examples 仍不作为 pass gate，直到 parser/checker/emitter/golden tests 全部落地。
 - 不修改 parser/checker/emitter 行为。
 
@@ -287,7 +289,9 @@ uv run python -m unittest tests.python.test_file_list
 
 验收：
 
-- 文档给出 small FSM syntax sketch，但继续保留 `RVL0007` unsupported behavior。
+- 文档给出 small FSM syntax sketch；well-formed skeleton parser 落地前保留
+  `RVL0007` unsupported behavior，落地后必须用 check-phase diagnostic 明确
+  checker/emitter 仍未支持。
 - 不修改 parser/checker/emitter 行为。
 - 不把 `examples/fsm_arbiter.rvl` 加入 pass gate。
 
@@ -306,13 +310,13 @@ uv run python -m unittest tests.python.test_file_list
 - 首个 gate 必须是 small FSM example，不直接使用 `examples/fsm_arbiter.rvl`。
 - 不引入 CIRCT/MLIR、Verilator 或 Yosys 必需依赖。
 - 不升级 pipeline/FIFO/ready-valid scheduling。
-- `examples/fsm_minimal.rvl` 是首个 small FSM advanced-target seed；在本切片
-  真正实现并补齐 tests 前，它必须继续报告 `RVL0007`，不进入 pass gate。
+- `examples/fsm_minimal.rvl` 是首个 small FSM advanced-target seed；在完整
+  checker/emitter 实现并补齐 tests 前，它必须继续失败，不进入 pass gate。
 
 验收：
 
 - parser/checker/emitter/formatter/CLI/golden tests 成套落地。
-- diagnostics matrix 和 prompt contract 同步 `RVL0007` 的保留、重定义或退休。
+- diagnostics matrix 和 prompt contract 同步 `RVL0007` / `RVL0309` 的保留、重定义或退休。
 - `make validate` 通过。
 
 拆分提交顺序：
@@ -337,7 +341,8 @@ uv run python -m unittest tests.python.test_file_list
      和 variant reference suppression 已完成，覆盖 `RVL0105`。
    - compound enum expression、`match` branch typing 和 full FSM transition
      semantics 仍未完成。
-   - 不解析 `match`；`examples/fsm_minimal.rvl` 仍必须停在 `RVL0007`。
+   - parsed `match` skeleton 已进入 P7D-03c；`examples/fsm_minimal.rvl` 当前停在
+     check-phase `RVL0309`。
    - 新增 checker code 前必须同步 diagnostics matrix、prompt contract、
      invalid fixtures 和 CLI JSON goldens。
    - 验证：`cargo test -p ravel-check`、
@@ -348,8 +353,8 @@ uv run python -m unittest tests.python.test_file_list
      形态、case label、`default` 和现有 seq branch statements。
    - 不做 exhaustiveness 或 SV lowering；未完成 checker/emitter 前不得让
      `check` / `emit-sv` 通过。
-   - `RVL0007` 只有在 parser、malformed-match diagnostics 和 CLI JSON goldens
-     全部改写后才能退休或改为更窄的 malformed code。
+   - `RVL0007` 已收窄为 malformed/unsupported match syntax；well-formed parsed
+     skeleton 使用 `RVL0309`。
    - 验证：`cargo test -p ravel-parser`、
      `cargo test -p ravel-cli --test diagnostics_json`。
 

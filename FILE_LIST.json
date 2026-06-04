@@ -145,6 +145,7 @@
     "examples/invalid/unsupported_ready_valid_fire.rvl",
     "examples/invalid/unsupported_seq_match.rvl",
     "examples/invalid/unsupported_seq_match_missing_brace.rvl",
+    "examples/invalid/unsupported_seq_match_skeleton.rvl",
     "examples/invalid/unsupported_seq_when_else.rvl",
     "examples/invalid/unterminated_enum_decl.rvl",
     "examples/invalid/unterminated_module.rvl",
@@ -223,7 +224,7 @@
     "tests/golden/check_empty_reset.json",
     "tests/golden/check_expected_module_parse_error.json",
     "tests/golden/check_fsm_arbiter_parse_error.json",
-    "tests/golden/check_fsm_minimal_parse_error.json",
+    "tests/golden/check_fsm_minimal_check_error.json",
     "tests/golden/check_guarded_sync_memory.json",
     "tests/golden/check_helper_operand_type_mismatch.json",
     "tests/golden/check_helper_result_width_mismatch.json",
@@ -271,6 +272,7 @@
     "tests/golden/check_unsupported_ready_valid_fire.json",
     "tests/golden/check_unsupported_seq_match_missing_brace_parse_error.json",
     "tests/golden/check_unsupported_seq_match_parse_error.json",
+    "tests/golden/check_unsupported_seq_match_skeleton.json",
     "tests/golden/check_unsupported_seq_when_else_parse_error.json",
     "tests/golden/check_unterminated_enum_decl_parse_error.json",
     "tests/golden/check_unterminated_module_parse_error.json",
@@ -313,5 +315,5 @@
     "tests/python/test_validation_doc.py",
     "uv.lock"
   ],
-  "count": 312
+  "count": 314
 }

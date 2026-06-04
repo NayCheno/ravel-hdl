@@ -79,6 +79,7 @@ pub fn check_module(module: &Module) -> Vec<Diagnostic> {
         diagnostics: Vec::new(),
     };
     cx.collect_symbols(module);
+    cx.check_seq_matches(module);
     cx.check_seq_blocks(module);
     cx.check_comb_blocks(module);
     cx.check_drives(module);
@@ -420,6 +421,24 @@ impl Checker {
                         previous.line
                     ));
                 }
+            }
+        }
+    }
+
+    fn check_seq_matches(&mut self, module: &Module) {
+        for seq in &module.seqs {
+            for seq_match in &seq.matches {
+                self.error(
+                    "RVL0309",
+                    format!(
+                        "sequential `match` on `{}` is parsed but checker support is not implemented",
+                        seq_match.subject
+                    ),
+                    Some(seq_match.span.clone()),
+                )
+                .with_hint(
+                    "Keep match/FSM examples as advanced targets until match checker and emitter lowering land.",
+                );
             }
         }
     }
@@ -2540,6 +2559,13 @@ module EnumStateAssign {
             diagnostics.is_empty(),
             "expected enum assignment to check, got {diagnostics:#?}"
         );
+    }
+
+    #[test]
+    fn reports_seq_match_skeleton_as_unsupported_checker_surface() {
+        let diagnostics = diagnostics_for(include_str!("../../../examples/fsm_minimal.rvl"));
+
+        assert!(codes(&diagnostics).contains(&"RVL0309"));
     }
 
     #[test]

@@ -308,6 +308,30 @@ fn is_false(value: &bool) -> bool {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SeqMatchArm {
+    pub label: String,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub is_default: bool,
+    pub assigns: Vec<SeqAssign>,
+    #[serde(default)]
+    pub memory_writes: Vec<MemoryWrite>,
+    #[serde(default)]
+    pub memory_reads: Vec<MemoryRead>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub whens: Vec<SeqWhen>,
+    pub span: Span,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SeqMatch {
+    pub subject: String,
+    #[serde(skip)]
+    pub subject_expr: Option<Expr>,
+    pub arms: Vec<SeqMatchArm>,
+    pub span: Span,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SeqBlock {
     pub clock: String,
     pub reset: String,
@@ -318,6 +342,8 @@ pub struct SeqBlock {
     pub memory_reads: Vec<MemoryRead>,
     #[serde(default)]
     pub whens: Vec<SeqWhen>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub matches: Vec<SeqMatch>,
     pub span: Span,
 }
 

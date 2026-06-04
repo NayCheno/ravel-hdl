@@ -5,6 +5,11 @@ module FsmMinimal {
   input done: bit;
   output busy: bit;
 
+  enum State {
+    Idle,
+    Busy,
+  }
+
   reg state: State reset Idle;
   reg busy_reg: bit reset 0;
 

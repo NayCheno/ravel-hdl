@@ -149,6 +149,9 @@ pub fn format_module(module: &Module) -> String {
             for when in &seq.whens {
                 format_seq_when(out, when, "    ");
             }
+            for seq_match in &seq.matches {
+                format_seq_match(out, seq_match, "    ");
+            }
             out.push_str("  }\n");
         }
     });
@@ -228,6 +231,28 @@ fn format_seq_when_branch(
     for when in whens {
         format_seq_when(out, when, indent);
     }
+}
+
+fn format_seq_match(out: &mut String, seq_match: &ravel_ast::SeqMatch, indent: &str) {
+    out.push_str(&format!("{indent}match {} {{\n", seq_match.subject.trim()));
+    for arm in &seq_match.arms {
+        let label = if arm.is_default {
+            "default"
+        } else {
+            arm.label.trim()
+        };
+        out.push_str(&format!("{indent}  {label} => {{\n"));
+        format_seq_when_branch(
+            out,
+            &arm.assigns,
+            &arm.memory_writes,
+            &arm.memory_reads,
+            &arm.whens,
+            &format!("{indent}    "),
+        );
+        out.push_str(&format!("{indent}  }}\n"));
+    }
+    out.push_str(&format!("{indent}}}\n"));
 }
 
 fn format_seq_assign(out: &mut String, assign: &ravel_ast::SeqAssign, indent: &str) {
@@ -435,6 +460,22 @@ mod tests {
 }
 "#
         );
+    }
+
+    #[test]
+    fn formats_seq_match_skeleton_without_graduating_gate() {
+        let module = ravel_parser::parse_module(
+            include_str!("../../../examples/fsm_minimal.rvl"),
+            "examples/fsm_minimal.rvl",
+        )
+        .expect("fsm_minimal match skeleton should parse");
+        let formatted = format_module(&module);
+
+        assert!(formatted.contains("match state {"));
+        assert!(formatted.contains("Idle => {"));
+        assert!(formatted.contains("default => {"));
+        ravel_parser::parse_module(&formatted, "formatted_fsm_minimal.rvl")
+            .expect("formatted match skeleton should parse");
     }
 
     #[test]

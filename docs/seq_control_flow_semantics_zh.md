@@ -213,7 +213,9 @@ formatter、SystemVerilog emitter、CLI/golden tests、diagnostics matrix 和状
 
 ## `match` / FSM Graduation Criteria
 
-Sequential `match` 和 FSM 专用语义仍是后续研究目标。当前 parser 用 `RVL0007`
+Sequential `match` 和 FSM 专用语义仍是后续研究目标。当前 parser/AST/formatter
+只接受 well-formed skeleton，checker 用 `RVL0309` 拒绝
+`examples/fsm_minimal.rvl`；malformed/unsupported match syntax 继续用 `RVL0007`
 锁定 `examples/invalid/unsupported_seq_match.rvl`。module-scope enum declaration
 目前只是 parser/AST/formatter skeleton；top-level enum declaration 继续用
 `RVL0008` 拒绝，advanced `examples/fsm_arbiter.rvl` 仍不是 pass gate。
@@ -221,9 +223,10 @@ Sequential `match` 和 FSM 专用语义仍是后续研究目标。当前 parser 
 ### Future Concrete Syntax Sketch
 
 以下 syntax sketch 混合了当前 enum declaration skeleton 和后续 `match` / FSM
-实现目标。module-scope enum declaration 已在 `grammar/ravel_core.ebnf` 中作为
-parser/AST/formatter skeleton；`match`、state semantics、exhaustiveness 和 SV
-enum lowering 仍不是 current support。实现前不得把 `match` / FSM 写入
+实现目标。module-scope enum declaration 和 well-formed sequential `match` 已在
+`grammar/ravel_core.ebnf` 中作为 parser/AST/formatter skeleton；state semantics、
+exhaustiveness 和 SV enum/match lowering 仍不是 current support。实现前不得把
+executable `match` / FSM 写入
 canonical profile 的默认生成子集。
 
 当前 enum declaration skeleton 与 future state declaration 候选：
@@ -309,8 +312,9 @@ seq on rising(clk) reset rst {
 - dangling `else`；
 - `else` 不紧跟一个刚闭合的 supported sequential `when`。
 
-`RVL0007` 当前保留给 unsupported sequential `match` block，直到 `match` / FSM
-slice 的 parser/checker/emitter/golden tests 全部落地。
+`RVL0007` 当前保留给 malformed/unsupported sequential `match` syntax；
+well-formed parsed match skeleton 用 `RVL0309` 在 checker 阶段拒绝，直到
+`match` / FSM checker/emitter/golden tests 全部落地。
 
 `RVL0008` 当前保留给 unsupported top-level enum declaration；module-scope enum
 declaration skeleton 已进入 parser/AST/formatter；checker 只覆盖 enum declaration、

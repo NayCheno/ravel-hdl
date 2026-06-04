@@ -16,10 +16,12 @@ counter-class subset: `module`, ports, `reg reset`, `seq`, and `drive`.
   expression lowering slice.
 - `assert` is not part of default v0.1 generation. The parser/AST accept it,
   but the SystemVerilog emitter preserves it as a comment only.
-- Module-scope `enum` declarations are a parser/AST/formatter skeleton for
-  future FSM work. They are visible in `ast-json`, but the checker does not yet
-  implement enum/state semantics and the emitter does not lower enum types.
-  Do not generate enum/state declarations by default.
+- Module-scope `enum` declarations and well-formed sequential `match` blocks
+  are parser/AST/formatter skeletons for future FSM work. They are visible in
+  `ast-json`; the checker only covers enum declaration/reset/direct assignment
+  diagnostics and rejects parsed `match` skeletons with `RVL0309`, while the
+  emitter does not lower enum or match constructs. Do not generate enum/state
+  declarations or `match` by default.
 - Function-style expressions such as `zext(...)`, `sext(...)`, and `trunc(...)`
   are the current limited expression style, not a full expression language. The
   current checker validates their call shape, operand types, and
@@ -53,7 +55,8 @@ counter-class subset: `module`, ports, `reg reset`, `seq`, and `drive`.
   exclusive branch assignments. One nested sequential `when` level is accepted
   for ordinary register assignments; do not put memory operations inside the
   nested branch. Do not generate `drive stream.fire = ...;`, `else if`, deeper
-  nested `when`, `match`, pipeline stages, or FIFO control by default.
+  nested `when`, executable `match`, pipeline stages, or FIFO control by
+  default.
 
 ## Required layout
 

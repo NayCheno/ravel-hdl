@@ -45,12 +45,13 @@ Current Phase 0 code taxonomy:
 | `RVL0004` | parser | unterminated `module` block |
 | `RVL0005` | parser | sequential `when` nesting is deeper than the supported limit |
 | `RVL0006` | parser | unsupported sequential `else` form such as `else if` or dangling `else` |
-| `RVL0007` | parser | sequential `match` block is unsupported |
+| `RVL0007` | parser | malformed or unsupported sequential `match` syntax |
 | `RVL0008` | parser | top-level enum declarations are unsupported; module-scope enum skeletons parse but are not FSM semantics |
 | `RVL0009` | parser | unterminated enum block |
 | `RVL0101`-`RVL0105` | checker | declaration, reset declaration, and enum/state declaration or assignment errors |
 | `RVL0201`-`RVL0205` | checker | module-scope `drive` and output-drive errors |
 | `RVL0301`-`RVL0308` | checker | sequential block clock/reset and `:=` assignment errors |
+| `RVL0309` | checker | parsed sequential `match` skeleton is not supported by checker/emitter semantics |
 | `RVL0310` | checker | sequential `when` condition is not bool or one-bit |
 | `RVL0401`-`RVL0405` | checker | limited `comb` assignment errors |
 | `RVL0501` | checker | RHS undeclared symbol reference; parsed RHS refs are used when available, with raw scanner fallback |

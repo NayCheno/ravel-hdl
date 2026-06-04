@@ -27,7 +27,7 @@
       "path": "examples/fsm_minimal.rvl",
       "status": "advanced_design_target",
       "validation_commands": [],
-      "notes": "Minimal future match/FSM seed; current compiler reports RVL0007."
+      "notes": "Minimal future match/FSM seed; parser accepts the skeleton, but current check reports RVL0309."
     },
     {
       "path": "examples/guarded_sync_memory.rvl",

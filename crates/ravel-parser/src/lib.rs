@@ -455,6 +455,8 @@ fn diagnostic_with_hint(
 pub fn parse_module(src: &str, file: &str) -> Result<Module, ParseError> {
     let mut module: Option<Module> = None;
     let mut current_seq: Option<SeqBlock> = None;
+    let mut current_match: Option<SeqMatch> = None;
+    let mut current_match_arm: Option<SeqMatchArm> = None;
     let mut when_stack: Vec<SeqWhenFrame> = Vec::new();
     let mut pending_when: Option<SeqWhen> = None;
     let mut current_comb: Option<CombBlock> = None;
@@ -512,7 +514,12 @@ pub fn parse_module(src: &str, file: &str) -> Result<Module, ParseError> {
                     text: line,
                 });
             }
-            append_when_to_current_parent(&mut current_seq, &mut when_stack, when);
+            append_when_to_current_parent(
+                &mut current_seq,
+                &mut current_match_arm,
+                &mut when_stack,
+                when,
+            );
         }
 
         if !when_stack.is_empty() {
@@ -525,6 +532,7 @@ pub fn parse_module(src: &str, file: &str) -> Result<Module, ParseError> {
                     SeqWhenBranch::Else => {
                         append_when_to_current_parent(
                             &mut current_seq,
+                            &mut current_match_arm,
                             &mut when_stack,
                             frame.when,
                         );
@@ -589,6 +597,63 @@ pub fn parse_module(src: &str, file: &str) -> Result<Module, ParseError> {
             continue;
         }
 
+        if current_match_arm.is_some() {
+            if line == "}" {
+                current_match
+                    .as_mut()
+                    .expect("match block exists while parsing match arm")
+                    .arms
+                    .push(
+                        current_match_arm
+                            .take()
+                            .expect("current_match_arm checked above"),
+                    );
+                continue;
+            }
+            if let Some(condition) = parse_when_header(&line) {
+                when_stack.push(SeqWhenFrame {
+                    when: new_seq_when(condition, file, line_no),
+                    branch: SeqWhenBranch::Then,
+                });
+                continue;
+            }
+            if let Some(error) = unsupported_seq_control_error(&line, line_no) {
+                return Err(error);
+            }
+            let arm = current_match_arm
+                .as_mut()
+                .expect("current_match_arm checked above");
+            parse_seq_branch_statement_into(
+                &line,
+                file,
+                line_no,
+                false,
+                &mut arm.assigns,
+                &mut arm.memory_writes,
+                &mut arm.memory_reads,
+            )?;
+            continue;
+        }
+
+        if current_match.is_some() {
+            if line == "}" {
+                current_seq
+                    .as_mut()
+                    .expect("seq block exists while parsing match")
+                    .matches
+                    .push(current_match.take().expect("current_match checked above"));
+                continue;
+            }
+            if let Some(arm) = parse_match_arm_header(&line, file, line_no)? {
+                current_match_arm = Some(arm);
+                continue;
+            }
+            return Err(ParseError::UnsupportedSeqMatch {
+                line: line_no,
+                text: line,
+            });
+        }
+
         if line == "}" {
             if let Some(seq) = current_seq.take() {
                 module.as_mut().unwrap().seqs.push(seq);
@@ -607,6 +672,13 @@ pub fn parse_module(src: &str, file: &str) -> Result<Module, ParseError> {
                 when_stack.push(SeqWhenFrame {
                     when: new_seq_when(condition, file, line_no),
                     branch: SeqWhenBranch::Then,
+                });
+            } else if let Some(subject) = parse_match_header(&line) {
+                current_match = Some(SeqMatch {
+                    subject: subject.to_string(),
+                    subject_expr: parse_module_rhs_expr(subject),
+                    arms: Vec::new(),
+                    span: Span::line(file, line_no),
                 });
             } else {
                 if let Some(error) = unsupported_seq_control_error(&line, line_no) {
@@ -664,6 +736,7 @@ pub fn parse_module(src: &str, file: &str) -> Result<Module, ParseError> {
                 memory_writes: Vec::new(),
                 memory_reads: Vec::new(),
                 whens: Vec::new(),
+                matches: Vec::new(),
                 span: Span::line(file, line_no),
             });
         } else if line == "comb {" {
@@ -682,7 +755,12 @@ pub fn parse_module(src: &str, file: &str) -> Result<Module, ParseError> {
     if current_enum.is_some() {
         return Err(ParseError::UnterminatedEnum);
     }
-    if current_seq.is_some() || !when_stack.is_empty() || pending_when.is_some() {
+    if current_seq.is_some()
+        || current_match.is_some()
+        || current_match_arm.is_some()
+        || !when_stack.is_empty()
+        || pending_when.is_some()
+    {
         return Err(ParseError::UnterminatedSeq);
     }
     if !module_closed {
@@ -710,6 +788,7 @@ fn new_seq_when(condition: &str, file: &str, line_no: usize) -> SeqWhen {
 
 fn append_when_to_current_parent(
     current_seq: &mut Option<SeqBlock>,
+    current_match_arm: &mut Option<SeqMatchArm>,
     when_stack: &mut [SeqWhenFrame],
     when: SeqWhen,
 ) {
@@ -718,6 +797,8 @@ fn append_when_to_current_parent(
             SeqWhenBranch::Then => parent.when.whens.push(when),
             SeqWhenBranch::Else => parent.when.else_whens.push(when),
         }
+    } else if let Some(arm) = current_match_arm.as_mut() {
+        arm.whens.push(when);
     } else {
         current_seq
             .as_mut()
@@ -1006,6 +1087,43 @@ fn parse_seq_header(line: &str) -> Option<(String, String)> {
 fn parse_when_header(line: &str) -> Option<&str> {
     let condition = line.strip_prefix("when ")?.strip_suffix(" {")?.trim();
     (!condition.is_empty()).then_some(condition)
+}
+
+fn parse_match_header(line: &str) -> Option<&str> {
+    let subject = line.strip_prefix("match ")?.strip_suffix(" {")?.trim();
+    is_ident(subject).then_some(subject)
+}
+
+fn parse_match_arm_header(
+    line: &str,
+    file: &str,
+    line_no: usize,
+) -> Result<Option<SeqMatchArm>, ParseError> {
+    let Some(label) = line.strip_suffix(" => {").map(str::trim) else {
+        return Ok(None);
+    };
+    if label == "default" {
+        return Ok(Some(new_seq_match_arm(label, true, file, line_no)));
+    }
+    if !is_ident(label) {
+        return Err(ParseError::BadLine {
+            line: line_no,
+            text: line.to_string(),
+        });
+    }
+    Ok(Some(new_seq_match_arm(label, false, file, line_no)))
+}
+
+fn new_seq_match_arm(label: &str, is_default: bool, file: &str, line_no: usize) -> SeqMatchArm {
+    SeqMatchArm {
+        label: label.to_string(),
+        is_default,
+        assigns: Vec::new(),
+        memory_writes: Vec::new(),
+        memory_reads: Vec::new(),
+        whens: Vec::new(),
+        span: Span::line(file, line_no),
+    }
 }
 
 fn unsupported_seq_control_error(line: &str, line_no: usize) -> Option<ParseError> {
@@ -1445,6 +1563,30 @@ module SameLineElse {
     }
 
     #[test]
+    fn parses_seq_match_skeleton() {
+        let module = parse_module(
+            include_str!("../../../examples/fsm_minimal.rvl"),
+            "examples/fsm_minimal.rvl",
+        )
+        .expect("fsm_minimal match skeleton should parse");
+
+        let seq = &module.seqs[0];
+        assert_eq!(seq.matches.len(), 1);
+        let seq_match = &seq.matches[0];
+        assert_eq!(seq_match.subject, "state");
+        assert_eq!(seq_match.arms.len(), 3);
+        assert_eq!(seq_match.arms[0].label, "Idle");
+        assert!(!seq_match.arms[0].is_default);
+        assert_eq!(seq_match.arms[0].assigns.len(), 1);
+        assert_eq!(seq_match.arms[0].whens.len(), 1);
+        assert_eq!(seq_match.arms[1].label, "Busy");
+        assert_eq!(seq_match.arms[1].whens.len(), 1);
+        assert_eq!(seq_match.arms[2].label, "default");
+        assert!(seq_match.arms[2].is_default);
+        assert_eq!(seq_match.arms[2].assigns.len(), 2);
+    }
+
+    #[test]
     fn parses_seq_when_guard_with_memory_operations() {
         let module = parse_module(
             include_str!("../../../examples/guarded_sync_memory.rvl"),
@@ -1524,17 +1666,17 @@ module SameLineElse {
     }
 
     #[test]
-    fn reports_unsupported_seq_match() {
+    fn reports_malformed_seq_match_arm_as_unsupported_match() {
         let err = parse_module(
             include_str!("../../../examples/invalid/unsupported_seq_match.rvl"),
             "examples/invalid/unsupported_seq_match.rvl",
         )
-        .expect_err("seq match block should remain unsupported");
+        .expect_err("malformed seq match arm should remain unsupported");
 
         match err {
             ParseError::UnsupportedSeqMatch { line, text } => {
-                assert_eq!(line, 10);
-                assert_eq!(text, "match state {");
+                assert_eq!(line, 11);
+                assert_eq!(text, "0 { r := 0; }");
             }
             other => panic!("expected UnsupportedSeqMatch, got {other:?}"),
         }
@@ -1552,6 +1694,38 @@ module SameLineElse {
             ParseError::UnsupportedSeqMatch { line, text } => {
                 assert_eq!(line, 10);
                 assert_eq!(text, "match state");
+            }
+            other => panic!("expected UnsupportedSeqMatch, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn reports_seq_match_expression_subject_as_unsupported_match() {
+        let err = parse_module(
+            r#"
+module BadMatchSubject {
+  input clk: clock;
+  input rst: reset;
+  input state: u2;
+  output y: bit;
+  reg r: bit reset 0;
+
+  seq on rising(clk) reset rst {
+    match state + 1 {
+    }
+  }
+
+  drive y = r;
+}
+"#,
+            "bad_match_subject.rvl",
+        )
+        .expect_err("non-ident match subject should remain unsupported");
+
+        match err {
+            ParseError::UnsupportedSeqMatch { line, text } => {
+                assert_eq!(line, 10);
+                assert_eq!(text, "match state + 1 {");
             }
             other => panic!("expected UnsupportedSeqMatch, got {other:?}"),
         }
