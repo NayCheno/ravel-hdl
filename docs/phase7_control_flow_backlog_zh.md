@@ -251,18 +251,43 @@ uv run python -m unittest tests.python.test_file_list
 
 ## Phase 7D：`match` / FSM 仍为后续研究目标
 
-### P7D-01 定义 `match` 与 FSM graduation criteria
+### P7D-01 定义 `match` 与 FSM graduation criteria（已完成）
 
 范围：
 
 - 明确 `match` 是否仅用于 enum/state dispatch。
 - 明确 enum、state register、transition、default branch 和 exhaustiveness 的最小模型。
 - 明确与 future CIRCT/MLIR backend 的关系，但不把 CIRCT/MLIR 作为实现依赖。
+- 在 `docs/seq_control_flow_semantics_zh.md` 记录 dispatch model、state model、
+  transition model、exhaustiveness、lowering 和 graduation tests 的决策入口。
 
 验收：
 
 - `RVL0007` 在实现前继续保持 unsupported diagnostic。
 - FSM examples 仍不作为 pass gate，直到 parser/checker/emitter/golden tests 全部落地。
+- 不修改 parser/checker/emitter 行为。
+
+验证：
+
+```bash
+git diff --check
+uv run python -m unittest tests.python.test_file_list
+```
+
+### P7D-02 实现最小 `match` / FSM 垂直切片
+
+范围：
+
+- 只在 P7D-01 的 dispatch/state/exhaustiveness 决策确认后实施。
+- 首个 gate 必须是 small FSM example，不直接使用 `examples/fsm_arbiter.rvl`。
+- 不引入 CIRCT/MLIR、Verilator 或 Yosys 必需依赖。
+- 不升级 pipeline/FIFO/ready-valid scheduling。
+
+验收：
+
+- parser/checker/emitter/formatter/CLI/golden tests 成套落地。
+- diagnostics matrix 和 prompt contract 同步 `RVL0007` 的保留、重定义或退休。
+- `make validate` 通过。
 
 ## Validation Policy
 

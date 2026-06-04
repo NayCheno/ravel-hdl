@@ -206,15 +206,49 @@ formatter、SystemVerilog emitter、CLI/golden tests、diagnostics matrix 和状
   nested condition type error，以及如启用 memory 的 memory owner conflict。
 - `make validate` 必须包含新 gate；advanced FSM、pipeline、FIFO examples 不得因此毕业。
 
+## `match` / FSM Graduation Criteria
+
+Sequential `match` 和 FSM 专用语义仍是后续研究目标。当前 parser 用 `RVL0007`
+锁定 `examples/invalid/unsupported_seq_match.rvl`，advanced
+`examples/fsm_arbiter.rvl` 仍不是 pass gate。
+
+必须决策：
+
+- dispatch model：`match` 是否只允许匹配 enum/state register，还是允许任意
+  one-bit / integer-like expression。
+- state model：是否需要显式 `enum` declaration，还是用 `reg state: State reset ...`
+  加 custom type 先行。
+- transition model：transition 是否只允许在 `seq` 内更新 state register，是否允许
+  同 branch 更新输出/ready-valid fields。
+- exhaustiveness：是否要求所有 enum cases 覆盖，是否允许 `default` branch，以及
+  missing/duplicate case diagnostics 的 code range。
+- lowering：SystemVerilog emitter 是直接 lower 为 `case`，还是先经过未来 IR；不得把
+  CIRCT/MLIR 作为第一版实现依赖。
+
+毕业验收：
+
+- 至少一个 small FSM example 进入 current gate，并拥有 `check`、`ast-json`、
+  `format` 和 `emit-sv` goldens。
+- 至少一个 invalid fixture 覆盖 missing/default/exhaustiveness 或 malformed `match`
+  diagnostic。
+- checker tests 覆盖 state type、duplicate transition owner、missing default 或
+  exhaustiveness、bad case label 和 output drive completeness。
+- `examples/fsm_arbiter.rvl` 只有在上述小 slice 稳定后才能考虑毕业；不能用它作为
+  第一个 `match` 实现 gate。
+
 ## Diagnostic Policy
+
+`RVL0005` 当前保留给超过一层 nested `when` limit 的 sequential `when` nesting。
 
 实现 one-level `when else` 后，`RVL0006` 不再表示普通 else branch unsupported。
 该 code 应保留给仍 unsupported 或 malformed 的 sequential else forms，例如：
 
 - `else if`；
 - dangling `else`；
-- `else` 不紧跟一个刚闭合的 one-level sequential `when`；
-- 超过当前一层 nested limit 的 nested `when`。
+- `else` 不紧跟一个刚闭合的 supported sequential `when`。
+
+`RVL0007` 当前保留给 unsupported sequential `match` block，直到 `match` / FSM
+slice 的 parser/checker/emitter/golden tests 全部落地。
 
 当前 `examples/invalid/unsupported_seq_when_else.rvl` 已改写为 `else if` fixture，
 用于继续覆盖 `RVL0006`。
