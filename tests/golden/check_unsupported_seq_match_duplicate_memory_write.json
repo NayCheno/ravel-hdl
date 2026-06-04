@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0807",
+      "hint": "Previous write appears near line 20.",
+      "message": "memory `ram` has more than one write in the same seq block",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/unsupported_seq_match_duplicate_memory_write.rvl",
+        "line": 21,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}

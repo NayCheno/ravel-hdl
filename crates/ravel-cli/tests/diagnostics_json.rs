@@ -407,6 +407,18 @@ fn check_json_matches_golden_payloads() {
             ),
         ),
         (
+            "examples/invalid/unsupported_seq_match_memory_write_data_mismatch.rvl",
+            include_str!(
+                "../../../tests/golden/check_unsupported_seq_match_memory_write_data_mismatch.json"
+            ),
+        ),
+        (
+            "examples/invalid/unsupported_seq_match_duplicate_memory_write.rvl",
+            include_str!(
+                "../../../tests/golden/check_unsupported_seq_match_duplicate_memory_write.json"
+            ),
+        ),
+        (
             "examples/invalid/unsupported_seq_match_non_exhaustive.rvl",
             include_str!("../../../tests/golden/check_unsupported_seq_match_non_exhaustive.json"),
         ),
@@ -1027,6 +1039,13 @@ fn sync_memory_operation_diagnostics_json_preserve_spans_and_hints() {
             12,
         ),
         (
+            "examples/invalid/unsupported_seq_match_memory_write_data_mismatch.rvl",
+            "RVL0804",
+            "memory `ram` write data type u16 does not match element type u32",
+            "Write data must exactly match the memory element type.",
+            20,
+        ),
+        (
             "examples/invalid/sync_memory_write_enable_mismatch.rvl",
             "RVL0805",
             "memory write enable must be bool or one-bit, got type u2",
@@ -1046,6 +1065,13 @@ fn sync_memory_operation_diagnostics_json_preserve_spans_and_hints() {
             "memory `ram` has more than one write in the same seq block",
             "Previous write appears near line 12.",
             13,
+        ),
+        (
+            "examples/invalid/unsupported_seq_match_duplicate_memory_write.rvl",
+            "RVL0807",
+            "memory `ram` has more than one write in the same seq block",
+            "Previous write appears near line 20.",
+            21,
         ),
     ];
 

@@ -364,7 +364,8 @@ uv run python -m unittest tests.python.test_file_list
      前两小步完成，覆盖 `RVL0311`-`RVL0314`。
    - branch 内普通 assignment target / RHS / direct enum assignment compatibility 已复用
      现有 seq 和 enum diagnostics；branch-local assignment ownership 已复用 `RVL0305`
-     并把不同 match arms 视作互斥 owner；完整 state transition model 仍未完成；
+     并把不同 match arms 视作互斥 owner；branch 内 direct / guarded sync-memory
+     diagnostics 已复用 `RVL0802`-`RVL0807`；完整 state transition model 仍未完成；
      结构合法的 `match` 继续停在 `RVL0309`，不进入 executable FSM。
    - 不引入 full control-flow dataflow、pipeline/FIFO scheduling 或 memory method
      surface。

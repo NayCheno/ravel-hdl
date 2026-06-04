@@ -627,7 +627,7 @@ pub fn parse_module(src: &str, file: &str) -> Result<Module, ParseError> {
                 &line,
                 file,
                 line_no,
-                false,
+                true,
                 &mut arm.assigns,
                 &mut arm.memory_writes,
                 &mut arm.memory_reads,
@@ -1584,6 +1584,50 @@ module SameLineElse {
         assert_eq!(seq_match.arms[2].label, "default");
         assert!(seq_match.arms[2].is_default);
         assert_eq!(seq_match.arms[2].assigns.len(), 2);
+    }
+
+    #[test]
+    fn parses_seq_match_branch_memory_operations() {
+        let module = parse_module(
+            r#"
+module MatchMemory {
+  input clk: clock;
+  input rst: reset;
+  input addr: u4;
+  input wdata: u32;
+  output y: u32;
+  enum State {
+    Idle,
+    Busy,
+  }
+  reg state: State reset Idle;
+  reg rdata: u32 reset 0;
+  memory ram: sync_mem<u32, depth=16, read_latency=1, ports=1>;
+
+  seq on rising(clk) reset rst {
+    match state {
+      Idle => {
+        write ram[addr] := wdata when 1;
+        read ram[addr] -> rdata;
+        state := Busy;
+      }
+      default => {
+        state := Idle;
+      }
+    }
+  }
+
+  drive y = rdata;
+}
+"#,
+            "match_memory.rvl",
+        )
+        .expect("match branch memory operations should parse as skeleton statements");
+
+        let arm = &module.seqs[0].matches[0].arms[0];
+        assert_eq!(arm.memory_writes.len(), 1);
+        assert_eq!(arm.memory_reads.len(), 1);
+        assert_eq!(arm.assigns.len(), 1);
     }
 
     #[test]

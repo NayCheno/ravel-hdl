@@ -217,8 +217,8 @@ Sequential `match` 和 FSM 专用语义仍是后续研究目标。当前 parser/
 只接受 well-formed skeleton；checker 先用 `RVL0311`-`RVL0314` 覆盖 subject
 必须是已声明 enum register、case label 必须属于该 enum、case/default 不得重复、
 无 `default` 时必须覆盖所有 enum variants 等结构性错误，并复用既有 seq
-assignment / direct enum assignment diagnostics 检查 branch 内普通赋值；结构合法后仍用
-`RVL0309` 拒绝 `examples/fsm_minimal.rvl`。
+assignment / direct enum assignment / sync-memory diagnostics 检查 branch 内 statements；
+结构合法后仍用 `RVL0309` 拒绝 `examples/fsm_minimal.rvl`。
 malformed/unsupported match syntax 继续用 `RVL0007` 锁定
 `examples/invalid/unsupported_seq_match.rvl`。module-scope enum declaration 目前只是
 parser/AST/formatter skeleton；top-level enum declaration 继续用 `RVL0008` 拒绝，
@@ -320,8 +320,9 @@ seq on rising(clk) reset rst {
 `RVL0311`-`RVL0314` 覆盖 parsed `match` subject、case-label 和 coverage 结构性错误；
 branch 内普通赋值复用 `RVL0303`、`RVL0304`、`RVL0105` 等既有 seq/enum assignment
 diagnostics；branch-local duplicate assignment 复用 `RVL0305`，不同 match arms
-视为互斥 owner。well-formed parsed match skeleton 仍用 `RVL0309` 在 checker 阶段拒绝，
-直到 executable `match` / FSM checker/emitter/golden tests 全部落地。
+视为互斥 owner；branch 内 sync memory read/write 复用 `RVL0802`-`RVL0807`。
+well-formed parsed match skeleton 仍用 `RVL0309` 在 checker 阶段拒绝，直到
+executable `match` / FSM checker/emitter/golden tests 全部落地。
 
 `RVL0008` 当前保留给 unsupported top-level enum declaration；module-scope enum
 declaration skeleton 已进入 parser/AST/formatter；checker 只覆盖 enum declaration、

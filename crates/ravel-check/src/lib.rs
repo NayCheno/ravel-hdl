@@ -438,6 +438,7 @@ impl Checker {
                     has_structural_error |= self.check_seq_match_arms(seq_match, &enum_name);
                     has_structural_error |= self.check_seq_match_branch_statements(seq_match);
                     has_structural_error |= self.check_seq_match_branch_ownership(seq_match);
+                    has_structural_error |= self.check_seq_match_memory_operations(seq_match);
                 } else {
                     has_structural_error = true;
                 }
@@ -600,6 +601,7 @@ impl Checker {
         let before = self.diagnostics.len();
         for arm in &seq_match.arms {
             self.check_seq_match_branch_assignments(&arm.assigns);
+            self.check_seq_match_branch_memory_references(&arm.memory_writes, &arm.memory_reads);
             self.check_seq_match_branch_whens(&arm.whens);
         }
         self.diagnostics.len() > before
@@ -610,6 +612,11 @@ impl Checker {
             self.check_seq_when_condition(when);
             self.check_seq_match_branch_assignments(&when.assigns);
             self.check_seq_match_branch_assignments(&when.else_assigns);
+            self.check_seq_match_branch_memory_references(&when.memory_writes, &when.memory_reads);
+            self.check_seq_match_branch_memory_references(
+                &when.else_memory_writes,
+                &when.else_memory_reads,
+            );
             self.check_seq_match_branch_whens(&when.whens);
             self.check_seq_match_branch_whens(&when.else_whens);
         }
@@ -633,9 +640,32 @@ impl Checker {
         }
     }
 
+    fn check_seq_match_branch_memory_references(
+        &mut self,
+        writes: &[ravel_ast::MemoryWrite],
+        reads: &[ravel_ast::MemoryRead],
+    ) {
+        for write in writes {
+            self.check_rhs_symbols(write.addr_expr.as_ref(), &write.addr, &write.span);
+            self.check_rhs_symbols(write.data_expr.as_ref(), &write.data, &write.span);
+            if let Some(enable) = &write.enable {
+                self.check_rhs_symbols(write.enable_expr.as_ref(), enable, &write.span);
+            }
+        }
+        for read in reads {
+            self.check_rhs_symbols(read.addr_expr.as_ref(), &read.addr, &read.span);
+        }
+    }
+
     fn check_seq_match_branch_ownership(&mut self, seq_match: &ravel_ast::SeqMatch) -> bool {
         let before = self.diagnostics.len();
         self.collect_seq_match_owners(seq_match, true);
+        self.diagnostics.len() > before
+    }
+
+    fn check_seq_match_memory_operations(&mut self, seq_match: &ravel_ast::SeqMatch) -> bool {
+        let before = self.diagnostics.len();
+        self.collect_seq_match_memory_owners(seq_match, true, true);
         self.diagnostics.len() > before
     }
 
@@ -1246,6 +1276,13 @@ impl Checker {
                 self.merge_memory_owners(&mut seq_writes, &control_writes, "write");
                 self.merge_memory_owners(&mut seq_reads, &control_reads, "read");
             }
+
+            for seq_match in &seq.matches {
+                let (match_writes, match_reads) =
+                    self.collect_seq_match_memory_owners(seq_match, false, false);
+                self.merge_memory_owners(&mut seq_writes, &match_writes, "write");
+                self.merge_memory_owners(&mut seq_reads, &match_reads, "read");
+            }
         }
     }
 
@@ -1286,6 +1323,104 @@ impl Checker {
             let (nested_writes, nested_reads) = self.collect_memory_when_owners(when);
             self.merge_memory_owners(&mut branch_writes, &nested_writes, "write");
             self.merge_memory_owners(&mut branch_reads, &nested_reads, "read");
+        }
+        (branch_writes, branch_reads)
+    }
+
+    fn collect_seq_match_memory_owners(
+        &mut self,
+        seq_match: &ravel_ast::SeqMatch,
+        check_operations: bool,
+        report_internal_duplicates: bool,
+    ) -> (OwnerSet, OwnerSet) {
+        let mut match_writes = OwnerSet::default();
+        let mut match_reads = OwnerSet::default();
+        for arm in &seq_match.arms {
+            let (arm_writes, arm_reads) = self.collect_seq_match_memory_branch_owners(
+                &arm.memory_writes,
+                &arm.memory_reads,
+                &arm.whens,
+                check_operations,
+                report_internal_duplicates,
+            );
+            match_writes = mutually_exclusive_union(&match_writes, &arm_writes);
+            match_reads = mutually_exclusive_union(&match_reads, &arm_reads);
+        }
+        (match_writes, match_reads)
+    }
+
+    fn collect_seq_match_memory_when_owners(
+        &mut self,
+        when: &ravel_ast::SeqWhen,
+        check_operations: bool,
+        report_internal_duplicates: bool,
+    ) -> (OwnerSet, OwnerSet) {
+        let (then_writes, then_reads) = self.collect_seq_match_memory_branch_owners(
+            &when.memory_writes,
+            &when.memory_reads,
+            &when.whens,
+            check_operations,
+            report_internal_duplicates,
+        );
+        if !when.has_else {
+            return (then_writes, then_reads);
+        }
+        let (else_writes, else_reads) = self.collect_seq_match_memory_branch_owners(
+            &when.else_memory_writes,
+            &when.else_memory_reads,
+            &when.else_whens,
+            check_operations,
+            report_internal_duplicates,
+        );
+        (
+            mutually_exclusive_union(&then_writes, &else_writes),
+            mutually_exclusive_union(&then_reads, &else_reads),
+        )
+    }
+
+    fn collect_seq_match_memory_branch_owners(
+        &mut self,
+        writes: &[ravel_ast::MemoryWrite],
+        reads: &[ravel_ast::MemoryRead],
+        whens: &[ravel_ast::SeqWhen],
+        check_operations: bool,
+        report_internal_duplicates: bool,
+    ) -> (OwnerSet, OwnerSet) {
+        let mut branch_writes = OwnerSet::default();
+        let mut branch_reads = OwnerSet::default();
+        for write in writes {
+            if report_internal_duplicates {
+                self.record_memory_owner(&mut branch_writes, &write.memory, "write", &write.span);
+            } else {
+                branch_writes.insert_if_absent(write.memory.clone(), write.span.clone());
+            }
+            if check_operations {
+                self.check_memory_write_operation(write);
+            }
+        }
+        for read in reads {
+            if report_internal_duplicates {
+                self.record_memory_owner(&mut branch_reads, &read.memory, "read", &read.span);
+            } else {
+                branch_reads.insert_if_absent(read.memory.clone(), read.span.clone());
+            }
+            if check_operations {
+                self.check_memory_read_operation(read);
+            }
+        }
+        for when in whens {
+            let (nested_writes, nested_reads) = self.collect_seq_match_memory_when_owners(
+                when,
+                check_operations,
+                report_internal_duplicates,
+            );
+            if report_internal_duplicates {
+                self.merge_memory_owners(&mut branch_writes, &nested_writes, "write");
+                self.merge_memory_owners(&mut branch_reads, &nested_reads, "read");
+            } else {
+                merge_owner_sets_silently(&mut branch_writes, &nested_writes);
+                merge_owner_sets_silently(&mut branch_reads, &nested_reads);
+            }
         }
         (branch_writes, branch_reads)
     }
@@ -3112,6 +3247,116 @@ module CrossArmAssignments {
         );
         assert!(!codes(&cross_arm_assignments).contains(&"RVL0305"));
         assert!(codes(&cross_arm_assignments).contains(&"RVL0309"));
+    }
+
+    #[test]
+    fn reports_seq_match_branch_memory_errors() {
+        let data_mismatch = diagnostics_for(
+            r#"
+module MatchMemoryDataMismatch {
+  input clk: clock;
+  input rst: reset;
+  input addr: u4;
+  input wdata: u16;
+  output y: u32;
+  enum State {
+    Idle,
+    Busy,
+  }
+  reg state: State reset Idle;
+  reg rdata: u32 reset 0;
+  memory ram: sync_mem<u32, depth=16, read_latency=1, ports=1>;
+
+  seq on rising(clk) reset rst {
+    match state {
+      Idle => {
+        write ram[addr] := wdata when 1;
+        state := Busy;
+      }
+      default => {
+        state := Idle;
+      }
+    }
+  }
+
+  drive y = rdata;
+}
+"#,
+        );
+        assert!(codes(&data_mismatch).contains(&"RVL0804"));
+        assert!(!codes(&data_mismatch).contains(&"RVL0309"));
+
+        let duplicate_write = diagnostics_for(
+            r#"
+module MatchMemoryDuplicateWrite {
+  input clk: clock;
+  input rst: reset;
+  input addr: u4;
+  input wdata: u32;
+  output y: u32;
+  enum State {
+    Idle,
+    Busy,
+  }
+  reg state: State reset Idle;
+  reg rdata: u32 reset 0;
+  memory ram: sync_mem<u32, depth=16, read_latency=1, ports=1>;
+
+  seq on rising(clk) reset rst {
+    match state {
+      Idle => {
+        write ram[addr] := wdata when 1;
+        write ram[addr] := wdata when 1;
+        state := Busy;
+      }
+      default => {
+        state := Idle;
+      }
+    }
+  }
+
+  drive y = rdata;
+}
+"#,
+        );
+        assert!(codes(&duplicate_write).contains(&"RVL0807"));
+        assert!(!codes(&duplicate_write).contains(&"RVL0309"));
+
+        let cross_arm_writes = diagnostics_for(
+            r#"
+module MatchMemoryCrossArmWrites {
+  input clk: clock;
+  input rst: reset;
+  input addr: u4;
+  input wdata: u32;
+  output y: u32;
+  enum State {
+    Idle,
+    Busy,
+  }
+  reg state: State reset Idle;
+  reg rdata: u32 reset 0;
+  memory ram: sync_mem<u32, depth=16, read_latency=1, ports=1>;
+
+  seq on rising(clk) reset rst {
+    match state {
+      Idle => {
+        write ram[addr] := wdata when 1;
+        state := Busy;
+      }
+      Busy => {
+        write ram[addr] := wdata when 1;
+        state := Idle;
+      }
+    }
+  }
+
+  drive y = rdata;
+}
+"#,
+        );
+        assert!(!codes(&cross_arm_writes).contains(&"RVL0807"));
+        assert!(codes(&cross_arm_writes).contains(&"RVL0309"));
     }
 
     #[test]
