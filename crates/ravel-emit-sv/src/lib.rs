@@ -44,6 +44,18 @@ impl EmitContext {
             .is_some_and(|info| info.variants.iter().any(|known| known == variant))
     }
 
+    fn enum_name_for_expr(&self, expr: &Expr) -> Option<String> {
+        let Expr::Ident(name) = expr else {
+            return None;
+        };
+        let Type::Custom(enum_name) = self.symbols.get(name)? else {
+            return None;
+        };
+        self.enums
+            .contains_key(enum_name)
+            .then(|| enum_name.clone())
+    }
+
     fn enum_variant_label(&self, enum_name: &str, variant: &str) -> String {
         format!("{enum_name}_{variant}")
     }
@@ -551,6 +563,17 @@ fn lower_binary_expr(op: BinaryOp, lhs: &Expr, rhs: &Expr, ctx: &EmitContext) ->
         return None;
     }
 
+    if is_enum_equality_op(op) {
+        if let Some(enum_name) = ctx
+            .enum_name_for_expr(lhs)
+            .or_else(|| ctx.enum_name_for_expr(rhs))
+        {
+            let lhs = lower_parsed_expr_for_enum_target(lhs, &enum_name, ctx)?;
+            let rhs = lower_parsed_expr_for_enum_target(rhs, &enum_name, ctx)?;
+            return Some(format!("({lhs} {} {rhs})", binary_op_label(op)));
+        }
+    }
+
     let lhs = lower_parsed_expr(lhs, ctx)?;
     let rhs = lower_parsed_expr(rhs, ctx)?;
     Some(format!("({lhs} {} {rhs})", binary_op_label(op)))
@@ -704,6 +727,10 @@ fn binary_op_label(op: BinaryOp) -> &'static str {
         BinaryOp::And => "&&",
         BinaryOp::Or => "||",
     }
+}
+
+fn is_enum_equality_op(op: BinaryOp) -> bool {
+    matches!(op, BinaryOp::Eq | BinaryOp::NotEq)
 }
 
 fn bool_literal_label(value: bool) -> &'static str {
@@ -1000,6 +1027,79 @@ mod tests {
         assert_eq!(
             emit_systemverilog(&module),
             include_str!("../../../tests/golden/enum_ternary_lowering.sv")
+        );
+    }
+
+    #[test]
+    fn emits_enum_comparison_lowering_contract() {
+        let module = ravel_parser::parse_module(
+            r#"module EnumComparisonLowering {
+  input clk: clock;
+  input rst: reset;
+  output idle: bit;
+  output not_busy: bit;
+  output seen_out: bit;
+
+  enum State {
+    Idle,
+    Busy,
+  }
+
+  reg state: State reset Idle;
+  reg seen: bit reset 0;
+
+  seq on rising(clk) reset rst {
+    when state == Idle {
+      seen := 1;
+    }
+  }
+
+  drive idle = state == Idle;
+  drive not_busy = Busy != state;
+  drive seen_out = seen;
+}
+"#,
+            "enum_comparison_lowering.rvl",
+        )
+        .expect("enum comparison lowering source should parse");
+        let diagnostics = ravel_check::check_module(&module);
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected checked enum comparison lowering before emission, got {diagnostics:#?}"
+        );
+        assert_eq!(
+            emit_systemverilog(&module),
+            r#"module EnumComparisonLowering (
+    input logic clk,
+    input logic rst,
+    output logic idle,
+    output logic not_busy,
+    output logic seen_out
+);
+
+  localparam logic State_Idle = 1'd0;
+  localparam logic State_Busy = 1'd1;
+
+  logic state;
+  logic seen;
+
+  always_ff @(posedge clk) begin
+    if (rst) begin
+      state <= State_Idle;
+      seen <= 0;
+    end else begin
+      if ((state == State_Idle)) begin
+        seen <= 1;
+      end
+    end
+  end
+
+  assign idle = (state == State_Idle);
+  assign not_busy = (State_Busy != state);
+  assign seen_out = seen;
+endmodule
+"#
         );
     }
 

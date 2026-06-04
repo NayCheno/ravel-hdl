@@ -22,8 +22,9 @@ state := state == Idle  ? (req0 ? Grant0 : (req1 ? Grant1 : Idle)) :
 即使该表达式能解析，完整 arbiter 仍至少依赖：
 
 - explicit `enum ArbState { Idle, Grant0, Grant1 }` declaration；
-- enum-valued comparison typing，例如 `state == Idle`；
-- enum-valued ternary branch typing；
+- enum-valued comparison typing，例如 `state == Idle`（`==` / `!=` 小切片已完成，
+  但尚不能支撑整段 chained transition）；
+- enum-valued ternary branch typing（enum target 下的单行 ternary 小切片已完成）；
 - multi-line expression parsing / formatting policy；
 - compact transition expression lowering；
 - `assert never grant0 && grant1;` 的 assertion policy。
@@ -58,16 +59,24 @@ compact enum-valued chained ternary：
 
 ## Enum-Valued Ternary Boundary
 
-当前已有一个很小的 enum-valued ternary slice：当 assignment target 是 enum
-register 时，checker 接受同一 enum type 的单行 ternary branches，emitter 会把
-target enum variants lower 为 enum localparam labels。它不支持
-`examples/fsm_arbiter.rvl` 中的 compact chained / multi-line transition。
+当前已有两个很小的 enum expression slice：
+
+- 当 assignment target 是 enum register 时，checker 接受同一 enum type 的
+  单行 ternary branches，emitter 会把 target enum variants lower 为 enum
+  localparam labels；
+- enum-typed signal 可以用 `==` / `!=` 比较同 enum variant 或 same-typed enum
+  signal，checker 产出 one-bit result，emitter 会把 variant lower 为 enum
+  localparam label。
+
+这些能力仍不支持 `examples/fsm_arbiter.rvl` 中的 compact chained / multi-line
+transition。
 
 后续若继续扩展 enum-valued ternary，必须单独提交：
 
 - parser 支持对应 source shape，包括是否允许 multi-line expression；
 - checker 只接受同一 enum type 的 true/false branch；
-- comparison `state == Variant` 和 direct variant literals 有明确 type rules；
+- `state == Variant` 之外的 comparison 形态和 direct variant literals 有明确
+  type rules；
 - emitter 对新增 enum expression shape 有 golden；
 - diagnostics 覆盖 branch mismatch、unknown variant、unsupported multi-line syntax；
 - `examples/fsm_arbiter.rvl` 仍只有在全部 gates 完成后才能毕业。

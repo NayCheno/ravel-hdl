@@ -64,7 +64,7 @@ Current Phase 0 code taxonomy:
 | `RVL0610` | checker | integer literal does not fit assignment/comparison/ternary `bit` / `uN` context width, or decimal reset `bit` / `uN` / `iN` context width |
 | `RVL0611` | checker | width helper direction does not match widening/narrowing semantics |
 | `RVL0612` | checker | binary arithmetic operands do not have matching integer types |
-| `RVL0613` | checker | comparison operands do not have matching integer types |
+| `RVL0613` | checker | comparison operands do not have matching integer types or enum comparison operands are not variants/signals of the same enum |
 | `RVL0614` | checker | ternary condition is not bool or one-bit |
 | `RVL0615` | checker | ternary branches do not have matching scalar or enum types |
 | `RVL0616` | checker | boolean operator operands are not bool or one-bit |

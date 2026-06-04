@@ -314,6 +314,37 @@ uv run python -m unittest tests.python.test_diagnostics_coverage_matrix
 git diff --check
 ```
 
+### P8E-06 增加 enum equality/inequality comparison slice（已完成）
+
+范围：
+
+- 支持 enum-typed signal 与同 enum variant 或 same-typed enum signal 的
+  `==` / `!=` comparison。
+- checker 将该 expression 推导为 one-bit `bit`，可用于 `drive` RHS 和
+  sequential `when` condition。
+- emitter 将 enum variant lower 为现有 enum localparam label。
+- 不支持 relational enum comparison、multi-line chained ternary parsing、完整
+  arbiter transition expression、assertion formal lowering 或 `examples/fsm_arbiter.rvl`
+  graduation。
+
+验收：
+
+- checker unit tests 覆盖 accepted enum equality/inequality comparison。
+- checker unit test 覆盖 unknown enum variant 使用 `RVL0613` 且不额外误报
+  `RVL0501`。
+- emitter snapshot-like test 覆盖 module-level drive 和 `when` condition 的
+  enum comparison lowering。
+- project status、canonical profile、expression policy 和 arbiter slice plan 同步。
+
+验证：
+
+```bash
+cargo test -p ravel-check accepts_enum_equality_comparison_operands
+cargo test -p ravel-check reports_enum_equality_unknown_variant
+cargo test -p ravel-emit-sv emits_enum_comparison_lowering_contract
+git diff --check
+```
+
 ## Parking Lot
 
 以下仍然不是 Phase 8 first slices：

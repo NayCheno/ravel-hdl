@@ -1921,6 +1921,41 @@ impl Checker {
     ) -> Option<Type> {
         let lhs_ty = self.infer_expr_type(lhs, span);
         let rhs_ty = self.infer_expr_type(rhs, span);
+
+        if is_enum_equality_op(op) {
+            if let Some(enum_name) = lhs_ty
+                .as_ref()
+                .and_then(|ty| self.declared_enum_type_name(ty))
+                .map(str::to_string)
+            {
+                let rhs_ty = match rhs_ty {
+                    Some(rhs_ty) => rhs_ty,
+                    None => self.infer_contextual_enum_comparison_operand(rhs, &enum_name, span)?,
+                };
+                if rhs_ty == Type::Custom(enum_name.clone()) {
+                    return Some(Type::Bit);
+                }
+                self.report_enum_comparison_operand_mismatch(op, &enum_name, &rhs_ty, span);
+                return None;
+            }
+
+            if let Some(enum_name) = rhs_ty
+                .as_ref()
+                .and_then(|ty| self.declared_enum_type_name(ty))
+                .map(str::to_string)
+            {
+                let lhs_ty = match lhs_ty {
+                    Some(lhs_ty) => lhs_ty,
+                    None => self.infer_contextual_enum_comparison_operand(lhs, &enum_name, span)?,
+                };
+                if lhs_ty == Type::Custom(enum_name.clone()) {
+                    return Some(Type::Bit);
+                }
+                self.report_enum_comparison_operand_mismatch(op, &enum_name, &lhs_ty, span);
+                return None;
+            }
+        }
+
         let (lhs_ty, rhs_ty) = match (lhs_ty, rhs_ty) {
             (Some(lhs_ty), Some(rhs_ty)) => (lhs_ty, rhs_ty),
             (Some(lhs_ty), None) => {
@@ -1952,6 +1987,68 @@ impl Checker {
             "Use explicit `zext`/`sext`/`trunc` so both comparison operands have the same signedness and width.",
         );
         None
+    }
+
+    fn infer_contextual_enum_comparison_operand(
+        &mut self,
+        expr: &Expr,
+        enum_name: &str,
+        span: &Span,
+    ) -> Option<Type> {
+        match expr {
+            Expr::Ident(name) if self.enum_has_variant(enum_name, name) => {
+                Some(Type::Custom(enum_name.to_string()))
+            }
+            Expr::Ident(name) if self.symbols.contains_key(name) => {
+                self.symbols.get(name).map(|symbol| symbol.ty.clone())
+            }
+            Expr::Ident(name) => {
+                let variants = self.enum_variant_list(enum_name);
+                self.error(
+                    "RVL0613",
+                    format!("comparison operand `{name}` is not a variant of enum `{enum_name}`"),
+                    Some(span.clone()),
+                )
+                .with_hint(format!(
+                    "Use one of: {}, or compare against a same-typed enum signal.",
+                    variants
+                ));
+                None
+            }
+            _ => {
+                let variants = self.enum_variant_list(enum_name);
+                self.error(
+                    "RVL0613",
+                    format!(
+                        "comparison operand must be a variant of enum `{enum_name}` or a same-typed enum signal"
+                    ),
+                    Some(span.clone()),
+                )
+                .with_hint(format!("Use one of: {variants}."));
+                None
+            }
+        }
+    }
+
+    fn report_enum_comparison_operand_mismatch(
+        &mut self,
+        op: BinaryOp,
+        enum_name: &str,
+        actual_ty: &Type,
+        span: &Span,
+    ) {
+        self.error(
+            "RVL0613",
+            format!(
+                "comparison `{}` enum operands must both have type `{enum_name}`, got {}",
+                binary_op_label(op),
+                type_label(actual_ty)
+            ),
+            Some(span.clone()),
+        )
+        .with_hint(
+            "Compare enum signals with variants of the same enum or same-typed enum signals.",
+        );
     }
 
     fn infer_contextual_comparison_literal(
@@ -2353,9 +2450,8 @@ impl Checker {
             Expr::Ident(name) => self.check_rhs_ident(name, span, reported),
             Expr::IntLiteral(_) | Expr::BoolLiteral(_) => {}
             Expr::Unary { expr, .. } => self.check_expr_symbols(expr, span, reported),
-            Expr::Binary { lhs, rhs, .. } => {
-                self.check_expr_symbols(lhs, span, reported);
-                self.check_expr_symbols(rhs, span, reported);
+            Expr::Binary { op, lhs, rhs } => {
+                self.check_binary_expr_symbols(*op, lhs, rhs, span, reported);
             }
             Expr::Ternary {
                 cond,
@@ -2403,6 +2499,44 @@ impl Checker {
                     self.check_expr_symbols(arg, span, reported);
                 }
             }
+        }
+    }
+
+    fn check_binary_expr_symbols(
+        &mut self,
+        op: BinaryOp,
+        lhs: &Expr,
+        rhs: &Expr,
+        span: &Span,
+        reported: &mut HashSet<String>,
+    ) {
+        if is_enum_equality_op(op) {
+            if let Some(enum_name) = self.enum_comparison_context_name(lhs, rhs) {
+                self.check_expr_symbols_with_enum_comparison_context(
+                    lhs, &enum_name, span, reported,
+                );
+                self.check_expr_symbols_with_enum_comparison_context(
+                    rhs, &enum_name, span, reported,
+                );
+                return;
+            }
+        }
+
+        self.check_expr_symbols(lhs, span, reported);
+        self.check_expr_symbols(rhs, span, reported);
+    }
+
+    fn check_expr_symbols_with_enum_comparison_context(
+        &mut self,
+        expr: &Expr,
+        enum_name: &str,
+        span: &Span,
+        reported: &mut HashSet<String>,
+    ) {
+        match expr {
+            Expr::Ident(name)
+                if self.enum_has_variant(enum_name, name) || !self.symbols.contains_key(name) => {}
+            _ => self.check_expr_symbols(expr, span, reported),
         }
     }
 
@@ -2583,6 +2717,30 @@ impl Checker {
         self.enum_types
             .contains_key(enum_name)
             .then(|| enum_name.clone())
+    }
+
+    fn enum_comparison_context_name(&self, lhs: &Expr, rhs: &Expr) -> Option<String> {
+        self.enum_name_for_expr(lhs)
+            .or_else(|| self.enum_name_for_expr(rhs))
+    }
+
+    fn enum_name_for_expr(&self, expr: &Expr) -> Option<String> {
+        let Expr::Ident(name) = expr else {
+            return None;
+        };
+        self.symbols
+            .get(name)
+            .and_then(|symbol| self.declared_enum_type_name(&symbol.ty))
+            .map(str::to_string)
+    }
+
+    fn declared_enum_type_name<'a>(&self, ty: &'a Type) -> Option<&'a str> {
+        let Type::Custom(enum_name) = ty else {
+            return None;
+        };
+        self.enum_types
+            .contains_key(enum_name)
+            .then_some(enum_name.as_str())
     }
 
     fn enum_has_variant(&self, enum_name: &str, value: &str) -> bool {
@@ -2947,6 +3105,10 @@ fn binary_op_label(op: BinaryOp) -> &'static str {
         BinaryOp::And => "&&",
         BinaryOp::Or => "||",
     }
+}
+
+fn is_enum_equality_op(op: BinaryOp) -> bool {
+    matches!(op, BinaryOp::Eq | BinaryOp::NotEq)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -5048,6 +5210,73 @@ module ComparisonLiteralOk {
         assert!(
             diagnostics.is_empty(),
             "expected contextual comparison literals to pass, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn accepts_enum_equality_comparison_operands() {
+        let diagnostics = diagnostics_for(
+            r#"
+module EnumComparisonOk {
+  input clk: clock;
+  input rst: reset;
+  output idle: bit;
+  output not_busy: bit;
+  output seen_out: bit;
+
+  enum State {
+    Idle,
+    Busy,
+  }
+
+  reg state: State reset Idle;
+  reg seen: bit reset 0;
+
+  seq on rising(clk) reset rst {
+    when state == Idle {
+      seen := 1;
+    }
+  }
+
+  drive idle = state == Idle;
+  drive not_busy = Busy != state;
+  drive seen_out = seen;
+}
+"#,
+        );
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected enum equality comparisons to pass, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_enum_equality_unknown_variant() {
+        let diagnostics = diagnostics_for(
+            r#"
+module EnumComparisonBad {
+  output y: bit;
+
+  enum State {
+    Idle,
+    Busy,
+  }
+
+  reg state: State reset Idle;
+
+  drive y = state == Done;
+}
+"#,
+        );
+
+        assert!(
+            codes(&diagnostics).contains(&"RVL0613"),
+            "expected enum comparison operand diagnostic, got {diagnostics:#?}"
+        );
+        assert!(
+            !codes(&diagnostics).contains(&"RVL0501"),
+            "enum variant typo should not also report undeclared symbol, got {diagnostics:#?}"
         );
     }
 

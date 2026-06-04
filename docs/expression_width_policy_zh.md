@@ -61,8 +61,8 @@
 - comparison 已对 inferable operands 做最小 exact-match type inference：两侧
   必须是同 signedness、同宽度的 integer-like 类型，错误使用 `RVL0613`；
   result type 当前为 one-bit `bit` 并继续用于 assignment compatibility。comparison
-  已支持 unsigned contextual integer literal，例如 `sum > 255`。boolean operator
-  仍未纳入 typed checking。
+  已支持 unsigned contextual integer literal，例如 `sum > 255`；也支持 enum-typed
+  signal 与同 enum variant 或 same-typed enum signal 的 `==` / `!=`。
 - ternary 已对 inferable expressions 做最小 type inference：condition 必须是
   `bool` 或 one-bit signal，错误使用 `RVL0614`；两个 branch 必须是同
   signedness、同宽度的 integer-like 类型、同 one-bit 类型或同 `bool`，错误
@@ -78,8 +78,9 @@
   `match` / FSM control-flow 仍只覆盖 documented minimal gates。
 - `ravel-emit-sv` 已 lower direct `zext` / `sext` / `trunc(identifier, width)`
   RHS、supported `+` / `-` binary arithmetic tree 中的 helper calls、
-  supported comparison expressions、supported ternary expressions、supported
-  boolean expressions、declared ready/valid stream fields、RHS `.fire` helper，
+  supported comparison expressions、supported enum equality/inequality
+  comparisons、supported ternary expressions、supported boolean expressions、
+  declared ready/valid stream fields、RHS `.fire` helper，
   one-level seq `when` / `when else` guard、自然递归 nested seq `when`
   ordinary assignments、nested sync memory read/write，以及 single-port sync
   memory read/write；enum constant、typed literal、非 stream field access、method
@@ -146,8 +147,9 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 - boolean operators 要求 `Bool` 或一位 signal；结果为 `Bool`。
 - ternary condition 要求 `Bool` 或一位 signal，两个分支类型必须一致。
 - enum register assignment target 下，ternary branches 可以是同一 enum type
-  的 variants 或 same-typed enum signals；这不支持 enum comparison、
-  multi-line chained ternary 或 arbitrary enum-valued expression inference。
+  的 variants 或 same-typed enum signals；enum-typed signal 可用 `==` / `!=`
+  比较同 enum variant 或 same-typed enum signal；这仍不支持 multi-line chained
+  ternary 或 arbitrary enum-valued expression inference。
 
 ## Diagnostics Code 规划
 
@@ -173,7 +175,7 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 | `RVL0610` | checker | integer literal does not fit assignment/comparison/ternary `bit` / `uN` context, or decimal reset `bit` / `uN` / `iN` context |
 | `RVL0611` | checker | width helper direction does not match widening/narrowing semantics |
 | `RVL0612` | checker | binary arithmetic operand type/width mismatch |
-| `RVL0613` | checker | comparison operand type/width mismatch |
+| `RVL0613` | checker | comparison operand type/width mismatch, including enum comparison operand mismatch |
 | `RVL0614` | checker | ternary condition type mismatch |
 | `RVL0615` | checker | ternary branch type/width mismatch |
 | `RVL0616` | checker | boolean operator operand type mismatch |
