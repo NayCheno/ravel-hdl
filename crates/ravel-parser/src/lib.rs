@@ -584,6 +584,12 @@ pub fn parse_module(src: &str, file: &str) -> Result<Module, ParseError> {
                 });
                 continue;
             }
+            if line.starts_with("} else ") {
+                return Err(ParseError::UnsupportedSeqWhenElse {
+                    line: line_no,
+                    text: line,
+                });
+            }
             if let Some(condition) = parse_when_header(&line) {
                 when_stack.push(SeqWhenFrame {
                     when: new_seq_when(condition, file, line_no),
@@ -1838,6 +1844,25 @@ module MatchMemory {
             ParseError::UnsupportedSeqWhenElse { line, text } => {
                 assert_eq!(line, 13);
                 assert_eq!(text, "else if {");
+            }
+            other => panic!("expected UnsupportedSeqWhenElse, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn reports_unsupported_seq_closing_else_if_missing_condition() {
+        let err = parse_module(
+            include_str!(
+                "../../../examples/invalid/unsupported_seq_closing_else_if_missing_condition.rvl"
+            ),
+            "examples/invalid/unsupported_seq_closing_else_if_missing_condition.rvl",
+        )
+        .expect_err("malformed same-line seq else-if form should remain unsupported");
+
+        match err {
+            ParseError::UnsupportedSeqWhenElse { line, text } => {
+                assert_eq!(line, 12);
+                assert_eq!(text, "} else if {");
             }
             other => panic!("expected UnsupportedSeqWhenElse, got {other:?}"),
         }

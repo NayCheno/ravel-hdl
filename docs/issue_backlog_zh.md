@@ -1269,6 +1269,35 @@ uv run python -m unittest tests.python.test_diagnostics_coverage_matrix tests.py
 git diff --check
 ```
 
+### P2-30 收敛 same-line malformed `else if` diagnostics（已完成）
+
+范围：
+
+- 修正 `} else if { ... }` 缺少 condition 时的 parser diagnostic，使其使用
+  `RVL0006`，而不是泛化 `RVL0002` bad-line diagnostic。
+- 新增 `examples/invalid/unsupported_seq_closing_else_if_missing_condition.rvl`
+  和对应 `check_*.json` parse error golden。
+- 扩展 parser unit test、CLI diagnostics JSON table、`RVL0006` owner test 和
+  diagnostics coverage matrix。
+- 不改变合法 same-line `} else if cond { ... }` 支持，也不扩大 control-flow 语义。
+
+验收：
+
+- 分行 malformed `else if {` 和 same-line malformed `} else if {` 都走
+  repairable `RVL0006`。
+- 新增 fixture/golden 被 `FILE_LIST.json` 和 diagnostics matrix consistency tests
+  覆盖。
+
+验证：
+
+```bash
+cargo test -p ravel-parser unsupported_seq_closing_else_if
+cargo test -p ravel-cli --test diagnostics_json unsupported_seq_control_blocks_report_parse_diagnostics
+cargo test -p ravel-cli --test diagnostics_json check_json_matches_golden_payloads
+uv run python -m unittest tests.python.test_diagnostics_coverage_matrix tests.python.test_file_list
+git diff --check
+```
+
 ## Phase 3：SystemVerilog Emitter Hardening
 
 ### P3-01 覆盖 `emit-sv -o` CLI 行为（已完成）

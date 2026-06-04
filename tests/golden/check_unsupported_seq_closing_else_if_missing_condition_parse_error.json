@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0006",
+      "hint": "Place `else { ... }` or `else if ... { ... }` immediately after a supported sequential `when` block.",
+      "message": "unsupported sequential `else` form at line 12: } else if {",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/unsupported_seq_closing_else_if_missing_condition.rvl",
+        "line": 12,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "parse"
+}
