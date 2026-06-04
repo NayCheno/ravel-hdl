@@ -3,10 +3,10 @@
 本文冻结并记录 Phase 7A/P7B 的 one-level sequential `when else` 语义，
 Phase 7C 的 nested sequential `when` 语义边界，以及 Phase 7D 的 minimal
 enum-state sequential `match` / FSM slice。当前 compiler 已支持 `seq` 内
-`when expr { ... }`、`when expr { ... } else { ... }`、自然递归 nested
-`when` ordinary assignments 和 nested sync memory read/write operations，并支持
+`when expr { ... }`、`when expr { ... } else { ... }`、`else if` parser sugar、
+自然递归 nested `when` ordinary assignments 和 nested sync memory read/write operations，并支持
 `examples/fsm_minimal.rvl` 和 `examples/fsm_memory.rvl` 这种 minimal enum-state
-sequential `match` / FSM slice。`else if`、dangling `else`、memory method-call
+sequential `match` / FSM slice。dangling `else`、memory method-call
 surface 和 arbiter-scale FSM 仍不是 current support。
 
 ## Current Support
@@ -19,6 +19,7 @@ surface 和 arbiter-scale FSM 仍不是 current support。
 - 一层 `when expr { ... }`，branch 内允许 ordinary seq assignment 和当前
   sync memory read/write slice；
 - 一层 `when expr { ... } else { ... }`，true/else branch 互斥执行；
+- `else if` surface form，parser canonicalizes 为 nested `else { when ... }`；
 - 自然递归 nested `when expr { ... }`，nested branch 的 current gate 覆盖
   ordinary seq assignment 和 core-style sync memory read/write；
 - module-scope `enum` declaration、minimal enum-state sequential `match` lowering，
@@ -29,7 +30,6 @@ surface 和 arbiter-scale FSM 仍不是 current support。
 
 - arbiter-scale FSM dispatch、compound RHS enum expression 和 memory method-call
   surface；
-- `else if`；
 - `comb` 或 module scope 中的 `when`；
 - ready/valid pipeline/FIFO scheduling 或 memory method-call control semantics。
 
@@ -53,7 +53,7 @@ seq on rising(clk) reset rst {
 - condition 复用现有 `when` expression inference：必须是 `bool` 或 one-bit signal。
 - true branch 和 else branch 的 statement set 与当前 one-level `when` branch 一致：
   ordinary seq assignment、`write mem[addr] := data when en;`、`read mem[addr] -> reg;`。
-- nested branch 不支持 `match`、`else if`、dangling `else` 或 memory method-call
+- nested branch 不支持 `match`、dangling `else` 或 memory method-call
   surface。
 - 空 true branch 或 empty else branch 可作为 parser/formatter 形态保留；checker 不因
   branch 为空额外报错。
@@ -122,7 +122,7 @@ end
 约束：
 
 - reset branch 始终优先，`when else` 只出现在 reset 的 `else` branch 内。
-- formatter 使用 canonical block form，不引入 `else if`。
+- formatter 使用 canonical block form；`else if` input 会展开为 nested `else { when ... }`。
 - emitter 只 lower 当前已支持的 expression 和 memory operation surface。
 - 不把 `when else` lowering 扩展为 FSM、pipeline stage 或 ready/valid scheduling。
 
@@ -154,7 +154,7 @@ seq on rising(clk) reset rst {
   signal，否则报告 `RVL0310`。
 - nested branch 的 current gate 覆盖 ordinary seq assignment 和 core-style sync
   memory read/write；memory method-call surface 仍不支持。
-- nested `when` 不引入 `else if`、`match`、FSM dispatch、enum exhaustiveness 或
+- nested `when` 不引入 `match`、FSM dispatch、enum exhaustiveness 或
   full control-flow dataflow analysis。
 - formatter 必须输出显式 block nesting；不把 nested `when` 重写为 `&&` condition。
 
@@ -268,7 +268,7 @@ seq on rising(clk) reset rst {
 - case body 第一版复用当前 supported seq statements：ordinary seq assignment、
   one-level `when` / `when else`、自然递归 nested `when` ordinary assignments
   和 sync-memory read/write operations。
-- `else if`、fallthrough、pattern guard、range pattern、tuple pattern 和 implicit
+- fallthrough、pattern guard、range pattern、tuple pattern 和 implicit
   default 都不是第一版目标。
 - formatter 必须输出显式 `match` block，不把 `match` 重写为 nested `when`。
 - emitter 第一版可以直接 lower 为 SystemVerilog `case`，也可以先经未来 IR；但
@@ -300,10 +300,10 @@ seq on rising(clk) reset rst {
 
 ## Diagnostic Policy
 
-实现 one-level `when else` 后，`RVL0006` 不再表示普通 else branch unsupported。
-该 code 应保留给仍 unsupported 或 malformed 的 sequential else forms，例如：
+实现 one-level `when else` 和 sequential `else if` parser sugar 后，`RVL0006`
+不再表示普通 else branch 或合法 `else if` unsupported。该 code 应保留给 malformed
+sequential else forms，例如：
 
-- `else if`；
 - dangling `else`；
 - `else` 不紧跟一个刚闭合的 supported sequential `when`。
 
@@ -320,7 +320,7 @@ reset variant 和 direct enum register assignment 的小切片，以及 `fsm_min
 
 `RVL0009` 当前保留给 unterminated enum declaration block。
 
-当前 `examples/invalid/unsupported_seq_when_else.rvl` 已改写为 `else if` fixture，
+当前 `examples/invalid/unsupported_seq_when_else.rvl` 使用 dangling `else` fixture，
 用于继续覆盖 `RVL0006`。
 
 ## Non-Goals

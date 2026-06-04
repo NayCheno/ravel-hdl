@@ -70,11 +70,11 @@
   `!`、binary `&&` / `||` 的 operand 必须是 `bool` 或 one-bit signal，错误
   使用 `RVL0616`；result type 当前为 `bool` 并继续用于 assignment
   compatibility。
-- sequential `when` / `when else` condition 复用当前 inferable expression type
+- sequential `when` / `when else` / `else if` condition 复用当前 inferable expression type
   边界：条件必须是 `bool` 或 one-bit signal，错误使用 `RVL0310`。当前只支持
-  `seq` 内 one-level guard、`when else` guard 和自然递归 nested `when` 的
-  ordinary assignment / sync memory read-write 子集；`else if` 和 advanced
-  `match` / FSM control-flow 仍不支持。
+  `seq` 内 one-level guard、`when else` guard、`else if` parser sugar 和自然递归
+  nested `when` 的 ordinary assignment / sync memory read-write 子集；advanced
+  `match` / FSM control-flow 仍只覆盖 documented minimal gates。
 - `ravel-emit-sv` 已 lower direct `zext` / `sext` / `trunc(identifier, width)`
   RHS、supported `+` / `-` binary arithmetic tree 中的 helper calls、
   supported comparison expressions、supported ternary expressions、supported
@@ -120,7 +120,7 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 - non-stream field access checker / lowering；
 - method call semantics / lowering，例如 `data.read(addr)`、`data.write(addr, data)`；
 - enum declaration / enum literal resolution；
-- `else if` / advanced `match` guard semantics；
+- advanced `match` guard semantics beyond the current minimal gates；
 - protocol scheduling beyond a single guarded seq block；
 - memory method-call surface、memory accumulator 或 FIFO integration；
 - constant folding 和 algebraic rewrite；

@@ -3614,6 +3614,16 @@ module WhenElseMemoryOwners {
     }
 
     #[test]
+    fn accepts_seq_else_if_branch_assignment_owner() {
+        let diagnostics = diagnostics_for(include_str!("../../../examples/seq_else_if.rvl"));
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected no diagnostics, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
     fn accepts_nested_seq_when_memory_operations() {
         let diagnostics = diagnostics_for(include_str!("../../../examples/nested_sync_memory.rvl"));
 

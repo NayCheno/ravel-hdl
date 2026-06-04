@@ -108,6 +108,15 @@
       "notes": "One-level sequential when/else guard with mutually exclusive branch assignments."
     },
     {
+      "path": "examples/seq_else_if.rvl",
+      "status": "limited_current_gate",
+      "validation_commands": [
+        "check",
+        "emit-sv"
+      ],
+      "notes": "Sequential else-if parser sugar canonicalized as nested else/when control flow."
+    },
+    {
       "path": "examples/nested_seq_when.rvl",
       "status": "limited_current_gate",
       "validation_commands": [

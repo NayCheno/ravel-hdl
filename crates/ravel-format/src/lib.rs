@@ -379,6 +379,10 @@ mod tests {
                 "examples/seq_when_else.rvl",
             ),
             (
+                include_str!("../../../examples/seq_else_if.rvl"),
+                "examples/seq_else_if.rvl",
+            ),
+            (
                 include_str!("../../../examples/nested_seq_when.rvl"),
                 "examples/nested_seq_when.rvl",
             ),
@@ -565,6 +569,20 @@ mod tests {
         assert_eq!(
             format_module(&module),
             include_str!("../../../tests/golden/format_seq_when_else.rvl")
+        );
+    }
+
+    #[test]
+    fn formats_seq_else_if_source() {
+        let module = ravel_parser::parse_module(
+            include_str!("../../../examples/seq_else_if.rvl"),
+            "examples/seq_else_if.rvl",
+        )
+        .expect("seq_else_if example should parse");
+
+        assert_eq!(
+            format_module(&module),
+            include_str!("../../../tests/golden/format_seq_else_if.rvl")
         );
     }
 

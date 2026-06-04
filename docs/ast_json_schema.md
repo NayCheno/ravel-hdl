@@ -12,6 +12,7 @@ tests/golden/ast_ready_valid_pass.json
 tests/golden/ast_ready_valid_fire.json
 tests/golden/ast_ready_valid_when.json
 tests/golden/ast_seq_when_else.json
+tests/golden/ast_seq_else_if.json
 tests/golden/ast_nested_seq_when.json
 tests/golden/ast_deep_nested_seq_when.json
 tests/golden/ast_nested_sync_memory.json
@@ -273,12 +274,13 @@ across Windows hosts and Ubuntu containers.
 - Adding fields requires a golden update and a note in this document.
 - Removing or renaming fields should be treated as a breaking change for local
   repair/analysis harnesses.
-- Changes to type encoding, span shape, stream AST fields, `seq when`, or memory
-  AST fields must update `tests/golden/ast_counter.json`,
+- Changes to type encoding, span shape, stream AST fields, `seq when`, `else if`
+  desugaring, or memory AST fields must update `tests/golden/ast_counter.json`,
   `tests/golden/ast_ready_valid_pass.json`,
   `tests/golden/ast_ready_valid_fire.json`,
   `tests/golden/ast_ready_valid_when.json`,
   `tests/golden/ast_seq_when_else.json`,
+  `tests/golden/ast_seq_else_if.json`,
   `tests/golden/ast_nested_seq_when.json`,
   `tests/golden/ast_deep_nested_seq_when.json`,
   `tests/golden/ast_nested_sync_memory.json`,

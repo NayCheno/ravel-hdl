@@ -1,0 +1,24 @@
+module SeqElseIf {
+  input clk: clock;
+  input rst: reset;
+  input cond: bit;
+  input alt: bit;
+  input fallback: bit;
+  output y: bit;
+
+  reg r: bit reset 0;
+
+  seq on rising(clk) reset rst {
+    when cond {
+      r := 1;
+    } else {
+      when alt {
+        r := 0;
+      } else {
+        r := fallback;
+      }
+    }
+  }
+
+  drive y = r;
+}

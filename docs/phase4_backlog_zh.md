@@ -1382,7 +1382,8 @@ make validate
   认为 current support。
 - 本切片不修改 parser 以接受这些语法，不实现 control-flow semantics。注：
   one-level `when/else` 后续已由 Phase 7B 单独毕业，nested `when` 后续已由
-  Phase 7C 单独毕业；unsupported sequential else forms 继续由 `RVL0006` 覆盖。
+  Phase 7C 单独毕业，`else if` parser sugar 后续已单独毕业；dangling/malformed
+  sequential else forms 继续由 `RVL0006` 覆盖。
 
 验收：
 
@@ -1453,7 +1454,7 @@ make validate
 以下仍是设计目标，不是下一批实现 gate：
 
 - ready/valid pipeline / FIFO / registered backpressure scheduling；
-- memory method-call surface / `else if` / advanced `match` control blocks，
+- memory method-call surface / advanced `match` control blocks，
   后续 issue-sized tasks 已拆到 `docs/phase7_control_flow_backlog_zh.md`；
 - memory accumulator、memory method-call surface 和 ready/valid memory integration；
 - pipeline/QoR hints；

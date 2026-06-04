@@ -4,9 +4,10 @@
 issue-sized tasks。当前 RavelHDL 已支持 `seq` 内一层
 `when expr { ... }` guard、一层 `when expr { ... } else { ... }` guard，以及
 自然递归 nested `when` ordinary assignment guard、nested sync memory read/write
-guard，以及 `examples/fsm_minimal.rvl` / `examples/fsm_memory.rvl` 这种 minimal
-enum-state sequential `match` gates；`else if`、dangling `else`、memory
-method-call surface 和 arbiter-scale FSM 仍是 unsupported design targets，并由
+guard、`else if` parser sugar，以及 `examples/fsm_minimal.rvl` /
+`examples/fsm_memory.rvl` 这种 minimal enum-state sequential `match` gates；
+dangling `else`、memory method-call surface 和 arbiter-scale FSM 仍是 unsupported
+design targets，并由
 当前 parser/checker diagnostics 锁定。
 
 权威状态仍以 `docs/project_status_zh.md`、`PROJECT_MANIFEST.json` 和实际
@@ -45,7 +46,7 @@ current support。
 
 - 设计文档明确上述行为和 non-goals。
 - `RVL0006` 的未来处理策略明确：普通 one-level else 毕业后，该 code 只保留给
-  `else if`、dangling else、nested else 或其他仍 unsupported/malformed 形态。
+  dangling else、nested malformed else 或其他仍 unsupported/malformed 形态。
 - 不修改 parser/checker/emitter。
 
 验证：
@@ -63,7 +64,7 @@ uv run python -m unittest tests.python.test_file_list
 
 - 为 `SeqWhen` 增加 else branch 的显式 AST 表示。
 - parser 接受一层 `when expr { ... } else { ... }`。
-- 继续拒绝 `match`、`else if` 和悬空 `else`。
+- 继续拒绝 `match` 和悬空 `else`；`else if` 后续作为 parser sugar 单独毕业。
 - 更新 grammar 中的 current core syntax。
 
 验收：
@@ -112,7 +113,7 @@ cargo test -p ravel-cli --test diagnostics_json
 - emitter 将 one-level `when else` lower 为 reset-else 分支中的
   `if (...) begin ... end else begin ... end`。
 - formatter 输出 canonical one-level `when ... else ...` block。
-- 不支持 `else if` pretty-printing。
+- 不支持 `else if` pretty-printing；后续 parser sugar 进入后仍输出 canonical nested form。
 
 验收：
 
@@ -141,8 +142,8 @@ make validate
 
 验收：
 
-- 文档不再把 one-level `when else` 写成 unsupported，但仍明确 `else if`、
-  memory method-call surface 和 advanced `match` unsupported。
+- 文档不再把 one-level `when else` 写成 unsupported，但仍明确 memory
+  method-call surface 和 advanced `match` unsupported。
 - `FILE_LIST.json` 与新增示例/golden 同步。
 
 验证：

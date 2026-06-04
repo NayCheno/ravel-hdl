@@ -15,6 +15,7 @@ EXPECTED_LIMITED_GATE_EXAMPLES = {
     "examples/ready_valid_fire.rvl",
     "examples/ready_valid_when.rvl",
     "examples/seq_when_else.rvl",
+    "examples/seq_else_if.rvl",
     "examples/nested_seq_when.rvl",
     "examples/deep_nested_seq_when.rvl",
     "examples/nested_sync_memory.rvl",

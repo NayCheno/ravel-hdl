@@ -44,11 +44,11 @@
 1. `examples/ready_valid_pass.rvl`、`examples/ready_valid_fire.rvl` 和
    `examples/ready_valid_when.rvl` 已作为 small ready/valid / seq-guard gates；
    `pipe_001` 仍需 pipeline semantics。
-2. `examples/seq_when_else.rvl`、`examples/nested_seq_when.rvl`、
+2. `examples/seq_when_else.rvl`、`examples/seq_else_if.rvl`、`examples/nested_seq_when.rvl`、
    `examples/deep_nested_seq_when.rvl`、`examples/nested_sync_memory.rvl`、
    `examples/fsm_minimal.rvl` 和 `examples/fsm_memory.rvl` 已作为 small
-   control-flow / minimal FSM gates；`else if` 和 arbiter-scale FSM 仍需单独
-   graduation criteria。
+   control-flow / minimal FSM gates；arbiter-scale FSM 仍需单独 graduation
+   criteria。
 3. `examples/single_port_mem.rvl`、`examples/guarded_sync_memory.rvl` 和
    `examples/fsm_memory.rvl` 已作为 small single-port memory gates；`memacc_001`
    仍需 memory accumulator semantics。

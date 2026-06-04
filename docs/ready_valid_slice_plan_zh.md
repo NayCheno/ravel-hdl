@@ -122,7 +122,7 @@ foundation 之上接入 field-level symbols、checker 和 lowering 测试。
 
 ## Non-Goals
 
-- `else if` / advanced `match` guards；
+- advanced `match` guards beyond the current minimal gates；
 - pipeline stage insertion；
 - skid buffer / FIFO generation；
 - memory coupling；

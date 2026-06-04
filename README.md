@@ -76,6 +76,8 @@ module Counter {
 `examples/ready_valid_fire.rvl` covers the `.fire` RHS helper only.
 `examples/ready_valid_when.rvl` covers a one-level sequential `when` guard, and
 `examples/seq_when_else.rvl` covers the one-level sequential `when/else` slice.
+`examples/seq_else_if.rvl` covers sequential `else if` parser sugar; the
+formatter canonicalizes it as nested `else { when ... }` source.
 `examples/nested_seq_when.rvl` and `examples/deep_nested_seq_when.rvl` cover
 nested sequential `when` ordinary register assignment, and
 `examples/nested_sync_memory.rvl` covers core-style sync memory read/write

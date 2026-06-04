@@ -138,6 +138,7 @@ fn current_limited_gate_check_json_ok_payloads_have_empty_diagnostics() {
         "examples/ready_valid_fire.rvl",
         "examples/ready_valid_when.rvl",
         "examples/seq_when_else.rvl",
+        "examples/seq_else_if.rvl",
         "examples/nested_seq_when.rvl",
         "examples/deep_nested_seq_when.rvl",
         "examples/nested_sync_memory.rvl",
@@ -185,6 +186,10 @@ fn check_json_matches_golden_payloads() {
         (
             "examples/seq_when_else.rvl",
             include_str!("../../../tests/golden/check_seq_when_else.json"),
+        ),
+        (
+            "examples/seq_else_if.rvl",
+            include_str!("../../../tests/golden/check_seq_else_if.json"),
         ),
         (
             "examples/nested_seq_when.rvl",
@@ -1955,9 +1960,9 @@ fn unsupported_seq_control_blocks_report_parse_diagnostics() {
         (
             "examples/invalid/unsupported_seq_when_else.rvl",
             "RVL0006",
-            13,
-            "unsupported sequential `else` form at line 13: else if cond {",
-            "Use `else { ... }` immediately after a supported sequential `when` block; `else if` and dangling `else` are not supported.",
+            9,
+            "unsupported sequential `else` form at line 9: else {",
+            "Place `else { ... }` or `else if ... { ... }` immediately after a supported sequential `when` block.",
         ),
         (
             "examples/invalid/unsupported_seq_match.rvl",

@@ -57,8 +57,10 @@ counter-class subset: `module`, ports, `reg reset`, `seq`, and `drive`.
   recursively for ordinary register assignments, but should only be generated
   when the task naturally needs nested guards. Core-style sync memory read/write
   operations are also accepted in nested guards when a nested enable is required.
-  Do not generate `drive stream.fire = ...;`, `else if`, memory method calls,
-  arbiter-scale `match`, pipeline stages, or FIFO control by default.
+  Sequential `else if` is accepted as parser sugar, but canonical formatting
+  expands it to `else { when ... { ... } }`; prefer the expanded form when stable
+  formatting matters. Do not generate `drive stream.fire = ...;`, memory method
+  calls, arbiter-scale `match`, pipeline stages, or FIFO control by default.
 
 ## Required layout
 

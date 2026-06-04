@@ -1163,7 +1163,7 @@ git diff --check
 
 - 为 `examples/saturating_add.rvl`、`examples/ready_valid_fire.rvl`、
   `examples/ready_valid_when.rvl`、`examples/seq_when_else.rvl`、
-  `examples/nested_seq_when.rvl`、`examples/deep_nested_seq_when.rvl`、
+  `examples/seq_else_if.rvl`、`examples/nested_seq_when.rvl`、`examples/deep_nested_seq_when.rvl`、
   `examples/nested_sync_memory.rvl`、
   `examples/guarded_sync_memory.rvl` 和
   `examples/single_port_mem.rvl` 增加 `check --json` ok golden。
@@ -1298,7 +1298,7 @@ make validate
 Phase 4+ 和 Phase 6 readiness 的下一批 issue-sized tasks 已拆到
 `docs/phase4_backlog_zh.md`。`examples/ready_valid_pass.rvl`、
 `examples/ready_valid_fire.rvl`、`examples/ready_valid_when.rvl`、
-`examples/seq_when_else.rvl`、`examples/nested_seq_when.rvl`、
+`examples/seq_when_else.rvl`、`examples/seq_else_if.rvl`、`examples/nested_seq_when.rvl`、
 `examples/deep_nested_seq_when.rvl`、
 `examples/nested_sync_memory.rvl`、
 `examples/single_port_mem.rvl` 和
@@ -1306,8 +1306,8 @@ Phase 4+ 和 Phase 6 readiness 的下一批 issue-sized tasks 已拆到
 已经是 limited gates；以下仍是后续 advanced targets：
 
 - ready/valid pipeline / FIFO / registered backpressure scheduling；
-- `else if` / advanced `match` / enum-state control-flow follow-up 已拆到
-  `docs/phase7_control_flow_backlog_zh.md`，但仍是 unsupported design targets；
+- advanced `match` / enum-state control-flow follow-up 已拆到
+  `docs/phase7_control_flow_backlog_zh.md`，但 arbiter-scale forms 仍是 unsupported design targets；
 - memory accumulator、memory method-call surface、ready-valid memory integration；
 - pipeline/QoR hints；
 - Verilator/Yosys gates；

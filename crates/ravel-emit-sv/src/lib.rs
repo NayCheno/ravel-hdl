@@ -849,6 +849,25 @@ mod tests {
     }
 
     #[test]
+    fn emits_seq_else_if_golden_systemverilog() {
+        let module = ravel_parser::parse_module(
+            include_str!("../../../examples/seq_else_if.rvl"),
+            "examples/seq_else_if.rvl",
+        )
+        .expect("seq_else_if example should parse");
+        let diagnostics = ravel_check::check_module(&module);
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected checked seq_else_if before emission, got {diagnostics:#?}"
+        );
+        assert_eq!(
+            emit_systemverilog(&module),
+            include_str!("../../../tests/golden/seq_else_if.sv")
+        );
+    }
+
+    #[test]
     fn emits_nested_sync_memory_golden_systemverilog() {
         let module = ravel_parser::parse_module(
             include_str!("../../../examples/nested_sync_memory.rvl"),

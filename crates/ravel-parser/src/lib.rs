@@ -375,7 +375,7 @@ impl ParseError {
                     line, text
                 ),
                 Some(Span::line(file, *line)),
-                "Use `else { ... }` immediately after a supported sequential `when` block; `else if` and dangling `else` are not supported.",
+                "Place `else { ... }` or `else if ... { ... }` immediately after a supported sequential `when` block.",
             ),
             ParseError::UnsupportedSeqMatch { line, text } => diagnostic_with_hint(
                 "RVL0007",
@@ -426,6 +426,7 @@ enum SeqWhenBranch {
 struct SeqWhenFrame {
     when: SeqWhen,
     branch: SeqWhenBranch,
+    synthetic_else: bool,
 }
 
 fn diagnostic_with_hint(
@@ -492,6 +493,21 @@ pub fn parse_module(src: &str, file: &str) -> Result<Module, ParseError> {
                 when_stack.push(SeqWhenFrame {
                     when,
                     branch: SeqWhenBranch::Else,
+                    synthetic_else: false,
+                });
+                continue;
+            }
+            if let Some(condition) = parse_else_if_header(&line) {
+                when.has_else = true;
+                when_stack.push(SeqWhenFrame {
+                    when,
+                    branch: SeqWhenBranch::Else,
+                    synthetic_else: true,
+                });
+                when_stack.push(SeqWhenFrame {
+                    when: new_seq_when(condition, file, line_no),
+                    branch: SeqWhenBranch::Then,
+                    synthetic_else: false,
                 });
                 continue;
             }
@@ -533,6 +549,7 @@ pub fn parse_module(src: &str, file: &str) -> Result<Module, ParseError> {
                     SeqWhenBranch::Then => {
                         frame.when.has_else = true;
                         frame.branch = SeqWhenBranch::Else;
+                        frame.synthetic_else = false;
                     }
                     SeqWhenBranch::Else => {
                         return Err(ParseError::UnsupportedSeqWhenElse {
@@ -543,10 +560,35 @@ pub fn parse_module(src: &str, file: &str) -> Result<Module, ParseError> {
                 }
                 continue;
             }
+            if let Some(condition) = parse_closing_else_if_header(&line) {
+                {
+                    let frame = when_stack.last_mut().expect("when_stack checked above");
+                    match frame.branch {
+                        SeqWhenBranch::Then => {
+                            frame.when.has_else = true;
+                            frame.branch = SeqWhenBranch::Else;
+                            frame.synthetic_else = true;
+                        }
+                        SeqWhenBranch::Else => {
+                            return Err(ParseError::UnsupportedSeqWhenElse {
+                                line: line_no,
+                                text: line,
+                            });
+                        }
+                    }
+                }
+                when_stack.push(SeqWhenFrame {
+                    when: new_seq_when(condition, file, line_no),
+                    branch: SeqWhenBranch::Then,
+                    synthetic_else: false,
+                });
+                continue;
+            }
             if let Some(condition) = parse_when_header(&line) {
                 when_stack.push(SeqWhenFrame {
                     when: new_seq_when(condition, file, line_no),
                     branch: SeqWhenBranch::Then,
+                    synthetic_else: false,
                 });
                 continue;
             }
@@ -592,6 +634,7 @@ pub fn parse_module(src: &str, file: &str) -> Result<Module, ParseError> {
                 when_stack.push(SeqWhenFrame {
                     when: new_seq_when(condition, file, line_no),
                     branch: SeqWhenBranch::Then,
+                    synthetic_else: false,
                 });
                 continue;
             }
@@ -649,6 +692,7 @@ pub fn parse_module(src: &str, file: &str) -> Result<Module, ParseError> {
                 when_stack.push(SeqWhenFrame {
                     when: new_seq_when(condition, file, line_no),
                     branch: SeqWhenBranch::Then,
+                    synthetic_else: false,
                 });
             } else if let Some(subject) = parse_match_header(&line) {
                 current_match = Some(SeqMatch {
@@ -766,6 +810,16 @@ fn new_seq_when(condition: &str, file: &str, line_no: usize) -> SeqWhen {
 fn append_when_to_current_parent(
     current_seq: &mut Option<SeqBlock>,
     current_match_arm: &mut Option<SeqMatchArm>,
+    when_stack: &mut Vec<SeqWhenFrame>,
+    when: SeqWhen,
+) {
+    append_when_to_parent_slot(current_seq, current_match_arm, when_stack, when);
+    close_synthetic_else_frames(current_seq, current_match_arm, when_stack);
+}
+
+fn append_when_to_parent_slot(
+    current_seq: &mut Option<SeqBlock>,
+    current_match_arm: &mut Option<SeqMatchArm>,
     when_stack: &mut [SeqWhenFrame],
     when: SeqWhen,
 ) {
@@ -782,6 +836,17 @@ fn append_when_to_current_parent(
             .expect("seq block exists while parsing sequential when")
             .whens
             .push(when);
+    }
+}
+
+fn close_synthetic_else_frames(
+    current_seq: &mut Option<SeqBlock>,
+    current_match_arm: &mut Option<SeqMatchArm>,
+    when_stack: &mut Vec<SeqWhenFrame>,
+) {
+    while matches!(when_stack.last(), Some(frame) if frame.synthetic_else) {
+        let frame = when_stack.pop().expect("synthetic frame checked above");
+        append_when_to_parent_slot(current_seq, current_match_arm, when_stack, frame.when);
     }
 }
 
@@ -1063,6 +1128,16 @@ fn parse_seq_header(line: &str) -> Option<(String, String)> {
 
 fn parse_when_header(line: &str) -> Option<&str> {
     let condition = line.strip_prefix("when ")?.strip_suffix(" {")?.trim();
+    (!condition.is_empty()).then_some(condition)
+}
+
+fn parse_else_if_header(line: &str) -> Option<&str> {
+    let condition = line.strip_prefix("else if ")?.strip_suffix(" {")?.trim();
+    (!condition.is_empty()).then_some(condition)
+}
+
+fn parse_closing_else_if_header(line: &str) -> Option<&str> {
+    let condition = line.strip_prefix("} else if ")?.strip_suffix(" {")?.trim();
     (!condition.is_empty()).then_some(condition)
 }
 
@@ -1468,6 +1543,29 @@ mod tests {
     }
 
     #[test]
+    fn parses_seq_else_if_as_nested_else_when() {
+        let module = parse_module(
+            include_str!("../../../examples/seq_else_if.rvl"),
+            "examples/seq_else_if.rvl",
+        )
+        .expect("seq_else_if example should parse");
+
+        let seq = &module.seqs[0];
+        assert_eq!(seq.whens.len(), 1);
+        let when = &seq.whens[0];
+        assert_eq!(when.condition, "cond");
+        assert!(when.has_else);
+        assert_eq!(when.assigns.len(), 1);
+        assert_eq!(when.else_whens.len(), 1);
+        let else_if = &when.else_whens[0];
+        assert_eq!(else_if.condition, "alt");
+        assert_eq!(else_if.assigns.len(), 1);
+        assert!(else_if.has_else);
+        assert_eq!(else_if.else_assigns.len(), 1);
+        assert_eq!(else_if.else_assigns[0].rhs, "fallback");
+    }
+
+    #[test]
     fn parses_seq_when_else_on_closing_line() {
         let module = parse_module(
             r#"
@@ -1497,6 +1595,41 @@ module SameLineElse {
         let when = &module.seqs[0].whens[0];
         assert!(when.has_else);
         assert_eq!(when.else_assigns.len(), 1);
+    }
+
+    #[test]
+    fn parses_seq_else_if_on_closing_line() {
+        let module = parse_module(
+            r#"
+module SameLineElseIf {
+  input clk: clock;
+  input rst: reset;
+  input cond: bit;
+  input alt: bit;
+  output y: bit;
+
+  reg r: bit reset 0;
+
+  seq on rising(clk) reset rst {
+    when cond {
+      r := 1;
+    } else if alt {
+      r := 0;
+    }
+  }
+
+  drive y = r;
+}
+"#,
+            "same_line_else_if.rvl",
+        )
+        .expect("same-line else-if should parse");
+
+        let when = &module.seqs[0].whens[0];
+        assert!(when.has_else);
+        assert_eq!(when.else_whens.len(), 1);
+        assert_eq!(when.else_whens[0].condition, "alt");
+        assert_eq!(when.else_whens[0].assigns.len(), 1);
     }
 
     #[test]
@@ -1682,12 +1815,12 @@ module MatchMemory {
             include_str!("../../../examples/invalid/unsupported_seq_when_else.rvl"),
             "examples/invalid/unsupported_seq_when_else.rvl",
         )
-        .expect_err("seq else-if form should remain unsupported");
+        .expect_err("dangling seq else form should remain unsupported");
 
         match err {
             ParseError::UnsupportedSeqWhenElse { line, text } => {
-                assert_eq!(line, 13);
-                assert_eq!(text, "else if cond {");
+                assert_eq!(line, 9);
+                assert_eq!(text, "else {");
             }
             other => panic!("expected UnsupportedSeqWhenElse, got {other:?}"),
         }
