@@ -233,6 +233,7 @@ fn check_advanced_example_without_json_returns_parse_error() {
     let output = run("ravel", &["check", advanced_example.to_str().unwrap()]);
 
     assert!(!output.status.success(), "stdout:\n{}", stdout(&output));
+    assert_eq!(stdout(&output), "");
     let stderr = stderr(&output);
     assert!(stderr.contains("BadLine"), "stderr:\n{stderr}");
     assert!(

@@ -616,6 +616,28 @@ uv run python -m unittest tests.python.test_diagnostics_coverage_matrix
 git diff --check
 ```
 
+### G-26 覆盖非 JSON `check` parse-error 不输出 stdout（已完成）
+
+范围：
+
+- 扩展已有 CLI integration test：
+  `check examples/ready_valid_pipeline.rvl`。
+- 验证命令失败时 stdout 为空，stderr 仍保留 parse diagnostic 关键字段。
+- 不修改 parser、checker、CLI 行为或 advanced example 状态。
+
+验收：
+
+- `check`、`format`、`ast-json` 和 `emit-sv --output` 的 parse-error output
+  safety 均有测试覆盖。
+- advanced target 仍作为 unsupported parse diagnostic 覆盖，不进入 pass gate。
+
+验证：
+
+```bash
+cargo test -p ravel-cli --test cli check_advanced_example_without_json_returns_parse_error
+git diff --check
+```
+
 ## Phase 1：Parser / AST Hardening
 
 ### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态（已完成）
