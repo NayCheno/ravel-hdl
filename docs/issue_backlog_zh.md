@@ -1179,6 +1179,38 @@ uv run python -m unittest tests.python.test_issue_backlog
 git diff --check
 ```
 
+### G-48 从 examples 状态索引派生 CLI emit-sv current-gate golden 比对（已完成）
+
+范围：
+
+- 将 `crates/ravel-cli/tests/cli.rs` 中 current-gate `emit-sv` stdout golden
+  比对收敛为 `emit_sv_current_gate_examples_match_goldens`，由
+  `examples/status.json` 的 current-gate status 派生覆盖。
+- 保留 direct helper-call、binary helper-call、comparison、ternary、boolean
+  lowering 等专项 CLI golden tests，以及 `emit-sv --output` 文件路径测试。
+- 保留 `ravel-emit-sv` crate-local 显式 golden tests；本切片只收敛 CLI
+  integration test 层的 current-gate 枚举。
+- 不修改 SV payload、goldens、examples、checker/parser/emitter 行为或
+  validation commands。
+
+验收：
+
+- 新增 current gate 和 `<stem>.sv` 后，CLI `emit-sv` stdout golden 比对自动覆盖
+  该 gate。
+- checked-in SV golden 仍必须被 CLI 或 `ravel-emit-sv` crate golden test 引用，
+  并在 `tests/README.md` 中记录。
+
+验证：
+
+```bash
+cargo fmt --all --check
+cargo test -p ravel-cli --test cli emit_sv_current_gate_examples_match_goldens
+cargo test -p ravel-cli --test cli
+uv run python -m unittest tests.python.test_example_status
+uv run python -m unittest tests.python.test_issue_backlog
+git diff --check
+```
+
 ## Phase 1：Parser / AST Hardening
 
 ### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态（已完成）

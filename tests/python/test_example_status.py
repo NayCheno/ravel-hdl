@@ -255,6 +255,9 @@ class ExampleStatusTest(unittest.TestCase):
     def test_current_gates_have_sv_golden_coverage(self) -> None:
         cli_test = CLI_TEST.read_text(encoding="utf-8")
 
+        self.assertIn("emit_sv_current_gate_examples_match_goldens", cli_test)
+        self.assertIn("sv_golden_path_for", cli_test)
+
         for entry in example_entries():
             path = entry["path"]
             status = entry["status"]
@@ -263,9 +266,6 @@ class ExampleStatusTest(unittest.TestCase):
 
             if status in {"phase0_mvp_gate", "limited_current_gate"}:
                 self.assertTrue((ROOT / golden).is_file(), golden)
-                self.assertIn(f'"{path}"', cli_test)
-                include_path = re.escape(f"../../../{golden}")
-                self.assertRegex(cli_test, rf'include_str!\(\s*"{include_path}"\s*\)')
             elif status == "advanced_design_target":
                 self.assertFalse((ROOT / golden).exists(), golden)
                 self.assertNotIn(f'include_str!("../../../{golden}")', cli_test)

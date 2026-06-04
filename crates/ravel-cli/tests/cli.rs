@@ -88,6 +88,25 @@ fn assert_ast_json_matches_golden_file(path: &str, golden_path: impl AsRef<Path>
     assert_eq!(actual, expected, "AST JSON golden mismatch for {path}");
 }
 
+fn sv_golden_path_for(example_path: &str) -> PathBuf {
+    let stem = Path::new(example_path)
+        .file_stem()
+        .expect("example path should have a file stem")
+        .to_str()
+        .expect("example file stem should be UTF-8");
+    workspace_path(format!("tests/golden/{stem}.sv"))
+}
+
+fn assert_emit_sv_matches_golden_file(path: &str, golden_path: impl AsRef<Path>) {
+    let output = run_from_workspace("ravel", &["emit-sv", path]);
+
+    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
+    let expected = std::fs::read_to_string(golden_path.as_ref())
+        .expect("SystemVerilog golden file should be readable");
+
+    assert_eq!(stdout(&output), expected, "SV golden mismatch for {path}");
+}
+
 #[test]
 fn ravel_check_current_gate_examples_return_ok() {
     for example in current_gate_examples_with_command("check") {
@@ -222,195 +241,11 @@ fn check_advanced_example_without_json_returns_parse_error() {
 }
 
 #[test]
-fn emit_sv_counter_matches_golden() {
-    let counter = workspace_path("examples/counter.rvl");
-    let output = run("ravel", &["emit-sv", counter.to_str().unwrap()]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    assert_eq!(
-        stdout(&output),
-        include_str!("../../../tests/golden/counter.sv")
-    );
-}
-
-#[test]
-fn emit_sv_saturating_add_matches_golden() {
-    let source = workspace_path("examples/saturating_add.rvl");
-    let output = run("ravel", &["emit-sv", source.to_str().unwrap()]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    assert_eq!(
-        stdout(&output),
-        include_str!("../../../tests/golden/saturating_add.sv")
-    );
-}
-
-#[test]
-fn emit_sv_ready_valid_pass_matches_golden() {
-    let source = workspace_path("examples/ready_valid_pass.rvl");
-    let output = run("ravel", &["emit-sv", source.to_str().unwrap()]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    assert_eq!(
-        stdout(&output),
-        include_str!("../../../tests/golden/ready_valid_pass.sv")
-    );
-}
-
-#[test]
-fn emit_sv_ready_valid_fire_matches_golden() {
-    let source = workspace_path("examples/ready_valid_fire.rvl");
-    let output = run("ravel", &["emit-sv", source.to_str().unwrap()]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    assert_eq!(
-        stdout(&output),
-        include_str!("../../../tests/golden/ready_valid_fire.sv")
-    );
-}
-
-#[test]
-fn emit_sv_ready_valid_when_matches_golden() {
-    let source = workspace_path("examples/ready_valid_when.rvl");
-    let output = run("ravel", &["emit-sv", source.to_str().unwrap()]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    assert_eq!(
-        stdout(&output),
-        include_str!("../../../tests/golden/ready_valid_when.sv")
-    );
-}
-
-#[test]
-fn emit_sv_seq_when_else_matches_golden() {
-    let source = workspace_path("examples/seq_when_else.rvl");
-    let output = run("ravel", &["emit-sv", source.to_str().unwrap()]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    assert_eq!(
-        stdout(&output),
-        include_str!("../../../tests/golden/seq_when_else.sv")
-    );
-}
-
-#[test]
-fn emit_sv_seq_when_else_memory_matches_golden() {
-    let source = workspace_path("examples/seq_when_else_memory.rvl");
-    let output = run("ravel", &["emit-sv", source.to_str().unwrap()]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    assert_eq!(
-        stdout(&output),
-        include_str!("../../../tests/golden/seq_when_else_memory.sv")
-    );
-}
-
-#[test]
-fn emit_sv_seq_else_if_matches_golden() {
-    let source = workspace_path("examples/seq_else_if.rvl");
-    let output = run("ravel", &["emit-sv", source.to_str().unwrap()]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    assert_eq!(
-        stdout(&output),
-        include_str!("../../../tests/golden/seq_else_if.sv")
-    );
-}
-
-#[test]
-fn emit_sv_nested_seq_when_matches_golden() {
-    let source = workspace_path("examples/nested_seq_when.rvl");
-    let output = run("ravel", &["emit-sv", source.to_str().unwrap()]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    assert_eq!(
-        stdout(&output),
-        include_str!("../../../tests/golden/nested_seq_when.sv")
-    );
-}
-
-#[test]
-fn emit_sv_deep_nested_seq_when_matches_golden() {
-    let source = workspace_path("examples/deep_nested_seq_when.rvl");
-    let output = run("ravel", &["emit-sv", source.to_str().unwrap()]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    assert_eq!(
-        stdout(&output),
-        include_str!("../../../tests/golden/deep_nested_seq_when.sv")
-    );
-}
-
-#[test]
-fn emit_sv_nested_sync_memory_matches_golden() {
-    let source = workspace_path("examples/nested_sync_memory.rvl");
-    let output = run("ravel", &["emit-sv", source.to_str().unwrap()]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    assert_eq!(
-        stdout(&output),
-        include_str!("../../../tests/golden/nested_sync_memory.sv")
-    );
-}
-
-#[test]
-fn emit_sv_fsm_minimal_matches_golden() {
-    let source = workspace_path("examples/fsm_minimal.rvl");
-    let output = run("ravel", &["emit-sv", source.to_str().unwrap()]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    assert_eq!(
-        stdout(&output),
-        include_str!("../../../tests/golden/fsm_minimal.sv")
-    );
-}
-
-#[test]
-fn emit_sv_fsm_memory_matches_golden() {
-    let source = workspace_path("examples/fsm_memory.rvl");
-    let output = run("ravel", &["emit-sv", source.to_str().unwrap()]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    assert_eq!(
-        stdout(&output),
-        include_str!("../../../tests/golden/fsm_memory.sv")
-    );
-}
-
-#[test]
-fn emit_sv_fsm_memory_guarded_matches_golden() {
-    let source = workspace_path("examples/fsm_memory_guarded.rvl");
-    let output = run("ravel", &["emit-sv", source.to_str().unwrap()]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    assert_eq!(
-        stdout(&output),
-        include_str!("../../../tests/golden/fsm_memory_guarded.sv")
-    );
-}
-
-#[test]
-fn emit_sv_guarded_sync_memory_matches_golden() {
-    let source = workspace_path("examples/guarded_sync_memory.rvl");
-    let output = run("ravel", &["emit-sv", source.to_str().unwrap()]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    assert_eq!(
-        stdout(&output),
-        include_str!("../../../tests/golden/guarded_sync_memory.sv")
-    );
-}
-
-#[test]
-fn emit_sv_single_port_mem_matches_golden() {
-    let source = workspace_path("examples/single_port_mem.rvl");
-    let output = run("ravel", &["emit-sv", source.to_str().unwrap()]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    assert_eq!(
-        stdout(&output),
-        include_str!("../../../tests/golden/single_port_mem.sv")
-    );
+fn emit_sv_current_gate_examples_match_goldens() {
+    for path in current_gate_examples() {
+        let golden_path = sv_golden_path_for(&path);
+        assert_emit_sv_matches_golden_file(&path, golden_path);
+    }
 }
 
 #[test]
