@@ -458,6 +458,12 @@ fn check_json_matches_golden_payloads() {
             ),
         ),
         (
+            "examples/invalid/bad_seq_match_guarded_memory_address.rvl",
+            include_str!(
+                "../../../tests/golden/check_bad_seq_match_guarded_memory_address.json"
+            ),
+        ),
+        (
             "examples/invalid/bad_seq_match_guarded_memory_enable.rvl",
             include_str!(
                 "../../../tests/golden/check_bad_seq_match_guarded_memory_enable.json"
@@ -1077,6 +1083,13 @@ fn sync_memory_operation_diagnostics_json_preserve_spans_and_hints() {
             "memory `ram` address width 2 cannot cover depth 16",
             "Use an address type at least `u4`.",
             11,
+        ),
+        (
+            "examples/invalid/bad_seq_match_guarded_memory_address.rvl",
+            "RVL0803",
+            "memory `ram` address width 2 cannot cover depth 16",
+            "Use an address type at least `u4`.",
+            23,
         ),
         (
             "examples/invalid/sync_memory_write_data_mismatch.rvl",
@@ -2242,6 +2255,10 @@ fn checker_json_covers_current_code_taxonomy() {
         ("examples/invalid/unknown_sync_memory.rvl", "RVL0802"),
         (
             "examples/invalid/sync_memory_address_too_narrow.rvl",
+            "RVL0803",
+        ),
+        (
+            "examples/invalid/bad_seq_match_guarded_memory_address.rvl",
             "RVL0803",
         ),
         (

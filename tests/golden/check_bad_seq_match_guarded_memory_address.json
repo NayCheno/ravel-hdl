@@ -1,0 +1,32 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0803",
+      "hint": "Use an address type at least `u4`.",
+      "message": "memory `ram` address width 2 cannot cover depth 16",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/bad_seq_match_guarded_memory_address.rvl",
+        "line": 23,
+        "start": 0
+      }
+    },
+    {
+      "code": "RVL0803",
+      "hint": "Use an address type at least `u4`.",
+      "message": "memory `ram` address width 2 cannot cover depth 16",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/bad_seq_match_guarded_memory_address.rvl",
+        "line": 29,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}

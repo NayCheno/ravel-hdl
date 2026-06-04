@@ -1356,6 +1356,37 @@ uv run python -m unittest tests.python.test_diagnostics_coverage_matrix tests.py
 git diff --check
 ```
 
+### P2-33 覆盖 guarded match branch memory address diagnostics（已完成）
+
+范围：
+
+- 新增 `examples/invalid/bad_seq_match_guarded_memory_address.rvl`，覆盖 minimal
+  enum-state `match` branch 内 guarded sync memory read/write 地址位宽不足的错误路径。
+- 新增 `tests/golden/check_bad_seq_match_guarded_memory_address.json`，锁定
+  `RVL0803` diagnostics JSON payload 和 nested memory read/write 行 span。
+- 扩展 diagnostics JSON CLI owner test、checker code taxonomy、checker unit test、
+  diagnostics coverage matrix、tests README 和 `FILE_LIST.json`。
+- 不修改 memory semantics；该切片只补齐已支持 guarded match branch memory
+  operation 的地址错误路径。
+
+验收：
+
+- `RVL0803` 同时覆盖 flat sync memory address 和 guarded match branch memory
+  address。
+- 新增 fixture/golden 被 `FILE_LIST.json` 和 diagnostics matrix consistency tests
+  覆盖。
+
+验证：
+
+```bash
+cargo fmt --all --check
+cargo test -p ravel-check reports_seq_match_guarded_branch_memory_address_error
+cargo test -p ravel-cli --test diagnostics_json sync_memory_operation_diagnostics_json_preserve_spans_and_hints
+cargo test -p ravel-cli --test diagnostics_json check_json_matches_golden_payloads
+uv run python -m unittest tests.python.test_diagnostics_coverage_matrix tests.python.test_file_list tests.python.test_readme_status
+git diff --check
+```
+
 ## Phase 3：SystemVerilog Emitter Hardening
 
 ### P3-01 覆盖 `emit-sv -o` CLI 行为（已完成）

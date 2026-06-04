@@ -1,0 +1,37 @@
+module BadSeqMatchGuardedMemoryAddress {
+  input clk: clock;
+  input rst: reset;
+  input fire: bit;
+  input wen: bit;
+  input addr: u2;
+  input wdata: u32;
+  output y: u32;
+
+  enum State {
+    Idle,
+    Busy,
+  }
+
+  reg state: State reset Idle;
+  reg rdata: u32 reset 0;
+  memory ram: sync_mem<u32, depth=16, read_latency=1, ports=1>;
+
+  seq on rising(clk) reset rst {
+    match state {
+      Idle => {
+        when fire {
+          write ram[addr] := wdata when wen;
+        }
+        state := Busy;
+      }
+      Busy => {
+        when fire {
+          read ram[addr] -> rdata;
+        }
+        state := Idle;
+      }
+    }
+  }
+
+  drive y = rdata;
+}
