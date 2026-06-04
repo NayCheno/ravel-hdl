@@ -9,6 +9,8 @@ pub enum ParseError {
     ExpectedModule { line: usize },
     #[error("could not parse line {line}: {text}")]
     BadLine { line: usize, text: String },
+    #[error("pipeline blocks are not supported at line {line}: {text}")]
+    UnsupportedPipeline { line: usize, text: String },
     #[error("unsupported sequential `else` form at line {line}: {text}")]
     UnsupportedSeqWhenElse { line: usize, text: String },
     #[error("sequential `match` block is not supported at line {line}: {text}")]
@@ -367,6 +369,12 @@ impl ParseError {
                 format!("could not parse line {}: {}", line, text),
                 Some(Span::line(file, *line)),
                 "Use the current module/port/stream/reg/seq/drive subset.",
+            ),
+            ParseError::UnsupportedPipeline { line, text } => diagnostic_with_hint(
+                "RVL0005",
+                format!("pipeline blocks are not supported at line {}: {}", line, text),
+                Some(Span::line(file, *line)),
+                "Keep pipeline/stage scheduling as a design target; use explicit stream drives and seq logic in current slices.",
             ),
             ParseError::UnsupportedSeqWhenElse { line, text } => diagnostic_with_hint(
                 "RVL0006",
@@ -741,6 +749,8 @@ pub fn parse_module(src: &str, file: &str) -> Result<Module, ParseError> {
                 line: line_no,
                 text: line,
             });
+        } else if let Some(error) = unsupported_pipeline_error(&line, line_no) {
+            return Err(error);
         } else if let Some(port) = parse_port(&line, file, line_no)? {
             m.ports.push(port);
         } else if let Some(stream) = parse_stream(&line, file, line_no)? {
@@ -1198,6 +1208,14 @@ fn unsupported_seq_control_error(line: &str, line_no: usize) -> Option<ParseErro
         });
     }
     None
+}
+
+fn unsupported_pipeline_error(line: &str, line_no: usize) -> Option<ParseError> {
+    line.starts_with("pipeline ")
+        .then(|| ParseError::UnsupportedPipeline {
+            line: line_no,
+            text: line.to_string(),
+        })
 }
 
 fn unsupported_enum_decl_error(line: &str, line_no: usize) -> Option<ParseError> {
@@ -1790,7 +1808,7 @@ module MatchMemory {
     }
 
     #[test]
-    fn reports_bad_line_for_unsupported_pipeline_syntax_after_stream_ports() {
+    fn reports_unsupported_pipeline_syntax_after_stream_ports() {
         let err = parse_module(
             include_str!("../../../examples/ready_valid_pipeline.rvl"),
             "examples/ready_valid_pipeline.rvl",
@@ -1798,11 +1816,11 @@ module MatchMemory {
         .expect_err("advanced pipeline syntax is not in the ready/valid passthrough slice");
 
         match err {
-            ParseError::BadLine { line, text } => {
+            ParseError::UnsupportedPipeline { line, text } => {
                 assert_eq!(line, 9);
                 assert_eq!(text, "pipeline latency 2 initiation 1 {");
             }
-            other => panic!("expected BadLine, got {other:?}"),
+            other => panic!("expected UnsupportedPipeline, got {other:?}"),
         }
     }
 
@@ -2343,6 +2361,15 @@ module BadMatchSubject {
                 "RVL0002",
                 "could not parse line 6: stream in: input ready_valid<u32>;",
                 Some(6),
+            ),
+            (
+                ParseError::UnsupportedPipeline {
+                    line: 9,
+                    text: "pipeline latency 2 initiation 1 {".to_string(),
+                },
+                "RVL0005",
+                "pipeline blocks are not supported at line 9: pipeline latency 2 initiation 1 {",
+                Some(9),
             ),
             (
                 ParseError::UnterminatedSeq,

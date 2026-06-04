@@ -152,6 +152,7 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 
 | Range | Owner | Meaning |
 | --- | --- | --- |
+| `RVL0005` | parser | unsupported pipeline/stage scheduling block |
 | `RVL0006` | parser | unsupported sequential `else` form |
 | `RVL0007` | parser | malformed or unsupported sequential `match` syntax |
 | `RVL0311`-`RVL0314` | checker | parsed sequential `match` subject, case-label, and coverage diagnostics before executable FSM semantics |

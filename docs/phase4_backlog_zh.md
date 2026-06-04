@@ -336,7 +336,9 @@ git diff --check
 
 - advanced examples 的失败模式有测试记录。
 - 测试名称明确说明这些 examples 是 design targets，不是 current gates。
-- FSM、ready/valid pipeline、FIFO examples 已在 CLI JSON tests 中锁定为 parse-phase `RVL0002` diagnostics；memory accumulator 当前锁定为 checker diagnostics。
+- FSM 和 FIFO examples 已在 CLI JSON tests 中锁定为 parse-phase `RVL0002`
+  diagnostics；ready/valid pipeline 后续拆出 dedicated parse-phase `RVL0005`
+  diagnostics；memory accumulator 当前锁定为 checker diagnostics。
 - FSM、ready/valid pipeline、FIFO、memory accumulator examples 均有 CLI JSON
   golden，避免 future target 被误升级为 current gate。
 

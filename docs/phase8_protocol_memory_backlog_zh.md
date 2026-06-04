@@ -237,6 +237,33 @@ cargo test -p ravel-cli --test diagnostics_json
 git diff --check
 ```
 
+### P8E-04 增加 pipeline block unsupported diagnostics（已完成）
+
+范围：
+
+- parser 在 module scope 识别 `pipeline ... {` block header，并返回 dedicated
+  `RVL0005` parse diagnostic。
+- 更新 `examples/ready_valid_pipeline.rvl` 的 CLI JSON golden payload。
+- 同步 diagnostics coverage matrix、prompt contract、ready/valid docs 和 parser/CLI
+  owner tests。
+- 不接受 pipeline AST，不修改 checker、formatter、emitter 或 examples status。
+
+验收：
+
+- `examples/ready_valid_pipeline.rvl` 仍是 `advanced_design_target`。
+- repair harness 可以区分 unsupported pipeline surface 和 generic bad-line parse error。
+- `RVL0005` 纳入 parser diagnostics taxonomy。
+
+验证：
+
+```bash
+cargo test -p ravel-parser reports_unsupported_pipeline_syntax_after_stream_ports
+cargo test -p ravel-cli --test diagnostics_json advanced_design_target_examples_report_unsupported_diagnostics
+cargo test -p ravel-cli --test diagnostics_json check_json_matches_golden_payloads
+uv run python -m unittest tests.python.test_diagnostics_coverage_matrix tests.python.test_issue_backlog
+git diff --check
+```
+
 ## Parking Lot
 
 以下仍然不是 Phase 8 first slices：

@@ -31,7 +31,7 @@ compiler support。
 第一实现切片应是 dedicated unsupported diagnostic，而不是 pipeline AST 或调度语义：
 
 - parser 在 module scope 识别以 `pipeline ` 开头的 block header；
-- 返回稳定 diagnostics code，message/hint 明确 pipeline scheduling 尚未实现；
+- 返回稳定 diagnostics code `RVL0005`，message/hint 明确 pipeline scheduling 尚未实现；
 - CLI JSON golden 锁定 `examples/ready_valid_pipeline.rvl` 的失败 payload；
 - diagnostics coverage matrix 和 LLM generation contract 同步该 code；
 - 不修改 AST、checker、formatter、emitter 或 examples status。

@@ -19,7 +19,7 @@ pipeline/FIFO examples 仍应作为 unsupported diagnostics 测试，而不是 p
   `examples/deep_nested_seq_when.rvl` 和 `examples/nested_sync_memory.rvl` 是独立
   control-flow / memory gates，不升级 pipeline/FIFO。
 - `examples/ready_valid_pipeline.rvl` 当前在 `pipeline latency ...` 行返回
-  parse-phase `RVL0002`；`examples/sync_fifo.rvl` 当前在 `param DEPTH ...` 行返回
+  parse-phase `RVL0005`；`examples/sync_fifo.rvl` 当前在 `param DEPTH ...` 行返回
   parse-phase `RVL0002`。
 - AST 已有 `StreamPort`，但只覆盖 `ready_valid<T>` stream port declaration。
 - checker 已注册 field-level symbols，并用 `RVL0701`-`RVL0706` 检查 unknown

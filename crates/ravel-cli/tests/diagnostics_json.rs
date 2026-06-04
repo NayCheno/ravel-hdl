@@ -159,7 +159,7 @@ fn check_json_parse_errors_write_json_to_stdout_only() {
 
     let payload: Value = serde_json::from_slice(&output.stdout).expect("stdout should be JSON");
     assert_parse_payload_contract(&payload);
-    assert_eq!(diagnostic_codes(&payload), ["RVL0002"]);
+    assert_eq!(diagnostic_codes(&payload), ["RVL0005"]);
 }
 
 #[test]
@@ -1868,10 +1868,10 @@ fn advanced_design_target_examples_report_unsupported_diagnostics() {
         (
             "examples/ready_valid_pipeline.rvl",
             "parse",
-            "RVL0002",
+            "RVL0005",
             9,
-            "could not parse line 9: pipeline latency 2 initiation 1 {",
-            "Use the current module/port/stream/reg/seq/drive subset.",
+            "pipeline blocks are not supported at line 9: pipeline latency 2 initiation 1 {",
+            "Keep pipeline/stage scheduling as a design target; use explicit stream drives and seq logic in current slices.",
         ),
         (
             "examples/sync_fifo.rvl",
@@ -1918,7 +1918,10 @@ fn advanced_design_target_examples_report_unsupported_diagnostics() {
         );
 
         let span = &diagnostic["span"];
-        assert!(span.is_object(), "RVL0002 should include a source span");
+        assert!(
+            span.is_object(),
+            "{expected_code} should include a source span"
+        );
         assert!(normalized_path(&span["file"]).ends_with(path));
         assert_eq!(span["line"], expected_line);
         assert_eq!(span["column"], 1);
