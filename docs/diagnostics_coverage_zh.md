@@ -10,11 +10,11 @@
 通过相对路径比对。更细的 span/hint 断言放在同一 test file 的命名测试中。
 `tests/python/test_diagnostics_coverage_matrix.py` 会检查本矩阵中显式写出的
 fixture/golden 路径存在、显式 golden payload 的 diagnostic code 与矩阵一致，
-确认这些 fixture/golden pair 已成对注册到 CLI golden table，并确认矩阵中的
+确认这些 fixture/golden pair 已成对注册到 CLI golden test 覆盖，并确认矩阵中的
 diagnostic code 已记录在 `prompts/diagnostics_json_contract.md`。本矩阵 owner 栏中反引号标出的
 CLI diagnostics test function 也会被检查为真实存在，并且每一行至少需要一个
 可机检的 owner function。Non-error payload rows 同样会检查路径、CLI golden
-table 注册和 ok/empty diagnostics payload shape。所有已签入的
+test 覆盖和 ok/empty diagnostics payload shape。所有已签入的
 `tests/golden/check_*.json` payload 也必须登记在本矩阵中。
 Checker taxonomy smoke test 也会被检查为覆盖本矩阵的 checker code 集合，并且
 只使用已签入的 `examples/invalid/` fixtures。
@@ -30,7 +30,7 @@ Non-Error Payloads。同一个 `tests/golden/check_*.json` 只能登记在一个
 - 用户可见 JSON payload 变化时，同步 `examples/invalid/` fixture、
   `tests/golden/check_*.json` 和 `check_json_matches_golden_payloads`。
 - 本矩阵中同一 row 的 fixture 和 golden payload 按顺序一一对应；新增多
-  fixture 行时必须保持数量一致，并在 CLI golden table 中成对注册。
+  fixture 行时必须保持数量一致，并在 CLI golden test 覆盖中成对注册。
 - 新增 `tests/golden/check_*.json` 时，同步本矩阵；未登记的 check golden 会让
   consistency test 失败。
 - 更新本矩阵时，优先写出具体 fixture/golden 路径；只有多 fixture 汇总行才使用
@@ -39,8 +39,8 @@ Non-Error Payloads。同一个 `tests/golden/check_*.json` 只能登记在一个
 - 新增矩阵 code 时，确保 prompt contract taxonomy 覆盖该 code 或对应 range。
 - owner 栏使用反引号写 CLI test function 时，必须写真实函数名。
 - 每个 diagnostics 和 non-error matrix row 至少保留一个反引号标出的 CLI
-  owner test function；`golden table` 只能作为补充说明。
-- Non-error payload rows 也需要保持 fixture/golden 路径和 CLI golden table 同步。
+  owner test function；`check_json_matches_golden_payloads` 只能作为补充说明。
+- Non-error payload rows 也需要保持 fixture/golden 路径和 CLI golden test 覆盖同步。
 - Parser / Checker / Non-Error 分组必须与 payload 的 `phase`、`ok` 和首个
   diagnostic code 保持一致。
 - 同一个 `tests/golden/check_*.json` payload 只能登记在 Parser / Checker /
@@ -128,22 +128,22 @@ Non-Error Payloads。同一个 `tests/golden/check_*.json` 只能登记在一个
 
 | Payload | Fixture | Golden payload | Owner |
 | --- | --- | --- | --- |
-| ok check payload | `examples/counter.rvl` | `tests/golden/check_counter.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; golden table |
-| ready/valid ok check payload | `examples/ready_valid_pass.rvl` | `tests/golden/check_ready_valid_pass.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; golden table |
-| saturating-add ok check payload | `examples/saturating_add.rvl` | `tests/golden/check_saturating_add.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; golden table |
-| ready/valid `.fire` ok check payload | `examples/ready_valid_fire.rvl` | `tests/golden/check_ready_valid_fire.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; golden table |
-| ready/valid `when` ok check payload | `examples/ready_valid_when.rvl` | `tests/golden/check_ready_valid_when.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; golden table |
-| one-level `when/else` ok check payload | `examples/seq_when_else.rvl` | `tests/golden/check_seq_when_else.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; golden table |
-| one-level `when/else` sync-memory ok check payload | `examples/seq_when_else_memory.rvl` | `tests/golden/check_seq_when_else_memory.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; golden table |
-| sequential `else if` sugar ok check payload | `examples/seq_else_if.rvl` | `tests/golden/check_seq_else_if.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; golden table |
-| one-level nested `when` ok check payload | `examples/nested_seq_when.rvl` | `tests/golden/check_nested_seq_when.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; golden table |
-| recursive nested `when` ok check payload | `examples/deep_nested_seq_when.rvl` | `tests/golden/check_deep_nested_seq_when.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; golden table |
-| nested sync-memory ok check payload | `examples/nested_sync_memory.rvl` | `tests/golden/check_nested_sync_memory.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; golden table |
-| minimal enum-state FSM ok check payload | `examples/fsm_minimal.rvl` | `tests/golden/check_fsm_minimal.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; golden table |
-| match branch sync-memory ok check payload | `examples/fsm_memory.rvl` | `tests/golden/check_fsm_memory.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; golden table |
-| guarded match branch sync-memory ok check payload | `examples/fsm_memory_guarded.rvl` | `tests/golden/check_fsm_memory_guarded.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; golden table |
-| guarded sync-memory ok check payload | `examples/guarded_sync_memory.rvl` | `tests/golden/check_guarded_sync_memory.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; golden table |
-| single-port memory ok check payload | `examples/single_port_mem.rvl` | `tests/golden/check_single_port_mem.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; golden table |
+| ok check payload | `examples/counter.rvl` | `tests/golden/check_counter.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
+| ready/valid ok check payload | `examples/ready_valid_pass.rvl` | `tests/golden/check_ready_valid_pass.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
+| saturating-add ok check payload | `examples/saturating_add.rvl` | `tests/golden/check_saturating_add.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
+| ready/valid `.fire` ok check payload | `examples/ready_valid_fire.rvl` | `tests/golden/check_ready_valid_fire.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
+| ready/valid `when` ok check payload | `examples/ready_valid_when.rvl` | `tests/golden/check_ready_valid_when.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
+| one-level `when/else` ok check payload | `examples/seq_when_else.rvl` | `tests/golden/check_seq_when_else.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
+| one-level `when/else` sync-memory ok check payload | `examples/seq_when_else_memory.rvl` | `tests/golden/check_seq_when_else_memory.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
+| sequential `else if` sugar ok check payload | `examples/seq_else_if.rvl` | `tests/golden/check_seq_else_if.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
+| one-level nested `when` ok check payload | `examples/nested_seq_when.rvl` | `tests/golden/check_nested_seq_when.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
+| recursive nested `when` ok check payload | `examples/deep_nested_seq_when.rvl` | `tests/golden/check_deep_nested_seq_when.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
+| nested sync-memory ok check payload | `examples/nested_sync_memory.rvl` | `tests/golden/check_nested_sync_memory.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
+| minimal enum-state FSM ok check payload | `examples/fsm_minimal.rvl` | `tests/golden/check_fsm_minimal.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
+| match branch sync-memory ok check payload | `examples/fsm_memory.rvl` | `tests/golden/check_fsm_memory.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
+| guarded match branch sync-memory ok check payload | `examples/fsm_memory_guarded.rvl` | `tests/golden/check_fsm_memory_guarded.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
+| guarded sync-memory ok check payload | `examples/guarded_sync_memory.rvl` | `tests/golden/check_guarded_sync_memory.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
+| single-port memory ok check payload | `examples/single_port_mem.rvl` | `tests/golden/check_single_port_mem.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
 
 ## Known Coverage Notes
 

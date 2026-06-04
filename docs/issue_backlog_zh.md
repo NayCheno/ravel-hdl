@@ -1096,7 +1096,8 @@ git diff --check
 - 保留 checker/parser/advanced target error payload 的显式 `include_str!` 表，
   便于 review diagnostics fixture coverage。
 - 更新 Python consistency tests，使 diagnostics matrix 的 current-gate ok pairs
-  由动态 current-gate helper 证明，error pairs 仍由显式 golden table 证明。
+  由动态 current-gate helper 证明，error pairs 仍由显式 `include_str!`
+  entries 证明。
 - 不修改 diagnostics payload、goldens、examples、checker/parser 行为或 validation
   commands。
 
@@ -1105,7 +1106,7 @@ git diff --check
 - 新增 current gate 的 `check` command 和 `check_<stem>.json` 后，CLI golden
   payload 比对自动覆盖该 gate。
 - advanced design targets 和 invalid fixtures 仍必须显式登记到 diagnostics
-  golden table。
+  golden test 覆盖。
 
 验证：
 
@@ -1114,6 +1115,34 @@ cargo fmt --all --check
 cargo test -p ravel-cli --test diagnostics_json check_json_matches_golden_payloads
 uv run python -m unittest tests.python.test_diagnostics_coverage_matrix
 uv run python -m unittest tests.python.test_example_status
+uv run python -m unittest tests.python.test_issue_backlog
+git diff --check
+```
+
+### G-46 收敛 diagnostics golden 覆盖术语（已完成）
+
+范围：
+
+- 将 diagnostics coverage consistency helper 从 `cli_golden_table_pairs` 重命名为
+  `cli_golden_test_pairs`，反映 current-gate ok payload 已由动态 helper 加入
+  CLI golden test 覆盖。
+- 将 `docs/diagnostics_coverage_zh.md` 中维护规则和 non-error owner 从
+  `golden table` 收敛为真实 owner test
+  `check_json_matches_golden_payloads`。
+- 不修改 diagnostics payload、goldens、examples、checker/parser 行为或 CLI
+  validation commands。
+
+验收：
+
+- diagnostics coverage 文档不再把 current-gate ok payload 覆盖描述为手写
+  golden table。
+- Python consistency tests 仍能校验 matrix fixture/golden pair 已进入 CLI
+  golden test 覆盖。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_diagnostics_coverage_matrix
 uv run python -m unittest tests.python.test_issue_backlog
 git diff --check
 ```

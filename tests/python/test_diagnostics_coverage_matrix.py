@@ -228,7 +228,7 @@ def current_gate_check_json_pairs() -> set[tuple[str, str]]:
     return pairs
 
 
-def cli_golden_table_pairs() -> set[tuple[str, str]]:
+def cli_golden_test_pairs() -> set[tuple[str, str]]:
     test_source = DIAGNOSTICS_JSON_TEST.read_text(encoding="utf-8")
     body = rust_function_body(test_source, "check_json_matches_golden_payloads")
     pairs = set(CLI_GOLDEN_CASE.findall(body))
@@ -275,8 +275,8 @@ class DiagnosticsCoverageMatrixTest(unittest.TestCase):
 
         self.assertEqual(mismatches, [])
 
-    def test_explicit_golden_payloads_are_registered_in_cli_golden_table(self) -> None:
-        registered_goldens = {golden for _, golden in cli_golden_table_pairs()}
+    def test_explicit_golden_payloads_are_registered_in_cli_golden_test(self) -> None:
+        registered_goldens = {golden for _, golden in cli_golden_test_pairs()}
         missing: list[str] = []
         for _, _, golden_paths, _ in diagnostic_rows():
             for path in golden_paths:
@@ -294,8 +294,8 @@ class DiagnosticsCoverageMatrixTest(unittest.TestCase):
 
         self.assertEqual(missing, [])
 
-    def test_matrix_fixture_golden_pairs_are_registered_in_cli_golden_table(self) -> None:
-        missing = sorted(documented_payload_pairs() - cli_golden_table_pairs())
+    def test_matrix_fixture_golden_pairs_are_registered_in_cli_golden_test(self) -> None:
+        missing = sorted(documented_payload_pairs() - cli_golden_test_pairs())
 
         self.assertEqual(missing, [])
 
