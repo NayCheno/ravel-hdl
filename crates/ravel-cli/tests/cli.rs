@@ -76,6 +76,36 @@ fn ravelc_check_counter_returns_ok() {
 }
 
 #[test]
+fn ravelc_check_missing_drive_without_json_fails_without_output() {
+    let missing_drive = workspace_path("examples/invalid/missing_drive.rvl");
+    let output = run("ravelc", &["check", missing_drive.to_str().unwrap()]);
+
+    assert!(!output.status.success(), "stdout:\n{}", stdout(&output));
+    assert_eq!(stdout(&output), "");
+    let stderr = stderr(&output);
+    assert!(stderr.contains("error[RVL0201]"), "stderr:\n{stderr}");
+    assert!(
+        stderr.contains("output `y` is not driven"),
+        "stderr:\n{stderr}"
+    );
+}
+
+#[test]
+fn ravelc_check_advanced_example_without_json_returns_parse_error() {
+    let advanced_example = workspace_path("examples/ready_valid_pipeline.rvl");
+    let output = run("ravelc", &["check", advanced_example.to_str().unwrap()]);
+
+    assert!(!output.status.success(), "stdout:\n{}", stdout(&output));
+    assert_eq!(stdout(&output), "");
+    let stderr = stderr(&output);
+    assert!(stderr.contains("BadLine"), "stderr:\n{stderr}");
+    assert!(
+        stderr.contains("pipeline latency 2 initiation 1 {"),
+        "stderr:\n{stderr}"
+    );
+}
+
+#[test]
 fn ravel_check_ready_valid_pass_returns_ok() {
     let source = workspace_path("examples/ready_valid_pass.rvl");
     let output = run("ravel", &["check", source.to_str().unwrap()]);

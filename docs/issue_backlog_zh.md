@@ -703,6 +703,29 @@ cargo test -p ravel-cli --test diagnostics_json check_json_checker_errors_write_
 git diff --check
 ```
 
+### G-30 覆盖 `ravelc check` failure-path parity（已完成）
+
+范围：
+
+- 新增 CLI integration tests：
+  `ravelc check examples/invalid/missing_drive.rvl` 和
+  `ravelc check examples/ready_valid_pipeline.rvl`。
+- 验证 `ravelc check` 的 checker-error / parse-error failure paths 与
+  `ravel check` 一样保持 stdout 为空并通过 stderr 报告 diagnostic。
+- 不修改 `ravelc` 入口、CLI 行为、parser/checker 或 diagnostics payload。
+
+验收：
+
+- `ravelc check` 不只覆盖 counter success path，也覆盖两个主要失败阶段。
+- `ravelc` 继续作为 `ravel` CLI library entrypoint 的 alias/parity binary。
+
+验证：
+
+```bash
+cargo test -p ravel-cli --test cli ravelc_check_
+git diff --check
+```
+
 ## Phase 1：Parser / AST Hardening
 
 ### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态（已完成）
