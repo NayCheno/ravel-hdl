@@ -211,6 +211,7 @@
     "scripts/analyze_results.py",
     "scripts/llm_repair_loop.py",
     "scripts/run_benchmarks.py",
+    "scripts/sv_lint_current_gates.py",
     "tests/README.md",
     "tests/fixtures/repair_missing_drive_replay.json",
     "tests/golden/ast_counter.json",
@@ -395,6 +396,8 @@
     "tests/golden/seq_when_else_memory.sv",
     "tests/golden/single_port_mem.sv",
     "tests/golden/ternary_lowering.sv",
+    "tests/golden/trace_counter.json",
+    "tests/golden/trace_fsm_memory_guarded.json",
     "tests/python/test_analyze_results.py",
     "tests/python/test_ci_workflow.py",
     "tests/python/test_diagnostics_coverage_matrix.py",
@@ -411,5 +414,5 @@
     "tests/python/test_validation_doc.py",
     "uv.lock"
   ],
-  "count": 410
+  "count": 413
 }

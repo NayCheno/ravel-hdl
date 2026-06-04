@@ -106,7 +106,7 @@ class ToolchainDocTest(unittest.TestCase):
         self.assertIn("config/llm_provider.toml", doc)
         self.assertIn("/config/llm_provider.toml", gitignore)
         self.assertIn("config/llm_provider.toml", dockerignore)
-        self.assertIn("current validation can only parse and print redacted metadata", doc)
+        self.assertIn("real API calls are not a CI gate", doc)
 
     def test_optional_future_hardware_tools_are_not_phase0_gates(self) -> None:
         doc = toolchain_doc()
