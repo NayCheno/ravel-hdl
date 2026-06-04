@@ -10,6 +10,7 @@ MANIFEST = ROOT / "PROJECT_MANIFEST.json"
 MAKEFILE = ROOT / "Makefile"
 README = ROOT / "README.md"
 PROJECT_STATUS = ROOT / "docs" / "project_status_zh.md"
+AST_JSON_SCHEMA = ROOT / "docs" / "ast_json_schema.md"
 CLI_TEST = ROOT / "crates" / "ravel-cli" / "tests" / "cli.rs"
 DIAGNOSTICS_JSON_TEST = ROOT / "crates" / "ravel-cli" / "tests" / "diagnostics_json.rs"
 DIAGNOSTICS_MATRIX = ROOT / "docs" / "diagnostics_coverage_zh.md"
@@ -85,6 +86,14 @@ def checked_in_format_golden_paths() -> set[str]:
     return {
         path.relative_to(ROOT).as_posix()
         for path in (ROOT / "tests" / "golden").glob("format_*.rvl")
+        if path.is_file()
+    }
+
+
+def checked_in_ast_json_golden_paths() -> set[str]:
+    return {
+        path.relative_to(ROOT).as_posix()
+        for path in (ROOT / "tests" / "golden").glob("ast_*.json")
         if path.is_file()
     }
 
@@ -258,6 +267,19 @@ class ExampleStatusTest(unittest.TestCase):
             elif status == "advanced_design_target":
                 self.assertFalse((ROOT / golden).exists(), golden)
                 self.assertNotIn(f'"ast-json", "{path}"', cli_test)
+
+    def test_checked_in_ast_json_goldens_are_referenced_and_documented(self) -> None:
+        cli_test = CLI_TEST.read_text(encoding="utf-8")
+        schema_doc = AST_JSON_SCHEMA.read_text(encoding="utf-8")
+
+        for golden in sorted(checked_in_ast_json_golden_paths()):
+            include_path = re.escape(f"../../../{golden}")
+            self.assertRegex(
+                cli_test,
+                rf'include_str!\(\s*"{include_path}"\s*\)',
+                f"{golden} must be referenced by a CLI ast-json golden test",
+            )
+            self.assertIn(golden, schema_doc, f"{golden} must be documented")
 
     def test_current_gates_have_check_json_ok_golden_coverage(self) -> None:
         diagnostics_test = DIAGNOSTICS_JSON_TEST.read_text(encoding="utf-8")

@@ -499,6 +499,30 @@ uv run python -m unittest tests.python.test_example_status
 git diff --check
 ```
 
+### G-21 校验 checked-in AST JSON golden inventory（已完成）
+
+范围：
+
+- 扩展 `examples/status.json` Python unittest，扫描 `tests/golden/ast_*.json`。
+- 校验每个 checked-in AST JSON golden 都被 `ravel-cli` `ast-json` golden test
+  引用。
+- 校验每个 checked-in AST JSON golden 在 `docs/ast_json_schema.md` 中有明确
+  路径说明。
+- 不修改 AST JSON schema、examples 或 golden payload。
+
+验收：
+
+- 新增 AST JSON golden 后，如果没有对应 CLI `ast-json` test 引用或 schema
+  文档说明，Python unittest 会失败。
+- advanced examples 仍不能获得同名 passing AST JSON golden。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_example_status
+git diff --check
+```
+
 ## Phase 1：Parser / AST Hardening
 
 ### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态（已完成）
