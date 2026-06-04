@@ -447,16 +447,20 @@ impl Checker {
                     continue;
                 }
 
+                if !seq_match_has_memory_operations(seq_match) {
+                    continue;
+                }
+
                 self.error(
                     "RVL0309",
                     format!(
-                        "sequential `match` on `{}` is parsed but checker support is not implemented",
+                        "sequential `match` on `{}` uses memory operations that are not supported by current FSM lowering",
                         seq_match.subject
                     ),
                     Some(seq_match.span.clone()),
                 )
                 .with_hint(
-                    "Keep match/FSM examples as advanced targets until match checker and emitter lowering land.",
+                    "Keep memory operations outside `match` until match memory lowering has golden tests.",
                 );
             }
         }
@@ -2921,6 +2925,28 @@ fn is_simple_ident(value: &str) -> bool {
     chars.all(|ch| ch.is_ascii_alphanumeric() || ch == '_')
 }
 
+fn seq_match_has_memory_operations(seq_match: &ravel_ast::SeqMatch) -> bool {
+    seq_match
+        .arms
+        .iter()
+        .any(seq_match_arm_has_memory_operations)
+}
+
+fn seq_match_arm_has_memory_operations(arm: &ravel_ast::SeqMatchArm) -> bool {
+    !arm.memory_writes.is_empty()
+        || !arm.memory_reads.is_empty()
+        || arm.whens.iter().any(seq_when_has_memory_operations)
+}
+
+fn seq_when_has_memory_operations(when: &ravel_ast::SeqWhen) -> bool {
+    !when.memory_writes.is_empty()
+        || !when.memory_reads.is_empty()
+        || !when.else_memory_writes.is_empty()
+        || !when.else_memory_reads.is_empty()
+        || when.whens.iter().any(seq_when_has_memory_operations)
+        || when.else_whens.iter().any(seq_when_has_memory_operations)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -3005,8 +3031,20 @@ module EnumStateAssign {
     }
 
     #[test]
-    fn reports_seq_match_skeleton_as_unsupported_checker_surface() {
+    fn accepts_seq_match_minimal_fsm_surface() {
         let diagnostics = diagnostics_for(include_str!("../../../examples/fsm_minimal.rvl"));
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected minimal match/FSM surface to check, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_seq_match_memory_surface_as_unsupported_checker_surface() {
+        let diagnostics = diagnostics_for(include_str!(
+            "../../../examples/invalid/unsupported_seq_match_skeleton.rvl"
+        ));
 
         assert!(codes(&diagnostics).contains(&"RVL0309"));
     }
@@ -3246,7 +3284,7 @@ module CrossArmAssignments {
 "#,
         );
         assert!(!codes(&cross_arm_assignments).contains(&"RVL0305"));
-        assert!(codes(&cross_arm_assignments).contains(&"RVL0309"));
+        assert!(!codes(&cross_arm_assignments).contains(&"RVL0309"));
     }
 
     #[test]

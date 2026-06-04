@@ -1,6 +1,9 @@
 module UnsupportedSeqMatchSkeleton {
   input clk: clock;
   input rst: reset;
+  input wen: bit;
+  input addr: u4;
+  input wdata: u8;
   output y: bit;
 
   enum State {
@@ -9,10 +12,12 @@ module UnsupportedSeqMatchSkeleton {
   }
 
   reg state: State reset Idle;
+  memory ram: sync_mem<u8, depth=16, read_latency=1, ports=1>;
 
   seq on rising(clk) reset rst {
     match state {
       Idle => {
+        write ram[addr] := wdata when wen;
         state := Busy;
       }
       default => {

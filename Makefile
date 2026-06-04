@@ -31,6 +31,8 @@ validate: fmt test lint
 	cargo run -p ravel-cli -- emit-sv examples/seq_when_else.rvl
 	cargo run -p ravel-cli -- check examples/nested_seq_when.rvl
 	cargo run -p ravel-cli -- emit-sv examples/nested_seq_when.rvl
+	cargo run -p ravel-cli -- check examples/fsm_minimal.rvl
+	cargo run -p ravel-cli -- emit-sv examples/fsm_minimal.rvl
 	cargo run -p ravel-cli -- check examples/guarded_sync_memory.rvl
 	cargo run -p ravel-cli -- emit-sv examples/guarded_sync_memory.rvl
 	cargo run -p ravel-cli -- check examples/single_port_mem.rvl

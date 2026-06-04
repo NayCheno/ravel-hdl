@@ -3,9 +3,10 @@
 本文把 Phase 6+ parking lot 中的 sequential control-flow 目标拆成可独立提交的
 issue-sized tasks。当前 RavelHDL 已支持 `seq` 内一层
 `when expr { ... }` guard、一层 `when expr { ... } else { ... }` guard，以及
-一层 nested `when` guard；更深 nested `when`、`else if`、dangling `else` 和
-executable `match` / full enum-state semantics 仍是 unsupported design targets，并由
-`RVL0005`-`RVL0008` 和 `RVL0309` diagnostics 锁定。
+一层 nested `when` guard，以及 `examples/fsm_minimal.rvl` 这种 minimal
+enum-state sequential `match` gate；更深 nested `when`、`else if`、dangling
+`else`、arbiter-scale FSM 和 match branch memory lowering 仍是 unsupported
+design targets，并由 `RVL0005`-`RVL0008` 和 `RVL0309` diagnostics 锁定。
 
 权威状态仍以 `docs/project_status_zh.md`、`PROJECT_MANIFEST.json` 和实际
 CLI/tests 为准。任何条目只有在 grammar、AST/parser、checker、formatter、
@@ -302,7 +303,7 @@ git diff --check
 uv run python -m unittest tests.python.test_file_list
 ```
 
-### P7D-03 实现最小 `match` / FSM 垂直切片
+### P7D-03 实现最小 `match` / FSM 垂直切片（部分完成）
 
 范围：
 
@@ -310,8 +311,8 @@ uv run python -m unittest tests.python.test_file_list
 - 首个 gate 必须是 small FSM example，不直接使用 `examples/fsm_arbiter.rvl`。
 - 不引入 CIRCT/MLIR、Verilator 或 Yosys 必需依赖。
 - 不升级 pipeline/FIFO/ready-valid scheduling。
-- `examples/fsm_minimal.rvl` 是首个 small FSM advanced-target seed；在完整
-  checker/emitter 实现并补齐 tests 前，它必须继续失败，不进入 pass gate。
+- `examples/fsm_minimal.rvl` 是首个 small FSM limited current gate；更大的
+  `examples/fsm_arbiter.rvl` 仍是 advanced target。
 
 验收：
 
@@ -328,8 +329,7 @@ uv run python -m unittest tests.python.test_file_list
      文档必须明确它类似 `assert` skeleton，不代表 FSM support。
    - `RVL0008` 现在保留给 top-level enum declaration；module-scope enum
      declaration skeleton 已进入 AST/parser/formatter，但不包含 checker enum/state
-     semantics 或 SV enum lowering。`emit-sv` 当前用 `RVL0901` 拒绝 enum skeleton，
-     防止输出未 lower 的 SystemVerilog。
+     semantics 或 SV enum lowering。该拒绝路径已在 P7D-03e 最小版本中删除。
    - 验证：`cargo test -p ravel-parser`、
      `cargo test -p ravel-cli --test cli`、
      `cargo test -p ravel-cli --test diagnostics_json`。
@@ -339,10 +339,10 @@ uv run python -m unittest tests.python.test_file_list
      不存在已完成，覆盖 `RVL0101` / `RVL0103` / `RVL0104`。
    - direct state register assignment compatibility、direct RHS enum literal typing
      和 variant reference suppression 已完成，覆盖 `RVL0105`。
-   - compound enum expression、`match` branch typing 和 full FSM transition
+   - compound enum expression、match branch memory lowering 和 full FSM transition
      semantics 仍未完成。
-   - parsed `match` skeleton 已进入 P7D-03c；`examples/fsm_minimal.rvl` 当前停在
-     check-phase `RVL0309`。
+   - parsed `match` skeleton 已进入 P7D-03c；`examples/fsm_minimal.rvl` 已在
+     P7D-03e 最小版本中毕业为 limited gate。
    - 新增 checker code 前必须同步 diagnostics matrix、prompt contract、
      invalid fixtures 和 CLI JSON goldens。
    - 验证：`cargo test -p ravel-check`、
@@ -351,10 +351,9 @@ uv run python -m unittest tests.python.test_file_list
 3. P7D-03c：Sequential `match` AST/parser surface。
    - 只接受 P7D-02 冻结的 `seq` reset-else 分支内 `match state { ... }`
      形态、case label、`default` 和现有 seq branch statements。
-   - 不做 exhaustiveness 或 SV lowering；未完成 checker/emitter 前不得让
-     `check` / `emit-sv` 通过。
    - `RVL0007` 已收窄为 malformed/unsupported match syntax；well-formed parsed
-     skeleton 使用 `RVL0309`。
+     skeleton 的普通 branch assignment 已进入最小 FSM gate，含 memory operations
+     的 parsed match 仍使用 `RVL0309`。
    - 验证：`cargo test -p ravel-parser`、
      `cargo test -p ravel-cli --test diagnostics_json`。
 
@@ -365,26 +364,28 @@ uv run python -m unittest tests.python.test_file_list
    - branch 内普通 assignment target / RHS / direct enum assignment compatibility 已复用
      现有 seq 和 enum diagnostics；branch-local assignment ownership 已复用 `RVL0305`
      并把不同 match arms 视作互斥 owner；branch 内 direct / guarded sync-memory
-     diagnostics 已复用 `RVL0802`-`RVL0807`；完整 state transition model 仍未完成；
-     结构合法的 `match` 继续停在 `RVL0309`，不进入 executable FSM。
+     diagnostics 已复用 `RVL0802`-`RVL0807`；完整 state transition model 和
+     match branch memory lowering 仍未完成；普通 branch assignment 的结构合法
+     `match` 已进入 executable minimal FSM gate。
    - 不引入 full control-flow dataflow、pipeline/FIFO scheduling 或 memory method
      surface。
    - 验证：`cargo test -p ravel-check`、
      `cargo test -p ravel-cli --test diagnostics_json`。
 
-5. P7D-03e：SystemVerilog emitter 和 formatter。
+5. P7D-03e：SystemVerilog emitter 和 formatter（最小版本已完成）。
    - formatter 输出 canonical enum/match block。
    - emitter 将最小 FSM lower 为 enum/localparam + `case` 或等价 seed-scale SV；
      不依赖 CIRCT/MLIR、Verilator 或 Yosys。
-   - 完成 enum lowering 后，删除或收窄 `RVL0901` 的 enum-skeleton 拒绝路径。
-   - 新增 `tests/golden/fsm_minimal.sv` 和 `format_fsm_minimal.rvl` 后才能把
+   - enum-skeleton `RVL0901` 拒绝路径已删除；`RVL0309` 已收窄为 parsed match
+     branch memory operations 尚未进入当前 FSM lowering gate。
+   - 已新增 `tests/golden/fsm_minimal.sv` 和 `format_fsm_minimal.rvl`，并把
      `examples/fsm_minimal.rvl` 从 advanced target 升为 limited current gate。
    - 验证：`cargo test -p ravel-format`、
      `cargo test -p ravel-emit-sv`、
      `cargo test -p ravel-cli --test cli`。
 
-6. P7D-03f：Graduation and status update。
-   - 更新 `examples/status.json`、`PROJECT_MANIFEST.json`、`README.md`、
+6. P7D-03f：Graduation and status update（最小版本已完成）。
+   - 已更新 `examples/status.json`、`PROJECT_MANIFEST.json`、`README.md`、
      `docs/project_status_zh.md`、`tests/README.md` 和 `FILE_LIST.json`。
    - `examples/fsm_arbiter.rvl` 继续保持 advanced target，不能随
      `fsm_minimal` 自动毕业。

@@ -46,14 +46,14 @@ Current Phase 0 code taxonomy:
 | `RVL0005` | parser | sequential `when` nesting is deeper than the supported limit |
 | `RVL0006` | parser | unsupported sequential `else` form such as `else if` or dangling `else` |
 | `RVL0007` | parser | malformed or unsupported sequential `match` syntax |
-| `RVL0008` | parser | top-level enum declarations are unsupported; module-scope enum skeletons parse but are not FSM semantics |
+| `RVL0008` | parser | top-level enum declarations are unsupported; module-scope enums are only supported inside the current limited compiler surface |
 | `RVL0009` | parser | unterminated enum block |
 | `RVL0101`-`RVL0105` | checker | declaration, reset declaration, and enum/state declaration or assignment errors |
 | `RVL0201`-`RVL0205` | checker | module-scope `drive` and output-drive errors |
 | `RVL0301`-`RVL0308` | checker | sequential block clock/reset and `:=` assignment errors |
-| `RVL0309` | checker | parsed sequential `match` skeleton is not supported by checker/emitter semantics |
+| `RVL0309` | checker | parsed sequential `match` branch memory operations are not in the current FSM lowering gate |
 | `RVL0310` | checker | sequential `when` condition is not bool or one-bit |
-| `RVL0311`-`RVL0314` | checker | parsed sequential `match` subject, case-label, and coverage diagnostics before executable FSM semantics |
+| `RVL0311`-`RVL0314` | checker | parsed sequential `match` subject, case-label, and coverage diagnostics for the minimal enum-state FSM gate |
 | `RVL0401`-`RVL0405` | checker | limited `comb` assignment errors |
 | `RVL0501` | checker | RHS undeclared symbol reference; parsed RHS refs are used when available, with raw scanner fallback |
 | `RVL0601` | checker | parsed width helper call shape errors for `zext` / `sext` / `trunc` |
@@ -82,11 +82,6 @@ Current Phase 0 code taxonomy:
 | `RVL0805` | checker | sync memory write enable is not bool or one-bit |
 | `RVL0806` | checker | sync memory read target is not a matching register |
 | `RVL0807` | checker | sync memory has duplicate read or write operation in one seq block |
-| `RVL0901` | emit-sv | SystemVerilog emission for the enum skeleton is not implemented |
-
-`RVL0901` is emitted by `emit-sv`, not by `check --json`; it is listed here so
-repair prompts know the current enum skeleton cannot be treated as SV-capable.
-
 Code stability policy:
 
 - Treat existing codes in this table as append-only Phase 0 repair contracts.

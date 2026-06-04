@@ -2,14 +2,14 @@
   "diagnostics": [
     {
       "code": "RVL0309",
-      "hint": "Keep match/FSM examples as advanced targets until match checker and emitter lowering land.",
-      "message": "sequential `match` on `state` is parsed but checker support is not implemented",
+      "hint": "Keep memory operations outside `match` until match memory lowering has golden tests.",
+      "message": "sequential `match` on `state` uses memory operations that are not supported by current FSM lowering",
       "severity": "Error",
       "span": {
         "column": 1,
         "end": 0,
         "file": "examples/invalid/unsupported_seq_match_skeleton.rvl",
-        "line": 14,
+        "line": 18,
         "start": 0
       }
     }

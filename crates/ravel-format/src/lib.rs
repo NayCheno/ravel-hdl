@@ -383,6 +383,10 @@ mod tests {
                 "examples/nested_seq_when.rvl",
             ),
             (
+                include_str!("../../../examples/fsm_minimal.rvl"),
+                "examples/fsm_minimal.rvl",
+            ),
+            (
                 include_str!("../../../examples/guarded_sync_memory.rvl"),
                 "examples/guarded_sync_memory.rvl",
             ),
@@ -463,7 +467,7 @@ mod tests {
     }
 
     #[test]
-    fn formats_seq_match_skeleton_without_graduating_gate() {
+    fn formats_fsm_minimal_source() {
         let module = ravel_parser::parse_module(
             include_str!("../../../examples/fsm_minimal.rvl"),
             "examples/fsm_minimal.rvl",
@@ -473,7 +477,7 @@ mod tests {
 
         assert_eq!(
             formatted,
-            include_str!("../../../tests/golden/format_fsm_minimal_skeleton.rvl")
+            include_str!("../../../tests/golden/format_fsm_minimal.rvl")
         );
         assert!(formatted.contains("match state {"));
         assert!(formatted.contains("Idle => {"));

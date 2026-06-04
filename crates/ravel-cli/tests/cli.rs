@@ -121,6 +121,15 @@ fn ravel_check_nested_seq_when_returns_ok() {
 }
 
 #[test]
+fn ravel_check_fsm_minimal_returns_ok() {
+    let source = workspace_path("examples/fsm_minimal.rvl");
+    let output = run("ravel", &["check", source.to_str().unwrap()]);
+
+    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
+    assert_eq!(stdout(&output), "ok\n");
+}
+
+#[test]
 fn ravel_check_guarded_sync_memory_returns_ok() {
     let source = workspace_path("examples/guarded_sync_memory.rvl");
     let output = run("ravel", &["check", source.to_str().unwrap()]);
@@ -259,6 +268,18 @@ fn emit_sv_nested_seq_when_matches_golden() {
     assert_eq!(
         stdout(&output),
         include_str!("../../../tests/golden/nested_seq_when.sv")
+    );
+}
+
+#[test]
+fn emit_sv_fsm_minimal_matches_golden() {
+    let source = workspace_path("examples/fsm_minimal.rvl");
+    let output = run("ravel", &["emit-sv", source.to_str().unwrap()]);
+
+    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
+    assert_eq!(
+        stdout(&output),
+        include_str!("../../../tests/golden/fsm_minimal.sv")
     );
 }
 
@@ -507,54 +528,6 @@ fn emit_sv_invalid_input_fails_without_writing_output_file() {
 }
 
 #[test]
-fn emit_sv_enum_skeleton_fails_without_writing_output_file() {
-    let temp_dir = temp_dir("emit-sv-enum");
-    let source_path = temp_dir.join("enum_emit_unsupported.rvl");
-    let output_path = temp_dir.join("enum_emit_unsupported.sv");
-    std::fs::write(
-        &source_path,
-        r#"module EnumEmitUnsupported {
-  enum State {
-    Idle,
-    Busy,
-  }
-
-  output y: bit;
-  reg state: State reset Idle;
-
-  drive y = 0;
-}
-"#,
-    )
-    .expect("enum emit fixture should be written");
-
-    let output = run(
-        "ravel",
-        &[
-            "emit-sv",
-            source_path.to_str().unwrap(),
-            "--output",
-            output_path.to_str().unwrap(),
-        ],
-    );
-
-    assert!(!output.status.success(), "stdout:\n{}", stdout(&output));
-    assert_eq!(stdout(&output), "");
-    let stderr = stderr(&output);
-    assert!(stderr.contains("error[RVL0901]"), "stderr:\n{stderr}");
-    assert!(
-        stderr.contains("SystemVerilog emission for enum `State` is not implemented"),
-        "stderr:\n{stderr}"
-    );
-    assert!(
-        !output_path.exists(),
-        "emit-sv should not write output when enum lowering is unsupported"
-    );
-
-    let _ = std::fs::remove_dir_all(temp_dir);
-}
-
-#[test]
 fn ast_json_counter_is_valid_json() {
     let counter = workspace_path("examples/counter.rvl");
     let output = run("ravel", &["ast-json", counter.to_str().unwrap()]);
@@ -752,15 +725,14 @@ fn ast_json_single_port_mem_matches_golden() {
 }
 
 #[test]
-fn ast_json_fsm_minimal_skeleton_matches_golden_without_graduating_gate() {
+fn ast_json_fsm_minimal_matches_golden() {
     let output = run_from_workspace("ravel", &["ast-json", "examples/fsm_minimal.rvl"]);
 
     assert!(output.status.success(), "stderr:\n{}", stderr(&output));
     let actual: Value = serde_json::from_slice(&output.stdout).expect("stdout should be JSON");
-    let expected: Value = serde_json::from_str(include_str!(
-        "../../../tests/golden/ast_fsm_minimal_skeleton.json"
-    ))
-    .expect("golden JSON should parse");
+    let expected: Value =
+        serde_json::from_str(include_str!("../../../tests/golden/ast_fsm_minimal.json"))
+            .expect("golden JSON should parse");
 
     assert_eq!(actual, expected);
 }
@@ -828,6 +800,17 @@ fn format_nested_seq_when_matches_golden() {
     assert_eq!(
         stdout(&output),
         include_str!("../../../tests/golden/format_nested_seq_when.rvl")
+    );
+}
+
+#[test]
+fn format_fsm_minimal_matches_golden() {
+    let output = run_from_workspace("ravel", &["format", "examples/fsm_minimal.rvl"]);
+
+    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
+    assert_eq!(
+        stdout(&output),
+        include_str!("../../../tests/golden/format_fsm_minimal.rvl")
     );
 }
 

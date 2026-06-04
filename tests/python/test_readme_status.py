@@ -13,12 +13,13 @@ LIMITED_GATE_EXAMPLES = {
     "examples/ready_valid_when.rvl",
     "examples/seq_when_else.rvl",
     "examples/nested_seq_when.rvl",
+    "examples/fsm_minimal.rvl",
     "examples/guarded_sync_memory.rvl",
     "examples/single_port_mem.rvl",
 }
 
 ADVANCED_TARGETS = {
-    "fsm_minimal.rvl",
+    "fsm_arbiter.rvl",
     "ready_valid_pipeline.rvl",
     "sync_fifo.rvl",
     "memory_accumulator.rvl",
@@ -83,6 +84,7 @@ class ReadmeStatusTest(unittest.TestCase):
         self.assertIn("limited ready/valid passthrough gate", doc)
         self.assertIn(".fire` RHS helper only", doc)
         self.assertIn("limited single-port sync memory gate", doc)
+        self.assertIn("minimal enum-state FSM gate", doc)
         self.assertIn("language-design targets", doc)
         self.assertIn("not yet fully", doc)
 

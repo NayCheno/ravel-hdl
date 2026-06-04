@@ -187,7 +187,7 @@
     "tests/README.md",
     "tests/fixtures/repair_missing_drive_replay.json",
     "tests/golden/ast_counter.json",
-    "tests/golden/ast_fsm_minimal_skeleton.json",
+    "tests/golden/ast_fsm_minimal.json",
     "tests/golden/ast_guarded_sync_memory.json",
     "tests/golden/ast_nested_seq_when.json",
     "tests/golden/ast_ready_valid_fire.json",
@@ -233,7 +233,7 @@
     "tests/golden/check_empty_reset.json",
     "tests/golden/check_expected_module_parse_error.json",
     "tests/golden/check_fsm_arbiter_parse_error.json",
-    "tests/golden/check_fsm_minimal_check_error.json",
+    "tests/golden/check_fsm_minimal.json",
     "tests/golden/check_guarded_sync_memory.json",
     "tests/golden/check_helper_operand_type_mismatch.json",
     "tests/golden/check_helper_result_width_mismatch.json",
@@ -298,7 +298,7 @@
     "tests/golden/counter.sv",
     "tests/golden/direct_helper_lowering.sv",
     "tests/golden/format_counter.rvl",
-    "tests/golden/format_fsm_minimal_skeleton.rvl",
+    "tests/golden/format_fsm_minimal.rvl",
     "tests/golden/format_guarded_sync_memory.rvl",
     "tests/golden/format_limited_wire_comb_assert.rvl",
     "tests/golden/format_nested_seq_when.rvl",
@@ -308,6 +308,7 @@
     "tests/golden/format_saturating_add.rvl",
     "tests/golden/format_seq_when_else.rvl",
     "tests/golden/format_single_port_mem.rvl",
+    "tests/golden/fsm_minimal.sv",
     "tests/golden/guarded_sync_memory.sv",
     "tests/golden/limited_wire_comb_assert.sv",
     "tests/golden/nested_seq_when.sv",
@@ -333,5 +334,5 @@
     "tests/python/test_validation_doc.py",
     "uv.lock"
   ],
-  "count": 332
+  "count": 333
 }

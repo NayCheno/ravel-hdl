@@ -139,6 +139,7 @@ fn current_limited_gate_check_json_ok_payloads_have_empty_diagnostics() {
         "examples/ready_valid_when.rvl",
         "examples/seq_when_else.rvl",
         "examples/nested_seq_when.rvl",
+        "examples/fsm_minimal.rvl",
         "examples/guarded_sync_memory.rvl",
         "examples/single_port_mem.rvl",
     ];
@@ -185,6 +186,10 @@ fn check_json_matches_golden_payloads() {
         (
             "examples/nested_seq_when.rvl",
             include_str!("../../../tests/golden/check_nested_seq_when.json"),
+        ),
+        (
+            "examples/fsm_minimal.rvl",
+            include_str!("../../../tests/golden/check_fsm_minimal.json"),
         ),
         (
             "examples/guarded_sync_memory.rvl",
@@ -521,10 +526,6 @@ fn check_json_matches_golden_payloads() {
         (
             "examples/fsm_arbiter.rvl",
             include_str!("../../../tests/golden/check_fsm_arbiter_parse_error.json"),
-        ),
-        (
-            "examples/fsm_minimal.rvl",
-            include_str!("../../../tests/golden/check_fsm_minimal_check_error.json"),
         ),
         (
             "examples/invalid/expected_module.rvl",
@@ -1786,14 +1787,6 @@ fn advanced_design_target_examples_report_unsupported_diagnostics() {
             "Use the current module/port/stream/reg/seq/drive subset.",
         ),
         (
-            "examples/fsm_minimal.rvl",
-            "check",
-            "RVL0309",
-            17,
-            "sequential `match` on `state` is parsed but checker support is not implemented",
-            "Keep match/FSM examples as advanced targets until match checker and emitter lowering land.",
-        ),
-        (
             "examples/ready_valid_pipeline.rvl",
             "parse",
             "RVL0002",
@@ -1891,7 +1884,7 @@ fn unterminated_seq_json_reports_parse_phase_diagnostic() {
 }
 
 #[test]
-fn seq_match_skeleton_json_reports_check_phase_gate() {
+fn seq_match_memory_skeleton_json_reports_check_phase_gate() {
     let payload = payload_for_relative("examples/invalid/unsupported_seq_match_skeleton.rvl");
 
     assert_check_payload_contract(&payload, false);
@@ -1899,18 +1892,18 @@ fn seq_match_skeleton_json_reports_check_phase_gate() {
     assert_eq!(diagnostic["code"], "RVL0309");
     assert_eq!(
         diagnostic["message"],
-        "sequential `match` on `state` is parsed but checker support is not implemented"
+        "sequential `match` on `state` uses memory operations that are not supported by current FSM lowering"
     );
     assert_eq!(
         diagnostic["hint"],
-        "Keep match/FSM examples as advanced targets until match checker and emitter lowering land."
+        "Keep memory operations outside `match` until match memory lowering has golden tests."
     );
 
     let span = &diagnostic["span"];
     assert!(span.is_object(), "RVL0309 should include a source span");
     assert!(normalized_path(&span["file"])
         .ends_with("examples/invalid/unsupported_seq_match_skeleton.rvl"));
-    assert_eq!(span["line"], 14);
+    assert_eq!(span["line"], 18);
     assert_eq!(span["column"], 1);
 }
 

@@ -3,29 +3,54 @@ use std::collections::HashMap;
 use ravel_ast::{BinaryOp, Direction, Expr, Module, Type, UnaryOp};
 use ravel_diagnostics::Diagnostic;
 
-pub fn check_emit_supported(module: &Module) -> Vec<Diagnostic> {
-    module
-        .enums
-        .iter()
-        .map(|enum_decl| {
-            let mut diagnostic = Diagnostic::error(
-                "RVL0901",
-                format!(
-                    "SystemVerilog emission for enum `{}` is not implemented",
-                    enum_decl.name
-                ),
-                Some(enum_decl.span.clone()),
-            );
-            diagnostic.with_hint(
-                "Keep enum/state declarations out of emit-sv gates until enum lowering lands.",
-            );
-            diagnostic
-        })
-        .collect()
+pub fn check_emit_supported(_module: &Module) -> Vec<Diagnostic> {
+    Vec::new()
+}
+
+#[derive(Clone, Debug)]
+struct EnumEmitInfo {
+    width: u32,
+    variants: Vec<String>,
+}
+
+#[derive(Clone, Debug)]
+struct EmitContext {
+    symbols: HashMap<String, Type>,
+    enums: HashMap<String, EnumEmitInfo>,
+}
+
+impl EmitContext {
+    fn new(module: &Module) -> Self {
+        Self {
+            symbols: symbol_types(module),
+            enums: enum_emit_info(module),
+        }
+    }
+
+    fn sv_logic_decl(&self, ty: &Type) -> String {
+        match ty {
+            Type::Custom(enum_name) => self
+                .enums
+                .get(enum_name)
+                .map(|info| sv_logic_decl_for_width(info.width))
+                .unwrap_or_else(|| sv_logic_decl(ty)),
+            _ => sv_logic_decl(ty),
+        }
+    }
+
+    fn enum_has_variant(&self, enum_name: &str, variant: &str) -> bool {
+        self.enums
+            .get(enum_name)
+            .is_some_and(|info| info.variants.iter().any(|known| known == variant))
+    }
+
+    fn enum_variant_label(&self, enum_name: &str, variant: &str) -> String {
+        format!("{enum_name}_{variant}")
+    }
 }
 
 pub fn emit_systemverilog(module: &Module) -> String {
-    let symbols = symbol_types(module);
+    let ctx = EmitContext::new(module);
     let mut out = String::new();
     out.push_str(&format!("module {} (\n", module.name));
     let port_lines = emit_port_lines(module);
@@ -35,16 +60,27 @@ pub fn emit_systemverilog(module: &Module) -> String {
     }
     out.push_str(");\n\n");
 
+    for enum_decl in &module.enums {
+        emit_enum_localparams(&mut out, enum_decl, &ctx);
+    }
+    if !module.enums.is_empty() {
+        out.push('\n');
+    }
+
     for wire in &module.wires {
-        out.push_str(&format!("  {} {};\n", sv_logic_decl(&wire.ty), wire.name));
+        out.push_str(&format!(
+            "  {} {};\n",
+            ctx.sv_logic_decl(&wire.ty),
+            wire.name
+        ));
     }
     for reg in &module.regs {
-        out.push_str(&format!("  {} {};\n", sv_logic_decl(&reg.ty), reg.name));
+        out.push_str(&format!("  {} {};\n", ctx.sv_logic_decl(&reg.ty), reg.name));
     }
     for memory in &module.memories {
         out.push_str(&format!(
             "  {} {} [0:{}];\n",
-            sv_logic_decl(&memory.elem_ty),
+            ctx.sv_logic_decl(&memory.elem_ty),
             memory.name,
             memory.depth.saturating_sub(1)
         ));
@@ -58,8 +94,8 @@ pub fn emit_systemverilog(module: &Module) -> String {
         for assign in &comb.assigns {
             out.push_str(&format!(
                 "    {} = {};\n",
-                lower_assignment_target(assign.lhs_target.as_ref(), &assign.lhs, &symbols),
-                lower_assignment_expr(assign.rhs_expr.as_ref(), &assign.rhs, &symbols)
+                lower_assignment_target(assign.lhs_target.as_ref(), &assign.lhs, &ctx),
+                lower_assignment_expr(assign.rhs_expr.as_ref(), &assign.rhs, &ctx)
             ));
         }
         out.push_str("  end\n\n");
@@ -72,21 +108,24 @@ pub fn emit_systemverilog(module: &Module) -> String {
             out.push_str(&format!(
                 "      {} <= {};\n",
                 reg.name,
-                lower_expr(&reg.reset)
+                lower_reset_value(reg, &ctx)
             ));
         }
         out.push_str("    end else begin\n");
         for assign in &seq.assigns {
-            emit_seq_assign(&mut out, assign, &symbols, "      ");
+            emit_seq_assign(&mut out, assign, &ctx, "      ");
         }
         for write in &seq.memory_writes {
-            emit_memory_write(&mut out, write, &symbols, "      ");
+            emit_memory_write(&mut out, write, &ctx, "      ");
         }
         for read in &seq.memory_reads {
-            emit_memory_read(&mut out, read, &symbols, "      ");
+            emit_memory_read(&mut out, read, &ctx, "      ");
         }
         for when in &seq.whens {
-            emit_seq_when(&mut out, when, &symbols, "      ");
+            emit_seq_when(&mut out, when, &ctx, "      ");
+        }
+        for seq_match in &seq.matches {
+            emit_seq_match(&mut out, seq_match, &ctx, "      ");
         }
         out.push_str("    end\n");
         out.push_str("  end\n\n");
@@ -95,8 +134,8 @@ pub fn emit_systemverilog(module: &Module) -> String {
     for drive in &module.drives {
         out.push_str(&format!(
             "  assign {} = {};\n",
-            lower_assignment_target(drive.lhs_target.as_ref(), &drive.lhs, &symbols),
-            lower_assignment_expr(drive.rhs_expr.as_ref(), &drive.rhs, &symbols)
+            lower_assignment_target(drive.lhs_target.as_ref(), &drive.lhs, &ctx),
+            lower_assignment_expr(drive.rhs_expr.as_ref(), &drive.rhs, &ctx)
         ));
     }
 
@@ -113,13 +152,24 @@ pub fn emit_systemverilog(module: &Module) -> String {
     out
 }
 
-fn emit_seq_when(
-    out: &mut String,
-    when: &ravel_ast::SeqWhen,
-    symbols: &HashMap<String, Type>,
-    indent: &str,
-) {
-    let condition = lower_assignment_expr(when.condition_expr.as_ref(), &when.condition, symbols);
+fn emit_enum_localparams(out: &mut String, enum_decl: &ravel_ast::EnumDecl, ctx: &EmitContext) {
+    let Some(info) = ctx.enums.get(&enum_decl.name) else {
+        return;
+    };
+    let decl = sv_logic_decl_for_width(info.width);
+    for (index, variant) in info.variants.iter().enumerate() {
+        out.push_str(&format!(
+            "  localparam {} {} = {}'d{};\n",
+            decl,
+            ctx.enum_variant_label(&enum_decl.name, variant),
+            info.width,
+            index
+        ));
+    }
+}
+
+fn emit_seq_when(out: &mut String, when: &ravel_ast::SeqWhen, ctx: &EmitContext, indent: &str) {
+    let condition = lower_assignment_expr(when.condition_expr.as_ref(), &when.condition, ctx);
     out.push_str(&format!("{indent}if ({condition}) begin\n"));
     let branch_indent = format!("{indent}  ");
     emit_seq_when_branch(
@@ -128,7 +178,7 @@ fn emit_seq_when(
         &when.memory_writes,
         &when.memory_reads,
         &when.whens,
-        symbols,
+        ctx,
         &branch_indent,
     );
     if when.has_else {
@@ -139,7 +189,7 @@ fn emit_seq_when(
             &when.else_memory_writes,
             &when.else_memory_reads,
             &when.else_whens,
-            symbols,
+            ctx,
             &branch_indent,
         );
     }
@@ -152,21 +202,54 @@ fn emit_seq_when_branch(
     writes: &[ravel_ast::MemoryWrite],
     reads: &[ravel_ast::MemoryRead],
     whens: &[ravel_ast::SeqWhen],
-    symbols: &HashMap<String, Type>,
+    ctx: &EmitContext,
     indent: &str,
 ) {
     for assign in assigns {
-        emit_seq_assign(out, assign, symbols, indent);
+        emit_seq_assign(out, assign, ctx, indent);
     }
     for write in writes {
-        emit_memory_write(out, write, symbols, indent);
+        emit_memory_write(out, write, ctx, indent);
     }
     for read in reads {
-        emit_memory_read(out, read, symbols, indent);
+        emit_memory_read(out, read, ctx, indent);
     }
     for when in whens {
-        emit_seq_when(out, when, symbols, indent);
+        emit_seq_when(out, when, ctx, indent);
     }
+}
+
+fn emit_seq_match(
+    out: &mut String,
+    seq_match: &ravel_ast::SeqMatch,
+    ctx: &EmitContext,
+    indent: &str,
+) {
+    let subject_ty = ctx.symbols.get(&seq_match.subject);
+    out.push_str(&format!("{indent}case ({})\n", seq_match.subject));
+    for arm in &seq_match.arms {
+        let label = match (arm.is_default, subject_ty) {
+            (true, _) => "default".to_string(),
+            (false, Some(Type::Custom(enum_name)))
+                if ctx.enum_has_variant(enum_name, &arm.label) =>
+            {
+                ctx.enum_variant_label(enum_name, &arm.label)
+            }
+            _ => arm.label.clone(),
+        };
+        out.push_str(&format!("{indent}  {label}: begin\n"));
+        emit_seq_when_branch(
+            out,
+            &arm.assigns,
+            &arm.memory_writes,
+            &arm.memory_reads,
+            &arm.whens,
+            ctx,
+            &format!("{indent}    "),
+        );
+        out.push_str(&format!("{indent}  end\n"));
+    }
+    out.push_str(&format!("{indent}endcase\n"));
 }
 
 fn emit_port_lines(module: &Module) -> Vec<String> {
@@ -208,26 +291,28 @@ fn emit_stream_port(name: &str, field: &str, direction: Direction, ty: &Type) ->
 fn emit_seq_assign(
     out: &mut String,
     assign: &ravel_ast::SeqAssign,
-    symbols: &HashMap<String, Type>,
+    ctx: &EmitContext,
     indent: &str,
 ) {
+    let target_label = lower_assignment_target(assign.lhs_target.as_ref(), &assign.lhs, ctx);
+    let target_ty = ctx.symbols.get(&assign.lhs);
     out.push_str(&format!(
         "{indent}{} <= {};\n",
-        lower_assignment_target(assign.lhs_target.as_ref(), &assign.lhs, symbols),
-        lower_assignment_expr(assign.rhs_expr.as_ref(), &assign.rhs, symbols)
+        target_label,
+        lower_assignment_expr_for_target(assign.rhs_expr.as_ref(), &assign.rhs, target_ty, ctx)
     ));
 }
 
 fn emit_memory_write(
     out: &mut String,
     write: &ravel_ast::MemoryWrite,
-    symbols: &HashMap<String, Type>,
+    ctx: &EmitContext,
     indent: &str,
 ) {
-    let addr = lower_assignment_expr(write.addr_expr.as_ref(), &write.addr, symbols);
-    let data = lower_assignment_expr(write.data_expr.as_ref(), &write.data, symbols);
+    let addr = lower_assignment_expr(write.addr_expr.as_ref(), &write.addr, ctx);
+    let data = lower_assignment_expr(write.data_expr.as_ref(), &write.data, ctx);
     if let Some(enable) = &write.enable {
-        let enable = lower_assignment_expr(write.enable_expr.as_ref(), enable, symbols);
+        let enable = lower_assignment_expr(write.enable_expr.as_ref(), enable, ctx);
         out.push_str(&format!("{indent}if ({enable}) begin\n"));
         out.push_str(&format!(
             "{indent}  {}[{}] <= {};\n",
@@ -245,14 +330,24 @@ fn emit_memory_write(
 fn emit_memory_read(
     out: &mut String,
     read: &ravel_ast::MemoryRead,
-    symbols: &HashMap<String, Type>,
+    ctx: &EmitContext,
     indent: &str,
 ) {
-    let addr = lower_assignment_expr(read.addr_expr.as_ref(), &read.addr, symbols);
+    let addr = lower_assignment_expr(read.addr_expr.as_ref(), &read.addr, ctx);
     out.push_str(&format!(
         "{indent}{} <= {}[{}];\n",
         read.target_reg, read.memory, addr
     ));
+}
+
+fn lower_reset_value(reg: &ravel_ast::Reg, ctx: &EmitContext) -> String {
+    if let Type::Custom(enum_name) = &reg.ty {
+        let reset = reg.reset.trim();
+        if ctx.enum_has_variant(enum_name, reset) {
+            return ctx.enum_variant_label(enum_name, reset);
+        }
+    }
+    lower_expr(&reg.reset)
 }
 
 fn sv_logic_decl(ty: &Type) -> String {
@@ -260,6 +355,14 @@ fn sv_logic_decl(ty: &Type) -> String {
     match ty.sv_range() {
         Some(range) => format!("logic{} {}", signed, range),
         None => "logic".to_string(),
+    }
+}
+
+fn sv_logic_decl_for_width(width: u32) -> String {
+    if width <= 1 {
+        "logic".to_string()
+    } else {
+        format!("logic [{}:0]", width - 1)
     }
 }
 
@@ -285,6 +388,36 @@ fn symbol_types(module: &Module) -> HashMap<String, Type> {
     symbols
 }
 
+fn enum_emit_info(module: &Module) -> HashMap<String, EnumEmitInfo> {
+    module
+        .enums
+        .iter()
+        .map(|enum_decl| {
+            (
+                enum_decl.name.clone(),
+                EnumEmitInfo {
+                    width: enum_value_width(enum_decl.variants.len()),
+                    variants: enum_decl
+                        .variants
+                        .iter()
+                        .map(|variant| variant.name.clone())
+                        .collect(),
+                },
+            )
+        })
+        .collect()
+}
+
+fn enum_value_width(variant_count: usize) -> u32 {
+    let mut max_value = variant_count.saturating_sub(1);
+    let mut width = 1;
+    while max_value > 1 {
+        max_value >>= 1;
+        width += 1;
+    }
+    width
+}
+
 fn ready_valid_fields(
     direction: Direction,
     payload_ty: &Type,
@@ -306,69 +439,92 @@ fn ready_valid_fields(
 fn lower_assignment_target(
     lhs_target: Option<&ravel_ast::TargetRef>,
     raw_lhs: &str,
-    symbols: &HashMap<String, Type>,
+    ctx: &EmitContext,
 ) -> String {
     if let Some(target) = lhs_target {
         let label = target.label();
-        if symbols.contains_key(&label) {
+        if ctx.symbols.contains_key(&label) {
             return lower_field_label(&label);
         }
     }
     raw_lhs.to_string()
 }
 
-fn lower_assignment_expr(
-    rhs_expr: Option<&Expr>,
-    raw_rhs: &str,
-    symbols: &HashMap<String, Type>,
-) -> String {
+fn lower_assignment_expr(rhs_expr: Option<&Expr>, raw_rhs: &str, ctx: &EmitContext) -> String {
     match rhs_expr {
-        Some(expr) => lower_parsed_expr(expr, symbols).unwrap_or_else(|| lower_expr(raw_rhs)),
+        Some(expr) => lower_parsed_expr(expr, ctx).unwrap_or_else(|| lower_expr(raw_rhs)),
         None => lower_expr(raw_rhs),
     }
 }
 
-fn lower_parsed_expr(expr: &Expr, symbols: &HashMap<String, Type>) -> Option<String> {
+fn lower_assignment_expr_for_target(
+    rhs_expr: Option<&Expr>,
+    raw_rhs: &str,
+    target_ty: Option<&Type>,
+    ctx: &EmitContext,
+) -> String {
+    if let Some(Type::Custom(enum_name)) = target_ty {
+        if let Some(value) = simple_ident_expr(rhs_expr, raw_rhs) {
+            if ctx.enum_has_variant(enum_name, &value) {
+                return ctx.enum_variant_label(enum_name, &value);
+            }
+        }
+    }
+    lower_assignment_expr(rhs_expr, raw_rhs, ctx)
+}
+
+fn simple_ident_expr(rhs_expr: Option<&Expr>, raw_rhs: &str) -> Option<String> {
+    match rhs_expr {
+        Some(Expr::Ident(name)) => Some(name.clone()),
+        Some(_) => None,
+        None => {
+            let value = raw_rhs.trim();
+            (!value.is_empty()
+                && value
+                    .chars()
+                    .all(|ch| ch.is_ascii_alphanumeric() || ch == '_')
+                && !value.chars().next().is_some_and(|ch| ch.is_ascii_digit()))
+            .then(|| value.to_string())
+        }
+    }
+}
+
+fn lower_parsed_expr(expr: &Expr, ctx: &EmitContext) -> Option<String> {
     match expr {
         Expr::Ident(name) => Some(name.clone()),
         Expr::IntLiteral(value) => Some(value.clone()),
         Expr::BoolLiteral(value) => Some(bool_literal_label(*value).to_string()),
-        Expr::Unary { op, expr } => lower_unary_expr(*op, expr, symbols),
-        Expr::Binary { op, lhs, rhs } => lower_binary_expr(*op, lhs, rhs, symbols),
+        Expr::Unary { op, expr } => lower_unary_expr(*op, expr, ctx),
+        Expr::Binary { op, lhs, rhs } => lower_binary_expr(*op, lhs, rhs, ctx),
         Expr::Ternary {
             cond,
             when_true,
             when_false,
-        } => lower_ternary_expr(cond, when_true, when_false, symbols),
-        Expr::FieldAccess { base, field } => lower_field_access(base, field, symbols),
+        } => lower_ternary_expr(cond, when_true, when_false, ctx),
+        Expr::FieldAccess { base, field } => lower_field_access(base, field, ctx),
         Expr::Call { callee, args } if is_width_helper(callee) => {
-            lower_width_helper(callee, args, symbols)
+            lower_width_helper(callee, args, ctx)
         }
         _ => None,
     }
 }
 
-fn lower_unary_expr(op: UnaryOp, expr: &Expr, symbols: &HashMap<String, Type>) -> Option<String> {
+fn lower_unary_expr(op: UnaryOp, expr: &Expr, ctx: &EmitContext) -> Option<String> {
     match op {
         UnaryOp::Not => {
-            let expr = lower_parsed_expr(expr, symbols)?;
+            let expr = lower_parsed_expr(expr, ctx)?;
             Some(format!("(!{expr})"))
         }
     }
 }
 
-fn lower_binary_expr(
-    op: BinaryOp,
-    lhs: &Expr,
-    rhs: &Expr,
-    symbols: &HashMap<String, Type>,
-) -> Option<String> {
+fn lower_binary_expr(op: BinaryOp, lhs: &Expr, rhs: &Expr, ctx: &EmitContext) -> Option<String> {
     if !is_supported_binary_op(op) {
         return None;
     }
 
-    let lhs = lower_parsed_expr(lhs, symbols)?;
-    let rhs = lower_parsed_expr(rhs, symbols)?;
+    let lhs = lower_parsed_expr(lhs, ctx)?;
+    let rhs = lower_parsed_expr(rhs, ctx)?;
     Some(format!("({lhs} {} {rhs})", binary_op_label(op)))
 }
 
@@ -376,20 +532,20 @@ fn lower_ternary_expr(
     cond: &Expr,
     when_true: &Expr,
     when_false: &Expr,
-    symbols: &HashMap<String, Type>,
+    ctx: &EmitContext,
 ) -> Option<String> {
-    let cond = lower_parsed_expr(cond, symbols)?;
-    let when_true = lower_parsed_expr(when_true, symbols)?;
-    let when_false = lower_parsed_expr(when_false, symbols)?;
+    let cond = lower_parsed_expr(cond, ctx)?;
+    let when_true = lower_parsed_expr(when_true, ctx)?;
+    let when_false = lower_parsed_expr(when_false, ctx)?;
     Some(format!("({cond} ? {when_true} : {when_false})"))
 }
 
-fn lower_field_access(base: &Expr, field: &str, symbols: &HashMap<String, Type>) -> Option<String> {
+fn lower_field_access(base: &Expr, field: &str, ctx: &EmitContext) -> Option<String> {
     let label = field_access_label(base, field)?;
-    if let Some(lowered) = lower_ready_valid_fire(&label, symbols) {
+    if let Some(lowered) = lower_ready_valid_fire(&label, &ctx.symbols) {
         return Some(lowered);
     }
-    symbols
+    ctx.symbols
         .contains_key(&label)
         .then(|| lower_field_label(&label))
 }
@@ -438,16 +594,12 @@ fn is_supported_binary_op(op: BinaryOp) -> bool {
     )
 }
 
-fn lower_width_helper(
-    callee: &str,
-    args: &[Expr],
-    symbols: &HashMap<String, Type>,
-) -> Option<String> {
+fn lower_width_helper(callee: &str, args: &[Expr], ctx: &EmitContext) -> Option<String> {
     let [Expr::Ident(name), Expr::IntLiteral(width)] = args else {
         return None;
     };
     let target_width = width.parse::<u32>().ok()?;
-    let source_ty = symbols.get(name)?;
+    let source_ty = ctx.symbols.get(name)?;
     let source_width = sv_type_width(source_ty)?;
 
     match callee {
@@ -755,35 +907,25 @@ mod tests {
     }
 
     #[test]
-    fn rejects_enum_declarations_until_lowering_exists() {
+    fn emits_fsm_minimal_golden_systemverilog() {
         let module = ravel_parser::parse_module(
-            r#"module EnumEmitUnsupported {
-  enum State {
-    Idle,
-    Busy,
-  }
-
-  output y: bit;
-  reg state: State reset Idle;
-
-  drive y = 0;
-}
-"#,
-            "enum_emit_unsupported.rvl",
+            include_str!("../../../examples/fsm_minimal.rvl"),
+            "examples/fsm_minimal.rvl",
         )
-        .expect("enum skeleton source should parse");
+        .expect("fsm_minimal example should parse");
         let diagnostics = ravel_check::check_module(&module);
 
         assert!(
             diagnostics.is_empty(),
-            "expected enum declaration checker slice to pass, got {diagnostics:#?}"
+            "expected checked fsm_minimal before emission, got {diagnostics:#?}"
         );
-        let emit_diagnostics = check_emit_supported(&module);
-        assert_eq!(emit_diagnostics.len(), 1);
-        assert_eq!(emit_diagnostics[0].code, "RVL0901");
+        assert!(
+            check_emit_supported(&module).is_empty(),
+            "expected fsm_minimal emit support"
+        );
         assert_eq!(
-            emit_diagnostics[0].message,
-            "SystemVerilog emission for enum `State` is not implemented"
+            emit_systemverilog(&module),
+            include_str!("../../../tests/golden/fsm_minimal.sv")
         );
     }
 

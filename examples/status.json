@@ -21,13 +21,16 @@
       "path": "examples/fsm_arbiter.rvl",
       "status": "advanced_design_target",
       "validation_commands": [],
-      "notes": "FSM-specific semantics are not implemented."
+      "notes": "Arbiter-scale FSM expressions and assertion policy are not implemented."
     },
     {
       "path": "examples/fsm_minimal.rvl",
-      "status": "advanced_design_target",
-      "validation_commands": [],
-      "notes": "Minimal future match/FSM seed; parser accepts the skeleton, but current check reports RVL0309."
+      "status": "limited_current_gate",
+      "validation_commands": [
+        "check",
+        "emit-sv"
+      ],
+      "notes": "Minimal enum-state sequential match/FSM slice; larger arbiter FSMs remain advanced targets."
     },
     {
       "path": "examples/guarded_sync_memory.rvl",

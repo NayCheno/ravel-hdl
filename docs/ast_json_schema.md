@@ -33,7 +33,7 @@ The top-level payload is a module object:
 | `name` | string | Module name. |
 | `ports` | array of port objects | Input and output declarations in source order. |
 | `streams` | array of stream port objects | Ready/valid stream declarations in source order. |
-| `enums` | array of enum declaration objects | Module-scope enum skeleton declarations; omitted when empty. |
+| `enums` | array of enum declaration objects | Module-scope enum declarations; omitted when empty. |
 | `regs` | array of register objects | Register declarations in source order. |
 | `wires` | array of wire objects | Limited skeleton surface; no width/expression inference. |
 | `memories` | array of sync memory declaration objects | Single-port sync memory declarations in source order. |

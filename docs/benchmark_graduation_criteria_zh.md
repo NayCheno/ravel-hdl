@@ -44,13 +44,14 @@
 1. `examples/ready_valid_pass.rvl`、`examples/ready_valid_fire.rvl` 和
    `examples/ready_valid_when.rvl` 已作为 small ready/valid / seq-guard gates；
    `pipe_001` 仍需 pipeline semantics。
-2. `examples/seq_when_else.rvl` 和 `examples/nested_seq_when.rvl` 已作为 small
-   control-flow gates；更深 nested `when`、`else if`、`match` 和 FSM 仍需单独
-   graduation criteria。
+2. `examples/seq_when_else.rvl`、`examples/nested_seq_when.rvl` 和
+   `examples/fsm_minimal.rvl` 已作为 small control-flow / minimal FSM gates；
+   更深 nested `when`、`else if`、match branch memory 和 arbiter-scale FSM 仍需
+   单独 graduation criteria。
 3. `examples/single_port_mem.rvl` 和 `examples/guarded_sync_memory.rvl` 已作为
    small single-port memory gates；`memacc_001` 仍需 memory accumulator semantics。
 4. FIFO only after ready/valid and memory slices both have gates.
-5. FSM/arbiter after enum/state modeling and assertion policy are explicit.
+5. Arbiter-scale FSM after full enum/state modeling and assertion policy are explicit.
 
 This order prevents a large advanced example from forcing several independent
 language features into one change.

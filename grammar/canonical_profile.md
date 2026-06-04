@@ -17,12 +17,11 @@ counter-class subset: `module`, ports, `reg reset`, `seq`, and `drive`.
 - `assert` is not part of default v0.1 generation. The parser/AST accept it,
   but the SystemVerilog emitter preserves it as a comment only.
 - Module-scope `enum` declarations and well-formed sequential `match` blocks
-  are parser/AST/formatter skeletons for future FSM work. They are visible in
-  `ast-json`; the checker only covers enum declaration/reset/direct assignment
-  diagnostics plus `match` subject/case-label/coverage diagnostics.
-  Structurally valid parsed `match` skeletons still stop at `RVL0309`, while
-  the emitter does not lower enum or match constructs. Do not generate
-  enum/state declarations or `match` by default.
+  now have a minimal `examples/fsm_minimal.rvl` gate with checker, formatter,
+  `ast-json`, and SystemVerilog lowering. This does not make arbiter-scale FSMs,
+  match branch memory operations, or protocol scheduling part of the default
+  canonical profile. Do not generate enum/state declarations or `match` by
+  default unless the task explicitly targets the current minimal FSM slice.
 - Function-style expressions such as `zext(...)`, `sext(...)`, and `trunc(...)`
   are the current limited expression style, not a full expression language. The
   current checker validates their call shape, operand types, and
