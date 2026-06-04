@@ -1,0 +1,82 @@
+{
+  "assertions": [],
+  "assignments": [
+    {
+      "lhs": "done_reg",
+      "rhs": "0",
+      "rhs_expr_kind": "IntLiteral"
+    },
+    {
+      "lhs": "state",
+      "rhs": "Compute",
+      "rhs_expr_kind": "Ident"
+    },
+    {
+      "lhs": "acc",
+      "rhs": "rdata + delta_reg",
+      "rhs_expr_kind": "Binary { op: Add, lhs: Ident"
+    },
+    {
+      "lhs": "state",
+      "rhs": "Writeback",
+      "rhs_expr_kind": "Ident"
+    },
+    {
+      "lhs": "out_reg",
+      "rhs": "acc",
+      "rhs_expr_kind": "Ident"
+    },
+    {
+      "lhs": "done_reg",
+      "rhs": "1",
+      "rhs_expr_kind": "IntLiteral"
+    },
+    {
+      "lhs": "state",
+      "rhs": "Idle",
+      "rhs_expr_kind": "Ident"
+    },
+    {
+      "lhs": "done_reg",
+      "rhs": "0",
+      "rhs_expr_kind": "IntLiteral"
+    },
+    {
+      "lhs": "state",
+      "rhs": "Idle",
+      "rhs_expr_kind": "Ident"
+    }
+  ],
+  "drives": [
+    {
+      "lhs": "done",
+      "lhs_expr_kind": "Ident",
+      "rhs": "done_reg",
+      "rhs_expr_kind": "Ident"
+    },
+    {
+      "lhs": "result",
+      "lhs_expr_kind": "Ident",
+      "rhs": "out_reg",
+      "rhs_expr_kind": "Ident"
+    }
+  ],
+  "memory_reads": [
+    {
+      "addr": "addr_reg",
+      "addr_expr_kind": "Ident",
+      "mem": "ram",
+      "target_reg": "rdata"
+    }
+  ],
+  "memory_writes": [
+    {
+      "addr": "addr_reg",
+      "addr_expr_kind": "Ident",
+      "data": "acc",
+      "data_expr_kind": "Ident",
+      "mem": "ram"
+    }
+  ],
+  "module": "MemoryAccumulatorSeed"
+}

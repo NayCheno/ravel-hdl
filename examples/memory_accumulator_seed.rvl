@@ -1,0 +1,59 @@
+module MemoryAccumulatorSeed {
+  input clk: clock;
+  input rst: reset;
+  input start: bit;
+  input addr: u4;
+  input delta: u8;
+  output done: bit;
+  output result: u8;
+
+  enum AccState {
+    Idle,
+    Read,
+    Compute,
+    Writeback,
+  }
+
+  memory ram: sync_mem<u8, depth=16, read_latency=1, ports=1>;
+  reg state: AccState reset Idle;
+  reg addr_reg: u4 reset 0;
+  reg delta_reg: u8 reset 0;
+  reg rdata: u8 reset 0;
+  reg acc: u8 reset 0;
+  reg out_reg: u8 reset 0;
+  reg done_reg: bit reset 0;
+
+  seq on rising(clk) reset rst {
+    match state {
+      Idle => {
+        done_reg := 0;
+        when start {
+          addr_reg := addr;
+          delta_reg := delta;
+          state := Read;
+        }
+      }
+      Read => {
+        read ram[addr_reg] -> rdata;
+        state := Compute;
+      }
+      Compute => {
+        acc := rdata + delta_reg;
+        state := Writeback;
+      }
+      Writeback => {
+        write ram[addr_reg] := acc;
+        out_reg := acc;
+        done_reg := 1;
+        state := Idle;
+      }
+      default => {
+        done_reg := 0;
+        state := Idle;
+      }
+    }
+  }
+
+  drive done = done_reg;
+  drive result = out_reg;
+}

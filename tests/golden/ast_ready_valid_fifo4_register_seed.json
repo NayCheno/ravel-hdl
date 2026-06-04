@@ -1,0 +1,433 @@
+{
+  "name": "ReadyValidFifo4RegisterSeed",
+  "ports": [
+    {
+      "name": "clk",
+      "direction": "Input",
+      "ty": "Clock",
+      "span": {
+        "file": "examples/ready_valid_fifo4_register_seed.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 2,
+        "column": 1
+      }
+    },
+    {
+      "name": "rst",
+      "direction": "Input",
+      "ty": "Reset",
+      "span": {
+        "file": "examples/ready_valid_fifo4_register_seed.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 3,
+        "column": 1
+      }
+    },
+    {
+      "name": "in_data",
+      "direction": "Input",
+      "ty": {
+        "UInt": 8
+      },
+      "span": {
+        "file": "examples/ready_valid_fifo4_register_seed.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 4,
+        "column": 1
+      }
+    },
+    {
+      "name": "in_valid",
+      "direction": "Input",
+      "ty": "Bit",
+      "span": {
+        "file": "examples/ready_valid_fifo4_register_seed.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 5,
+        "column": 1
+      }
+    },
+    {
+      "name": "out_ready",
+      "direction": "Input",
+      "ty": "Bit",
+      "span": {
+        "file": "examples/ready_valid_fifo4_register_seed.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 6,
+        "column": 1
+      }
+    },
+    {
+      "name": "in_ready",
+      "direction": "Output",
+      "ty": "Bit",
+      "span": {
+        "file": "examples/ready_valid_fifo4_register_seed.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 7,
+        "column": 1
+      }
+    },
+    {
+      "name": "out_data",
+      "direction": "Output",
+      "ty": {
+        "UInt": 8
+      },
+      "span": {
+        "file": "examples/ready_valid_fifo4_register_seed.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 8,
+        "column": 1
+      }
+    },
+    {
+      "name": "out_valid",
+      "direction": "Output",
+      "ty": "Bit",
+      "span": {
+        "file": "examples/ready_valid_fifo4_register_seed.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 9,
+        "column": 1
+      }
+    }
+  ],
+  "streams": [],
+  "regs": [
+    {
+      "name": "count",
+      "ty": {
+        "UInt": 3
+      },
+      "reset": "0",
+      "span": {
+        "file": "examples/ready_valid_fifo4_register_seed.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 11,
+        "column": 1
+      }
+    },
+    {
+      "name": "write_ptr",
+      "ty": {
+        "UInt": 2
+      },
+      "reset": "0",
+      "span": {
+        "file": "examples/ready_valid_fifo4_register_seed.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 12,
+        "column": 1
+      }
+    },
+    {
+      "name": "read_ptr",
+      "ty": {
+        "UInt": 2
+      },
+      "reset": "0",
+      "span": {
+        "file": "examples/ready_valid_fifo4_register_seed.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 13,
+        "column": 1
+      }
+    },
+    {
+      "name": "data0",
+      "ty": {
+        "UInt": 8
+      },
+      "reset": "0",
+      "span": {
+        "file": "examples/ready_valid_fifo4_register_seed.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 14,
+        "column": 1
+      }
+    },
+    {
+      "name": "data1",
+      "ty": {
+        "UInt": 8
+      },
+      "reset": "0",
+      "span": {
+        "file": "examples/ready_valid_fifo4_register_seed.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 15,
+        "column": 1
+      }
+    },
+    {
+      "name": "data2",
+      "ty": {
+        "UInt": 8
+      },
+      "reset": "0",
+      "span": {
+        "file": "examples/ready_valid_fifo4_register_seed.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 16,
+        "column": 1
+      }
+    },
+    {
+      "name": "data3",
+      "ty": {
+        "UInt": 8
+      },
+      "reset": "0",
+      "span": {
+        "file": "examples/ready_valid_fifo4_register_seed.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 17,
+        "column": 1
+      }
+    }
+  ],
+  "wires": [
+    {
+      "name": "push",
+      "ty": "Bit",
+      "span": {
+        "file": "examples/ready_valid_fifo4_register_seed.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 19,
+        "column": 1
+      }
+    },
+    {
+      "name": "pop",
+      "ty": "Bit",
+      "span": {
+        "file": "examples/ready_valid_fifo4_register_seed.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 20,
+        "column": 1
+      }
+    }
+  ],
+  "memories": [],
+  "combs": [
+    {
+      "assigns": [
+        {
+          "lhs": "push",
+          "rhs": "in_valid ? (count < 4 ? 1 : 0) : 0",
+          "span": {
+            "file": "examples/ready_valid_fifo4_register_seed.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 23,
+            "column": 1
+          }
+        },
+        {
+          "lhs": "pop",
+          "rhs": "out_ready ? (count != 0 ? 1 : 0) : 0",
+          "span": {
+            "file": "examples/ready_valid_fifo4_register_seed.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 24,
+            "column": 1
+          }
+        }
+      ],
+      "span": {
+        "file": "examples/ready_valid_fifo4_register_seed.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 22,
+        "column": 1
+      }
+    }
+  ],
+  "seqs": [
+    {
+      "clock": "clk",
+      "reset": "rst",
+      "assigns": [
+        {
+          "lhs": "count",
+          "rhs": "push ? (pop ? count : count + 1) : (pop ? count - 1 : count)",
+          "span": {
+            "file": "examples/ready_valid_fifo4_register_seed.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 40,
+            "column": 1
+          }
+        }
+      ],
+      "memory_writes": [],
+      "memory_reads": [],
+      "whens": [
+        {
+          "condition": "push",
+          "assigns": [
+            {
+              "lhs": "data0",
+              "rhs": "write_ptr == 0 ? in_data : data0",
+              "span": {
+                "file": "examples/ready_valid_fifo4_register_seed.rvl",
+                "start": 0,
+                "end": 0,
+                "line": 29,
+                "column": 1
+              }
+            },
+            {
+              "lhs": "data1",
+              "rhs": "write_ptr == 1 ? in_data : data1",
+              "span": {
+                "file": "examples/ready_valid_fifo4_register_seed.rvl",
+                "start": 0,
+                "end": 0,
+                "line": 30,
+                "column": 1
+              }
+            },
+            {
+              "lhs": "data2",
+              "rhs": "write_ptr == 2 ? in_data : data2",
+              "span": {
+                "file": "examples/ready_valid_fifo4_register_seed.rvl",
+                "start": 0,
+                "end": 0,
+                "line": 31,
+                "column": 1
+              }
+            },
+            {
+              "lhs": "data3",
+              "rhs": "write_ptr == 3 ? in_data : data3",
+              "span": {
+                "file": "examples/ready_valid_fifo4_register_seed.rvl",
+                "start": 0,
+                "end": 0,
+                "line": 32,
+                "column": 1
+              }
+            },
+            {
+              "lhs": "write_ptr",
+              "rhs": "write_ptr == 0 ? 1 : (write_ptr == 1 ? 2 : (write_ptr == 2 ? 3 : 0))",
+              "span": {
+                "file": "examples/ready_valid_fifo4_register_seed.rvl",
+                "start": 0,
+                "end": 0,
+                "line": 33,
+                "column": 1
+              }
+            }
+          ],
+          "memory_writes": [],
+          "memory_reads": [],
+          "span": {
+            "file": "examples/ready_valid_fifo4_register_seed.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 28,
+            "column": 1
+          }
+        },
+        {
+          "condition": "pop",
+          "assigns": [
+            {
+              "lhs": "read_ptr",
+              "rhs": "read_ptr == 0 ? 1 : (read_ptr == 1 ? 2 : (read_ptr == 2 ? 3 : 0))",
+              "span": {
+                "file": "examples/ready_valid_fifo4_register_seed.rvl",
+                "start": 0,
+                "end": 0,
+                "line": 37,
+                "column": 1
+              }
+            }
+          ],
+          "memory_writes": [],
+          "memory_reads": [],
+          "span": {
+            "file": "examples/ready_valid_fifo4_register_seed.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 36,
+            "column": 1
+          }
+        }
+      ],
+      "span": {
+        "file": "examples/ready_valid_fifo4_register_seed.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 27,
+        "column": 1
+      }
+    }
+  ],
+  "drives": [
+    {
+      "lhs": "in_ready",
+      "rhs": "count < 4 ? 1 : 0",
+      "span": {
+        "file": "examples/ready_valid_fifo4_register_seed.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 43,
+        "column": 1
+      }
+    },
+    {
+      "lhs": "out_valid",
+      "rhs": "count != 0 ? 1 : 0",
+      "span": {
+        "file": "examples/ready_valid_fifo4_register_seed.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 44,
+        "column": 1
+      }
+    },
+    {
+      "lhs": "out_data",
+      "rhs": "read_ptr == 0 ? data0 : (read_ptr == 1 ? data1 : (read_ptr == 2 ? data2 : data3))",
+      "span": {
+        "file": "examples/ready_valid_fifo4_register_seed.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 45,
+        "column": 1
+      }
+    }
+  ],
+  "assertions": [],
+  "span": {
+    "file": "examples/ready_valid_fifo4_register_seed.rvl",
+    "start": 0,
+    "end": 0,
+    "line": 1,
+    "column": 1
+  }
+}

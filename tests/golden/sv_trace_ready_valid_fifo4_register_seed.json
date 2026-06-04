@@ -1,0 +1,346 @@
+{
+  "entries": [
+    {
+      "intent_id": 0,
+      "kind": "Module",
+      "name": "ReadyValidFifo4RegisterSeed",
+      "source_file": "examples/ready_valid_fifo4_register_seed.rvl",
+      "source_line": 1,
+      "sv_line_end": 54,
+      "sv_line_start": 1,
+      "sv_text_hash": "f2c1b854fe30538d"
+    },
+    {
+      "intent_id": 1,
+      "kind": "Port",
+      "name": "clk",
+      "source_file": "examples/ready_valid_fifo4_register_seed.rvl",
+      "source_line": 2,
+      "sv_line_end": 2,
+      "sv_line_start": 2,
+      "sv_text_hash": "ca7944bb74f2ec87"
+    },
+    {
+      "intent_id": 2,
+      "kind": "Port",
+      "name": "rst",
+      "source_file": "examples/ready_valid_fifo4_register_seed.rvl",
+      "source_line": 3,
+      "sv_line_end": 3,
+      "sv_line_start": 3,
+      "sv_text_hash": "c3ff9a45fb8c98e4"
+    },
+    {
+      "intent_id": 3,
+      "kind": "Port",
+      "name": "in_data",
+      "source_file": "examples/ready_valid_fifo4_register_seed.rvl",
+      "source_line": 4,
+      "sv_line_end": 4,
+      "sv_line_start": 4,
+      "sv_text_hash": "39a8ce4a2ad1fa7a"
+    },
+    {
+      "intent_id": 4,
+      "kind": "Port",
+      "name": "in_valid",
+      "source_file": "examples/ready_valid_fifo4_register_seed.rvl",
+      "source_line": 5,
+      "sv_line_end": 5,
+      "sv_line_start": 5,
+      "sv_text_hash": "d3d5f7fdd8ba15ab"
+    },
+    {
+      "intent_id": 5,
+      "kind": "Port",
+      "name": "out_ready",
+      "source_file": "examples/ready_valid_fifo4_register_seed.rvl",
+      "source_line": 6,
+      "sv_line_end": 6,
+      "sv_line_start": 6,
+      "sv_text_hash": "1b14f68a47b5baaf"
+    },
+    {
+      "intent_id": 6,
+      "kind": "Port",
+      "name": "in_ready",
+      "source_file": "examples/ready_valid_fifo4_register_seed.rvl",
+      "source_line": 7,
+      "sv_line_end": 7,
+      "sv_line_start": 7,
+      "sv_text_hash": "0314f32d3d17373f"
+    },
+    {
+      "intent_id": 7,
+      "kind": "Port",
+      "name": "out_data",
+      "source_file": "examples/ready_valid_fifo4_register_seed.rvl",
+      "source_line": 8,
+      "sv_line_end": 8,
+      "sv_line_start": 8,
+      "sv_text_hash": "178042af98cb1412"
+    },
+    {
+      "intent_id": 8,
+      "kind": "Port",
+      "name": "out_valid",
+      "source_file": "examples/ready_valid_fifo4_register_seed.rvl",
+      "source_line": 9,
+      "sv_line_end": 9,
+      "sv_line_start": 9,
+      "sv_text_hash": "ed77babef258c6fb"
+    },
+    {
+      "intent_id": 9,
+      "kind": "Reg",
+      "name": "count",
+      "source_file": "examples/ready_valid_fifo4_register_seed.rvl",
+      "source_line": 11,
+      "sv_line_end": 14,
+      "sv_line_start": 14,
+      "sv_text_hash": "68e5aca48bbb9851"
+    },
+    {
+      "intent_id": 10,
+      "kind": "Reg",
+      "name": "write_ptr",
+      "source_file": "examples/ready_valid_fifo4_register_seed.rvl",
+      "source_line": 12,
+      "sv_line_end": 15,
+      "sv_line_start": 15,
+      "sv_text_hash": "e7c04a3d81b9cb37"
+    },
+    {
+      "intent_id": 11,
+      "kind": "Reg",
+      "name": "read_ptr",
+      "source_file": "examples/ready_valid_fifo4_register_seed.rvl",
+      "source_line": 13,
+      "sv_line_end": 16,
+      "sv_line_start": 16,
+      "sv_text_hash": "2b2b7d33246a0fae"
+    },
+    {
+      "intent_id": 12,
+      "kind": "Reg",
+      "name": "data0",
+      "source_file": "examples/ready_valid_fifo4_register_seed.rvl",
+      "source_line": 14,
+      "sv_line_end": 17,
+      "sv_line_start": 17,
+      "sv_text_hash": "3e8ae0fec109666f"
+    },
+    {
+      "intent_id": 13,
+      "kind": "Reg",
+      "name": "data1",
+      "source_file": "examples/ready_valid_fifo4_register_seed.rvl",
+      "source_line": 15,
+      "sv_line_end": 18,
+      "sv_line_start": 18,
+      "sv_text_hash": "3e8e58fec10c682e"
+    },
+    {
+      "intent_id": 14,
+      "kind": "Reg",
+      "name": "data2",
+      "source_file": "examples/ready_valid_fifo4_register_seed.rvl",
+      "source_line": 16,
+      "sv_line_end": 19,
+      "sv_line_start": 19,
+      "sv_text_hash": "3e8458fec10413a9"
+    },
+    {
+      "intent_id": 15,
+      "kind": "Reg",
+      "name": "data3",
+      "source_file": "examples/ready_valid_fifo4_register_seed.rvl",
+      "source_line": 17,
+      "sv_line_end": 20,
+      "sv_line_start": 20,
+      "sv_text_hash": "3e8758fec1064980"
+    },
+    {
+      "intent_id": 16,
+      "kind": "Wire",
+      "name": "push",
+      "source_file": "examples/ready_valid_fifo4_register_seed.rvl",
+      "source_line": 19,
+      "sv_line_end": 12,
+      "sv_line_start": 12,
+      "sv_text_hash": "52a86dfe3764aeac"
+    },
+    {
+      "intent_id": 17,
+      "kind": "Wire",
+      "name": "pop",
+      "source_file": "examples/ready_valid_fifo4_register_seed.rvl",
+      "source_line": 20,
+      "sv_line_end": 13,
+      "sv_line_start": 13,
+      "sv_text_hash": "239374fe22c316bf"
+    },
+    {
+      "intent_id": 18,
+      "kind": "CombBlock",
+      "name": "comb_block",
+      "source_file": "examples/ready_valid_fifo4_register_seed.rvl",
+      "source_line": 22,
+      "sv_line_end": 25,
+      "sv_line_start": 22,
+      "sv_text_hash": "a6af2b44609ec247"
+    },
+    {
+      "intent_id": 19,
+      "kind": "CombAssign",
+      "name": "comb_assign_push",
+      "source_file": "examples/ready_valid_fifo4_register_seed.rvl",
+      "source_line": 23,
+      "sv_line_end": 23,
+      "sv_line_start": 23,
+      "sv_text_hash": "5af2451cc8482326"
+    },
+    {
+      "intent_id": 20,
+      "kind": "CombAssign",
+      "name": "comb_assign_pop",
+      "source_file": "examples/ready_valid_fifo4_register_seed.rvl",
+      "source_line": 24,
+      "sv_line_end": 24,
+      "sv_line_start": 24,
+      "sv_text_hash": "d773a4acd2fd8453"
+    },
+    {
+      "intent_id": 21,
+      "kind": "SeqBlock",
+      "name": "seq_block",
+      "source_file": "examples/ready_valid_fifo4_register_seed.rvl",
+      "source_line": 27,
+      "sv_line_end": 49,
+      "sv_line_start": 27,
+      "sv_text_hash": "ebf10c76d85002f5"
+    },
+    {
+      "intent_id": 22,
+      "kind": "SeqAssign",
+      "name": "seq_assign_count",
+      "source_file": "examples/ready_valid_fifo4_register_seed.rvl",
+      "source_line": 40,
+      "sv_line_end": 37,
+      "sv_line_start": 37,
+      "sv_text_hash": "51899a332380a8da"
+    },
+    {
+      "intent_id": 23,
+      "kind": "SeqWhen",
+      "name": "when_push",
+      "source_file": "examples/ready_valid_fifo4_register_seed.rvl",
+      "source_line": 28,
+      "sv_line_end": 44,
+      "sv_line_start": 38,
+      "sv_text_hash": "1e7be79f2846c111"
+    },
+    {
+      "intent_id": 24,
+      "kind": "SeqAssign",
+      "name": "seq_assign_data0",
+      "source_file": "examples/ready_valid_fifo4_register_seed.rvl",
+      "source_line": 29,
+      "sv_line_end": 39,
+      "sv_line_start": 39,
+      "sv_text_hash": "09a4eb737d7c87c6"
+    },
+    {
+      "intent_id": 25,
+      "kind": "SeqAssign",
+      "name": "seq_assign_data1",
+      "source_file": "examples/ready_valid_fifo4_register_seed.rvl",
+      "source_line": 30,
+      "sv_line_end": 40,
+      "sv_line_start": 40,
+      "sv_text_hash": "f2cf51e693db6281"
+    },
+    {
+      "intent_id": 26,
+      "kind": "SeqAssign",
+      "name": "seq_assign_data2",
+      "source_file": "examples/ready_valid_fifo4_register_seed.rvl",
+      "source_line": 31,
+      "sv_line_end": 41,
+      "sv_line_start": 41,
+      "sv_text_hash": "c7a3ba413096e940"
+    },
+    {
+      "intent_id": 27,
+      "kind": "SeqAssign",
+      "name": "seq_assign_data3",
+      "source_file": "examples/ready_valid_fifo4_register_seed.rvl",
+      "source_line": 32,
+      "sv_line_end": 42,
+      "sv_line_start": 42,
+      "sv_text_hash": "52841078947c121b"
+    },
+    {
+      "intent_id": 28,
+      "kind": "SeqAssign",
+      "name": "seq_assign_write_ptr",
+      "source_file": "examples/ready_valid_fifo4_register_seed.rvl",
+      "source_line": 33,
+      "sv_line_end": 43,
+      "sv_line_start": 43,
+      "sv_text_hash": "4c53e0da4617b329"
+    },
+    {
+      "intent_id": 29,
+      "kind": "SeqWhen",
+      "name": "when_pop",
+      "source_file": "examples/ready_valid_fifo4_register_seed.rvl",
+      "source_line": 36,
+      "sv_line_end": 47,
+      "sv_line_start": 45,
+      "sv_text_hash": "753b0ea2b55b4e34"
+    },
+    {
+      "intent_id": 30,
+      "kind": "SeqAssign",
+      "name": "seq_assign_read_ptr",
+      "source_file": "examples/ready_valid_fifo4_register_seed.rvl",
+      "source_line": 37,
+      "sv_line_end": 46,
+      "sv_line_start": 46,
+      "sv_text_hash": "8e74dc43663daefb"
+    },
+    {
+      "intent_id": 31,
+      "kind": "Drive",
+      "name": "drive_in_ready",
+      "source_file": "examples/ready_valid_fifo4_register_seed.rvl",
+      "source_line": 43,
+      "sv_line_end": 51,
+      "sv_line_start": 51,
+      "sv_text_hash": "7af38f48dff51dde"
+    },
+    {
+      "intent_id": 32,
+      "kind": "Drive",
+      "name": "drive_out_valid",
+      "source_file": "examples/ready_valid_fifo4_register_seed.rvl",
+      "source_line": 44,
+      "sv_line_end": 52,
+      "sv_line_start": 52,
+      "sv_text_hash": "fb7b7a8d0564de58"
+    },
+    {
+      "intent_id": 33,
+      "kind": "Drive",
+      "name": "drive_out_data",
+      "source_file": "examples/ready_valid_fifo4_register_seed.rvl",
+      "source_line": 45,
+      "sv_line_end": 53,
+      "sv_line_start": 53,
+      "sv_text_hash": "84894083681fffe2"
+    }
+  ],
+  "schema": "ravel.sv_trace.v1",
+  "source": "examples/ready_valid_fifo4_register_seed.rvl"
+}

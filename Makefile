@@ -75,6 +75,10 @@ validate: fmt test lint
 	cargo run -p ravel-cli -- emit-sv examples/fsm_priority_arbiter_2.rvl
 	cargo run -p ravel-cli -- check examples/fsm_round_robin_arbiter_2.rvl
 	cargo run -p ravel-cli -- emit-sv examples/fsm_round_robin_arbiter_2.rvl
+	cargo run -p ravel-cli -- check examples/memory_accumulator_seed.rvl
+	cargo run -p ravel-cli -- emit-sv examples/memory_accumulator_seed.rvl
+	cargo run -p ravel-cli -- check examples/ready_valid_fifo4_register_seed.rvl
+	cargo run -p ravel-cli -- emit-sv examples/ready_valid_fifo4_register_seed.rvl
 	uv lock --check
 	uv run python -m unittest discover -s tests/python
 	uv run python scripts/run_benchmarks.py --help

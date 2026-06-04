@@ -36,6 +36,8 @@ tests/golden/ast_read_method_sugar.json
 tests/golden/ast_fsm_arbiter_match_seed.json
 tests/golden/ast_fsm_priority_arbiter_2.json
 tests/golden/ast_fsm_round_robin_arbiter_2.json
+tests/golden/ast_memory_accumulator_seed.json
+tests/golden/ast_ready_valid_fifo4_register_seed.json
 ```
 
 The validating CLI test is:

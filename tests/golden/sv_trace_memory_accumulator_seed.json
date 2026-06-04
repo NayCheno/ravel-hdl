@@ -1,0 +1,416 @@
+{
+  "entries": [
+    {
+      "intent_id": 0,
+      "kind": "Module",
+      "name": "MemoryAccumulatorSeed",
+      "source_file": "examples/memory_accumulator_seed.rvl",
+      "source_line": 1,
+      "sv_line_end": 68,
+      "sv_line_start": 1,
+      "sv_text_hash": "5db813217fea837f"
+    },
+    {
+      "intent_id": 1,
+      "kind": "Port",
+      "name": "clk",
+      "source_file": "examples/memory_accumulator_seed.rvl",
+      "source_line": 2,
+      "sv_line_end": 2,
+      "sv_line_start": 2,
+      "sv_text_hash": "ca7944bb74f2ec87"
+    },
+    {
+      "intent_id": 2,
+      "kind": "Port",
+      "name": "rst",
+      "source_file": "examples/memory_accumulator_seed.rvl",
+      "source_line": 3,
+      "sv_line_end": 3,
+      "sv_line_start": 3,
+      "sv_text_hash": "c3ff9a45fb8c98e4"
+    },
+    {
+      "intent_id": 3,
+      "kind": "Port",
+      "name": "start",
+      "source_file": "examples/memory_accumulator_seed.rvl",
+      "source_line": 4,
+      "sv_line_end": 4,
+      "sv_line_start": 4,
+      "sv_text_hash": "053cb5711e558df3"
+    },
+    {
+      "intent_id": 4,
+      "kind": "Port",
+      "name": "addr",
+      "source_file": "examples/memory_accumulator_seed.rvl",
+      "source_line": 5,
+      "sv_line_end": 5,
+      "sv_line_start": 5,
+      "sv_text_hash": "6377478b65930c6f"
+    },
+    {
+      "intent_id": 5,
+      "kind": "Port",
+      "name": "delta",
+      "source_file": "examples/memory_accumulator_seed.rvl",
+      "source_line": 6,
+      "sv_line_end": 6,
+      "sv_line_start": 6,
+      "sv_text_hash": "960b254101e28324"
+    },
+    {
+      "intent_id": 6,
+      "kind": "Port",
+      "name": "done",
+      "source_file": "examples/memory_accumulator_seed.rvl",
+      "source_line": 7,
+      "sv_line_end": 7,
+      "sv_line_start": 7,
+      "sv_text_hash": "bd6d00d2f6864266"
+    },
+    {
+      "intent_id": 7,
+      "kind": "Port",
+      "name": "result",
+      "source_file": "examples/memory_accumulator_seed.rvl",
+      "source_line": 8,
+      "sv_line_end": 8,
+      "sv_line_start": 8,
+      "sv_text_hash": "e9968cfdc8a38076"
+    },
+    {
+      "intent_id": 8,
+      "kind": "Enum",
+      "name": "AccState",
+      "source_file": "examples/memory_accumulator_seed.rvl",
+      "source_line": 10,
+      "sv_line_end": 15,
+      "sv_line_start": 11,
+      "sv_text_hash": "2b132b97958dbe4a"
+    },
+    {
+      "intent_id": 9,
+      "kind": "Reg",
+      "name": "state",
+      "source_file": "examples/memory_accumulator_seed.rvl",
+      "source_line": 18,
+      "sv_line_end": 16,
+      "sv_line_start": 16,
+      "sv_text_hash": "5955f5b894afe2fe"
+    },
+    {
+      "intent_id": 10,
+      "kind": "Reg",
+      "name": "addr_reg",
+      "source_file": "examples/memory_accumulator_seed.rvl",
+      "source_line": 19,
+      "sv_line_end": 17,
+      "sv_line_start": 17,
+      "sv_text_hash": "840ca28f3dcb9745"
+    },
+    {
+      "intent_id": 11,
+      "kind": "Reg",
+      "name": "delta_reg",
+      "source_file": "examples/memory_accumulator_seed.rvl",
+      "source_line": 20,
+      "sv_line_end": 18,
+      "sv_line_start": 18,
+      "sv_text_hash": "e520b3a2de5f55de"
+    },
+    {
+      "intent_id": 12,
+      "kind": "Reg",
+      "name": "rdata",
+      "source_file": "examples/memory_accumulator_seed.rvl",
+      "source_line": 21,
+      "sv_line_end": 19,
+      "sv_line_start": 19,
+      "sv_text_hash": "7d517008f2cef321"
+    },
+    {
+      "intent_id": 13,
+      "kind": "Reg",
+      "name": "acc",
+      "source_file": "examples/memory_accumulator_seed.rvl",
+      "source_line": 22,
+      "sv_line_end": 20,
+      "sv_line_start": 20,
+      "sv_text_hash": "8e246697dab8afec"
+    },
+    {
+      "intent_id": 14,
+      "kind": "Reg",
+      "name": "out_reg",
+      "source_file": "examples/memory_accumulator_seed.rvl",
+      "source_line": 23,
+      "sv_line_end": 21,
+      "sv_line_start": 21,
+      "sv_text_hash": "a2de9e12a912b67c"
+    },
+    {
+      "intent_id": 15,
+      "kind": "Reg",
+      "name": "done_reg",
+      "source_file": "examples/memory_accumulator_seed.rvl",
+      "source_line": 24,
+      "sv_line_end": 22,
+      "sv_line_start": 22,
+      "sv_text_hash": "50141fc2a234e87b"
+    },
+    {
+      "intent_id": 16,
+      "kind": "Memory",
+      "name": "ram",
+      "source_file": "examples/memory_accumulator_seed.rvl",
+      "source_line": 17,
+      "sv_line_end": 11,
+      "sv_line_start": 11,
+      "sv_text_hash": "2c18dc38c04600fc"
+    },
+    {
+      "intent_id": 17,
+      "kind": "SeqBlock",
+      "name": "seq_block",
+      "source_file": "examples/memory_accumulator_seed.rvl",
+      "source_line": 26,
+      "sv_line_end": 64,
+      "sv_line_start": 25,
+      "sv_text_hash": "d7e9a4b069fef374"
+    },
+    {
+      "intent_id": 18,
+      "kind": "SeqMatch",
+      "name": "match_state",
+      "source_file": "examples/memory_accumulator_seed.rvl",
+      "source_line": 27,
+      "sv_line_end": 62,
+      "sv_line_start": 35,
+      "sv_text_hash": "b523fdb46fab4f40"
+    },
+    {
+      "intent_id": 19,
+      "kind": "MatchArm",
+      "name": "arm_Idle",
+      "source_file": "examples/memory_accumulator_seed.rvl",
+      "source_line": 28,
+      "sv_line_end": 41,
+      "sv_line_start": 36,
+      "sv_text_hash": "18b990dae67cbd59"
+    },
+    {
+      "intent_id": 20,
+      "kind": "SeqAssign",
+      "name": "seq_assign_done_reg",
+      "source_file": "examples/memory_accumulator_seed.rvl",
+      "source_line": 29,
+      "sv_line_end": 37,
+      "sv_line_start": 37,
+      "sv_text_hash": "a6052575312c29d0"
+    },
+    {
+      "intent_id": 21,
+      "kind": "SeqWhen",
+      "name": "when_start",
+      "source_file": "examples/memory_accumulator_seed.rvl",
+      "source_line": 30,
+      "sv_line_end": 42,
+      "sv_line_start": 38,
+      "sv_text_hash": "e1033d679e4bd1a1"
+    },
+    {
+      "intent_id": 22,
+      "kind": "SeqAssign",
+      "name": "seq_assign_addr_reg",
+      "source_file": "examples/memory_accumulator_seed.rvl",
+      "source_line": 31,
+      "sv_line_end": 39,
+      "sv_line_start": 39,
+      "sv_text_hash": "5e9a5a47024d2046"
+    },
+    {
+      "intent_id": 23,
+      "kind": "SeqAssign",
+      "name": "seq_assign_delta_reg",
+      "source_file": "examples/memory_accumulator_seed.rvl",
+      "source_line": 32,
+      "sv_line_end": 40,
+      "sv_line_start": 40,
+      "sv_text_hash": "4a2c72f162d1a78a"
+    },
+    {
+      "intent_id": 24,
+      "kind": "SeqAssign",
+      "name": "seq_assign_state",
+      "source_file": "examples/memory_accumulator_seed.rvl",
+      "source_line": 33,
+      "sv_line_end": 41,
+      "sv_line_start": 41,
+      "sv_text_hash": "62f49e0896ff665f"
+    },
+    {
+      "intent_id": 25,
+      "kind": "MatchArm",
+      "name": "arm_Read",
+      "source_file": "examples/memory_accumulator_seed.rvl",
+      "source_line": 36,
+      "sv_line_end": 46,
+      "sv_line_start": 44,
+      "sv_text_hash": "e0c1d3a344202b88"
+    },
+    {
+      "intent_id": 26,
+      "kind": "SeqAssign",
+      "name": "seq_assign_state",
+      "source_file": "examples/memory_accumulator_seed.rvl",
+      "source_line": 38,
+      "sv_line_end": 41,
+      "sv_line_start": 41,
+      "sv_text_hash": "62f49e0896ff665f"
+    },
+    {
+      "intent_id": 27,
+      "kind": "MemoryRead",
+      "name": "read_ram[addr_reg]->rdata",
+      "source_file": "examples/memory_accumulator_seed.rvl",
+      "source_line": 37,
+      "sv_line_end": 30,
+      "sv_line_start": 30,
+      "sv_text_hash": "55f3ebe5ac46c72d"
+    },
+    {
+      "intent_id": 28,
+      "kind": "MatchArm",
+      "name": "arm_Compute",
+      "source_file": "examples/memory_accumulator_seed.rvl",
+      "source_line": 40,
+      "sv_line_end": 50,
+      "sv_line_start": 48,
+      "sv_text_hash": "afa2499aa4da77fa"
+    },
+    {
+      "intent_id": 29,
+      "kind": "SeqAssign",
+      "name": "seq_assign_acc",
+      "source_file": "examples/memory_accumulator_seed.rvl",
+      "source_line": 41,
+      "sv_line_end": 49,
+      "sv_line_start": 49,
+      "sv_text_hash": "19d286aae433aa8b"
+    },
+    {
+      "intent_id": 30,
+      "kind": "SeqAssign",
+      "name": "seq_assign_state",
+      "source_file": "examples/memory_accumulator_seed.rvl",
+      "source_line": 42,
+      "sv_line_end": 41,
+      "sv_line_start": 41,
+      "sv_text_hash": "62f49e0896ff665f"
+    },
+    {
+      "intent_id": 31,
+      "kind": "MatchArm",
+      "name": "arm_Writeback",
+      "source_file": "examples/memory_accumulator_seed.rvl",
+      "source_line": 44,
+      "sv_line_end": 56,
+      "sv_line_start": 52,
+      "sv_text_hash": "09a0ac854f981184"
+    },
+    {
+      "intent_id": 32,
+      "kind": "SeqAssign",
+      "name": "seq_assign_out_reg",
+      "source_file": "examples/memory_accumulator_seed.rvl",
+      "source_line": 46,
+      "sv_line_end": 53,
+      "sv_line_start": 53,
+      "sv_text_hash": "13199024cd5414f5"
+    },
+    {
+      "intent_id": 33,
+      "kind": "SeqAssign",
+      "name": "seq_assign_done_reg",
+      "source_file": "examples/memory_accumulator_seed.rvl",
+      "source_line": 47,
+      "sv_line_end": 37,
+      "sv_line_start": 37,
+      "sv_text_hash": "a6052575312c29d0"
+    },
+    {
+      "intent_id": 34,
+      "kind": "SeqAssign",
+      "name": "seq_assign_state",
+      "source_file": "examples/memory_accumulator_seed.rvl",
+      "source_line": 48,
+      "sv_line_end": 41,
+      "sv_line_start": 41,
+      "sv_text_hash": "62f49e0896ff665f"
+    },
+    {
+      "intent_id": 35,
+      "kind": "MemoryWrite",
+      "name": "write_ram[addr_reg]",
+      "source_file": "examples/memory_accumulator_seed.rvl",
+      "source_line": 45,
+      "sv_line_end": 56,
+      "sv_line_start": 56,
+      "sv_text_hash": "a8a48f4a56846896"
+    },
+    {
+      "intent_id": 36,
+      "kind": "MatchArm",
+      "name": "arm_default",
+      "source_file": "examples/memory_accumulator_seed.rvl",
+      "source_line": 50,
+      "sv_line_end": 60,
+      "sv_line_start": 58,
+      "sv_text_hash": "9dccc034c36d2b94"
+    },
+    {
+      "intent_id": 37,
+      "kind": "SeqAssign",
+      "name": "seq_assign_done_reg",
+      "source_file": "examples/memory_accumulator_seed.rvl",
+      "source_line": 51,
+      "sv_line_end": 37,
+      "sv_line_start": 37,
+      "sv_text_hash": "a6052575312c29d0"
+    },
+    {
+      "intent_id": 38,
+      "kind": "SeqAssign",
+      "name": "seq_assign_state",
+      "source_file": "examples/memory_accumulator_seed.rvl",
+      "source_line": 52,
+      "sv_line_end": 41,
+      "sv_line_start": 41,
+      "sv_text_hash": "62f49e0896ff665f"
+    },
+    {
+      "intent_id": 39,
+      "kind": "Drive",
+      "name": "drive_done",
+      "source_file": "examples/memory_accumulator_seed.rvl",
+      "source_line": 57,
+      "sv_line_end": 66,
+      "sv_line_start": 66,
+      "sv_text_hash": "05e0f96a501a04dd"
+    },
+    {
+      "intent_id": 40,
+      "kind": "Drive",
+      "name": "drive_result",
+      "source_file": "examples/memory_accumulator_seed.rvl",
+      "source_line": 58,
+      "sv_line_end": 67,
+      "sv_line_start": 67,
+      "sv_text_hash": "6f0e46dc29406a24"
+    }
+  ],
+  "schema": "ravel.sv_trace.v1",
+  "source": "examples/memory_accumulator_seed.rvl"
+}

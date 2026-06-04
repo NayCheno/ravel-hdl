@@ -1,0 +1,74 @@
+{
+  "assertions": [],
+  "assignments": [
+    {
+      "lhs": "count",
+      "lhs_expr_kind": "Ident",
+      "rhs": "push ? (pop ? count : count + 1) : (pop ? count - 1 : count)",
+      "rhs_expr_kind": "Ternary { cond: Ident"
+    },
+    {
+      "lhs": "data0",
+      "rhs": "write_ptr == 0 ? in_data : data0",
+      "rhs_expr_kind": "Ternary { cond: Binary { op: Eq, lhs: Ident"
+    },
+    {
+      "lhs": "data1",
+      "rhs": "write_ptr == 1 ? in_data : data1",
+      "rhs_expr_kind": "Ternary { cond: Binary { op: Eq, lhs: Ident"
+    },
+    {
+      "lhs": "data2",
+      "rhs": "write_ptr == 2 ? in_data : data2",
+      "rhs_expr_kind": "Ternary { cond: Binary { op: Eq, lhs: Ident"
+    },
+    {
+      "lhs": "data3",
+      "rhs": "write_ptr == 3 ? in_data : data3",
+      "rhs_expr_kind": "Ternary { cond: Binary { op: Eq, lhs: Ident"
+    },
+    {
+      "lhs": "write_ptr",
+      "rhs": "write_ptr == 0 ? 1 : (write_ptr == 1 ? 2 : (write_ptr == 2 ? 3 : 0))",
+      "rhs_expr_kind": "Ternary { cond: Binary { op: Eq, lhs: Ident"
+    },
+    {
+      "lhs": "read_ptr",
+      "rhs": "read_ptr == 0 ? 1 : (read_ptr == 1 ? 2 : (read_ptr == 2 ? 3 : 0))",
+      "rhs_expr_kind": "Ternary { cond: Binary { op: Eq, lhs: Ident"
+    },
+    {
+      "lhs": "push",
+      "rhs": "in_valid ? (count < 4 ? 1 : 0) : 0",
+      "rhs_expr_kind": "Ternary { cond: Ident"
+    },
+    {
+      "lhs": "pop",
+      "rhs": "out_ready ? (count != 0 ? 1 : 0) : 0",
+      "rhs_expr_kind": "Ternary { cond: Ident"
+    }
+  ],
+  "drives": [
+    {
+      "lhs": "in_ready",
+      "lhs_expr_kind": "Ident",
+      "rhs": "count < 4 ? 1 : 0",
+      "rhs_expr_kind": "Ternary { cond: Binary { op: Lt, lhs: Ident"
+    },
+    {
+      "lhs": "out_valid",
+      "lhs_expr_kind": "Ident",
+      "rhs": "count != 0 ? 1 : 0",
+      "rhs_expr_kind": "Ternary { cond: Binary { op: NotEq, lhs: Ident"
+    },
+    {
+      "lhs": "out_data",
+      "lhs_expr_kind": "Ident",
+      "rhs": "read_ptr == 0 ? data0 : (read_ptr == 1 ? data1 : (read_ptr == 2 ? data2 : data3))",
+      "rhs_expr_kind": "Ternary { cond: Binary { op: Eq, lhs: Ident"
+    }
+  ],
+  "memory_reads": [],
+  "memory_writes": [],
+  "module": "ReadyValidFifo4RegisterSeed"
+}

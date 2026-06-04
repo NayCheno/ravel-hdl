@@ -96,6 +96,10 @@ cargo run -p ravel-cli -- check examples/fsm_priority_arbiter_2.rvl
 cargo run -p ravel-cli -- emit-sv examples/fsm_priority_arbiter_2.rvl
 cargo run -p ravel-cli -- check examples/fsm_round_robin_arbiter_2.rvl
 cargo run -p ravel-cli -- emit-sv examples/fsm_round_robin_arbiter_2.rvl
+cargo run -p ravel-cli -- check examples/memory_accumulator_seed.rvl
+cargo run -p ravel-cli -- emit-sv examples/memory_accumulator_seed.rvl
+cargo run -p ravel-cli -- check examples/ready_valid_fifo4_register_seed.rvl
+cargo run -p ravel-cli -- emit-sv examples/ready_valid_fifo4_register_seed.rvl
 uv lock --check
 uv run python -m unittest discover -s tests/python
 uv run python scripts/run_benchmarks.py --help
@@ -177,7 +181,8 @@ Current compiler skeleton supports the small MVP subset in
 `examples/ready_valid_fire.rvl`, a limited seq `when` guard gate in
 `examples/ready_valid_when.rvl`, a single-entry ready/valid register-slice gate in
 `examples/ready_valid_register_slice.rvl`, a two-slot ready/valid registered-buffer
-gate in `examples/ready_valid_two_slot_buffer.rvl`, a limited seq `when/else` guard gate in
+gate in `examples/ready_valid_two_slot_buffer.rvl`, a depth-4 explicit-register FIFO-like
+buffer gate in `examples/ready_valid_fifo4_register_seed.rvl`, a limited seq `when/else` guard gate in
 `examples/seq_when_else.rvl`, a one-level `when/else` sync-memory gate in
 `examples/seq_when_else_memory.rvl`, a sequential `else if` parser-sugar gate in
 `examples/seq_else_if.rvl`, a one-level nested seq `when` gate in
@@ -190,6 +195,7 @@ gate in `examples/ready_valid_two_slot_buffer.rvl`, a limited seq `when/else` gu
 `examples/single_port_mem.rvl` and `examples/guarded_sync_memory.rvl`, a limited two-port sync memory gate in
 `examples/dual_port_mem.rvl`, a 2-request match-seed arbiter gate in
 `examples/fsm_arbiter_match_seed.rvl`, a 2-request priority arbiter gate in
-`examples/fsm_priority_arbiter_2.rvl`, and a 2-request round-robin arbiter gate in
-`examples/fsm_round_robin_arbiter_2.rvl`. More advanced pipeline, FIFO,
+`examples/fsm_priority_arbiter_2.rvl`, a 2-request round-robin arbiter gate in
+`examples/fsm_round_robin_arbiter_2.rvl`, and a 3-cycle FSM memory accumulator seed gate in
+`examples/memory_accumulator_seed.rvl`. More advanced pipeline, FIFO,
 memory accumulator, and arbiter-scale FSM examples are included as language-design targets.

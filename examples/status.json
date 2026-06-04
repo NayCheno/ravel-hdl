@@ -126,6 +126,15 @@
       "notes": "Two-slot ready/valid registered buffer using explicit registers and canonical next-state logic; not a memory-backed or full FIFO gate."
     },
     {
+      "path": "examples/ready_valid_fifo4_register_seed.rvl",
+      "status": "limited_current_gate",
+      "validation_commands": [
+        "check",
+        "emit-sv"
+      ],
+      "notes": "Depth-4 FIFO-like buffer seed using explicit registers and canonical next-state logic; not a memory-backed or full FIFO gate."
+    },
+    {
       "path": "examples/ready_valid_when.rvl",
       "status": "limited_current_gate",
       "validation_commands": [
@@ -238,6 +247,15 @@
         "emit-sv"
       ],
       "notes": "Single-port sync memory read from address."
+    },
+    {
+      "path": "examples/memory_accumulator_seed.rvl",
+      "status": "limited_current_gate",
+      "validation_commands": [
+        "check",
+        "emit-sv"
+      ],
+      "notes": "3-cycle FSM memory accumulator (read->compute->writeback) with explicit address/data registers and single-port sync_mem; no expression-level memory read."
     },
     {
       "path": "examples/fsm_3state.rvl",

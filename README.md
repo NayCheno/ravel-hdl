@@ -112,6 +112,10 @@ a FIFO or pipeline scheduling gate.
 `examples/ready_valid_two_slot_buffer.rvl` covers a two-slot ready/valid
 registered buffer using explicit registers and canonical next-state logic; it is
 not a memory-backed or full FIFO gate.
+`examples/ready_valid_fifo4_register_seed.rvl` covers a depth-4 explicit-register
+FIFO-like buffer using comb push/pop logic, seq `when` guard for write-pointer
+and read-pointer update, and ternary-based data-register selection; it is not a
+memory-backed or full FIFO gate.
 `examples/seq_when_else.rvl` covers the one-level sequential `when/else` slice.
 `examples/seq_when_else_memory.rvl` covers core-style sync memory read/write
 inside mutually exclusive `when/else` branches.
@@ -135,6 +139,10 @@ the Idle state; larger arbiter/control examples remain design targets.
 with explicit match/when/default state transitions and nested when-based rotating
 priority; a last-grant register tracks fair round-robin scheduling;
 larger arbiter/control examples remain design targets.
+`examples/memory_accumulator_seed.rvl` covers a 3-cycle FSM memory accumulator
+gate with enum state match, single-port sync memory read/write in match
+branches, and ternary-based data-path register updates; it is not a full memory
+accumulator.
 `examples/single_port_mem.rvl` is a limited single-port sync memory gate,
 `examples/dual_port_mem.rvl` is a limited two-port sync memory gate,
 `examples/guarded_sync_memory.rvl` covers sync memory operations inside a

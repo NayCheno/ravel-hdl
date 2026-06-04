@@ -1,0 +1,44 @@
+module ReadyValidFifo4RegisterSeed {
+  input clk: clock;
+  input rst: reset;
+  input in_data: u8;
+  input in_valid: bit;
+  input out_ready: bit;
+  output in_ready: bit;
+  output out_data: u8;
+  output out_valid: bit;
+
+  reg count: u3 reset 0;
+  reg write_ptr: u2 reset 0;
+  reg read_ptr: u2 reset 0;
+  reg data0: u8 reset 0;
+  reg data1: u8 reset 0;
+  reg data2: u8 reset 0;
+  reg data3: u8 reset 0;
+
+  wire push: bit;
+  wire pop: bit;
+
+  comb {
+    push = in_valid ? (count < 4 ? 1 : 0) : 0;
+    pop = out_ready ? (count != 0 ? 1 : 0) : 0;
+  }
+
+  seq on rising(clk) reset rst {
+    count := push ? (pop ? count : count + 1) : (pop ? count - 1 : count);
+    when push {
+      data0 := write_ptr == 0 ? in_data : data0;
+      data1 := write_ptr == 1 ? in_data : data1;
+      data2 := write_ptr == 2 ? in_data : data2;
+      data3 := write_ptr == 3 ? in_data : data3;
+      write_ptr := write_ptr == 0 ? 1 : (write_ptr == 1 ? 2 : (write_ptr == 2 ? 3 : 0));
+    }
+    when pop {
+      read_ptr := read_ptr == 0 ? 1 : (read_ptr == 1 ? 2 : (read_ptr == 2 ? 3 : 0));
+    }
+  }
+
+  drive in_ready = count < 4 ? 1 : 0;
+  drive out_valid = count != 0 ? 1 : 0;
+  drive out_data = read_ptr == 0 ? data0 : (read_ptr == 1 ? data1 : (read_ptr == 2 ? data2 : data3));
+}
