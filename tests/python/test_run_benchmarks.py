@@ -15,7 +15,7 @@ class RunBenchmarksTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp_dir:
             tasks = Path(temp_dir) / "tasks.csv"
             tasks.write_text(
-                "task_id,title\ncounter,Counter\npipeline,Pipeline\n",
+                "task_id,category,target\ncounter,cold_start,ravel\npipeline,protocol,ravel\n",
                 encoding="utf-8",
             )
 
@@ -29,22 +29,19 @@ class RunBenchmarksTest(unittest.TestCase):
             )
 
         self.assertEqual(proc.returncode, 0, proc.stderr)
-        rows = [json.loads(line) for line in proc.stdout.splitlines()]
-        self.assertEqual(
-            rows,
-            [
-                {"task_id": "counter", "status": "todo"},
-                {"task_id": "pipeline", "status": "todo"},
-            ],
-        )
+        rows = [json.loads(line) for line in proc.stdout.splitlines() if line.strip()]
+        self.assertEqual(rows[0]["task_id"], "counter")
+        self.assertEqual(rows[0]["status"], "todo")
+        self.assertEqual(rows[1]["task_id"], "pipeline")
+        self.assertEqual(rows[1]["status"], "todo")
 
     def test_check_mode_emits_compiler_status_rows(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
             tasks = Path(temp_dir) / "tasks.csv"
             tasks.write_text(
-                "task_id,category,source_path\n"
-                "counter,state,examples/counter.rvl\n"
-                "missing,invalid,examples/invalid/missing_drive.rvl\n",
+                "task_id,category,target,source_path\n"
+                "counter,cold_start,ravel,examples/counter.rvl\n"
+                "missing,cold_start,ravel,examples/invalid/missing_drive.rvl\n",
                 encoding="utf-8",
             )
 
@@ -58,7 +55,7 @@ class RunBenchmarksTest(unittest.TestCase):
             )
 
         self.assertEqual(proc.returncode, 0, proc.stderr)
-        rows = [json.loads(line) for line in proc.stdout.splitlines()]
+        rows = [json.loads(line) for line in proc.stdout.splitlines() if line.strip()]
         by_id = {row["task_id"]: row for row in rows}
 
         self.assertEqual(by_id["counter"]["status"], "check_pass")
@@ -74,6 +71,20 @@ class RunBenchmarksTest(unittest.TestCase):
         self.assertEqual(
             by_id["missing"]["source_path"], "examples/invalid/missing_drive.rvl"
         )
+
+    def test_help_includes_modes(self) -> None:
+        proc = subprocess.run(
+            [sys.executable, str(SCRIPT), "--help"],
+            cwd=ROOT,
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 0)
+        self.assertIn("--mode", proc.stdout)
+        self.assertIn("--target", proc.stdout)
+        self.assertIn("--repair-rounds", proc.stdout)
 
 
 if __name__ == "__main__":

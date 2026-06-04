@@ -1,0 +1,16 @@
+module EdgeDetect {
+  input clk: clock;
+  input rst: reset;
+  input sig: bit;
+  output pulse: bit;
+
+  reg prev: bit reset 0;
+  reg out: bit reset 0;
+
+  seq on rising(clk) reset rst {
+    prev := sig;
+    out := sig == 1 && prev == 0 ? 1 : 0;
+  }
+
+  drive pulse = out;
+}

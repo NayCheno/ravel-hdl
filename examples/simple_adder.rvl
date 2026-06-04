@@ -1,0 +1,7 @@
+module SimpleAdder {
+  input a: u8;
+  input b: u8;
+  output sum: u8;
+
+  drive sum = a + b;
+}

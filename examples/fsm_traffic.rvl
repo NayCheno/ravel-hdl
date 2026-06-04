@@ -1,0 +1,15 @@
+module FsmTraffic {
+  input clk: clock;
+  input rst: reset;
+  output red: bit;
+  output green: bit;
+
+  reg cnt: u4 reset 0;
+
+  seq on rising(clk) reset rst {
+    cnt := cnt == 5 ? 0 : cnt + 1;
+  }
+
+  drive red = cnt < 3 ? 1 : 0;
+  drive green = cnt < 3 ? 0 : 1;
+}

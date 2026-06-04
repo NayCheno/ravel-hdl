@@ -1,0 +1,134 @@
+{
+  "name": "FsmTraffic",
+  "ports": [
+    {
+      "name": "clk",
+      "direction": "Input",
+      "ty": "Clock",
+      "span": {
+        "file": "examples/fsm_traffic.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 2,
+        "column": 1
+      }
+    },
+    {
+      "name": "rst",
+      "direction": "Input",
+      "ty": "Reset",
+      "span": {
+        "file": "examples/fsm_traffic.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 3,
+        "column": 1
+      }
+    },
+    {
+      "name": "red",
+      "direction": "Output",
+      "ty": "Bit",
+      "span": {
+        "file": "examples/fsm_traffic.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 4,
+        "column": 1
+      }
+    },
+    {
+      "name": "green",
+      "direction": "Output",
+      "ty": "Bit",
+      "span": {
+        "file": "examples/fsm_traffic.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 5,
+        "column": 1
+      }
+    }
+  ],
+  "streams": [],
+  "regs": [
+    {
+      "name": "cnt",
+      "ty": {
+        "UInt": 4
+      },
+      "reset": "0",
+      "span": {
+        "file": "examples/fsm_traffic.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 7,
+        "column": 1
+      }
+    }
+  ],
+  "wires": [],
+  "memories": [],
+  "combs": [],
+  "seqs": [
+    {
+      "clock": "clk",
+      "reset": "rst",
+      "assigns": [
+        {
+          "lhs": "cnt",
+          "rhs": "cnt == 5 ? 0 : cnt + 1",
+          "span": {
+            "file": "examples/fsm_traffic.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 10,
+            "column": 1
+          }
+        }
+      ],
+      "memory_writes": [],
+      "memory_reads": [],
+      "whens": [],
+      "span": {
+        "file": "examples/fsm_traffic.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 9,
+        "column": 1
+      }
+    }
+  ],
+  "drives": [
+    {
+      "lhs": "red",
+      "rhs": "cnt < 3 ? 1 : 0",
+      "span": {
+        "file": "examples/fsm_traffic.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 13,
+        "column": 1
+      }
+    },
+    {
+      "lhs": "green",
+      "rhs": "cnt < 3 ? 0 : 1",
+      "span": {
+        "file": "examples/fsm_traffic.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 14,
+        "column": 1
+      }
+    }
+  ],
+  "assertions": [],
+  "span": {
+    "file": "examples/fsm_traffic.rvl",
+    "start": 0,
+    "end": 0,
+    "line": 1,
+    "column": 1
+  }
+}

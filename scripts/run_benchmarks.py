@@ -1,135 +1,453 @@
 #!/usr/bin/env python3
-"""Benchmark runner skeleton with a no-model compiler-check mode.
+"""RavelHDL cold-start benchmark runner.
 
-Expected future behavior:
-- read benchmarks/seed_tasks.csv;
-- generate Verilog/RavelHDL with target prompts;
-- run optional model and EDA tools;
-- emit JSONL results.
+Modes:
+- --mode check     Local compiler check on existing source files (no model).
+- --mode live      Call an LLM to generate RavelHDL/SystemVerilog from task
+                   descriptions, then check and optionally lint.
+
+Targets:
+- ravel           Generate RavelHDL, run ravel check + emit-sv, optional SV lint.
+- systemverilog   Generate SystemVerilog directly, optional SV lint.
+
+Repair: --repair-rounds N enables up to N repair iterations using compiler
+diagnostics feedback in ravel target mode.
+
+Output: JSONL (one object per line) to stdout or --output file.
 """
 
 from __future__ import annotations
-
+from dataclasses import dataclass
+from pathlib import Path
 import argparse
 import csv
 import json
+import os
 import subprocess
+import sys
+import time
+import tomllib
+import urllib.error
+import urllib.request
 from pathlib import Path
+from typing import Any
 
 
 ROOT = Path(__file__).resolve().parents[1]
+PROMPTS = ROOT / "prompts"
+BUILD = ROOT / "build" / "benchmarks"
+DEFAULT_TASKS = ROOT / "benchmarks" / "seed_tasks.csv"
 
 
-def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(
-        description="Emit JSONL rows for RavelHDL seed benchmark tasks."
-    )
-    parser.add_argument(
-        "--tasks",
-        default="benchmarks/seed_tasks.csv",
-        help="CSV file containing seed benchmark task definitions.",
-    )
-    parser.add_argument(
-        "--mode",
-        choices=("todo", "check"),
-        default="todo",
-        help="Evaluation mode. `todo` emits placeholders; `check` runs local ravel check --json.",
-    )
-    return parser.parse_args()
+# ── configuration ──────────────────────────────────────────────────
 
 
-def todo_row(task: dict[str, str]) -> dict[str, str]:
-    return {"task_id": task["task_id"], "status": "todo"}
+@dataclass
+class ProviderConfig:
+    base_url: str
+    model: str
+    api_key: str
 
-
-def check_row(task: dict[str, str]) -> dict[str, object]:
-    source_path = task.get("source_path", "").strip()
-    row: dict[str, object] = {
-        "task_id": task["task_id"],
-        "category": task.get("category", ""),
-        "source_path": source_path,
-    }
-
-    if not source_path:
-        row.update(
-            {
-                "status": "runner_failed",
-                "ok": False,
-                "phase": None,
-                "diagnostic_codes": [],
-                "error": "missing source_path",
-            }
+    @classmethod
+    def from_env_or_config(cls, config_path: str | None = None) -> "ProviderConfig":
+        if config_path:
+            with open(config_path, "rb") as f:
+                data = tomllib.load(f)
+            provider = data.get("provider", {})
+            return cls(
+                base_url=provider.get("base_url", ""),
+                model=provider.get("model", ""),
+                api_key=provider.get("api_key", ""),
+            )
+        return cls(
+            base_url=os.environ.get("RAVEL_LLM_BASE_URL", ""),
+            model=os.environ.get("RAVEL_LLM_MODEL", ""),
+            api_key=os.environ.get("RAVEL_LLM_API_KEY", ""),
         )
-        return row
 
+    @property
+    def configured(self) -> bool:
+        return bool(self.base_url and self.model and self.api_key)
+
+
+# ── model caller ───────────────────────────────────────────────────
+
+
+def _call_model(
+    system_prompt: str,
+    user_prompt: str,
+    config: ProviderConfig,
+    *,
+    temperature: float = 0.0,
+) -> str:
+    url = config.base_url.rstrip("/") + "/v1/chat/completions"
+    body = json.dumps(
+        {
+            "model": config.model,
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            "temperature": temperature,
+        }
+    ).encode("utf-8")
+
+    headers = {"Content-Type": "application/json"}
+    if config.api_key:
+        headers["Authorization"] = f"Bearer {config.api_key}"
+
+    req = urllib.request.Request(url, data=body, headers=headers, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=120) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+            return payload["choices"][0]["message"]["content"]
+    except (urllib.error.URLError, KeyError, IndexError, json.JSONDecodeError) as exc:
+        raise RuntimeError(f"Model call failed: {exc}") from exc
+
+
+def _load_prompt(name: str) -> str:
+    return (PROMPTS / name).read_text(encoding="utf-8")
+
+
+# ── source helpers ─────────────────────────────────────────────────
+
+
+def _extract_code(text: str) -> str:
+    """Extract the first fenced code block from text, or return the text as-is."""
+    lines = text.splitlines()
+    in_fence = False
+    fence_lines: list[str] = []
+    for line in lines:
+        if line.strip().startswith("```") and not in_fence:
+            in_fence = True
+            continue
+        if line.strip().startswith("```") and in_fence:
+            break
+        if in_fence:
+            fence_lines.append(line)
+    if fence_lines:
+        return "\n".join(fence_lines)
+    return text.strip()
+
+
+def _char_count(text: str) -> int:
+    return len(text)
+
+
+def _line_count(text: str) -> int:
+    return max(1, len(text.splitlines()))
+
+
+# ── compiler helpers ───────────────────────────────────────────────
+
+
+def _ravel_check(source_path: str) -> dict[str, Any]:
+    """Run 'ravel check --json' and return parsed payload."""
     proc = subprocess.run(
-        [
-            "cargo",
-            "run",
-            "-q",
-            "-p",
-            "ravel-cli",
-            "--",
-            "check",
-            source_path,
-            "--json",
-        ],
+        ["cargo", "run", "-q", "-p", "ravel-cli", "--", "check", "--json", source_path],
         cwd=ROOT,
+        capture_output=True,
         text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        check=False,
+        timeout=60,
     )
     if proc.returncode != 0:
-        row.update(
-            {
-                "status": "runner_failed",
-                "ok": False,
-                "phase": None,
-                "diagnostic_codes": [],
-                "error": proc.stderr.strip() or "ravel check failed without stderr",
-            }
-        )
-        return row
-
+        try:
+            return json.loads(proc.stdout)
+        except json.JSONDecodeError:
+            return {"ok": False, "phase": "runner_failed", "diagnostics": []}
     try:
-        payload = json.loads(proc.stdout)
-    except json.JSONDecodeError as exc:
-        row.update(
-            {
-                "status": "runner_failed",
-                "ok": False,
-                "phase": None,
-                "diagnostic_codes": [],
-                "error": f"invalid diagnostics JSON: {exc}",
-            }
-        )
-        return row
+        return json.loads(proc.stdout)
+    except json.JSONDecodeError:
+        return {"ok": False, "phase": "runner_failed", "diagnostics": []}
 
-    diagnostics = payload.get("diagnostics", [])
-    diagnostic_codes = [
-        diagnostic["code"]
-        for diagnostic in diagnostics
-        if isinstance(diagnostic, dict) and isinstance(diagnostic.get("code"), str)
-    ]
-    ok = bool(payload.get("ok", False))
-    row.update(
-        {
-            "status": "check_pass" if ok else "check_failed",
-            "ok": ok,
-            "phase": payload.get("phase"),
-            "diagnostic_codes": diagnostic_codes,
-        }
+
+def _ravel_emit_sv(source_path: str, output_path: Path) -> bool:
+    """Run 'ravel emit-sv -o <path>' and return success."""
+    proc = subprocess.run(
+        [
+            "cargo", "run", "-q", "-p", "ravel-cli", "--",
+            "emit-sv", source_path, "-o", str(output_path),
+        ],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        timeout=60,
     )
+    return proc.returncode == 0
+
+
+def _sv_lint(sv_path: Path, tool: str = "verilator") -> tuple[bool, list[str]]:
+    """Lint generated SV with verilator or iverilog."""
+    if tool == "verilator":
+        proc = subprocess.run(
+            ["verilator", "--lint-only", "-Wno-DECLFILENAME", str(sv_path)],
+            capture_output=True, text=True, timeout=60,
+        )
+    elif tool == "iverilog":
+        proc = subprocess.run(
+            ["iverilog", "-g2012", "-t", "null", "-o", os.devnull, str(sv_path)],
+            capture_output=True, text=True, timeout=60,
+        )
+    else:
+        return False, [f"unknown lint tool: {tool}"]
+    diags = [line.strip() for line in proc.stderr.splitlines() if line.strip()]
+    return proc.returncode == 0, diags
+
+
+def _find_linter(tool: str) -> bool:
+    import shutil
+    return shutil.which(tool) is not None
+
+
+# ── benchmark row builders ─────────────────────────────────────────
+
+
+def _base_row(task: dict[str, str]) -> dict[str, object]:
+    return {
+        "task_id": task["task_id"],
+        "category": task.get("category", ""),
+        "name": task.get("name", ""),
+        "target": task.get("target", "ravel"),
+    }
+
+
+def _todo_row(task: dict[str, str]) -> dict[str, object]:
+    row = _base_row(task)
+    row["status"] = "todo"
     return row
 
 
+def _check_row(task: dict[str, str]) -> dict[str, object]:
+    row = _base_row(task)
+    source_path = task.get("source_path", "").strip()
+
+    if not source_path:
+        row.update({"status": "todo", "source_path": ""})
+        return row
+
+    full_path = ROOT / source_path
+    if not full_path.exists():
+        row.update({"status": "runner_failed", "source_path": source_path, "error": "file not found"})
+        return row
+
+    payload = _ravel_check(source_path)
+    ok = bool(payload.get("ok", False))
+    diagnostics = payload.get("diagnostics", [])
+    diagnostic_codes = [d.get("code", "") for d in diagnostics if d.get("code")]
+
+    row.update({
+        "status": "check_pass" if ok else "check_failed",
+        "source_path": source_path,
+        "ok": ok,
+        "phase": payload.get("phase"),
+        "diagnostic_codes": diagnostic_codes,
+        "diagnostic_count": len(diagnostics),
+    })
+    return row
+
+
+# ── live mode ──────────────────────────────────────────────────────
+
+
+def _live_generate_and_check(
+    task: dict[str, str],
+    config: ProviderConfig,
+    *,
+    repair_rounds: int = 0,
+    lint_sv: bool = False,
+    lint_tool: str = "verilator",
+) -> dict[str, object]:
+    row = _base_row(task)
+    target = task.get("target", "ravel")
+    description = task.get("description", task.get("name", ""))
+    t0 = time.monotonic()
+
+    BUILD.mkdir(parents=True, exist_ok=True)
+
+    try:
+        if target == "ravel":
+            system_prompt = _load_prompt("ravel_generator_system_prompt.md")
+        else:
+            system_prompt = (
+                "You are a SystemVerilog RTL designer. "
+                "Return only valid synthesizable SystemVerilog code. "
+                "Use 'module'/'endmodule'. Do not include explanations or markdown fences."
+            )
+
+        user_prompt = (
+            f"Task: {description}\n\n"
+            f"Generate {'RavelHDL' if target == 'ravel' else 'SystemVerilog'} code for this task."
+        )
+
+        generated = _call_model(system_prompt, user_prompt, config, temperature=0.0)
+        source = _extract_code(generated)
+        generated_chars = _char_count(source)
+        generated_lines = _line_count(source)
+        total_calls = 1
+
+        ext = ".rvl" if target == "ravel" else ".sv"
+        temp_source = BUILD / f"{task['task_id']}{ext}"
+        temp_source.write_text(source, encoding="utf-8")
+        source_path = str(temp_source.relative_to(ROOT))
+
+        parse_ok = False
+        check_ok = False
+        emit_ok = False
+        diagnostic_codes: list[str] = []
+        last_source = source
+        repair_iterations = 0
+
+        if target == "ravel":
+            payload = _ravel_check(source_path)
+            parse_ok = payload.get("phase") == "check"
+            check_ok = bool(payload.get("ok", False))
+            diagnostics = payload.get("diagnostics", [])
+            diagnostic_codes = [d.get("code", "") for d in diagnostics if d.get("code")]
+
+            repair_prompt_template = _load_prompt("ravel_repair_prompt_template.md")
+            while repair_rounds > 0 and not check_ok:
+                repair_rounds -= 1
+                repair_iterations += 1
+
+                repair_user = (
+                    repair_prompt_template
+                    .replace("{{SPEC}}", description)
+                    .replace("{{SOURCE}}", last_source)
+                    .replace("{{DIAGNOSTICS_JSON}}", json.dumps(diagnostics, indent=2))
+                )
+
+                repaired = _call_model(system_prompt, repair_user, config, temperature=0.0)
+                last_source = _extract_code(repaired)
+                total_calls += 1
+
+                temp_source.write_text(last_source, encoding="utf-8")
+
+                payload = _ravel_check(source_path)
+                parse_ok = payload.get("phase") == "check"
+                check_ok = bool(payload.get("ok", False))
+                diagnostics = payload.get("diagnostics", [])
+                diagnostic_codes = [d.get("code", "") for d in diagnostics if d.get("code")]
+
+            if check_ok:
+                sv_path = BUILD / f"{task['task_id']}.sv"
+                emit_ok = _ravel_emit_sv(source_path, sv_path)
+        else:
+            parse_ok = True
+            check_ok = True
+            emit_ok = True
+
+        sv_lint_ok = True
+        if lint_sv and emit_ok and _find_linter(lint_tool):
+            sv_path = BUILD / f"{task['task_id']}.sv"
+            if not sv_path.exists() and target == "systemverilog":
+                sv_path = temp_source
+            sv_lint_ok, _ = _sv_lint(sv_path, lint_tool)
+
+        elapsed_ms = int((time.monotonic() - t0) * 1000)
+
+        row.update({
+            "status": "check_pass" if (check_ok and parse_ok) else "check_failed",
+            "target": target,
+            "model": config.model,
+            "temperature": 0.0,
+            "parse_ok": parse_ok,
+            "check_ok": check_ok,
+            "emit_ok": emit_ok,
+            "sv_lint_ok": sv_lint_ok if lint_sv else None,
+            "sv_lint_tool": lint_tool if lint_sv else None,
+            "repair_iterations": repair_iterations,
+            "diagnostic_codes": diagnostic_codes,
+            "source_chars": generated_chars,
+            "generated_lines": generated_lines,
+            "model_calls": total_calls,
+            "elapsed_ms": elapsed_ms,
+            "source_path": source_path,
+        })
+    except Exception as exc:
+        elapsed_ms = int((time.monotonic() - t0) * 1000)
+        row.update({
+            "status": "runner_failed",
+            "error": str(exc),
+            "elapsed_ms": elapsed_ms,
+        })
+
+    return row
+
+
+# ── main ───────────────────────────────────────────────────────────
+
+
+def _parse_args() -> argparse.Namespace:
+    p = argparse.ArgumentParser(description="RavelHDL cold-start benchmark runner")
+    p.add_argument("--mode", choices=["todo", "check", "live"], default="todo")
+    p.add_argument("--target", choices=["ravel", "systemverilog"], default=None)
+    p.add_argument("--tasks", type=Path, default=None,
+                   help="Path to custom tasks CSV (default: benchmarks/seed_tasks.csv)")
+    p.add_argument("--config", type=str, default=None,
+                   help="Path to TOML provider config (default: RAVEL_LLM_* env vars)")
+    p.add_argument("--repair-rounds", type=int, default=0,
+                   help="Max repair iterations in live ravel mode")
+    p.add_argument("--lint", choices=["verilator", "iverilog"], default=None,
+                   help="Optional SV lint tool (requires tool on PATH)")
+    p.add_argument("--output", type=Path, default=None,
+                   help="Write JSONL to file instead of stdout")
+    p.add_argument("--limit", type=int, default=0,
+                   help="Limit to first N tasks (0 = all)")
+    return p.parse_args()
+
+
+def _load_tasks(csv_path: Path) -> list[dict[str, str]]:
+    with open(csv_path, encoding="utf-8-sig") as f:
+        return list(csv.DictReader(f))
+
+
 def main() -> None:
-    args = parse_args()
-    tasks = list(csv.DictReader(Path(args.tasks).open(encoding="utf-8")))
-    for task in tasks:
-        row = todo_row(task) if args.mode == "todo" else check_row(task)
-        print(json.dumps(row, sort_keys=True))
+    args = _parse_args()
+    tasks_path = args.tasks or DEFAULT_TASKS
+    if not tasks_path.exists():
+        print(f"Error: tasks CSV not found: {tasks_path}", file=sys.stderr)
+        sys.exit(1)
+    tasks = _load_tasks(tasks_path)
+
+    if args.target:
+        tasks = [t for t in tasks if t.get("target", "ravel") == args.target]
+
+    if args.limit > 0:
+        tasks = tasks[: args.limit]
+
+    rows: list[dict[str, object]] = []
+
+    if args.mode == "todo":
+        rows = [_todo_row(t) for t in tasks]
+    elif args.mode == "check":
+        rows = [_check_row(t) for t in tasks]
+    elif args.mode == "live":
+        config = ProviderConfig.from_env_or_config(args.config)
+        if not config.configured:
+            print("Error: no valid provider config (set --config or RAVEL_LLM_* env vars)", file=sys.stderr)
+            sys.exit(1)
+        for task in tasks:
+            row = _live_generate_and_check(
+                task, config,
+                repair_rounds=args.repair_rounds,
+                lint_sv=args.lint is not None,
+                lint_tool=args.lint or "verilator",
+            )
+            rows.append(row)
+            line = json.dumps(row, sort_keys=True)
+            if args.output:
+                with open(args.output, "a", encoding="utf-8") as f:
+                    f.write(line + "\n")
+            else:
+                print(line)
+
+    if not (args.mode == "live" and args.output):
+        for row in rows:
+            if args.output:
+                with open(args.output, "a", encoding="utf-8") as f:
+                    f.write(json.dumps(row, sort_keys=True) + "\n")
+            else:
+                print(json.dumps(row, sort_keys=True))
 
 
 if __name__ == "__main__":

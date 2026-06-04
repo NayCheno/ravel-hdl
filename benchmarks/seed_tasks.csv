@@ -1,9 +1,16 @@
-id,task_id,category,name,description,requires_protocol,requires_qor,requires_property,requires_trace,baseline_sv_allowed,source_path
-counter_001,counter_001,cold_start,Counter,"8-bit counter with enable and synchronous reset",false,false,false,false,true,examples/counter.rvl
-satadd_001,satadd_001,cold_start,SaturatingAdd,"8-bit saturating add with 9-bit intermediate sum",false,false,false,false,true,examples/saturating_add.rvl
-rv_pipe_001,rv_pipe_001,protocol,ReadyValidAddPipe,"Two-stage ready/valid add-one pipeline",true,true,true,true,true,examples/ready_valid_pipeline.rvl
-fifo_001,fifo_001,protocol,SyncFifoWithBackpressure,"Depth-16 FIFO with ready/valid input and output",true,false,true,true,true,examples/sync_fifo.rvl
-qor_001,qor_001,qor,MulAddFmax,"Two-stage mul-add targeting 500MHz",false,true,true,true,true,examples/ready_valid_pipeline.rvl
-mem_001,mem_001,protocol,SyncMemReadLatency,"One-cycle sync memory read latency",true,true,true,true,true,examples/single_port_mem.rvl
-arb_001,arb_001,protocol,RoundRobinArbiter4,"Four-input fair arbiter",true,false,true,true,true,examples/fsm_arbiter.rvl
-memacc_001,memacc_001,traceability,MemoryAccumulator,"Accumulate a range of memory words after start",true,true,true,true,true,examples/memory_accumulator.rvl
+id,task_id,category,name,description,target,requires_protocol,requires_qor,requires_property,requires_trace,source_path
+cs_001,cs_001,cold_start,counter,"8-bit counter with enable signal and synchronous reset. Output the current count value.",ravel,false,false,false,false,examples/counter.rvl
+cs_002,cs_002,cold_start,saturating_add,"8-bit saturating addition: add two u8 inputs, saturate to 255 on overflow.",ravel,false,false,false,false,examples/saturating_add.rvl
+cs_003,cs_003,cold_start,edge_detect,"Detect rising edge on a 1-bit input signal. Output a 1-cycle pulse.",ravel,false,false,false,false,examples/edge_detect.rvl
+cs_004,cs_004,cold_start,pulse_stretch,"Stretch a 1-cycle input pulse to last 4 clock cycles.",ravel,false,false,false,false,examples/pulse_stretch.rvl
+cs_005,cs_005,cold_start,simple_adder,"Combinational 8-bit adder. Output a+b.",ravel,false,false,false,false,examples/simple_adder.rvl
+cs_006,cs_006,cold_start,counter_sv,"8-bit counter with enable signal and synchronous reset. Output the current count value.",systemverilog,false,false,false,false,
+cs_007,cs_007,cold_start,saturating_add_sv,"8-bit saturating addition: add two u8 inputs, saturate to 255 on overflow.",systemverilog,false,false,false,false,
+cs_008,cs_008,cold_start,edge_detect_sv,"Detect rising edge on a 1-bit input signal. Output a 1-cycle pulse.",systemverilog,false,false,false,false,
+cs_009,cs_009,cold_start,pulse_stretch_sv,"Stretch a 1-cycle input pulse to last 4 clock cycles.",systemverilog,false,false,false,false,
+cs_010,cs_010,cold_start,simple_adder_sv,"Combinational 8-bit adder. Output a+b.",systemverilog,false,false,false,false,
+proto_001,proto_001,protocol,ready_valid_pass,"Ready/valid pass-through: connect input ready/valid stream to output. Forward data and handle backpressure.",ravel,true,false,false,false,examples/ready_valid_pass.rvl
+proto_002,proto_002,protocol,register_slice,"Single-stage ready/valid register slice. Buffer one data item with backpressure passthrough.",ravel,true,false,false,false,examples/ready_valid_register_slice.rvl
+mem_001,mem_001,memory,single_port_read,"Single-port synchronous memory with 1-cycle read latency. Read from a given address each cycle.",ravel,false,false,false,false,examples/single_port_read.rvl
+ctrl_001,ctrl_001,control,fsm_3state,"Minimal 3-state FSM cycling IDLE->BUSY->DONE->IDLE on each pulse input.",ravel,false,false,false,false,examples/fsm_3state.rvl
+ctrl_002,ctrl_002,control,fsm_traffic,"2-state traffic light controller: RED for 3 cycles, GREEN for 2 cycles, repeating.",ravel,false,false,false,false,examples/fsm_traffic.rvl

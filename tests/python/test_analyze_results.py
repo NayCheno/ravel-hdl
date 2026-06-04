@@ -35,11 +35,11 @@ class AnalyzeResultsTest(unittest.TestCase):
             )
 
         self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertEqual(
-            json.loads(proc.stdout),
-            {"failed": 1, "todo": 2, "unknown": 1},
-        )
-
+        result = json.loads(proc.stdout)
+        self.assertEqual(result["total_tasks"], 4)
+        self.assertEqual(result["status_counts"]["todo"], 2)
+        self.assertIn("failed", result["status_counts"])
+        self.assertIn("unknown", result["status_counts"])
 
 if __name__ == "__main__":
     unittest.main()

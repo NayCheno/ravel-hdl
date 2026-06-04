@@ -1,0 +1,144 @@
+{
+  "name": "EdgeDetect",
+  "ports": [
+    {
+      "name": "clk",
+      "direction": "Input",
+      "ty": "Clock",
+      "span": {
+        "file": "examples/edge_detect.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 2,
+        "column": 1
+      }
+    },
+    {
+      "name": "rst",
+      "direction": "Input",
+      "ty": "Reset",
+      "span": {
+        "file": "examples/edge_detect.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 3,
+        "column": 1
+      }
+    },
+    {
+      "name": "sig",
+      "direction": "Input",
+      "ty": "Bit",
+      "span": {
+        "file": "examples/edge_detect.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 4,
+        "column": 1
+      }
+    },
+    {
+      "name": "pulse",
+      "direction": "Output",
+      "ty": "Bit",
+      "span": {
+        "file": "examples/edge_detect.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 5,
+        "column": 1
+      }
+    }
+  ],
+  "streams": [],
+  "regs": [
+    {
+      "name": "prev",
+      "ty": "Bit",
+      "reset": "0",
+      "span": {
+        "file": "examples/edge_detect.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 7,
+        "column": 1
+      }
+    },
+    {
+      "name": "out",
+      "ty": "Bit",
+      "reset": "0",
+      "span": {
+        "file": "examples/edge_detect.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 8,
+        "column": 1
+      }
+    }
+  ],
+  "wires": [],
+  "memories": [],
+  "combs": [],
+  "seqs": [
+    {
+      "clock": "clk",
+      "reset": "rst",
+      "assigns": [
+        {
+          "lhs": "prev",
+          "rhs": "sig",
+          "span": {
+            "file": "examples/edge_detect.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 11,
+            "column": 1
+          }
+        },
+        {
+          "lhs": "out",
+          "rhs": "sig == 1 && prev == 0 ? 1 : 0",
+          "span": {
+            "file": "examples/edge_detect.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 12,
+            "column": 1
+          }
+        }
+      ],
+      "memory_writes": [],
+      "memory_reads": [],
+      "whens": [],
+      "span": {
+        "file": "examples/edge_detect.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 10,
+        "column": 1
+      }
+    }
+  ],
+  "drives": [
+    {
+      "lhs": "pulse",
+      "rhs": "out",
+      "span": {
+        "file": "examples/edge_detect.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 15,
+        "column": 1
+      }
+    }
+  ],
+  "assertions": [],
+  "span": {
+    "file": "examples/edge_detect.rvl",
+    "start": 0,
+    "end": 0,
+    "line": 1,
+    "column": 1
+  }
+}

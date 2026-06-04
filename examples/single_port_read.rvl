@@ -1,0 +1,16 @@
+module SinglePortRead {
+  input clk: clock;
+  input rst: reset;
+  input addr: u4;
+  output data: u8;
+
+  memory ram: sync_mem<u8, depth=16, read_latency=1, ports=1>;
+
+  reg rdata: u8 reset 0;
+
+  seq on rising(clk) reset rst {
+    read ram[addr] -> rdata;
+  }
+
+  drive data = rdata;
+}

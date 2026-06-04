@@ -1,0 +1,30 @@
+module Fsm3State {
+  input clk: clock;
+  input rst: reset;
+  input pulse: bit;
+  output state_val: u2;
+
+  enum State {
+    Idle,
+    Busy,
+    Done
+  }
+
+  reg state: State reset Idle;
+
+  seq on rising(clk) reset rst {
+    match state {
+      Idle => {
+        state := pulse == 1 ? Busy : Idle;
+      }
+      Busy => {
+        state := Done;
+      }
+      Done => {
+        state := Idle;
+      }
+    }
+  }
+
+  drive state_val = state;
+}

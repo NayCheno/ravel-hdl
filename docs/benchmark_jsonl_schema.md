@@ -1,128 +1,107 @@
 # RavelHDL Benchmark JSONL Schema
 
-Updated: 2026-06-03.
+Updated: 2026-06-04.
 
-This document defines the seed benchmark JSONL contract used by the Python
-harness. It is a Phase 5 no-model contract: it does not imply that a model API,
-Verilator/Yosys, CIRCT/MLIR, or advanced examples are wired into the current
-gate.
+This document defines the benchmark JSONL contract used by the Python harness.
+Live model mode calls an OpenAI-compatible API and produces per-task rows with
+compiler, lint, and model metrics.
 
-Benchmark JSONL rows are run evidence, not support declarations. Graduation
-criteria for advanced tasks are tracked separately in
-`docs/benchmark_graduation_criteria_zh.md`.
+## Seed Tasks
 
-## Current Seed Output
+`benchmarks/seed_tasks.csv` columns:
 
-`scripts/run_benchmarks.py` reads `benchmarks/seed_tasks.csv` and emits one JSON
-object per line. The default mode is still placeholder-only:
+| Column | Type | Meaning |
+| --- | --- | --- |
+| `id` | string | Unique row id. |
+| `task_id` | string | Task id used as key in JSONL output. |
+| `category` | string | cold_start / protocol / memory / control / qor / traceability. |
+| `name` | string | Short human-readable name. |
+| `description` | string | One-paragraph natural-language task specification. |
+| `target` | string | `ravel` or `systemverilog` — which language the model should generate. |
+| `requires_protocol` | boolean string | Task needs ready/valid or other protocol correctness. |
+| `requires_qor` | boolean string | Task needs area/fmax/latency/throughput assertions. |
+| `requires_property` | boolean string | Task needs safety/liveness SVA properties. |
+| `requires_trace` | boolean string | Task benefits from intent-level traceability. |
+| `source_path` | string | Path to hand-written reference .rvl file, or empty. |
+
+## Current Runner Modes
+
+### `--mode todo`
+
+Emits placeholder rows:
 
 ```json
 {"task_id": "counter_001", "status": "todo"}
 ```
 
-Current fields:
+### `--mode check`
+
+Runs `ravel check --json` on each task's `source_path`. Rows include:
 
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `task_id` | string | yes | Task id copied from the seed task CSV. |
-| `status` | string | yes | Current runner status. Default mode emits `todo`. |
+| `task_id` | string | yes | From seed CSV. |
+| `status` | string | yes | `check_pass` / `check_failed` / `runner_failed` / `todo`. |
+| `category` | string | yes | From seed CSV. |
+| `name` | string | yes | From seed CSV. |
+| `target` | string | yes | From seed CSV. |
+| `source_path` | string | yes | Path to checked .rvl file. |
+| `ok` | boolean | yes | `ok` field from check JSON. |
+| `phase` | string or null | yes | `parse` / `check` from diagnostics. |
+| `diagnostic_codes` | array | yes | Diagnostic code strings. |
+| `diagnostic_count` | integer | yes | Number of diagnostics. |
+| `error` | string | on failure | Runner failure reason. |
 
-The default runner intentionally does not read source files, call `ravel`, call
-an LLM, or run EDA tools.
+### `--mode live`
 
-`benchmarks/seed_tasks.csv` now carries the planned research-task metadata
-needed by the revised RavelHDL evaluation plan:
+Calls an LLM to generate code from `description`, then checks/lints.
+Repair rounds are supported in `ravel` target mode via `--repair-rounds N`.
 
-```csv
-id,task_id,category,name,description,requires_protocol,requires_qor,requires_property,requires_trace,baseline_sv_allowed,source_path
-```
+Live rows add to the check-mode fields:
 
-The duplicated `task_id` column is kept for the current runner contract. The
-new boolean requirement columns are planning metadata for future protocol,
-property, QoR, and traceability evaluation; the Phase 5 no-model runner does
-not interpret them yet.
-
-## No-Model Check Mode
-
-`scripts/run_benchmarks.py --mode check` runs local compiler checks only:
-
-```bash
-uv run python scripts/run_benchmarks.py --mode check
-```
-
-This mode uses each task's `source_path` and invokes:
-
-```bash
-cargo run -q -p ravel-cli -- check <source_path> --json
-```
-
-It emits rows with additional fields:
-
-| Field | Type | Required in check mode | Meaning |
+| Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `category` | string | yes | Task category from the CSV, or empty string if absent. |
-| `source_path` | string | yes | RavelHDL source evaluated by local compiler check. |
-| `ok` | boolean | yes | `ok` field from `ravel check --json`, or `false` for runner failures. |
-| `phase` | string or null | yes | `parse` / `check` from diagnostics JSON, or null for runner failures. |
-| `diagnostic_codes` | array of strings | yes | Diagnostic code list extracted from diagnostics JSON. |
-| `error` | string | only on runner failure | Local process or JSON decoding error. |
-
-## Current Analysis Behavior
-
-`scripts/analyze_results.py <results.jsonl>` reads JSONL rows and prints a JSON
-object mapping each status to a count:
-
-```json
-{"todo": 2}
-```
-
-If a row omits `status`, analysis counts it as `unknown`. Status values are not
-validated yet; they are grouped as strings.
+| `model` | string | yes | Model identifier from provider config. |
+| `temperature` | float | yes | Sampling temperature (0.0 for cold-start). |
+| `parse_ok` | boolean | yes | Did source parse to AST? |
+| `check_ok` | boolean | yes | Did checker return ok? |
+| `emit_ok` | boolean | yes | Did emitter produce SV? (ravel target only) |
+| `sv_lint_ok` | boolean or null | if --lint | Did external SV linter accept the output? |
+| `sv_lint_tool` | string or null | if --lint | verilator / iverilog. |
+| `repair_iterations` | integer | yes | Number of repair rounds used. |
+| `diagnostic_codes` | array | yes | From final check. |
+| `source_chars` | integer | yes | Generated source character count. |
+| `generated_lines` | integer | yes | Generated source line count. |
+| `model_calls` | integer | yes | Total LLM API calls (1 + repairs). |
+| `elapsed_ms` | integer | yes | Wall-clock time for this task. |
+| `source_path` | string | yes | Path to generated source under build/benchmarks/. |
+| `error` | string | on failure | Runner failure reason. |
 
 ## Status Values
 
-Current status:
+| Status | Meaning |
+| --- | --- |
+| `todo` | Placeholder; no evaluation has run. |
+| `check_pass` | Compiler check passed. |
+| `check_failed` | Parser or checker returned diagnostics. |
+| `runner_failed` | File/process/JSON/model error before a result was produced. |
+| `unknown` | Analysis fallback for rows without a status field. |
 
-| Status | Produced by current runner | Meaning |
-| --- | --- | --- |
-| `todo` | yes | Placeholder row; no compiler/model/tool evaluation has run. |
-| `check_pass` | yes, in check mode | `ravel check --json` succeeded with no diagnostics. |
-| `check_failed` | yes, in check mode | Parser/checker returned diagnostics. |
-| `runner_failed` | yes, in check mode | Local file/process/JSON error before a compiler result was produced. |
-| `unknown` | analysis fallback only | Input row did not include a `status` field. |
+## Analysis
 
-Model and EDA statuses should be introduced only when the corresponding runner
-exists and has tests. Do not add vendor/model-specific values speculatively.
+`scripts/analyze_results.py` prints a JSON summary: status counts, target
+breakdown, pass rates, and (for live rows) model statistics.
 
-## Planned Future Fields
+## Compatibility
 
-Future rows may add fields, but existing `task_id` and `status` should remain
-stable:
-
-| Field | Type | Phase | Meaning |
-| --- | --- | --- | --- |
-| `diagnostics` | array | planned | Full compiler diagnostics JSON payload, if retained. |
-| `elapsed_ms` | integer | planned | Local runner wall-clock time for the task. |
-
-LLM-specific fields such as `model`, `prompt_id`, `repair_iteration`, and
-`tokens` are out of scope for benchmark JSONL until a benchmark runner actually
-emits them. The repair-loop replay fixture uses its own deterministic JSON
-output and does not change this benchmark schema.
-
-## Compatibility Rules
-
-- JSONL is UTF-8 text, one JSON object per non-empty line.
+- JSONL is UTF-8, one JSON object per non-empty line.
 - Consumers should ignore unknown fields.
-- Producers should keep `task_id` and `status` present once real runner modes
-  are added.
-- Missing `status` remains `unknown` in analysis.
-- New status values require tests and this document to be updated in the same
-  change.
+- `task_id` and `status` are always present once real runner modes are used.
+- New status values require tests and this document to be updated together.
 
 ## Validation
 
-Current schema behavior is covered by Python unittests:
-
 ```bash
 uv run python -m unittest discover -s tests/python
+cargo test --workspace
 ```
