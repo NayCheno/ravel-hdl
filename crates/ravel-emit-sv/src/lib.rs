@@ -276,9 +276,7 @@ fn emit_port_lines(module: &Module) -> Vec<String> {
         lines.push(emit_port(port));
     }
     for stream in &module.streams {
-        for (field, direction, ty) in
-            ready_valid_fields(stream.direction.clone(), &stream.payload_ty)
-        {
+        for (field, direction, ty) in ready_valid_fields(stream.direction, &stream.payload_ty) {
             lines.push(emit_stream_port(&stream.name, field, direction, &ty));
         }
     }
@@ -393,7 +391,7 @@ fn symbol_types(module: &Module) -> HashMap<String, Type> {
         symbols.insert(port.name.clone(), port.ty.clone());
     }
     for stream in &module.streams {
-        for (field, _, ty) in ready_valid_fields(stream.direction.clone(), &stream.payload_ty) {
+        for (field, _, ty) in ready_valid_fields(stream.direction, &stream.payload_ty) {
             symbols.insert(format!("{}.{}", stream.name, field), ty);
         }
     }

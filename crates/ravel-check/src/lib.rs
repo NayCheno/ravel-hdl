@@ -144,9 +144,7 @@ impl Checker {
             }
             self.stream_names.insert(stream.name.clone());
 
-            for (field, direction, ty) in
-                ready_valid_fields(stream.direction.clone(), &stream.payload_ty)
-            {
+            for (field, direction, ty) in ready_valid_fields(stream.direction, &stream.payload_ty) {
                 self.define(
                     format!("{}.{}", stream.name, field),
                     Symbol {
@@ -2981,7 +2979,7 @@ fn merge_owner_sets_silently(owners: &mut OwnerSet, additions: &OwnerSet) {
 }
 
 fn module_owned_stream_fields(stream: &ravel_ast::StreamPort) -> Vec<String> {
-    ready_valid_fields(stream.direction.clone(), &stream.payload_ty)
+    ready_valid_fields(stream.direction, &stream.payload_ty)
         .into_iter()
         .filter(|(_, direction, _)| matches!(direction, Direction::Output))
         .map(|(field, _, _)| format!("{}.{}", stream.name, field))

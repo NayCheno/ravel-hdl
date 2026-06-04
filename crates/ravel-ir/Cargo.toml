@@ -6,4 +6,8 @@ license.workspace = true
 
 [dependencies]
 ravel-ast = { path = "../ravel-ast" }
+ravel-span = { path = "../ravel-span" }
 serde.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
