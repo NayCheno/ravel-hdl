@@ -695,252 +695,79 @@ fn lower_expr(expr: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::Value;
+    use std::path::{Path, PathBuf};
 
-    #[test]
-    fn emits_counter_golden_systemverilog() {
-        let module = ravel_parser::parse_module(
-            include_str!("../../../examples/counter.rvl"),
-            "examples/counter.rvl",
+    fn workspace_path(path: impl AsRef<Path>) -> PathBuf {
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../..")
+            .join(path)
+    }
+
+    fn current_gate_examples() -> Vec<String> {
+        let payload: Value = serde_json::from_str(
+            &std::fs::read_to_string(workspace_path("examples/status.json"))
+                .expect("examples/status.json should be readable"),
         )
-        .expect("counter example should parse");
-        let diagnostics = ravel_check::check_module(&module);
+        .expect("examples/status.json should parse");
+        let entries = payload["examples"]
+            .as_array()
+            .expect("examples/status.json examples should be an array");
+        let examples: Vec<String> = entries
+            .iter()
+            .filter_map(|entry| {
+                let status = entry["status"]
+                    .as_str()
+                    .expect("example status should be a string");
+                matches!(status, "phase0_mvp_gate" | "limited_current_gate").then(|| {
+                    entry["path"]
+                        .as_str()
+                        .expect("example path should be a string")
+                        .to_owned()
+                })
+            })
+            .collect();
 
         assert!(
-            diagnostics.is_empty(),
-            "expected checked counter before emission, got {diagnostics:#?}"
+            !examples.is_empty(),
+            "examples/status.json should list at least one current gate"
         );
-        assert_eq!(
-            emit_systemverilog(&module),
-            include_str!("../../../tests/golden/counter.sv")
-        );
+        examples
+    }
+
+    fn sv_golden_path_for(example_path: &str) -> PathBuf {
+        let stem = Path::new(example_path)
+            .file_stem()
+            .expect("example path should have a file stem")
+            .to_str()
+            .expect("example file stem should be UTF-8");
+        workspace_path(format!("tests/golden/{stem}.sv"))
     }
 
     #[test]
-    fn emits_saturating_add_golden_systemverilog() {
-        let module = ravel_parser::parse_module(
-            include_str!("../../../examples/saturating_add.rvl"),
-            "examples/saturating_add.rvl",
-        )
-        .expect("saturating_add example should parse");
-        let diagnostics = ravel_check::check_module(&module);
+    fn emits_current_gate_examples_from_status() {
+        for path in current_gate_examples() {
+            let source =
+                std::fs::read_to_string(workspace_path(&path)).expect("example should be readable");
+            let module = ravel_parser::parse_module(&source, &path)
+                .unwrap_or_else(|err| panic!("{path} should parse: {err:?}"));
+            let diagnostics = ravel_check::check_module(&module);
 
-        assert!(
-            diagnostics.is_empty(),
-            "expected checked saturating_add before emission, got {diagnostics:#?}"
-        );
-        assert_eq!(
-            emit_systemverilog(&module),
-            include_str!("../../../tests/golden/saturating_add.sv")
-        );
-    }
-
-    #[test]
-    fn emits_ready_valid_pass_golden_systemverilog() {
-        let module = ravel_parser::parse_module(
-            include_str!("../../../examples/ready_valid_pass.rvl"),
-            "examples/ready_valid_pass.rvl",
-        )
-        .expect("ready/valid passthrough example should parse");
-        let diagnostics = ravel_check::check_module(&module);
-
-        assert!(
-            diagnostics.is_empty(),
-            "expected checked ready_valid_pass before emission, got {diagnostics:#?}"
-        );
-        assert_eq!(
-            emit_systemverilog(&module),
-            include_str!("../../../tests/golden/ready_valid_pass.sv")
-        );
-    }
-
-    #[test]
-    fn emits_ready_valid_fire_golden_systemverilog() {
-        let module = ravel_parser::parse_module(
-            include_str!("../../../examples/ready_valid_fire.rvl"),
-            "examples/ready_valid_fire.rvl",
-        )
-        .expect("ready/valid fire example should parse");
-        let diagnostics = ravel_check::check_module(&module);
-
-        assert!(
-            diagnostics.is_empty(),
-            "expected checked ready_valid_fire before emission, got {diagnostics:#?}"
-        );
-        assert_eq!(
-            emit_systemverilog(&module),
-            include_str!("../../../tests/golden/ready_valid_fire.sv")
-        );
-    }
-
-    #[test]
-    fn emits_ready_valid_when_golden_systemverilog() {
-        let module = ravel_parser::parse_module(
-            include_str!("../../../examples/ready_valid_when.rvl"),
-            "examples/ready_valid_when.rvl",
-        )
-        .expect("ready/valid when example should parse");
-        let diagnostics = ravel_check::check_module(&module);
-
-        assert!(
-            diagnostics.is_empty(),
-            "expected checked ready_valid_when before emission, got {diagnostics:#?}"
-        );
-        assert_eq!(
-            emit_systemverilog(&module),
-            include_str!("../../../tests/golden/ready_valid_when.sv")
-        );
-    }
-
-    #[test]
-    fn emits_seq_when_else_golden_systemverilog() {
-        let module = ravel_parser::parse_module(
-            include_str!("../../../examples/seq_when_else.rvl"),
-            "examples/seq_when_else.rvl",
-        )
-        .expect("seq_when_else example should parse");
-        let diagnostics = ravel_check::check_module(&module);
-
-        assert!(
-            diagnostics.is_empty(),
-            "expected checked seq_when_else before emission, got {diagnostics:#?}"
-        );
-        assert_eq!(
-            emit_systemverilog(&module),
-            include_str!("../../../tests/golden/seq_when_else.sv")
-        );
-    }
-
-    #[test]
-    fn emits_seq_when_else_memory_golden_systemverilog() {
-        let module = ravel_parser::parse_module(
-            include_str!("../../../examples/seq_when_else_memory.rvl"),
-            "examples/seq_when_else_memory.rvl",
-        )
-        .expect("seq_when_else_memory example should parse");
-        let diagnostics = ravel_check::check_module(&module);
-
-        assert!(
-            diagnostics.is_empty(),
-            "expected checked seq_when_else_memory before emission, got {diagnostics:#?}"
-        );
-        assert_eq!(
-            emit_systemverilog(&module),
-            include_str!("../../../tests/golden/seq_when_else_memory.sv")
-        );
-    }
-
-    #[test]
-    fn emits_nested_seq_when_golden_systemverilog() {
-        let module = ravel_parser::parse_module(
-            include_str!("../../../examples/nested_seq_when.rvl"),
-            "examples/nested_seq_when.rvl",
-        )
-        .expect("nested_seq_when example should parse");
-        let diagnostics = ravel_check::check_module(&module);
-
-        assert!(
-            diagnostics.is_empty(),
-            "expected checked nested_seq_when before emission, got {diagnostics:#?}"
-        );
-        assert_eq!(
-            emit_systemverilog(&module),
-            include_str!("../../../tests/golden/nested_seq_when.sv")
-        );
-    }
-
-    #[test]
-    fn emits_deep_nested_seq_when_golden_systemverilog() {
-        let module = ravel_parser::parse_module(
-            include_str!("../../../examples/deep_nested_seq_when.rvl"),
-            "examples/deep_nested_seq_when.rvl",
-        )
-        .expect("deep_nested_seq_when example should parse");
-        let diagnostics = ravel_check::check_module(&module);
-
-        assert!(
-            diagnostics.is_empty(),
-            "expected checked deep_nested_seq_when before emission, got {diagnostics:#?}"
-        );
-        assert_eq!(
-            emit_systemverilog(&module),
-            include_str!("../../../tests/golden/deep_nested_seq_when.sv")
-        );
-    }
-
-    #[test]
-    fn emits_seq_else_if_golden_systemverilog() {
-        let module = ravel_parser::parse_module(
-            include_str!("../../../examples/seq_else_if.rvl"),
-            "examples/seq_else_if.rvl",
-        )
-        .expect("seq_else_if example should parse");
-        let diagnostics = ravel_check::check_module(&module);
-
-        assert!(
-            diagnostics.is_empty(),
-            "expected checked seq_else_if before emission, got {diagnostics:#?}"
-        );
-        assert_eq!(
-            emit_systemverilog(&module),
-            include_str!("../../../tests/golden/seq_else_if.sv")
-        );
-    }
-
-    #[test]
-    fn emits_nested_sync_memory_golden_systemverilog() {
-        let module = ravel_parser::parse_module(
-            include_str!("../../../examples/nested_sync_memory.rvl"),
-            "examples/nested_sync_memory.rvl",
-        )
-        .expect("nested_sync_memory example should parse");
-        let diagnostics = ravel_check::check_module(&module);
-
-        assert!(
-            diagnostics.is_empty(),
-            "expected checked nested_sync_memory before emission, got {diagnostics:#?}"
-        );
-        assert_eq!(
-            emit_systemverilog(&module),
-            include_str!("../../../tests/golden/nested_sync_memory.sv")
-        );
-    }
-
-    #[test]
-    fn emits_guarded_sync_memory_golden_systemverilog() {
-        let module = ravel_parser::parse_module(
-            include_str!("../../../examples/guarded_sync_memory.rvl"),
-            "examples/guarded_sync_memory.rvl",
-        )
-        .expect("guarded_sync_memory example should parse");
-        let diagnostics = ravel_check::check_module(&module);
-
-        assert!(
-            diagnostics.is_empty(),
-            "expected checked guarded_sync_memory before emission, got {diagnostics:#?}"
-        );
-        assert_eq!(
-            emit_systemverilog(&module),
-            include_str!("../../../tests/golden/guarded_sync_memory.sv")
-        );
-    }
-
-    #[test]
-    fn emits_single_port_memory_golden_systemverilog() {
-        let module = ravel_parser::parse_module(
-            include_str!("../../../examples/single_port_mem.rvl"),
-            "examples/single_port_mem.rvl",
-        )
-        .expect("single_port_mem example should parse");
-        let diagnostics = ravel_check::check_module(&module);
-
-        assert!(
-            diagnostics.is_empty(),
-            "expected checked single_port_mem before emission, got {diagnostics:#?}"
-        );
-        assert_eq!(
-            emit_systemverilog(&module),
-            include_str!("../../../tests/golden/single_port_mem.sv")
-        );
+            assert!(
+                diagnostics.is_empty(),
+                "expected checked {path} before emission, got {diagnostics:#?}"
+            );
+            assert!(
+                check_emit_supported(&module).is_empty(),
+                "expected {path} emit support"
+            );
+            assert_eq!(
+                emit_systemverilog(&module),
+                std::fs::read_to_string(sv_golden_path_for(&path))
+                    .expect("SV golden should be readable"),
+                "{path}"
+            );
+        }
     }
 
     #[test]
@@ -979,75 +806,6 @@ mod tests {
         assert_eq!(
             emit_systemverilog(&module),
             include_str!("../../../tests/golden/limited_wire_comb_assert.sv")
-        );
-    }
-
-    #[test]
-    fn emits_fsm_minimal_golden_systemverilog() {
-        let module = ravel_parser::parse_module(
-            include_str!("../../../examples/fsm_minimal.rvl"),
-            "examples/fsm_minimal.rvl",
-        )
-        .expect("fsm_minimal example should parse");
-        let diagnostics = ravel_check::check_module(&module);
-
-        assert!(
-            diagnostics.is_empty(),
-            "expected checked fsm_minimal before emission, got {diagnostics:#?}"
-        );
-        assert!(
-            check_emit_supported(&module).is_empty(),
-            "expected fsm_minimal emit support"
-        );
-        assert_eq!(
-            emit_systemverilog(&module),
-            include_str!("../../../tests/golden/fsm_minimal.sv")
-        );
-    }
-
-    #[test]
-    fn emits_fsm_memory_golden_systemverilog() {
-        let module = ravel_parser::parse_module(
-            include_str!("../../../examples/fsm_memory.rvl"),
-            "examples/fsm_memory.rvl",
-        )
-        .expect("fsm_memory example should parse");
-        let diagnostics = ravel_check::check_module(&module);
-
-        assert!(
-            diagnostics.is_empty(),
-            "expected checked fsm_memory before emission, got {diagnostics:#?}"
-        );
-        assert!(
-            check_emit_supported(&module).is_empty(),
-            "expected fsm_memory emit support"
-        );
-        assert_eq!(
-            emit_systemverilog(&module),
-            include_str!("../../../tests/golden/fsm_memory.sv")
-        );
-    }
-
-    #[test]
-    fn emits_fsm_memory_guarded_golden_systemverilog() {
-        let module = ravel_parser::parse_module(
-            include_str!("../../../examples/fsm_memory_guarded.rvl"),
-            "examples/fsm_memory_guarded.rvl",
-        )
-        .expect("fsm_memory_guarded example should parse");
-        let diagnostics = ravel_check::check_module(&module);
-
-        assert!(
-            diagnostics.is_empty(),
-            "expected checked fsm_memory_guarded before emission, got {diagnostics:#?}"
-        );
-        assert!(
-            check_emit_supported(&module).is_empty(),
-            "expected fsm_memory_guarded emit support"
-        );
-        assert_eq!(
-            emit_systemverilog(&module),
-            include_str!("../../../tests/golden/fsm_memory_guarded.sv")
         );
     }
 

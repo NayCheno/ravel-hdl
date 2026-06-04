@@ -107,6 +107,19 @@ def sv_golden_for(example_path: str) -> str:
     return f"tests/golden/{stem}.sv"
 
 
+def current_gate_sv_golden_paths() -> set[str]:
+    goldens: set[str] = set()
+    for entry in example_entries():
+        status = entry.get("status")
+        path = entry.get("path")
+        if (
+            status in {"phase0_mvp_gate", "limited_current_gate"}
+            and isinstance(path, str)
+        ):
+            goldens.add(sv_golden_for(path))
+    return goldens
+
+
 def ast_json_golden_for(example_path: str) -> str:
     stem = Path(example_path).stem
     return f"tests/golden/ast_{stem}.json"
@@ -292,6 +305,9 @@ class ExampleStatusTest(unittest.TestCase):
     def test_current_gates_have_emit_sv_crate_golden_coverage(self) -> None:
         emit_sv_lib = EMIT_SV_LIB.read_text(encoding="utf-8")
 
+        self.assertIn("emits_current_gate_examples_from_status", emit_sv_lib)
+        self.assertIn("sv_golden_path_for", emit_sv_lib)
+
         for entry in example_entries():
             path = entry["path"]
             status = entry["status"]
@@ -299,8 +315,7 @@ class ExampleStatusTest(unittest.TestCase):
             golden = sv_golden_for(path)
 
             if status in {"phase0_mvp_gate", "limited_current_gate"}:
-                self.assertIn(f'include_str!("../../../{path}")', emit_sv_lib)
-                self.assertIn(f'include_str!("../../../{golden}")', emit_sv_lib)
+                self.assertTrue((ROOT / golden).is_file(), golden)
             elif status == "advanced_design_target":
                 self.assertNotIn(f'include_str!("../../../{path}")', emit_sv_lib)
                 self.assertNotIn(f'include_str!("../../../{golden}")', emit_sv_lib)
@@ -309,11 +324,18 @@ class ExampleStatusTest(unittest.TestCase):
         cli_test = CLI_TEST.read_text(encoding="utf-8")
         emit_sv_lib = EMIT_SV_LIB.read_text(encoding="utf-8")
         tests_readme = (ROOT / "tests" / "README.md").read_text(encoding="utf-8")
+        dynamic_goldens = current_gate_sv_golden_paths()
+        has_dynamic_emit_sv_test = (
+            "emits_current_gate_examples_from_status" in emit_sv_lib
+            and "sv_golden_path_for" in emit_sv_lib
+        )
 
         for golden in sorted(checked_in_sv_golden_paths()):
             include = f'include_str!("../../../{golden}")'
             self.assertTrue(
-                include in cli_test or include in emit_sv_lib,
+                (golden in dynamic_goldens and has_dynamic_emit_sv_test)
+                or include in cli_test
+                or include in emit_sv_lib,
                 f"{golden} must be referenced by a Rust golden test",
             )
             self.assertIn(golden, tests_readme, f"{golden} must be documented")

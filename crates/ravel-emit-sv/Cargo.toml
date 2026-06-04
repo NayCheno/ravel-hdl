@@ -11,3 +11,4 @@ ravel-diagnostics = { path = "../ravel-diagnostics" }
 [dev-dependencies]
 ravel-check = { path = "../ravel-check" }
 ravel-parser = { path = "../ravel-parser" }
+serde_json = { workspace = true }

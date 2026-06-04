@@ -1274,6 +1274,38 @@ uv run python -m unittest tests.python.test_issue_backlog
 git diff --check
 ```
 
+### G-51 从 examples 状态索引派生 ravel-emit-sv current-gate golden 比对（已完成）
+
+范围：
+
+- 将 `crates/ravel-emit-sv/src/lib.rs` 中 current-gate source/SV golden 比对收敛为
+  读取 `examples/status.json`。
+- 保留 limited `wire` / `comb` / `assert`、direct helper-call、binary helper-call、
+  comparison、ternary、boolean lowering 等专项 emitter tests 的显式 fixtures。
+- 更新 `tests/python/test_example_status.py`，允许 current-gate SV goldens 由
+  `ravel-emit-sv` crate-local dynamic status test 证明，同时继续要求 checked-in
+  SV goldens 在 `tests/README.md` 中记录。
+- 不修改 SystemVerilog output、goldens、examples、parser/checker/emitter 行为或
+  validation commands。
+
+验收：
+
+- 新增 current gate 和 `<stem>.sv` 后，`ravel-emit-sv` crate-local source/SV
+  比对自动覆盖该 gate。
+- helper-lowering / limited-surface 等非 current-gate emitter goldens 仍必须显式
+  登记到 emitter crate tests。
+
+验证：
+
+```bash
+cargo fmt --all --check
+cargo test -p ravel-emit-sv emits_current_gate_examples_from_status
+cargo test -p ravel-emit-sv
+uv run python -m unittest tests.python.test_example_status
+uv run python -m unittest tests.python.test_issue_backlog
+git diff --check
+```
+
 ## Phase 1：Parser / AST Hardening
 
 ### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态（已完成）

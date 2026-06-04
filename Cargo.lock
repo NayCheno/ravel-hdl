@@ -194,6 +194,7 @@ dependencies = [
  "ravel-check",
  "ravel-diagnostics",
  "ravel-parser",
+ "serde_json",
 ]
 
 [[package]]
