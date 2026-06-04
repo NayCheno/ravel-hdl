@@ -90,6 +90,7 @@
     "examples/fsm_memory.rvl",
     "examples/fsm_memory_guarded.rvl",
     "examples/fsm_minimal.rvl",
+    "examples/fsm_priority_arbiter_2.rvl",
     "examples/fsm_traffic.rvl",
     "examples/guarded_sync_memory.rvl",
     "examples/invalid/bad_clock_type.rvl",
@@ -233,6 +234,7 @@
     "tests/golden/ast_fsm_memory.json",
     "tests/golden/ast_fsm_memory_guarded.json",
     "tests/golden/ast_fsm_minimal.json",
+    "tests/golden/ast_fsm_priority_arbiter_2.json",
     "tests/golden/ast_fsm_traffic.json",
     "tests/golden/ast_guarded_sync_memory.json",
     "tests/golden/ast_nested_seq_when.json",
@@ -306,6 +308,7 @@
     "tests/golden/check_fsm_memory.json",
     "tests/golden/check_fsm_memory_guarded.json",
     "tests/golden/check_fsm_minimal.json",
+    "tests/golden/check_fsm_priority_arbiter_2.json",
     "tests/golden/check_fsm_traffic.json",
     "tests/golden/check_guarded_sync_memory.json",
     "tests/golden/check_helper_operand_type_mismatch.json",
@@ -394,6 +397,7 @@
     "tests/golden/format_fsm_memory.rvl",
     "tests/golden/format_fsm_memory_guarded.rvl",
     "tests/golden/format_fsm_minimal.rvl",
+    "tests/golden/format_fsm_priority_arbiter_2.rvl",
     "tests/golden/format_fsm_traffic.rvl",
     "tests/golden/format_guarded_sync_memory.rvl",
     "tests/golden/format_limited_wire_comb_assert.rvl",
@@ -418,6 +422,7 @@
     "tests/golden/fsm_memory.sv",
     "tests/golden/fsm_memory_guarded.sv",
     "tests/golden/fsm_minimal.sv",
+    "tests/golden/fsm_priority_arbiter_2.sv",
     "tests/golden/fsm_traffic.sv",
     "tests/golden/guarded_sync_memory.sv",
     "tests/golden/limited_wire_comb_assert.sv",
@@ -467,5 +472,5 @@
     "tests/python/test_validation_doc.py",
     "uv.lock"
   ],
-  "count": 466
+  "count": 471
 }
