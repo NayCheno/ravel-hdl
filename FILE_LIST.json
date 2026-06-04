@@ -80,6 +80,7 @@
     "docs/sync_memory_slice_plan_zh.md",
     "examples/counter.rvl",
     "examples/deep_nested_seq_when.rvl",
+    "examples/dual_port_mem.rvl",
     "examples/fsm_arbiter.rvl",
     "examples/fsm_memory.rvl",
     "examples/fsm_memory_guarded.rvl",
@@ -214,6 +215,7 @@
     "tests/fixtures/repair_missing_drive_replay.json",
     "tests/golden/ast_counter.json",
     "tests/golden/ast_deep_nested_seq_when.json",
+    "tests/golden/ast_dual_port_mem.json",
     "tests/golden/ast_fsm_memory.json",
     "tests/golden/ast_fsm_memory_guarded.json",
     "tests/golden/ast_fsm_minimal.json",
@@ -268,6 +270,7 @@
     "tests/golden/check_drive_param.json",
     "tests/golden/check_drive_register.json",
     "tests/golden/check_drive_undeclared.json",
+    "tests/golden/check_dual_port_mem.json",
     "tests/golden/check_duplicate_drive.json",
     "tests/golden/check_duplicate_enum_decl.json",
     "tests/golden/check_duplicate_enum_variant.json",
@@ -352,9 +355,11 @@
     "tests/golden/counter.sv",
     "tests/golden/deep_nested_seq_when.sv",
     "tests/golden/direct_helper_lowering.sv",
+    "tests/golden/dual_port_mem.sv",
     "tests/golden/enum_ternary_lowering.sv",
     "tests/golden/format_counter.rvl",
     "tests/golden/format_deep_nested_seq_when.rvl",
+    "tests/golden/format_dual_port_mem.rvl",
     "tests/golden/format_fsm_memory.rvl",
     "tests/golden/format_fsm_memory_guarded.rvl",
     "tests/golden/format_fsm_minimal.rvl",
@@ -406,5 +411,5 @@
     "tests/python/test_validation_doc.py",
     "uv.lock"
   ],
-  "count": 405
+  "count": 410
 }

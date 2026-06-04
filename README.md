@@ -126,6 +126,7 @@ operations inside match branches. `examples/fsm_memory_guarded.rvl` covers
 branch-local `when` guards around those memory operations; larger
 arbiter/control examples remain design targets.
 `examples/single_port_mem.rvl` is a limited single-port sync memory gate,
+`examples/dual_port_mem.rvl` is a limited two-port sync memory gate,
 `examples/guarded_sync_memory.rvl` covers sync memory operations inside a
 one-level guard, and `examples/seq_when_else_memory.rvl` covers the
 corresponding `when/else` branch form. Memory method-call syntax remains
