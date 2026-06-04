@@ -212,6 +212,59 @@ Sequential `match` 和 FSM 专用语义仍是后续研究目标。当前 parser 
 锁定 `examples/invalid/unsupported_seq_match.rvl`，advanced
 `examples/fsm_arbiter.rvl` 仍不是 pass gate。
 
+### Future Concrete Syntax Sketch
+
+以下 syntax sketch 是后续实现目标，不是当前 `grammar/ravel_core.ebnf` 的 current
+core syntax。实现前不得把它写入 canonical profile 的默认生成子集。
+
+最小 enum/state 声明候选：
+
+```ravel
+enum State {
+  Idle,
+  Busy,
+  Done,
+}
+
+reg state: State reset Idle;
+```
+
+最小 sequential `match` 候选：
+
+```ravel
+seq on rising(clk) reset rst {
+  match state {
+    Idle => {
+      when start {
+        state := Busy;
+      }
+    }
+    Busy => {
+      when done {
+        state := Done;
+      }
+    }
+    default => {
+      state := Idle;
+    }
+  }
+}
+```
+
+约束：
+
+- `match` 第一版只允许出现在 `seq` reset-else 分支内。
+- `match` subject 第一版只允许 enum/state register，不接受 arbitrary raw expression。
+- case label 第一版只允许 enum variant 或 `default`。
+- case body 第一版复用当前 supported seq statements：ordinary seq assignment、
+  one-level `when` / `when else` 和一层 nested `when`；memory operations 是否允许
+  必须由独立 owner tests 决定。
+- `else if`、fallthrough、pattern guard、range pattern、tuple pattern 和 implicit
+  default 都不是第一版目标。
+- formatter 必须输出显式 `match` block，不把 `match` 重写为 nested `when`。
+- emitter 第一版可以直接 lower 为 SystemVerilog `case`，也可以先经未来 IR；但
+  CIRCT/MLIR 不能是第一版必需依赖。
+
 必须决策：
 
 - dispatch model：`match` 是否只允许匹配 enum/state register，还是允许任意

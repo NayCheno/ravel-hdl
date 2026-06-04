@@ -274,11 +274,34 @@ git diff --check
 uv run python -m unittest tests.python.test_file_list
 ```
 
-### P7D-02 实现最小 `match` / FSM 垂直切片
+### P7D-02 冻结最小 `match` / FSM concrete syntax（已完成）
 
 范围：
 
-- 只在 P7D-01 的 dispatch/state/exhaustiveness 决策确认后实施。
+- 在 `docs/seq_control_flow_semantics_zh.md` 记录 future syntax sketch，不修改
+  current grammar。
+- 约束第一版 enum/state declaration、sequential `match` 位置、subject、case label、
+  default branch、case body 和 lowering boundary。
+- 明确 syntax sketch 不是 canonical profile 默认生成子集，也不是 current support。
+
+验收：
+
+- 文档给出 small FSM syntax sketch，但继续保留 `RVL0007` unsupported behavior。
+- 不修改 parser/checker/emitter 行为。
+- 不把 `examples/fsm_arbiter.rvl` 加入 pass gate。
+
+验证：
+
+```bash
+git diff --check
+uv run python -m unittest tests.python.test_file_list
+```
+
+### P7D-03 实现最小 `match` / FSM 垂直切片
+
+范围：
+
+- 只在 P7D-01/P7D-02 的 dispatch/state/exhaustiveness/syntax 决策确认后实施。
 - 首个 gate 必须是 small FSM example，不直接使用 `examples/fsm_arbiter.rvl`。
 - 不引入 CIRCT/MLIR、Verilator 或 Yosys 必需依赖。
 - 不升级 pipeline/FIFO/ready-valid scheduling。
