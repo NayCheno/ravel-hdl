@@ -27,8 +27,9 @@
 
 - 更深 nested `when`；
 - `match` / FSM dispatch；
-- remaining enum/state transition semantics、RHS enum literal assignment 和 SV
-  enum lowering；`emit-sv` 当前对 enum skeleton 报告 `RVL0901`。
+- remaining enum/state transition semantics、compound RHS enum expression 和 SV enum
+  lowering；direct enum register assignment variant 已由 checker 覆盖，`emit-sv`
+  当前对 enum skeleton 报告 `RVL0901`。
 - `else if`；
 - `comb` 或 module scope 中的 `when`；
 - ready/valid pipeline/FIFO scheduling 或 memory method-call control semantics。
@@ -312,7 +313,8 @@ seq on rising(clk) reset rst {
 slice 的 parser/checker/emitter/golden tests 全部落地。
 
 `RVL0008` 当前保留给 unsupported top-level enum declaration；module-scope enum
-declaration skeleton 已进入 parser/AST/formatter，但不包含完整 checker enum/state
+declaration skeleton 已进入 parser/AST/formatter；checker 只覆盖 enum declaration、
+reset variant 和 direct enum register assignment 的小切片，不包含完整 enum/state
 semantics 或 SV enum lowering；`emit-sv` 当前用 `RVL0901` 拒绝 enum skeleton。
 
 `RVL0009` 当前保留给 unterminated enum declaration block。

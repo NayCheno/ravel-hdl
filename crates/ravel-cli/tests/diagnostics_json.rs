@@ -343,6 +343,10 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_bad_enum_reset_variant.json"),
         ),
         (
+            "examples/invalid/bad_enum_assignment_variant.rvl",
+            include_str!("../../../tests/golden/check_bad_enum_assignment_variant.json"),
+        ),
+        (
             "examples/invalid/unsupported_enum_decl.rvl",
             include_str!("../../../tests/golden/check_unsupported_enum_decl_parse_error.json"),
         ),
@@ -579,6 +583,13 @@ fn enum_declaration_diagnostics_json_preserve_spans_and_hints() {
             "RVL0104",
             8,
             "reset value `Done` is not a variant of enum `State`",
+            "Use one of: Idle, Busy.",
+        ),
+        (
+            "examples/invalid/bad_enum_assignment_variant.rvl",
+            "RVL0105",
+            13,
+            "assignment value `Done` is not a variant of enum `State`",
             "Use one of: Idle, Busy.",
         ),
     ];
@@ -1929,6 +1940,10 @@ fn checker_json_covers_current_code_taxonomy() {
         ("examples/invalid/empty_reset.rvl", "RVL0102"),
         ("examples/invalid/unknown_enum_reg_type.rvl", "RVL0103"),
         ("examples/invalid/bad_enum_reset_variant.rvl", "RVL0104"),
+        (
+            "examples/invalid/bad_enum_assignment_variant.rvl",
+            "RVL0105",
+        ),
         ("examples/invalid/missing_drive.rvl", "RVL0201"),
         ("examples/invalid/drive_input.rvl", "RVL0202"),
         ("examples/invalid/duplicate_drive.rvl", "RVL0203"),

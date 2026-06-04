@@ -755,7 +755,12 @@ impl Checker {
     fn check_rhs_references(&mut self, module: &Module) {
         for seq in &module.seqs {
             for assign in &seq.assigns {
-                self.check_rhs_symbols(assign.rhs_expr.as_ref(), &assign.rhs, &assign.span);
+                self.check_assignment_rhs_symbols(
+                    &assign.lhs,
+                    assign.rhs_expr.as_ref(),
+                    &assign.rhs,
+                    &assign.span,
+                );
             }
             for write in &seq.memory_writes {
                 self.check_rhs_symbols(write.addr_expr.as_ref(), &write.addr, &write.span);
@@ -774,12 +779,22 @@ impl Checker {
 
         for comb in &module.combs {
             for assign in &comb.assigns {
-                self.check_rhs_symbols(assign.rhs_expr.as_ref(), &assign.rhs, &assign.span);
+                self.check_assignment_rhs_symbols(
+                    &assign.lhs,
+                    assign.rhs_expr.as_ref(),
+                    &assign.rhs,
+                    &assign.span,
+                );
             }
         }
 
         for drive in &module.drives {
-            self.check_rhs_symbols(drive.rhs_expr.as_ref(), &drive.rhs, &drive.span);
+            self.check_assignment_rhs_symbols(
+                &drive.lhs,
+                drive.rhs_expr.as_ref(),
+                &drive.rhs,
+                &drive.span,
+            );
         }
     }
 
@@ -789,6 +804,7 @@ impl Checker {
                 self.check_assignment_expr_constraints(
                     &assign.lhs,
                     assign.rhs_expr.as_ref(),
+                    &assign.rhs,
                     &assign.span,
                 );
             }
@@ -802,6 +818,7 @@ impl Checker {
                 self.check_assignment_expr_constraints(
                     &assign.lhs,
                     assign.rhs_expr.as_ref(),
+                    &assign.rhs,
                     &assign.span,
                 );
             }
@@ -811,6 +828,7 @@ impl Checker {
             self.check_assignment_expr_constraints(
                 &drive.lhs,
                 drive.rhs_expr.as_ref(),
+                &drive.rhs,
                 &drive.span,
             );
         }
@@ -840,7 +858,12 @@ impl Checker {
         whens: &[ravel_ast::SeqWhen],
     ) {
         for assign in assigns {
-            self.check_rhs_symbols(assign.rhs_expr.as_ref(), &assign.rhs, &assign.span);
+            self.check_assignment_rhs_symbols(
+                &assign.lhs,
+                assign.rhs_expr.as_ref(),
+                &assign.rhs,
+                &assign.span,
+            );
         }
         for write in writes {
             self.check_rhs_symbols(write.addr_expr.as_ref(), &write.addr, &write.span);
@@ -871,6 +894,7 @@ impl Checker {
             self.check_assignment_expr_constraints(
                 &assign.lhs,
                 assign.rhs_expr.as_ref(),
+                &assign.rhs,
                 &assign.span,
             );
         }
@@ -1178,8 +1202,13 @@ impl Checker {
         &mut self,
         lhs: &str,
         rhs_expr: Option<&Expr>,
+        rhs: &str,
         span: &Span,
     ) {
+        if self.check_enum_assignment_constraints(lhs, rhs_expr, rhs, span) {
+            return;
+        }
+
         match rhs_expr {
             Some(Expr::IntLiteral(value)) => self.check_int_literal_fit(lhs, value, span),
             Some(Expr::Ident(rhs)) => {
@@ -1188,6 +1217,61 @@ impl Checker {
             Some(expr) => self.check_inferred_expression_assignment_compatibility(lhs, expr, span),
             _ => {}
         }
+    }
+
+    fn check_enum_assignment_constraints(
+        &mut self,
+        lhs: &str,
+        rhs_expr: Option<&Expr>,
+        rhs: &str,
+        span: &Span,
+    ) -> bool {
+        let Some(enum_name) = self.enum_register_type(lhs) else {
+            return false;
+        };
+
+        let Some(value) = simple_ident_rhs(rhs_expr, rhs) else {
+            let variants = self.enum_variant_list(&enum_name);
+            self.error(
+                "RVL0105",
+                format!(
+                    "enum register `{lhs}` assignment must use a variant of enum `{enum_name}` or a same-typed enum signal"
+                ),
+                Some(span.clone()),
+            )
+            .with_hint(format!("Use one of: {variants}."));
+            return true;
+        };
+
+        if self.enum_has_variant(&enum_name, &value) {
+            return true;
+        }
+
+        if let Some(source_ty) = self.symbols.get(&value).map(|symbol| symbol.ty.clone()) {
+            if source_ty == Type::Custom(enum_name.clone()) {
+                return true;
+            }
+
+            self.error(
+                "RVL0105",
+                format!(
+                    "cannot assign `{value}` of type {} to enum register `{lhs}` of type `{enum_name}`",
+                    type_label(&source_ty)
+                ),
+                Some(span.clone()),
+            )
+            .with_hint("Use a variant of the target enum or a same-typed enum signal.");
+            return true;
+        }
+
+        let variants = self.enum_variant_list(&enum_name);
+        self.error(
+            "RVL0105",
+            format!("assignment value `{value}` is not a variant of enum `{enum_name}`"),
+            Some(span.clone()),
+        )
+        .with_hint(format!("Use one of: {variants}."));
+        true
     }
 
     fn check_int_literal_fit(&mut self, lhs: &str, value: &str, span: &Span) {
@@ -1691,6 +1775,26 @@ impl Checker {
         }
     }
 
+    fn check_assignment_rhs_symbols(
+        &mut self,
+        lhs: &str,
+        rhs_expr: Option<&Expr>,
+        rhs: &str,
+        span: &Span,
+    ) {
+        if let Some(enum_name) = self.enum_register_type(lhs) {
+            if let Some(value) = simple_ident_rhs(rhs_expr, rhs) {
+                if self.enum_has_variant(&enum_name, &value)
+                    || (!self.symbols.contains_key(&value) && !is_rhs_builtin(&value))
+                {
+                    return;
+                }
+            }
+        }
+
+        self.check_rhs_symbols(rhs_expr, rhs, span);
+    }
+
     fn check_expr_symbols(&mut self, expr: &Expr, span: &Span, reported: &mut HashSet<String>) {
         match expr {
             Expr::Ident(name) => self.check_rhs_ident(name, span, reported),
@@ -1913,6 +2017,32 @@ impl Checker {
 
     fn is_declared_ready_valid_fire_field(&self, label: &str) -> bool {
         ready_valid_fire_stream(label).is_some_and(|stream| self.stream_names.contains(stream))
+    }
+
+    fn enum_register_type(&self, lhs: &str) -> Option<String> {
+        let symbol = self.symbols.get(lhs)?;
+        if symbol.kind != SymbolKind::Reg {
+            return None;
+        }
+        let Type::Custom(enum_name) = &symbol.ty else {
+            return None;
+        };
+        self.enum_types
+            .contains_key(enum_name)
+            .then(|| enum_name.clone())
+    }
+
+    fn enum_has_variant(&self, enum_name: &str, value: &str) -> bool {
+        self.enum_types
+            .get(enum_name)
+            .is_some_and(|enum_info| enum_info.variants.contains_key(value))
+    }
+
+    fn enum_variant_list(&self, enum_name: &str) -> String {
+        self.enum_types
+            .get(enum_name)
+            .map(|enum_info| enum_info.variant_order.join(", "))
+            .unwrap_or_default()
     }
 
     fn check_clock_reset(&mut self, module: &Module) {
@@ -2306,6 +2436,29 @@ fn type_label(ty: &Type) -> String {
     }
 }
 
+fn simple_ident_rhs(rhs_expr: Option<&Expr>, rhs: &str) -> Option<String> {
+    if let Some(Expr::Ident(name)) = rhs_expr {
+        return Some(name.clone());
+    }
+    let trimmed = rhs.trim();
+    if is_simple_ident(trimmed) {
+        Some(trimmed.to_string())
+    } else {
+        None
+    }
+}
+
+fn is_simple_ident(value: &str) -> bool {
+    let mut chars = value.chars();
+    let Some(first) = chars.next() else {
+        return false;
+    };
+    if !(first.is_ascii_alphabetic() || first == '_') {
+        return false;
+    }
+    chars.all(|ch| ch.is_ascii_alphanumeric() || ch == '_')
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2354,6 +2507,38 @@ module EnumStateReset {
         assert!(
             diagnostics.is_empty(),
             "expected enum reset variant to check, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn accepts_enum_reg_direct_variant_assignment() {
+        let diagnostics = diagnostics_for(
+            r#"
+module EnumStateAssign {
+  input clk: clock;
+  input rst: reset;
+  enum State {
+    Idle,
+    Busy,
+  }
+
+  output y: bit;
+  reg state: State reset Idle;
+  reg next: State reset Busy;
+
+  seq on rising(clk) reset rst {
+    state := Busy;
+    next := state;
+  }
+
+  drive y = 0;
+}
+"#,
+        );
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected enum assignment to check, got {diagnostics:#?}"
         );
     }
 
@@ -2423,6 +2608,33 @@ module BadEnumResetVariant {
 "#,
         );
         assert!(codes(&bad_reset).contains(&"RVL0104"));
+
+        let bad_assignment = diagnostics_for(
+            r#"
+module BadEnumAssignmentVariant {
+  input clk: clock;
+  input rst: reset;
+  enum State {
+    Idle,
+    Busy,
+  }
+
+  output y: bit;
+  reg state: State reset Idle;
+
+  seq on rising(clk) reset rst {
+    state := Done;
+  }
+
+  drive y = 0;
+}
+"#,
+        );
+        assert!(codes(&bad_assignment).contains(&"RVL0105"));
+        assert!(
+            !codes(&bad_assignment).contains(&"RVL0501"),
+            "bad enum variant should use enum assignment diagnostics, got {bad_assignment:#?}"
+        );
     }
 
     #[test]

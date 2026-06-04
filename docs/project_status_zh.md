@@ -26,7 +26,7 @@ RavelHDL 是一门人类可读、LLM 易生成、编译器可严格检查的硬�
 
 - `wire` / `comb` 是 v0.1 limited seed surface：parser/AST 接收 `wire name: type;` 和 `comb { lhs = rhs; }`，checker 检查 LHS 是否为已声明 wire、是否重复赋值、是否错误赋给 output/reg/input，并对 RHS 做保守未声明标识符扫描和当前 parsed expression 小切片检查；SystemVerilog emitter 生成 wire declaration 和 `always_comb`。多数 RHS 语义仍是 raw string，没有完整表达式 parser、完整宽度/类型检查、latch 分析或综合 gate。
 - `assert` 目前只是 parser/AST skeleton；checker 不检查 property 语义，SystemVerilog emitter 仅保留为注释，不等价于 formal assertion 支持，也不是当前 validation gate。
-- module-scope `enum` declaration 目前是 parser/AST/formatter skeleton，并在 `ast-json` 中可见；checker 只检查 duplicate enum / duplicate variant、unknown enum reg type 和 enum reset variant；`emit-sv` 对 enum skeleton 报告 `RVL0901`，不输出未 lower 的 enum SV；RHS enum literal assignment 和 FSM support 仍未实现。
+- module-scope `enum` declaration 目前是 parser/AST/formatter skeleton，并在 `ast-json` 中可见；checker 检查 duplicate enum / duplicate variant、unknown enum reg type、enum reset variant 和 direct enum register assignment variant（`RVL0105`）；`emit-sv` 对 enum skeleton 报告 `RVL0901`，不输出未 lower 的 enum SV；compound enum expression、`match` 和 FSM support 仍未实现。
 - `tests/golden/counter.sv` 覆盖 counter-class subset；`tests/golden/limited_wire_comb_assert.sv` 只锁定 limited emitter contract，不代表 formal assertion lowering 或 advanced example 可综合。
 - `ravel-format` library crate 已能把 counter-class、current limited gate examples 和 limited `wire` / `comb` / `assert` AST 渲染为 canonical source；CLI `format` 目前只做 stdout preview，不写回文件。
 - `ravel-ast` / `ravel-parser` 已有 internal seed `Expr` AST、assignment target ref AST、identifier reference walker 和 `parse_expr` API；assignment AST nodes 会在可解析时携带 serde-skipped parsed RHS 和 target refs。`parse_expr` 已有 field access 和 method-call AST foundation；declared ready/valid stream fields 与 RHS `.fire` helper 已进入 minimal passthrough slice，其他 RHS field access 报告 `RVL0603`，其他 LHS field target 报告 `RVL0604`，RHS method call 报告 `RVL0605`。`ast-json` 仍只暴露 raw RHS 和 raw LHS，checker 已优先使用 parsed RHS refs、验证 `zext` / `sext` / `trunc` call shape、operand type 和 width direction、推导 direct helper-call result type 以检查 assignment compatibility、检查 direct integer literal 是否能放入 `bit` / `uN` assignment target、检查十进制 reset literal 是否能放入 `bit` / `uN` / `iN` register、检查 simple identifier assignment compatibility、推导 exact-match binary arithmetic result type、检查 comparison operands 和 unsigned contextual integer literals、检查 ternary condition / branch types 以及 ternary unsigned contextual integer literals、检查 boolean operator operands，并保留 raw fallback；emitter 已 lower direct `zext` / `sext` / `trunc(identifier, width)` RHS、supported `+` / `-` binary helper expressions、supported comparison expressions、supported ternary expressions、supported boolean expressions、declared ready/valid stream fields 和 RHS `.fire` helper，其余 RHS 仍保持 raw string 或被 checker 拒绝。`examples/saturating_add.rvl` 已有 checked SystemVerilog golden gate。
@@ -40,7 +40,7 @@ RavelHDL 是一门人类可读、LLM 易生成、编译器可严格检查的硬�
 
 - 多模块、层次化实例化、参数系统。
 - 用户可见的完整表达式语义、类型推导、位宽兼容检查、隐式/显式扩展规则。
-- enum/state transition semantics、RHS enum literal assignment、SV enum lowering、FSM 专用语义、更深 nested `when` / `else if` / `match` block。
+- enum/state transition semantics、compound RHS enum expression、SV enum lowering、FSM 专用语义、更深 nested `when` / `else if` / `match` block。
 - ready/valid pipeline stage、FIFO、memory accumulator、memory method-call surface、QoR hints。
 - 可执行 assertion / assume / cover lowering。
 - Verilator、Icarus、Yosys 仿真或综合 gate。
@@ -214,7 +214,7 @@ circt-opt --version
 - [x] AST JSON seed schema 已文档化，并以 `tests/golden/ast_counter.json` 验证。
 - [x] `wire` / `comb` / `assert` v0.1 状态已冻结：`wire` / `comb` 是 limited seed surface，`assert` 是 parser/comment skeleton。
 - [x] Diagnostics JSON contract tests / golden fixtures 覆盖 ok、parse-phase error、spanless、spanned payload 和当前 checker code taxonomy。
-- [x] Declaration/reset/enum diagnostics `RVL0101`-`RVL0104` 已有 invalid fixtures、CLI JSON goldens 和 span/hint tests。
+- [x] Declaration/reset/enum diagnostics `RVL0101`-`RVL0105` 已有 invalid fixtures、CLI JSON goldens 和 span/hint tests。
 - [x] RHS undeclared symbol diagnostic `RVL0501` 已有 checker tests、drive/comb/seq invalid fixtures 和 CLI JSON goldens；checker 优先使用 parsed RHS refs，缺失时回退 raw scanner。
 - [x] Width helper diagnostics `RVL0601` / `RVL0602` / `RVL0611` 已有 checker unit tests、invalid fixtures 和 CLI JSON golden；当前仍不做完整 typed width checking 或 compound helper lowering。
 - [x] Binary arithmetic diagnostic `RVL0612` 已覆盖 `+` / `-` exact-match operand type inference 和 CLI JSON golden。

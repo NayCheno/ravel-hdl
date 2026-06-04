@@ -1,0 +1,17 @@
+module BadEnumAssignmentVariant {
+  input clk: clock;
+  input rst: reset;
+  enum State {
+    Idle,
+    Busy,
+  }
+
+  output y: bit;
+  reg state: State reset Idle;
+
+  seq on rising(clk) reset rst {
+    state := Done;
+  }
+
+  drive y = 0;
+}

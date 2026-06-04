@@ -77,6 +77,7 @@
     "examples/fsm_minimal.rvl",
     "examples/guarded_sync_memory.rvl",
     "examples/invalid/bad_clock_type.rvl",
+    "examples/invalid/bad_enum_assignment_variant.rvl",
     "examples/invalid/bad_enum_reset_variant.rvl",
     "examples/invalid/bad_reg_assignment.rvl",
     "examples/invalid/bad_reset_type.rvl",
@@ -188,6 +189,7 @@
     "tests/golden/binary_helper_lowering.sv",
     "tests/golden/boolean_lowering.sv",
     "tests/golden/check_bad_clock_type.json",
+    "tests/golden/check_bad_enum_assignment_variant.json",
     "tests/golden/check_bad_enum_reset_variant.json",
     "tests/golden/check_bad_reg_assignment.json",
     "tests/golden/check_bad_reset_type.json",
@@ -311,5 +313,5 @@
     "tests/python/test_validation_doc.py",
     "uv.lock"
   ],
-  "count": 310
+  "count": 312
 }
