@@ -9,6 +9,7 @@ readiness gate，不把 ready/valid、sync memory、pipeline 或 QoR hints 宣�
 ## 当前支持边界
 
 Phase 6 开始前，当前支持能力仍以 `docs/project_status_zh.md` 为准：
+机器可读示例状态索引仍以 `examples/status.json` 为准。
 
 - `module` / ports / `reg reset` / `seq` / `drive` 是 counter-class gate；
 - `wire` / `comb` 是 limited seed surface；
@@ -16,9 +17,11 @@ Phase 6 开始前，当前支持能力仍以 `docs/project_status_zh.md` 为准�
 - `stream ... ready_valid<T>` 已支持 minimal register-free passthrough gate；
 - `ast-json` 仍暴露 raw RHS string，但 checker / emitter 已有 parsed RHS
   expression 小切片；
-- ready/valid pipeline/FIFO、memory accumulator 等 advanced examples 仍是 design
-  targets；`examples/ready_valid_pass.rvl`、`examples/ready_valid_fire.rvl` 和
-  `examples/ready_valid_when.rvl` 是当前 limited ready/valid / seq-guard gates；
+- `examples/fsm_arbiter.rvl`、`examples/ready_valid_pipeline.rvl`、
+  `examples/sync_fifo.rvl`、`examples/memory_accumulator.rvl` 等 advanced
+  examples 仍是 design targets；`examples/ready_valid_pass.rvl`、
+  `examples/ready_valid_fire.rvl` 和 `examples/ready_valid_when.rvl` 是当前
+  limited ready/valid / seq-guard gates；
   `examples/seq_when_else.rvl`、`examples/seq_when_else_memory.rvl`、`examples/nested_seq_when.rvl`、
   `examples/deep_nested_seq_when.rvl` 和 `examples/nested_sync_memory.rvl` 是当前
   limited control-flow / memory gates；

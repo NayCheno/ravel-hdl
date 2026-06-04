@@ -823,6 +823,32 @@ uv run python -m unittest tests.python.test_issue_backlog
 git diff --check
 ```
 
+### G-35 校验 Phase 6 entry criteria 使用示例状态索引（已完成）
+
+范围：
+
+- 更新 `docs/phase6_entry_criteria_zh.md`，明确当前示例状态以
+  `examples/status.json` 为机器可读索引。
+- 扩展 project status Python unittest，校验 Phase 6 entry criteria 指向
+  `docs/project_status_zh.md` 和 `examples/status.json`。
+- 从 `examples/status.json` 派生 advanced target examples，校验 Phase 6 entry
+  criteria 仍把它们写为 design targets。
+- 不修改 compiler、examples、golden payload 或 Phase 6 支持能力声明。
+
+验收：
+
+- 如果新增 advanced top-level example 后 Phase 6 entry criteria 没有同步边界说明，
+  Python unittest 会失败。
+- Phase 6 文档不再只依赖手写叙述来表达 current gate / design target 边界。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_project_status
+uv run python -m unittest tests.python.test_issue_backlog
+git diff --check
+```
+
 ## Phase 1：Parser / AST Hardening
 
 ### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态（已完成）

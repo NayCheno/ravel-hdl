@@ -7,6 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 STATUS_DOC = ROOT / "docs" / "project_status_zh.md"
 DOCS_DIR = ROOT / "docs"
+PHASE6_ENTRY = ROOT / "docs" / "phase6_entry_criteria_zh.md"
 PROJECT_MANIFEST = ROOT / "PROJECT_MANIFEST.json"
 RUST_PLAN = ROOT / "docs" / "04_implementation_plan_rust_zh.md"
 EXAMPLE_STATUS = ROOT / "examples" / "status.json"
@@ -144,6 +145,16 @@ class ProjectStatusDocTest(unittest.TestCase):
     def test_docs_use_real_project_status_path(self) -> None:
         for path in sorted(DOCS_DIR.glob("*.md")):
             self.assertNotIn("docs/status", path.read_text(encoding="utf-8"), path)
+
+    def test_phase6_entry_criteria_uses_status_index(self) -> None:
+        doc = PHASE6_ENTRY.read_text(encoding="utf-8")
+
+        self.assertIn("docs/project_status_zh.md", doc)
+        self.assertIn("examples/status.json", doc)
+        self.assertIn("design targets", doc)
+
+        for example in sorted(ADVANCED_TARGET_EXAMPLES):
+            self.assertIn(example, doc)
 
 
 if __name__ == "__main__":
