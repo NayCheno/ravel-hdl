@@ -947,6 +947,34 @@ uv run python -m unittest tests.python.test_issue_backlog
 git diff --check
 ```
 
+### G-40 从 examples 状态索引派生 CLI check current-gate 成功测试（已完成）
+
+范围：
+
+- 将 `crates/ravel-cli/tests/cli.rs` 中手写的 `ravel check` current-gate
+  success list 收敛为读取 `examples/status.json`。
+- 只派生 `phase0_mvp_gate` / `limited_current_gate` 且声明 `check` validation
+  command 的示例；advanced design targets 不进入 pass gate。
+- 保留 `ravelc check` counter/parity 测试，不修改 CLI 行为、examples、golden
+  payload 或 validation commands。
+- 同步 `tests/README.md` 的 CLI coverage 描述。
+
+验收：
+
+- 新增 current gate 并在 `examples/status.json` 声明 `check` 后，CLI success
+  test 自动覆盖该 example。
+- advanced examples 仍只作为 unsupported parse/check diagnostics 或 future
+  targets，不被派生成 passing `check` gate。
+
+验证：
+
+```bash
+cargo fmt --all --check
+cargo test -p ravel-cli --test cli ravel_check_current_gate_examples_return_ok
+uv run python -m unittest tests.python.test_issue_backlog
+git diff --check
+```
+
 ## Phase 1：Parser / AST Hardening
 
 ### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态（已完成）

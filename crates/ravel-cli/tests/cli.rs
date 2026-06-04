@@ -69,13 +69,54 @@ fn temp_dir(stem: &str) -> PathBuf {
     path
 }
 
-#[test]
-fn ravel_check_counter_returns_ok() {
-    let counter = workspace_path("examples/counter.rvl");
-    let output = run("ravel", &["check", counter.to_str().unwrap()]);
+fn current_gate_examples_with_command(command: &str) -> Vec<String> {
+    let status_path = workspace_path("examples/status.json");
+    let payload: Value = serde_json::from_str(
+        &std::fs::read_to_string(status_path).expect("examples/status.json should be readable"),
+    )
+    .expect("examples/status.json should parse");
+    let entries = payload["examples"]
+        .as_array()
+        .expect("examples/status.json examples should be an array");
+    let mut examples = Vec::new();
 
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    assert_eq!(stdout(&output), "ok\n");
+    for entry in entries {
+        let path = entry["path"]
+            .as_str()
+            .expect("example path should be a string");
+        let status = entry["status"]
+            .as_str()
+            .expect("example status should be a string");
+        let commands = entry["validation_commands"]
+            .as_array()
+            .expect("validation_commands should be an array");
+        let is_current_gate = matches!(status, "phase0_mvp_gate" | "limited_current_gate");
+        let has_command = commands.iter().any(|value| value.as_str() == Some(command));
+
+        if is_current_gate && has_command {
+            examples.push(path.to_owned());
+        }
+    }
+
+    assert!(
+        !examples.is_empty(),
+        "examples/status.json should list at least one current gate for `{command}`"
+    );
+    examples
+}
+
+#[test]
+fn ravel_check_current_gate_examples_return_ok() {
+    for example in current_gate_examples_with_command("check") {
+        let output = run_from_workspace("ravel", &["check", example.as_str()]);
+
+        assert!(
+            output.status.success(),
+            "{example} stderr:\n{}",
+            stderr(&output)
+        );
+        assert_eq!(stdout(&output), "ok\n", "{example}");
+    }
 }
 
 #[test]
@@ -141,132 +182,6 @@ fn ravelc_check_json_advanced_example_writes_parse_json_to_stdout_only() {
     assert_eq!(payload["ok"], false);
     assert_eq!(payload["phase"], "parse");
     assert_eq!(payload["diagnostics"][0]["code"], "RVL0002");
-}
-
-#[test]
-fn ravel_check_ready_valid_pass_returns_ok() {
-    let source = workspace_path("examples/ready_valid_pass.rvl");
-    let output = run("ravel", &["check", source.to_str().unwrap()]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    assert_eq!(stdout(&output), "ok\n");
-}
-
-#[test]
-fn ravel_check_ready_valid_fire_returns_ok() {
-    let source = workspace_path("examples/ready_valid_fire.rvl");
-    let output = run("ravel", &["check", source.to_str().unwrap()]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    assert_eq!(stdout(&output), "ok\n");
-}
-
-#[test]
-fn ravel_check_ready_valid_when_returns_ok() {
-    let source = workspace_path("examples/ready_valid_when.rvl");
-    let output = run("ravel", &["check", source.to_str().unwrap()]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    assert_eq!(stdout(&output), "ok\n");
-}
-
-#[test]
-fn ravel_check_seq_when_else_returns_ok() {
-    let source = workspace_path("examples/seq_when_else.rvl");
-    let output = run("ravel", &["check", source.to_str().unwrap()]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    assert_eq!(stdout(&output), "ok\n");
-}
-
-#[test]
-fn ravel_check_seq_when_else_memory_returns_ok() {
-    let source = workspace_path("examples/seq_when_else_memory.rvl");
-    let output = run("ravel", &["check", source.to_str().unwrap()]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    assert_eq!(stdout(&output), "ok\n");
-}
-
-#[test]
-fn ravel_check_seq_else_if_returns_ok() {
-    let source = workspace_path("examples/seq_else_if.rvl");
-    let output = run("ravel", &["check", source.to_str().unwrap()]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    assert_eq!(stdout(&output), "ok\n");
-}
-
-#[test]
-fn ravel_check_nested_seq_when_returns_ok() {
-    let source = workspace_path("examples/nested_seq_when.rvl");
-    let output = run("ravel", &["check", source.to_str().unwrap()]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    assert_eq!(stdout(&output), "ok\n");
-}
-
-#[test]
-fn ravel_check_deep_nested_seq_when_returns_ok() {
-    let source = workspace_path("examples/deep_nested_seq_when.rvl");
-    let output = run("ravel", &["check", source.to_str().unwrap()]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    assert_eq!(stdout(&output), "ok\n");
-}
-
-#[test]
-fn ravel_check_nested_sync_memory_returns_ok() {
-    let source = workspace_path("examples/nested_sync_memory.rvl");
-    let output = run("ravel", &["check", source.to_str().unwrap()]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    assert_eq!(stdout(&output), "ok\n");
-}
-
-#[test]
-fn ravel_check_fsm_minimal_returns_ok() {
-    let source = workspace_path("examples/fsm_minimal.rvl");
-    let output = run("ravel", &["check", source.to_str().unwrap()]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    assert_eq!(stdout(&output), "ok\n");
-}
-
-#[test]
-fn ravel_check_fsm_memory_returns_ok() {
-    let source = workspace_path("examples/fsm_memory.rvl");
-    let output = run("ravel", &["check", source.to_str().unwrap()]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    assert_eq!(stdout(&output), "ok\n");
-}
-
-#[test]
-fn ravel_check_fsm_memory_guarded_returns_ok() {
-    let source = workspace_path("examples/fsm_memory_guarded.rvl");
-    let output = run("ravel", &["check", source.to_str().unwrap()]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    assert_eq!(stdout(&output), "ok\n");
-}
-
-#[test]
-fn ravel_check_guarded_sync_memory_returns_ok() {
-    let source = workspace_path("examples/guarded_sync_memory.rvl");
-    let output = run("ravel", &["check", source.to_str().unwrap()]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    assert_eq!(stdout(&output), "ok\n");
-}
-
-#[test]
-fn ravel_check_single_port_mem_returns_ok() {
-    let source = workspace_path("examples/single_port_mem.rvl");
-    let output = run("ravel", &["check", source.to_str().unwrap()]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    assert_eq!(stdout(&output), "ok\n");
 }
 
 #[test]
