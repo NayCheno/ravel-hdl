@@ -1242,6 +1242,38 @@ uv run python -m unittest tests.python.test_issue_backlog
 git diff --check
 ```
 
+### G-50 从 examples 状态索引派生 ravel-format current-gate golden 比对（已完成）
+
+范围：
+
+- 将 `crates/ravel-format/src/lib.rs` 中 current-gate formatter source/golden
+  比对和 format/parse idempotence test 收敛为读取 `examples/status.json`。
+- 保留 limited `wire` / `comb` / `assert` 和 enum skeleton 的显式 formatter
+  tests，因为它们不是顶层 current-gate example inventory。
+- 更新 `tests/python/test_example_status.py`，允许 current-gate format goldens
+  由 `ravel-format` crate-local dynamic status test 证明，同时继续要求
+  checked-in format goldens 在 `tests/README.md` 中记录。
+- 不修改 formatter output、goldens、examples、parser/checker/formatter 行为或
+  validation commands。
+
+验收：
+
+- 新增 current gate 和 `format_<stem>.rvl` 后，`ravel-format` crate-local
+  source/golden 比对自动覆盖该 gate。
+- `format_limited_wire_comb_assert.rvl` 这类非 current-gate formatter golden
+  仍必须显式登记到 formatter crate tests。
+
+验证：
+
+```bash
+cargo fmt --all --check
+cargo test -p ravel-format formats_current_gate_examples_from_status
+cargo test -p ravel-format round_trips_current_gate_examples_through_format_and_parse
+uv run python -m unittest tests.python.test_example_status
+uv run python -m unittest tests.python.test_issue_backlog
+git diff --check
+```
+
 ## Phase 1：Parser / AST Hardening
 
 ### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态（已完成）

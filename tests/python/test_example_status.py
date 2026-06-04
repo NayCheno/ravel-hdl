@@ -89,6 +89,19 @@ def format_golden_for(example_path: str) -> str:
     return f"tests/golden/format_{stem}.rvl"
 
 
+def current_gate_format_golden_paths() -> set[str]:
+    goldens: set[str] = set()
+    for entry in example_entries():
+        status = entry.get("status")
+        path = entry.get("path")
+        if (
+            status in {"phase0_mvp_gate", "limited_current_gate"}
+            and isinstance(path, str)
+        ):
+            goldens.add(format_golden_for(path))
+    return goldens
+
+
 def sv_golden_for(example_path: str) -> str:
     stem = Path(example_path).stem
     return f"tests/golden/{stem}.sv"
@@ -225,6 +238,8 @@ class ExampleStatusTest(unittest.TestCase):
 
         self.assertIn("format_current_gate_examples_match_goldens", cli_test)
         self.assertIn("format_golden_path_for", cli_test)
+        self.assertIn("formats_current_gate_examples_from_status", format_lib)
+        self.assertIn("format_golden_path_for", format_lib)
 
         for entry in example_entries():
             path = entry["path"]
@@ -234,8 +249,6 @@ class ExampleStatusTest(unittest.TestCase):
 
             if status in {"phase0_mvp_gate", "limited_current_gate"}:
                 self.assertTrue((ROOT / golden).is_file(), golden)
-                self.assertIn(f'include_str!("../../../{path}")', format_lib)
-                self.assertIn(f'include_str!("../../../{golden}")', format_lib)
             elif status == "advanced_design_target":
                 self.assertFalse((ROOT / golden).exists(), golden)
                 self.assertNotIn(f'include_str!("../../../{golden}")', cli_test)
@@ -243,12 +256,17 @@ class ExampleStatusTest(unittest.TestCase):
     def test_checked_in_format_goldens_are_referenced_and_documented(self) -> None:
         format_lib = FORMAT_LIB.read_text(encoding="utf-8")
         tests_readme = (ROOT / "tests" / "README.md").read_text(encoding="utf-8")
+        dynamic_goldens = current_gate_format_golden_paths()
+        has_dynamic_format_test = (
+            "formats_current_gate_examples_from_status" in format_lib
+            and "format_golden_path_for" in format_lib
+        )
 
         for golden in sorted(checked_in_format_golden_paths()):
             include = f'include_str!("../../../{golden}")'
-            self.assertIn(
-                include,
-                format_lib,
+            self.assertTrue(
+                (golden in dynamic_goldens and has_dynamic_format_test)
+                or include in format_lib,
                 f"{golden} must be referenced by a ravel-format golden test",
             )
             self.assertIn(golden, tests_readme, f"{golden} must be documented")

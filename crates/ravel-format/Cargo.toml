@@ -9,3 +9,4 @@ ravel-ast = { path = "../ravel-ast" }
 
 [dev-dependencies]
 ravel-parser = { path = "../ravel-parser" }
+serde_json = { workspace = true }

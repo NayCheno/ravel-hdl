@@ -317,32 +317,53 @@ fn format_type(ty: &Type) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::Value;
+    use std::path::{Path, PathBuf};
 
-    #[test]
-    fn formats_counter_golden_source() {
-        let module = ravel_parser::parse_module(
-            include_str!("../../../examples/counter.rvl"),
-            "examples/counter.rvl",
-        )
-        .expect("counter example should parse");
-
-        assert_eq!(
-            format_module(&module),
-            include_str!("../../../tests/golden/format_counter.rvl")
-        );
+    fn workspace_path(path: impl AsRef<Path>) -> PathBuf {
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../..")
+            .join(path)
     }
 
-    #[test]
-    fn round_trips_counter_through_format_and_parse() {
-        let file = "examples/counter.rvl";
-        let module =
-            ravel_parser::parse_module(include_str!("../../../examples/counter.rvl"), file)
-                .expect("counter example should parse");
-        let formatted = format_module(&module);
-        let reparsed =
-            ravel_parser::parse_module(&formatted, file).expect("formatted counter should parse");
+    fn current_gate_examples() -> Vec<String> {
+        let payload: Value = serde_json::from_str(
+            &std::fs::read_to_string(workspace_path("examples/status.json"))
+                .expect("examples/status.json should be readable"),
+        )
+        .expect("examples/status.json should parse");
+        let entries = payload["examples"]
+            .as_array()
+            .expect("examples/status.json examples should be an array");
+        let examples: Vec<String> = entries
+            .iter()
+            .filter_map(|entry| {
+                let status = entry["status"]
+                    .as_str()
+                    .expect("example status should be a string");
+                matches!(status, "phase0_mvp_gate" | "limited_current_gate").then(|| {
+                    entry["path"]
+                        .as_str()
+                        .expect("example path should be a string")
+                        .to_owned()
+                })
+            })
+            .collect();
 
-        assert_eq!(reparsed, module);
+        assert!(
+            !examples.is_empty(),
+            "examples/status.json should list at least one current gate"
+        );
+        examples
+    }
+
+    fn format_golden_path_for(example_path: &str) -> PathBuf {
+        let stem = Path::new(example_path)
+            .file_stem()
+            .expect("example path should have a file stem")
+            .to_str()
+            .expect("example file stem should be UTF-8");
+        workspace_path(format!("tests/golden/format_{stem}.rvl"))
     }
 
     fn assert_format_is_parseable_and_idempotent(source: &str, file: &str) {
@@ -356,70 +377,25 @@ mod tests {
     }
 
     #[test]
-    fn round_trips_current_limited_examples_through_format_and_parse() {
-        for (source, file) in [
-            (
-                include_str!("../../../examples/saturating_add.rvl"),
-                "examples/saturating_add.rvl",
-            ),
-            (
-                include_str!("../../../examples/ready_valid_pass.rvl"),
-                "examples/ready_valid_pass.rvl",
-            ),
-            (
-                include_str!("../../../examples/ready_valid_fire.rvl"),
-                "examples/ready_valid_fire.rvl",
-            ),
-            (
-                include_str!("../../../examples/ready_valid_when.rvl"),
-                "examples/ready_valid_when.rvl",
-            ),
-            (
-                include_str!("../../../examples/seq_when_else.rvl"),
-                "examples/seq_when_else.rvl",
-            ),
-            (
-                include_str!("../../../examples/seq_when_else_memory.rvl"),
-                "examples/seq_when_else_memory.rvl",
-            ),
-            (
-                include_str!("../../../examples/seq_else_if.rvl"),
-                "examples/seq_else_if.rvl",
-            ),
-            (
-                include_str!("../../../examples/nested_seq_when.rvl"),
-                "examples/nested_seq_when.rvl",
-            ),
-            (
-                include_str!("../../../examples/deep_nested_seq_when.rvl"),
-                "examples/deep_nested_seq_when.rvl",
-            ),
-            (
-                include_str!("../../../examples/nested_sync_memory.rvl"),
-                "examples/nested_sync_memory.rvl",
-            ),
-            (
-                include_str!("../../../examples/fsm_minimal.rvl"),
-                "examples/fsm_minimal.rvl",
-            ),
-            (
-                include_str!("../../../examples/fsm_memory.rvl"),
-                "examples/fsm_memory.rvl",
-            ),
-            (
-                include_str!("../../../examples/fsm_memory_guarded.rvl"),
-                "examples/fsm_memory_guarded.rvl",
-            ),
-            (
-                include_str!("../../../examples/guarded_sync_memory.rvl"),
-                "examples/guarded_sync_memory.rvl",
-            ),
-            (
-                include_str!("../../../examples/single_port_mem.rvl"),
-                "examples/single_port_mem.rvl",
-            ),
-        ] {
-            assert_format_is_parseable_and_idempotent(source, file);
+    fn formats_current_gate_examples_from_status() {
+        for path in current_gate_examples() {
+            let source =
+                std::fs::read_to_string(workspace_path(&path)).expect("example should be readable");
+            let module = ravel_parser::parse_module(&source, &path)
+                .unwrap_or_else(|err| panic!("{path} should parse: {err:?}"));
+            let expected = std::fs::read_to_string(format_golden_path_for(&path))
+                .expect("format golden should be readable");
+
+            assert_eq!(format_module(&module), expected, "{path}");
+        }
+    }
+
+    #[test]
+    fn round_trips_current_gate_examples_through_format_and_parse() {
+        for path in current_gate_examples() {
+            let source =
+                std::fs::read_to_string(workspace_path(&path)).expect("example should be readable");
+            assert_format_is_parseable_and_idempotent(&source, &path);
         }
     }
 
@@ -487,222 +463,6 @@ mod tests {
   drive y = 0;
 }
 "#
-        );
-    }
-
-    #[test]
-    fn formats_fsm_minimal_source() {
-        let module = ravel_parser::parse_module(
-            include_str!("../../../examples/fsm_minimal.rvl"),
-            "examples/fsm_minimal.rvl",
-        )
-        .expect("fsm_minimal example should parse");
-        let formatted = format_module(&module);
-
-        assert_eq!(
-            formatted,
-            include_str!("../../../tests/golden/format_fsm_minimal.rvl")
-        );
-        assert!(formatted.contains("match state {"));
-        assert!(formatted.contains("Idle => {"));
-        assert!(formatted.contains("default => {"));
-        ravel_parser::parse_module(&formatted, "formatted_fsm_minimal.rvl")
-            .expect("formatted fsm_minimal should parse");
-    }
-
-    #[test]
-    fn formats_fsm_memory_source() {
-        let module = ravel_parser::parse_module(
-            include_str!("../../../examples/fsm_memory.rvl"),
-            "examples/fsm_memory.rvl",
-        )
-        .expect("fsm_memory example should parse");
-
-        assert_eq!(
-            format_module(&module),
-            include_str!("../../../tests/golden/format_fsm_memory.rvl")
-        );
-    }
-
-    #[test]
-    fn formats_fsm_memory_guarded_source() {
-        let module = ravel_parser::parse_module(
-            include_str!("../../../examples/fsm_memory_guarded.rvl"),
-            "examples/fsm_memory_guarded.rvl",
-        )
-        .expect("fsm_memory_guarded example should parse");
-
-        assert_eq!(
-            format_module(&module),
-            include_str!("../../../tests/golden/format_fsm_memory_guarded.rvl")
-        );
-    }
-
-    #[test]
-    fn formats_ready_valid_passthrough_source() {
-        let module = ravel_parser::parse_module(
-            include_str!("../../../examples/ready_valid_pass.rvl"),
-            "examples/ready_valid_pass.rvl",
-        )
-        .expect("ready/valid passthrough example should parse");
-
-        assert_eq!(
-            format_module(&module),
-            include_str!("../../../tests/golden/format_ready_valid_pass.rvl")
-        );
-    }
-
-    #[test]
-    fn formats_ready_valid_fire_source() {
-        let module = ravel_parser::parse_module(
-            include_str!("../../../examples/ready_valid_fire.rvl"),
-            "examples/ready_valid_fire.rvl",
-        )
-        .expect("ready_valid_fire example should parse");
-
-        assert_eq!(
-            format_module(&module),
-            include_str!("../../../tests/golden/format_ready_valid_fire.rvl")
-        );
-    }
-
-    #[test]
-    fn formats_ready_valid_when_source() {
-        let module = ravel_parser::parse_module(
-            include_str!("../../../examples/ready_valid_when.rvl"),
-            "examples/ready_valid_when.rvl",
-        )
-        .expect("ready_valid_when example should parse");
-
-        assert_eq!(
-            format_module(&module),
-            include_str!("../../../tests/golden/format_ready_valid_when.rvl")
-        );
-    }
-
-    #[test]
-    fn formats_seq_when_else_source() {
-        let module = ravel_parser::parse_module(
-            include_str!("../../../examples/seq_when_else.rvl"),
-            "examples/seq_when_else.rvl",
-        )
-        .expect("seq_when_else example should parse");
-
-        assert_eq!(
-            format_module(&module),
-            include_str!("../../../tests/golden/format_seq_when_else.rvl")
-        );
-    }
-
-    #[test]
-    fn formats_seq_when_else_memory_source() {
-        let module = ravel_parser::parse_module(
-            include_str!("../../../examples/seq_when_else_memory.rvl"),
-            "examples/seq_when_else_memory.rvl",
-        )
-        .expect("seq_when_else_memory example should parse");
-
-        assert_eq!(
-            format_module(&module),
-            include_str!("../../../tests/golden/format_seq_when_else_memory.rvl")
-        );
-    }
-
-    #[test]
-    fn formats_seq_else_if_source() {
-        let module = ravel_parser::parse_module(
-            include_str!("../../../examples/seq_else_if.rvl"),
-            "examples/seq_else_if.rvl",
-        )
-        .expect("seq_else_if example should parse");
-
-        assert_eq!(
-            format_module(&module),
-            include_str!("../../../tests/golden/format_seq_else_if.rvl")
-        );
-    }
-
-    #[test]
-    fn formats_nested_seq_when_source() {
-        let module = ravel_parser::parse_module(
-            include_str!("../../../examples/nested_seq_when.rvl"),
-            "examples/nested_seq_when.rvl",
-        )
-        .expect("nested_seq_when example should parse");
-
-        assert_eq!(
-            format_module(&module),
-            include_str!("../../../tests/golden/format_nested_seq_when.rvl")
-        );
-    }
-
-    #[test]
-    fn formats_deep_nested_seq_when_source() {
-        let module = ravel_parser::parse_module(
-            include_str!("../../../examples/deep_nested_seq_when.rvl"),
-            "examples/deep_nested_seq_when.rvl",
-        )
-        .expect("deep_nested_seq_when example should parse");
-
-        assert_eq!(
-            format_module(&module),
-            include_str!("../../../tests/golden/format_deep_nested_seq_when.rvl")
-        );
-    }
-
-    #[test]
-    fn formats_nested_sync_memory_source() {
-        let module = ravel_parser::parse_module(
-            include_str!("../../../examples/nested_sync_memory.rvl"),
-            "examples/nested_sync_memory.rvl",
-        )
-        .expect("nested_sync_memory example should parse");
-
-        assert_eq!(
-            format_module(&module),
-            include_str!("../../../tests/golden/format_nested_sync_memory.rvl")
-        );
-    }
-
-    #[test]
-    fn formats_guarded_sync_memory_source() {
-        let module = ravel_parser::parse_module(
-            include_str!("../../../examples/guarded_sync_memory.rvl"),
-            "examples/guarded_sync_memory.rvl",
-        )
-        .expect("guarded_sync_memory example should parse");
-
-        assert_eq!(
-            format_module(&module),
-            include_str!("../../../tests/golden/format_guarded_sync_memory.rvl")
-        );
-    }
-
-    #[test]
-    fn formats_saturating_add_source() {
-        let module = ravel_parser::parse_module(
-            include_str!("../../../examples/saturating_add.rvl"),
-            "examples/saturating_add.rvl",
-        )
-        .expect("saturating_add example should parse");
-
-        assert_eq!(
-            format_module(&module),
-            include_str!("../../../tests/golden/format_saturating_add.rvl")
-        );
-    }
-
-    #[test]
-    fn formats_single_port_memory_source() {
-        let module = ravel_parser::parse_module(
-            include_str!("../../../examples/single_port_mem.rvl"),
-            "examples/single_port_mem.rvl",
-        )
-        .expect("single_port_mem example should parse");
-
-        assert_eq!(
-            format_module(&module),
-            include_str!("../../../tests/golden/format_single_port_mem.rvl")
         );
     }
 }
