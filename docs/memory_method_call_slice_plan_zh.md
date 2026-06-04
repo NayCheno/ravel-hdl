@@ -88,7 +88,7 @@ memory model：
 - formatter：决定是否继续 canonicalize 到 core-style syntax；
 - emitter：只有在 latency/target 语义明确后才新增 read lowering；
 - CLI/goldens：check、format、emit-sv 和 diagnostics owner tests；
-- docs/status：明确只支持 write sugar，不支持 expression-level read。
+- docs/project_status_zh.md：明确只支持 write sugar，不支持 expression-level read。
 
 ## Non-Goals For The First Slice
 

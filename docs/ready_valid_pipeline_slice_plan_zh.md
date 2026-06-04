@@ -49,7 +49,7 @@ pipeline surface”，同时不把 pipeline 语法升为 supported。
 - emitter：如果没有 scheduling model，必须明确 unsupported diagnostic，而不是生成误导性 SV；
 - formatter：输出 canonical `pipeline` / `stage` block，或继续拒绝；
 - CLI/goldens：`check --json`、`ast-json`、`format`、`emit-sv` 的 pass/fail 边界都有 golden；
-- docs/status：只有对应 tests 和 goldens 完整落地后，才能更新
+- docs/project_status_zh.md：只有对应 tests 和 goldens 完整落地后，才能更新
   `examples/status.json` 和 `docs/project_status_zh.md`。
 
 ## Non-Goals For The First Slice

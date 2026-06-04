@@ -250,7 +250,7 @@ circt-opt --version
 - [x] Phase 4+ formatter/canonicalizer 与 no-model repair harness work items 已拆分到 repo-local backlog。
 - [x] Phase 6 protocol / memory readiness work items 已拆分，且不提升当前支持能力声明。
 - [x] Phase 6 entry criteria 已文档化，明确 protocol / memory 进入条件和非目标。
-- [x] Phase 7 control-flow follow-up backlog 已拆分，且不提升 memory method-call surface 或 arbiter-scale FSM 的当前支持能力声明。
+- [x] Phase 7 control-flow follow-up backlog 已拆分，且不提升 expression-level / full read-side memory method-call surface 或 arbiter-scale FSM 的当前支持能力声明。
 - [x] One-level `when else`、`else if` parser sugar canonicalization、自然递归 nested `when` 普通赋值、nested sync memory read/write、minimal enum-state `match` / FSM、direct match branch sync memory 和 guarded match branch sync memory 语义决策已文档化，并已作为 limited current gates 实现；statement-level `.write` sugar 已支持，但 expression-level memory read / full memory method-call surface 和 arbiter-scale FSM 仍不支持。
 - [x] Phase 4 canonical formatting contract 已文档化。
 - [x] Phase 4 formatter crate/API 边界已决策并新增 `ravel-format` crate。
