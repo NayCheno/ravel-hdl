@@ -343,6 +343,35 @@ uv run python -m unittest tests.python.test_issue_backlog tests.python.test_file
 git diff --check
 ```
 
+### P8R-12 冻结 compact arbiter expression boundary（已完成）
+
+范围：
+
+- 冻结 `examples/fsm_arbiter.rvl` 中 compact chained ternary transition 的后续
+  boundary；它不是 minimal `match` / FSM gates 的自然延伸。
+- 明确该 surface 至少依赖 multi-line expression parsing、enum declaration /
+  state type policy、enum comparison + enum-valued ternary composition、formatter
+  reflow policy 和 exact SV lowering。
+- 保持 first arbiter implementation route 优先使用 explicit `match` seed，而不是
+  直接毕业现有 compact arbiter example。
+- 不新增 compiler behavior，不改变 assertion skeleton policy。
+
+验收：
+
+- `docs/arbiter_fsm_slice_plan_zh.md` 明确 compact expression 的 parser/checker/
+  formatter/emitter/assertion boundary 和 required tests。
+- minimal FSM gates 与 arbiter-scale FSM target 继续分离；`examples/fsm_arbiter.rvl`
+  仍是 advanced design target。
+- 后续 implementation issue 可以先做 explicit-match arbiter small gate 或
+  expression parser slice，两者不混在同一提交。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_issue_backlog tests.python.test_file_list
+git diff --check
+```
+
 ## Phase 8E：Implementation Candidates
 
 ### P8E-01 增加 module-scope `param` declaration skeleton（已完成）

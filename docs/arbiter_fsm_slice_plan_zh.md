@@ -81,6 +81,31 @@ transition。
 - diagnostics 覆盖 branch mismatch、unknown variant、unsupported multi-line syntax；
 - `examples/fsm_arbiter.rvl` 仍只有在全部 gates 完成后才能毕业。
 
+## Compact Arbiter Expression Boundary
+
+现有 compact arbiter source 同时触发多个未完成问题，不能作为单一 first gate：
+
+- 缺少 explicit `enum ArbState { ... }` declaration 或等价 state type policy；
+- transition expression 是 multi-line chained ternary，当前 parser 仍按更窄的
+  assignment RHS surface 工作；
+- `state == Variant` comparison、nested enum-valued ternary 和 final fallback
+  expression 必须组合成同一 enum result type；
+- formatter 需要决定是否保留 multi-line expression、canonicalize 为单行，还是
+  要求 explicit `match`；
+- emitter 必须给整段 transition expression 生成 exact golden，而不是依赖 raw RHS；
+- `assert never` 仍只是 assertion skeleton/comment policy，不是 formal proof。
+
+后续 compact expression work 必须至少拆成两个独立 issue：
+
+1. expression parser/formatter slice：定义 multi-line RHS continuation、precedence
+   和 canonical formatting；
+2. enum expression checker/emitter slice：组合 enum comparison、nested ternary 和
+   state assignment compatibility，并补 diagnostics/goldens。
+
+在这些完成前，arbiter-style current gate 应优先使用 explicit `match` small
+fixture。该 fixture 可以验证 arbiter control intent，但不能把现有 compact
+arbiter example 或 assertion semantics 一并毕业。
+
 ## Assertion Boundary
 
 `assert never grant0 && grant1;` 当前不能作为 formal guarantee：
