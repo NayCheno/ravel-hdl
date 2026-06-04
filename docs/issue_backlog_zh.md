@@ -849,6 +849,29 @@ uv run python -m unittest tests.python.test_issue_backlog
 git diff --check
 ```
 
+### G-36 校验 Phase 4/7 backlog 条目结构（已完成）
+
+范围：
+
+- 扩展 backlog Python unittest，把 `docs/phase4_backlog_zh.md` 和
+  `docs/phase7_control_flow_backlog_zh.md` 纳入 issue-style 条目结构检查。
+- 校验 Phase 4/7 条目 ID 唯一、保留 `范围` / `验收` / `验证` 段落，且已完成
+  条目包含 fenced bash validation command block。
+- 补齐 Phase 7 nested `when` 后续切片中缺失的 validation command blocks。
+- 不修改 compiler、examples、golden payload 或 current support 声明。
+
+验收：
+
+- 后续 Phase 4/7 backlog 条目如果缺少验证块，Python unittest 会失败。
+- Phase 7 P7C-04 / P7C-05 已完成条目拥有可复制的验证命令记录。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_issue_backlog
+git diff --check
+```
+
 ## Phase 1：Parser / AST Hardening
 
 ### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态（已完成）

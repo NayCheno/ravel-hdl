@@ -254,6 +254,15 @@ uv run python -m unittest tests.python.test_file_list
 - `make validate` 通过。
 - 不升级 `match`、FSM、pipeline 或 FIFO。
 
+验证：
+
+```bash
+cargo test -p ravel-parser nested_seq_when
+cargo test -p ravel-check nested_seq_when
+cargo test -p ravel-cli --test cli nested_seq_when
+make validate
+```
+
 ### P7C-05 实现 nested sync memory 后续切片（已完成）
 
 范围：
@@ -272,6 +281,15 @@ uv run python -m unittest tests.python.test_file_list
 - checker unit tests 覆盖 accepted nested memory operations 和 parent/child
   duplicate memory owner conflict。
 - `make validate` 通过。
+
+验证：
+
+```bash
+cargo test -p ravel-parser nested_seq_when_memory
+cargo test -p ravel-check nested_seq_when_memory
+cargo test -p ravel-cli --test cli nested_sync_memory
+make validate
+```
 
 ## Phase 7D：最小 `match` / FSM gates 与 advanced backlog
 
