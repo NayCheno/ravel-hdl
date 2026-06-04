@@ -28,6 +28,9 @@ ALLOWED_VALIDATION_COMMANDS = {
     "emit-sv",
 }
 PATH_REF = re.compile(r"\b(examples/[A-Za-z0-9_./-]+\.rvl)")
+MAKE_VALIDATE_EXAMPLE_COMMAND = re.compile(
+    r"^\s*cargo run -p ravel-cli -- (check|ast-json|emit-sv) (examples/[^ ]+\.rvl)$"
+)
 
 
 def status_payload() -> dict[str, object]:
@@ -57,6 +60,28 @@ def manifest_limited_gate_examples() -> set[str]:
         if isinstance(text, str):
             gates.update(PATH_REF.findall(text))
     return gates
+
+
+def status_validation_command_pairs() -> set[tuple[str, str]]:
+    pairs: set[tuple[str, str]] = set()
+    for entry in example_entries():
+        path = entry["path"]
+        commands = entry["validation_commands"]
+        assert isinstance(path, str)
+        assert isinstance(commands, list)
+        for command in commands:
+            assert isinstance(command, str)
+            pairs.add((command, path))
+    return pairs
+
+
+def make_validate_example_command_pairs() -> set[tuple[str, str]]:
+    pairs: set[tuple[str, str]] = set()
+    for line in MAKEFILE.read_text(encoding="utf-8").splitlines():
+        match = MAKE_VALIDATE_EXAMPLE_COMMAND.match(line)
+        if match is not None:
+            pairs.add((match.group(1), match.group(2)))
+    return pairs
 
 
 def format_golden_for(example_path: str) -> str:
@@ -163,21 +188,10 @@ class ExampleStatusTest(unittest.TestCase):
         self.assertEqual(limited, manifest_limited_gate_examples())
 
     def test_validation_commands_match_make_validate(self) -> None:
-        makefile = MAKEFILE.read_text(encoding="utf-8")
-
-        for entry in example_entries():
-            path = entry["path"]
-            commands = entry["validation_commands"]
-            assert isinstance(path, str)
-            assert isinstance(commands, list)
-
-            for command in commands:
-                self.assertIn(f"cargo run -p ravel-cli -- {command} {path}", makefile)
-
-            if entry.get("status") == "advanced_design_target":
-                self.assertEqual(commands, [])
-                self.assertNotIn(f"cargo run -p ravel-cli -- check {path}", makefile)
-                self.assertNotIn(f"cargo run -p ravel-cli -- emit-sv {path}", makefile)
+        self.assertEqual(
+            make_validate_example_command_pairs(),
+            status_validation_command_pairs(),
+        )
 
     def test_current_gates_have_non_empty_notes(self) -> None:
         for entry in example_entries():

@@ -1060,6 +1060,32 @@ uv run python -m unittest tests.python.test_issue_backlog
 git diff --check
 ```
 
+### G-44 校验 examples 状态索引与 Makefile example gates 双向一致（已完成）
+
+范围：
+
+- 扩展 `tests/python/test_example_status.py`，把 `examples/status.json` 中的
+  `(validation_command, example_path)` 集合与 `Makefile` 中的 example validation
+  commands 做精确集合比较。
+- 保留 command vocabulary guard，避免 `Makefile` 绕过状态索引加入 advanced
+  design target 或临时 example gate。
+- 同步 `tests/README.md` 覆盖描述。
+- 不修改 Makefile、examples、compiler、goldens 或 validation commands。
+
+验收：
+
+- 如果 `make validate` 新增、删除或改写 example gate，但
+  `examples/status.json` 未同步，Python unittest 会失败。
+- 如果 advanced design target 被直接加入 `make validate`，Python unittest 会失败。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_example_status
+uv run python -m unittest tests.python.test_issue_backlog
+git diff --check
+```
+
 ## Phase 1：Parser / AST Hardening
 
 ### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态（已完成）
