@@ -266,7 +266,7 @@ class ExampleStatusTest(unittest.TestCase):
                 self.assertRegex(cli_test, rf'include_str!\(\s*"{include_path}"\s*\)')
             elif status == "advanced_design_target":
                 self.assertFalse((ROOT / golden).exists(), golden)
-                self.assertNotIn(f'"ast-json", "{path}"', cli_test)
+                self.assertNotIn(f'include_str!("../../../{golden}")', cli_test)
 
     def test_checked_in_ast_json_goldens_are_referenced_and_documented(self) -> None:
         cli_test = CLI_TEST.read_text(encoding="utf-8")

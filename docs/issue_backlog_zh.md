@@ -544,6 +544,29 @@ cargo test -p ravel-cli --test cli format_parse_error_fails_without_output
 git diff --check
 ```
 
+### G-23 覆盖 `ast-json` parse-error 不输出 JSON（已完成）
+
+范围：
+
+- 为 advanced target parse error 增加 CLI integration test：
+  `ast-json examples/ready_valid_pipeline.rvl`。
+- 验证命令失败、stdout 为空，stderr 保留 parse diagnostic 关键字段。
+- 不修改 parser、AST JSON schema 或 advanced example 状态。
+
+验收：
+
+- `ast-json` 的 passing current-gate goldens 和 parse-error failure path 均有
+  CLI 测试。
+- advanced target 仍作为 unsupported parse diagnostic 覆盖，不进入 AST JSON
+  pass gate。
+
+验证：
+
+```bash
+cargo test -p ravel-cli --test cli ast_json_parse_error_fails_without_output
+git diff --check
+```
+
 ## Phase 1：Parser / AST Hardening
 
 ### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态（已完成）
