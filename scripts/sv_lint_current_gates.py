@@ -17,6 +17,7 @@ import argparse
 import json
 import subprocess
 import sys
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -34,14 +35,17 @@ class LintResult:
     sv_lint_ok: bool
     sv_lint_diagnostics: list[str] = field(default_factory=list)
     emit_ok: bool = False
+    elapsed_ms: int = 0
 
     def payload(self) -> dict[str, object]:
         return {
             "example_path": self.example_path,
-            "sv_lint_tool": self.sv_lint_tool,
-            "sv_lint_ok": self.sv_lint_ok,
-            "sv_lint_diagnostics": self.sv_lint_diagnostics,
-            "emit_ok": self.emit_ok,
+            "status": "ok" if (self.emit_ok and self.sv_lint_ok) else "fail",
+            "tool": self.sv_lint_tool,
+            "ok": self.emit_ok and self.sv_lint_ok,
+            "sv_path": self.sv_path,
+            "diagnostics": self.sv_lint_diagnostics,
+            "elapsed_ms": self.elapsed_ms,
         }
 
 
@@ -148,6 +152,7 @@ def main() -> None:
     all_ok = True
 
     for example_path in examples:
+        t0 = time.monotonic()
         stem = Path(example_path).stem
         sv_path = BUILD_DIR / f"{stem}.sv"
         emit_ok = emit_sv(example_path, sv_path)
@@ -158,6 +163,8 @@ def main() -> None:
             lint_fn = LINTERS[args.lint]
             lint_ok, lint_diags = lint_fn(sv_path)
 
+        elapsed_ms = int((time.monotonic() - t0) * 1000)
+
         result = LintResult(
             example_path=example_path,
             sv_path=str(sv_path),
@@ -165,22 +172,31 @@ def main() -> None:
             sv_lint_ok=lint_ok,
             sv_lint_diagnostics=lint_diags,
             emit_ok=emit_ok,
+            elapsed_ms=elapsed_ms,
         )
         results.append(result)
 
-        status = "OK" if (emit_ok and lint_ok) else "FAIL"
+        ok = emit_ok and lint_ok
+        status = "OK" if ok else "FAIL"
         lint_info = f" lint={args.lint}:{'OK' if lint_ok else 'FAIL'}" if args.lint else ""
-        print(f"  [{status}] {example_path} emit={'OK' if emit_ok else 'FAIL'}{lint_info}")
+        msg = f"  [{status}] {example_path} emit={'OK' if emit_ok else 'FAIL'}{lint_info}"
+        if args.jsonl:
+            print(msg, file=sys.stderr)
+        else:
+            print(msg)
 
-        if not emit_ok or not lint_ok:
+        if not ok:
             all_ok = False
 
     if args.jsonl:
-        args.jsonl.parent.mkdir(parents=True, exist_ok=True)
-        with open(args.jsonl, "w", encoding="utf-8") as f:
+        if str(args.jsonl) == "-":
             for r in results:
-                f.write(json.dumps(r.payload()) + "\n")
-
+                print(json.dumps(r.payload()))
+        else:
+            args.jsonl.parent.mkdir(parents=True, exist_ok=True)
+            with open(args.jsonl, "w", encoding="utf-8") as f:
+                for r in results:
+                    f.write(json.dumps(r.payload()) + "\n")
     if not all_ok:
         sys.exit(1)
 
