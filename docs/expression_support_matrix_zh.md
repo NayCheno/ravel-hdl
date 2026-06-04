@@ -1,0 +1,99 @@
+# RavelHDL 表达式支持矩阵
+
+生成日期：2026-06-04
+关联文档：`docs/expression_width_policy_zh.md`、`PROJECT_MANIFEST.json`
+
+本文档标记每类 RHS / condition / assertion 表达式的当前支持状态。
+
+## 状态标记
+
+| 标记 | 含义 |
+| --- | --- |
+| `parsed_supported` | Parser 解析为 `Expr`，Checker 接受，Emitter 确定性 lowering。 |
+| `parsed_unsupported` | Parser 可解析构造 AST，但 Checker 或 Emitter 显式拒绝（有 diagnostic）。 |
+| `raw_allowed` | Parser 未解析为 `Expr`，保留 raw string；Emitter 可 raw fallback（已文档化允许）。 |
+| `raw_rejected` | Parser 未解析为 `Expr`，Emitter 的 `check_emit_supported()` 拒绝 raw fallback。 |
+
+## 字面量
+
+| 表达式 | 状态 | 说明 |
+| --- | --- | --- |
+| 整数字面量 `0`, `255` | `parsed_supported` | 解析为 `IntLiteral`，支持十进制整数。 |
+| 布尔字面量 `true`, `false` | `parsed_supported` | 解析为 `BoolLiteral`。 |
+| 枚举变体 `State::Idle` | 不支持 | 当前 parser 未解析 `::` 前缀表达式。枚举变体仅通过 `reset` 和 `assign` 的 raw string 支持。 |
+
+## 标识符引用
+
+| 表达式 | 状态 | 说明 |
+| --- | --- | --- |
+| 寄存器/端口引用 `count`, `value` | `parsed_supported` | 解析为 `Ident`；Checker 验证声明。 |
+| Ready/Valid 字段 `in.valid`, `out.data` | `parsed_supported` | 解析为 `FieldAccess`；Checker/Emitter 支持。 |
+| 非流字段访问 `x.field` | `parsed_unsupported` | Checker 拒绝（RVL0603）。 |
+| `.fire` RHS helper | `parsed_supported` | Emitter 降为 `in_valid && in_ready`。 |
+
+## 一元运算
+
+| 表达式 | 状态 | 说明 |
+| --- | --- | --- |
+| `!x` | `parsed_supported` | 逻辑取反，Checker 检查 operand 类型。 |
+
+## 二元运算
+
+| 运算符 | 状态 | 说明 |
+| --- | --- | --- |
+| 算术 `+`, `-` | `parsed_supported` | Checker 检查 operand 同类型；Emitter lowers。 |
+| 比较 `==`, `!=`, `<`, `<=`, `>`, `>=` | `parsed_supported` | Checker 检查 operand 类型；contextual literal allowed。 |
+| 布尔 `&&`, `\|\|` | `parsed_supported` | Checker 检查 operand 为 bit/u1。 |
+| 位运算 `&`, `\|`, `^` | 不支持 | Parser 不接受 `&` 作为符号 token。 |
+| 移位 `<<`, `>>` | 不支持 | 未在任何 gate 中测试。 |
+
+## 三元运算
+
+| 表达式 | 状态 | 说明 |
+| --- | --- | --- |
+| `cond ? a : b` | `parsed_supported` | Checker 检查 condition 和 branch 类型；Emitter lowers。 |
+
+## 函数/方法调用
+
+| 表达式 | 状态 | 说明 |
+| --- | --- | --- |
+| Width helper `zext(x, 8)` | `parsed_supported` | Checker 验证 operand/width；Emitter lowers。 |
+| Width helper `sext(x, 8)` | `parsed_supported` | 同上。 |
+| Width helper `trunc(x, 8)` | `parsed_supported` | 同上。 |
+| 非 width-helper call `foo(a)` | `parsed_unsupported` | checker 拒绝（RVL0603 undeclared callee）；`check_emit_supported` 拒绝（RVL0903）。 |
+| Statement-level `.write(addr, data)` | `parsed_supported` | Parser 降为 core `write`；Formatter canonicalizes；Emitter lowers。 |
+| RHS method call `.read()`, `.fire()` | `parsed_unsupported` | 非 `.fire` method call 由 Checker 拒绝（RVL0605）；`check_emit_supported` 拒绝（RVL0904）。 |
+
+## Assertion Property
+
+| 表达式 | 状态 | 说明 |
+| --- | --- | --- |
+| Parseable property `x == 1` | `parsed_supported` | Emitter 生成 `assert (expr);` 或 clocked SVA。 |
+| 非 parseable property `never overflow` | `raw_allowed` | Emitter 生成 `// assert never overflow;` 注释。 |
+
+## Raw Fallback 允许场景
+
+以下场景 Emitter 保留 raw RHS fallback，但已文档化和测试：
+
+- `assert` 的 unparseable property（comment fallback）
+- 有限 `wire` / `comb` 的 raw RHS（seed surface，不扩展）
+- 非十进制 reset literal（当前忽略，不做语义保证）
+
+## Unsupported Expression 诊断覆盖
+
+| Diagnostic | 场景 |
+| --- | --- |
+| `RVL0603` | 非流 RHS 字段访问 |
+| `RVL0604` | 非流 LHS 字段 target |
+| `RVL0605` | 非 `.fire` RHS method call |
+| `RVL0902` | Unsupported binary operator |
+| `RVL0903` | Unsupported call（非 width helper） |
+| `RVL0904` | Unsupported method call（所有） |
+
+## 验证
+
+```bash
+uv run python -m unittest tests.python.test_expression_support_matrix
+cargo test -p ravel-check
+cargo test -p ravel-emit-sv
+```

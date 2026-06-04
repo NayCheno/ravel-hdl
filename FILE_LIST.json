@@ -427,7 +427,11 @@
     "tests/golden/single_port_read.sv",
     "tests/golden/ternary_lowering.sv",
     "tests/golden/trace_counter.json",
+    "tests/golden/trace_counter.sv",
     "tests/golden/trace_fsm_memory_guarded.json",
+    "tests/golden/trace_fsm_memory_guarded.sv",
+    "tests/golden/trace_ready_valid_register_slice.sv",
+    "tests/golden/trace_single_port_read.sv",
     "tests/python/test_analyze_results.py",
     "tests/python/test_ci_workflow.py",
     "tests/python/test_diagnostics_coverage_matrix.py",
@@ -440,9 +444,10 @@
     "tests/python/test_project_status.py",
     "tests/python/test_readme_status.py",
     "tests/python/test_run_benchmarks.py",
+    "tests/python/test_sv_lint_jsonl.py",
     "tests/python/test_toolchain_doc.py",
     "tests/python/test_validation_doc.py",
     "uv.lock"
   ],
-  "count": 443
+  "count": 448
 }

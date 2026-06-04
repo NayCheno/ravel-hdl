@@ -83,11 +83,16 @@ SV golden inventory is checked path-by-path:
 `tests/golden/fsm_3state.sv`, and
 `tests/golden/fsm_traffic.sv`.
 
+Trace SV goldens (--trace-comments) are at:
+`tests/golden/trace_counter.sv`,
+`tests/golden/trace_ready_valid_register_slice.sv`,
+`tests/golden/trace_single_port_read.sv`, and
+`tests/golden/trace_fsm_memory_guarded.sv`.
+
 AST JSON golden inventory is checked against the CLI `ast-json` golden tests
 and the path list in `docs/ast_json_schema.md`.
 
 Current `wire` / `comb` coverage proves only the limited seed surface: declared
-wire targets, duplicate-LHS checks, and simple `always_comb` emission. Current
 `assert` coverage proves parser/AST acceptance and SV comment preservation only;
 `tests/golden/limited_wire_comb_assert.sv` is not formal assertion lowering or
 a synthesizable advanced-example gate.

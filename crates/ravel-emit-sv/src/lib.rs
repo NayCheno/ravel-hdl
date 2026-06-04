@@ -1900,4 +1900,23 @@ endmodule
             );
         }
     }
+
+    #[test]
+    fn trace_comments_goldens_match_all_four_reference_examples() {
+        let refs: &[(&str, &str)] = &[
+            ("examples/counter.rvl", include_str!("../../../tests/golden/trace_counter.sv")),
+            ("examples/ready_valid_register_slice.rvl", include_str!("../../../tests/golden/trace_ready_valid_register_slice.sv")),
+            ("examples/single_port_read.rvl", include_str!("../../../tests/golden/trace_single_port_read.sv")),
+            ("examples/fsm_memory_guarded.rvl", include_str!("../../../tests/golden/trace_fsm_memory_guarded.sv")),
+        ];
+        for (example, expected) in refs {
+            let module = ravel_parser::parse_module(
+                &std::fs::read_to_string(workspace_path(example)).unwrap(),
+                example,
+            ).unwrap();
+            let canonical = ravel_ir::canonicalize(module);
+            let sv = emit_systemverilog_with_trace(&canonical.module, &canonical.trace_map);
+            assert_eq!(sv, *expected, "trace golden mismatch for {example}");
+        }
+    }
 }
