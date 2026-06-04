@@ -45,7 +45,7 @@ Current automated seed coverage:
   `depth=PARAM` and decimal-literal param RHS references in the current parsed
   expression slice, but params are not generally constant-folded and do not make
   FIFO a current gate;
-- SystemVerilog golden tests for `examples/counter.rvl`, `examples/saturating_add.rvl`, `examples/ready_valid_pass.rvl`, `examples/ready_valid_fire.rvl`, `examples/ready_valid_when.rvl`, `examples/ready_valid_register_slice.rvl`, `examples/ready_valid_two_slot_buffer.rvl`, `examples/seq_when_else.rvl`, `examples/seq_when_else_memory.rvl`, `examples/seq_else_if.rvl`, `examples/nested_seq_when.rvl`, `examples/deep_nested_seq_when.rvl`, `examples/nested_sync_memory.rvl`, `examples/fsm_minimal.rvl`, `examples/fsm_memory.rvl`, `examples/fsm_memory_guarded.rvl`, `examples/guarded_sync_memory.rvl`, `examples/dual_port_mem.rvl`, `examples/edge_detect.rvl`, `examples/fsm_3state.rvl`, `examples/fsm_traffic.rvl`, `examples/pulse_stretch.rvl`, `examples/simple_adder.rvl`, `examples/single_port_read.rvl`, `examples/single_port_mem.rvl`, direct helper-call lowering, binary helper-call lowering, comparison lowering, ternary lowering, enum-target ternary lowering, boolean lowering, `emit-sv` file output and invalid checker/parse failure paths, `ast-json` current-gate goldens derived from `examples/status.json` plus parse failure path, and `format` current-gate stdout goldens derived from `examples/status.json` plus checker/parse failure paths;
+- SystemVerilog golden tests for `examples/counter.rvl`, `examples/saturating_add.rvl`, `examples/ready_valid_pass.rvl`, `examples/ready_valid_fire.rvl`, `examples/ready_valid_when.rvl`, `examples/ready_valid_register_slice.rvl`, `examples/ready_valid_two_slot_buffer.rvl`, `examples/seq_when_else.rvl`, `examples/seq_when_else_memory.rvl`, `examples/seq_else_if.rvl`, `examples/nested_seq_when.rvl`, `examples/deep_nested_seq_when.rvl`, `examples/nested_sync_memory.rvl`, `examples/fsm_minimal.rvl`, `examples/fsm_memory.rvl`, `examples/fsm_memory_guarded.rvl`, `examples/guarded_sync_memory.rvl`, `examples/dual_port_mem.rvl`, `examples/edge_detect.rvl`, `examples/fsm_3state.rvl`, `examples/fsm_traffic.rvl`, `examples/fsm_round_robin_arbiter_2.rvl`, `examples/pulse_stretch.rvl`, `examples/simple_adder.rvl`, `examples/single_port_read.rvl`, `examples/single_port_mem.rvl`, direct helper-call lowering, binary helper-call lowering, comparison lowering, ternary lowering, enum-target ternary lowering, boolean lowering, `emit-sv` file output and invalid checker/parse failure paths, `ast-json` current-gate goldens derived from `examples/status.json` plus parse failure path, and `format` current-gate stdout goldens derived from `examples/status.json` plus checker/parse failure paths;
 
 Formatter golden inventory is checked path-by-path:
 `tests/golden/format_counter.rvl`,
@@ -66,6 +66,7 @@ Formatter golden inventory is checked path-by-path:
 `tests/golden/format_fsm_memory_guarded.rvl`,
 `tests/golden/format_fsm_arbiter_match_seed.rvl`,
 `tests/golden/format_fsm_priority_arbiter_2.rvl`,
+`tests/golden/format_fsm_round_robin_arbiter_2.rvl`,
 `tests/golden/format_guarded_sync_memory.rvl`,
 `tests/golden/format_dual_port_mem.rvl`,
 `tests/golden/format_single_port_mem.rvl`,
@@ -86,6 +87,7 @@ SV golden inventory is checked path-by-path:
 `tests/golden/single_port_read.sv`,
 `tests/golden/fsm_3state.sv`, and
 `tests/golden/fsm_priority_arbiter_2.sv`,
+`tests/golden/fsm_round_robin_arbiter_2.sv`,
 `tests/golden/fsm_arbiter_match_seed.sv`,
 `tests/golden/fsm_traffic.sv`.
 

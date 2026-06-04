@@ -158,6 +158,7 @@ Non-Error Payloads。同一个 `tests/golden/check_*.json` 只能登记在一个
 | FSM arbiter match-seed ok check payload | `examples/fsm_arbiter_match_seed.rvl` | `tests/golden/check_fsm_arbiter_match_seed.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
 | read method sugar ok check payload | `examples/read_method_sugar.rvl` | `tests/golden/check_read_method_sugar.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
 | FSM priority arbiter 2 ok check payload | `examples/fsm_priority_arbiter_2.rvl` | `tests/golden/check_fsm_priority_arbiter_2.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
+| FSM round-robin arbiter 2 ok check payload | `examples/fsm_round_robin_arbiter_2.rvl` | `tests/golden/check_fsm_round_robin_arbiter_2.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
 
 ## Known Coverage Notes
 

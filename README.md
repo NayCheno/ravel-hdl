@@ -131,6 +131,10 @@ larger arbiter/control examples remain design targets.
 with explicit match/when/default state transitions and ternary-based priority
 grant assignment; req0 has priority over req1 using conditional grant logic in
 the Idle state; larger arbiter/control examples remain design targets.
+`examples/fsm_round_robin_arbiter_2.rvl` is a 2-request round-robin arbiter FSM gate
+with explicit match/when/default state transitions and nested when-based rotating
+priority; a last-grant register tracks fair round-robin scheduling;
+larger arbiter/control examples remain design targets.
 `examples/single_port_mem.rvl` is a limited single-port sync memory gate,
 `examples/dual_port_mem.rvl` is a limited two-port sync memory gate,
 `examples/guarded_sync_memory.rvl` covers sync memory operations inside a

@@ -283,6 +283,15 @@
         "emit-sv"
       ],
       "notes": "2-request priority arbiter with explicit match/when/default and grant mutual exclusion (req0 > req1)."
+    },
+    {
+      "path": "examples/fsm_round_robin_arbiter_2.rvl",
+      "status": "limited_current_gate",
+      "validation_commands": [
+        "check",
+        "emit-sv"
+      ],
+      "notes": "2-request round-robin arbiter FSM with rotating priority and explicit match/when/default; grant mutual exclusion enforced structurally."
     }
   ]
 }
