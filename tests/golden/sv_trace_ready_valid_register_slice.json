@@ -1,0 +1,146 @@
+{
+  "entries": [
+    {
+      "intent_id": 0,
+      "kind": "Module",
+      "name": "ReadyValidRegisterSlice",
+      "source_file": "examples/ready_valid_register_slice.rvl",
+      "source_line": 1
+    },
+    {
+      "intent_id": 1,
+      "kind": "Port",
+      "name": "clk",
+      "source_file": "examples/ready_valid_register_slice.rvl",
+      "source_line": 2
+    },
+    {
+      "intent_id": 2,
+      "kind": "Port",
+      "name": "rst",
+      "source_file": "examples/ready_valid_register_slice.rvl",
+      "source_line": 3
+    },
+    {
+      "intent_id": 3,
+      "kind": "Stream",
+      "name": "in",
+      "source_file": "examples/ready_valid_register_slice.rvl",
+      "source_line": 4
+    },
+    {
+      "intent_id": 4,
+      "kind": "Stream",
+      "name": "out",
+      "source_file": "examples/ready_valid_register_slice.rvl",
+      "source_line": 5
+    },
+    {
+      "intent_id": 5,
+      "kind": "Reg",
+      "name": "full",
+      "source_file": "examples/ready_valid_register_slice.rvl",
+      "source_line": 7
+    },
+    {
+      "intent_id": 6,
+      "kind": "Reg",
+      "name": "data_q",
+      "source_file": "examples/ready_valid_register_slice.rvl",
+      "source_line": 8
+    },
+    {
+      "intent_id": 7,
+      "kind": "Wire",
+      "name": "push",
+      "source_file": "examples/ready_valid_register_slice.rvl",
+      "source_line": 10
+    },
+    {
+      "intent_id": 8,
+      "kind": "Wire",
+      "name": "pop",
+      "source_file": "examples/ready_valid_register_slice.rvl",
+      "source_line": 11
+    },
+    {
+      "intent_id": 9,
+      "kind": "CombBlock",
+      "name": "comb_block",
+      "source_file": "examples/ready_valid_register_slice.rvl",
+      "source_line": 13
+    },
+    {
+      "intent_id": 10,
+      "kind": "CombAssign",
+      "name": "comb_assign_push",
+      "source_file": "examples/ready_valid_register_slice.rvl",
+      "source_line": 14
+    },
+    {
+      "intent_id": 11,
+      "kind": "CombAssign",
+      "name": "comb_assign_pop",
+      "source_file": "examples/ready_valid_register_slice.rvl",
+      "source_line": 15
+    },
+    {
+      "intent_id": 12,
+      "kind": "SeqBlock",
+      "name": "seq_block",
+      "source_file": "examples/ready_valid_register_slice.rvl",
+      "source_line": 18
+    },
+    {
+      "intent_id": 13,
+      "kind": "SeqAssign",
+      "name": "seq_assign_full",
+      "source_file": "examples/ready_valid_register_slice.rvl",
+      "source_line": 19
+    },
+    {
+      "intent_id": 14,
+      "kind": "SeqAssign",
+      "name": "seq_assign_data_q",
+      "source_file": "examples/ready_valid_register_slice.rvl",
+      "source_line": 20
+    },
+    {
+      "intent_id": 15,
+      "kind": "Drive",
+      "name": "drive_in.ready",
+      "source_file": "examples/ready_valid_register_slice.rvl",
+      "source_line": 23
+    },
+    {
+      "intent_id": 16,
+      "kind": "Drive",
+      "name": "drive_out.valid",
+      "source_file": "examples/ready_valid_register_slice.rvl",
+      "source_line": 24
+    },
+    {
+      "intent_id": 17,
+      "kind": "Drive",
+      "name": "drive_out.data",
+      "source_file": "examples/ready_valid_register_slice.rvl",
+      "source_line": 25
+    },
+    {
+      "intent_id": 18,
+      "kind": "Assertion",
+      "name": "assert",
+      "source_file": "examples/ready_valid_register_slice.rvl",
+      "source_line": 29
+    },
+    {
+      "intent_id": 19,
+      "kind": "Assertion",
+      "name": "assert",
+      "source_file": "examples/ready_valid_register_slice.rvl",
+      "source_line": 30
+    }
+  ],
+  "schema": "ravel.sv_trace.v1-alpha",
+  "source": "examples/ready_valid_register_slice.rvl"
+}

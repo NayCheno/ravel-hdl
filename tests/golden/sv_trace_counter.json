@@ -1,0 +1,69 @@
+{
+  "entries": [
+    {
+      "intent_id": 0,
+      "kind": "Module",
+      "name": "Counter",
+      "source_file": "examples/counter.rvl",
+      "source_line": 1
+    },
+    {
+      "intent_id": 1,
+      "kind": "Port",
+      "name": "clk",
+      "source_file": "examples/counter.rvl",
+      "source_line": 2
+    },
+    {
+      "intent_id": 2,
+      "kind": "Port",
+      "name": "rst",
+      "source_file": "examples/counter.rvl",
+      "source_line": 3
+    },
+    {
+      "intent_id": 3,
+      "kind": "Port",
+      "name": "en",
+      "source_file": "examples/counter.rvl",
+      "source_line": 4
+    },
+    {
+      "intent_id": 4,
+      "kind": "Port",
+      "name": "value",
+      "source_file": "examples/counter.rvl",
+      "source_line": 5
+    },
+    {
+      "intent_id": 5,
+      "kind": "Reg",
+      "name": "count",
+      "source_file": "examples/counter.rvl",
+      "source_line": 7
+    },
+    {
+      "intent_id": 6,
+      "kind": "SeqBlock",
+      "name": "seq_block",
+      "source_file": "examples/counter.rvl",
+      "source_line": 9
+    },
+    {
+      "intent_id": 7,
+      "kind": "SeqAssign",
+      "name": "seq_assign_count",
+      "source_file": "examples/counter.rvl",
+      "source_line": 10
+    },
+    {
+      "intent_id": 8,
+      "kind": "Drive",
+      "name": "drive_value",
+      "source_file": "examples/counter.rvl",
+      "source_line": 13
+    }
+  ],
+  "schema": "ravel.sv_trace.v1-alpha",
+  "source": "examples/counter.rvl"
+}

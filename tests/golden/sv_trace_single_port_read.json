@@ -1,0 +1,76 @@
+{
+  "entries": [
+    {
+      "intent_id": 0,
+      "kind": "Module",
+      "name": "SinglePortRead",
+      "source_file": "examples/single_port_read.rvl",
+      "source_line": 1
+    },
+    {
+      "intent_id": 1,
+      "kind": "Port",
+      "name": "clk",
+      "source_file": "examples/single_port_read.rvl",
+      "source_line": 2
+    },
+    {
+      "intent_id": 2,
+      "kind": "Port",
+      "name": "rst",
+      "source_file": "examples/single_port_read.rvl",
+      "source_line": 3
+    },
+    {
+      "intent_id": 3,
+      "kind": "Port",
+      "name": "addr",
+      "source_file": "examples/single_port_read.rvl",
+      "source_line": 4
+    },
+    {
+      "intent_id": 4,
+      "kind": "Port",
+      "name": "data",
+      "source_file": "examples/single_port_read.rvl",
+      "source_line": 5
+    },
+    {
+      "intent_id": 5,
+      "kind": "Reg",
+      "name": "rdata",
+      "source_file": "examples/single_port_read.rvl",
+      "source_line": 9
+    },
+    {
+      "intent_id": 6,
+      "kind": "Memory",
+      "name": "ram",
+      "source_file": "examples/single_port_read.rvl",
+      "source_line": 7
+    },
+    {
+      "intent_id": 7,
+      "kind": "SeqBlock",
+      "name": "seq_block",
+      "source_file": "examples/single_port_read.rvl",
+      "source_line": 11
+    },
+    {
+      "intent_id": 8,
+      "kind": "MemoryRead",
+      "name": "read_ram[addr]->rdata",
+      "source_file": "examples/single_port_read.rvl",
+      "source_line": 12
+    },
+    {
+      "intent_id": 9,
+      "kind": "Drive",
+      "name": "drive_data",
+      "source_file": "examples/single_port_read.rvl",
+      "source_line": 15
+    }
+  ],
+  "schema": "ravel.sv_trace.v1-alpha",
+  "source": "examples/single_port_read.rvl"
+}
