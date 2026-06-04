@@ -103,6 +103,7 @@ Known validation gaps:
 - Rust tests are seed-scale only; parser/checker/emitter coverage is focused on Phase 0 behavior and is not exhaustive.
 - CLI integration tests cover the Phase 0 happy path, JSON diagnostics, AST JSON, and SV emission, but not every failure mode yet.
 - Verilator and Icarus are installed in the Docker image for optional SV lint (`make docker-sv-lint`). They are optional debugging gates, not required for `make validate`. Yosys, CIRCT, and MLIR tools are not installed and are not required gates.
+- `ready_valid_register_slice.rvl` includes protocol invariants emitted as clocked SVA `assert property` assertions. The generated SV passes Verilator `--lint-only`. This is protocol verification smoke, not formal proof coverage.
 
 Optional SV lint validation:
 

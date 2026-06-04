@@ -24,4 +24,7 @@ module ReadyValidRegisterSlice {
   drive in.ready = full ? out.ready : 1;
   drive out.valid = full;
   drive out.data = data_q;
+
+  assert (out.valid == full) && (in.ready == (full ? out.ready : 1));
+  assert out.data == data_q;
 }

@@ -32,4 +32,7 @@ module ReadyValidRegisterSlice (
   assign in_ready = (full ? out_ready : 1);
   assign out_valid = full;
   assign out_data = data_q;
+
+  assert property (@(posedge clk) disable iff (rst) (((out_valid == full) && (in_ready == (full ? out_ready : 1)))));
+  assert property (@(posedge clk) disable iff (rst) ((out_data == data_q)));
 endmodule

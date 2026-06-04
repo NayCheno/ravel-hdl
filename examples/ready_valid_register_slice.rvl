@@ -24,3 +24,8 @@ module ReadyValidRegisterSlice {
   drive out.valid = full;
   drive out.data = data_q;
 }
+
+  // Protocol invariants (emitted as clocked SVA assert property)
+  assert (out.valid == full) && (in.ready == (full ? out.ready : 1));
+  assert out.data == data_q;
+

@@ -526,15 +526,33 @@ pub fn emit_systemverilog(module: &Module) -> String {
         ));
     }
 
+
+    // Detect clock/reset for clocked SVA assertions
+    let has_clock_reset = module.ports.iter().any(|p| p.ty == Type::Clock)
+        && module.ports.iter().any(|p| p.ty == Type::Reset);
+    let clock_name = module
+        .ports
+        .iter()
+        .find(|p| p.ty == Type::Clock)
+        .map(|p| p.name.as_str())
+        .unwrap_or("clk");
+    let reset_name = module
+        .ports
+        .iter()
+        .find(|p| p.ty == Type::Reset)
+        .map(|p| p.name.as_str())
+        .unwrap_or("rst");
+
     if !module.assertions.is_empty() {
         out.push('\n');
         for assertion in &module.assertions {
             let property_sv =
                 lower_assignment_expr(assertion.property_expr.as_ref(), &assertion.property, &ctx);
-            // Emit as SVA immediate assertion when the property lowers cleanly;
-            // keep the comment fallback for properties the expression parser
-            // cannot yet handle.
-            if assertion.property_expr.is_some() {
+            if assertion.property_expr.is_some() && has_clock_reset {
+                out.push_str(&format!(
+                    "  assert property (@(posedge {clock_name}) disable iff ({reset_name}) ({property_sv}));\n"
+                ));
+            } else if assertion.property_expr.is_some() {
                 out.push_str(&format!("  assert ({property_sv});\n"));
             } else {
                 out.push_str(&format!("  // assert {};\n", assertion.property));
@@ -1335,8 +1353,8 @@ mod tests {
         );
         let sv = emit_systemverilog(&module);
         assert!(
-            sv.contains("assert ((triggered == 1));"),
-            "expected SVA immediate assertion, got:\n{sv}"
+            sv.contains("assert property (@(posedge clk) disable iff (rst) ((triggered == 1)));"),
+            "expected clocked SVA assert property, got:\n{sv}"
         );
         // Should NOT contain the comment fallback
         assert!(!sv.contains("RavelHDL assertions are preserved"));
