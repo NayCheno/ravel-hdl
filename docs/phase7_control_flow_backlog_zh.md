@@ -315,6 +315,65 @@ uv run python -m unittest tests.python.test_file_list
 - diagnostics matrix 和 prompt contract 同步 `RVL0007` 的保留、重定义或退休。
 - `make validate` 通过。
 
+拆分提交顺序：
+
+1. P7D-03a：Enum declaration AST/parser skeleton。
+   - 为 module-scope `enum State { ... }` 增加 AST 表示、parser unit tests 和
+     `ast-json` visibility。
+   - checker/emitter 不把 enum 当作可综合能力；如果只完成 parser skeleton，
+     文档必须明确它类似 `assert` skeleton，不代表 FSM support。
+   - `RVL0008` 只有在 enum declaration 的 parser/checker/docs owner tests
+     全部改写后才能退休或重定义。
+   - 验证：`cargo test -p ravel-parser`、
+     `cargo test -p ravel-cli --test cli`、
+     `cargo test -p ravel-cli --test diagnostics_json`。
+
+2. P7D-03b：Enum/state checker semantics。
+   - 检查 duplicate enum、duplicate variant、unknown state type、reset variant
+     不存在、state register assignment compatibility。
+   - 不解析 `match`；`examples/fsm_minimal.rvl` 仍必须停在 `RVL0007`。
+   - 新增 checker code 前必须同步 diagnostics matrix、prompt contract、
+     invalid fixtures 和 CLI JSON goldens。
+   - 验证：`cargo test -p ravel-check`、
+     `cargo test -p ravel-cli --test diagnostics_json`。
+
+3. P7D-03c：Sequential `match` AST/parser surface。
+   - 只接受 P7D-02 冻结的 `seq` reset-else 分支内 `match state { ... }`
+     形态、case label、`default` 和现有 seq branch statements。
+   - 不做 exhaustiveness 或 SV lowering；未完成 checker/emitter 前不得让
+     `check` / `emit-sv` 通过。
+   - `RVL0007` 只有在 parser、malformed-match diagnostics 和 CLI JSON goldens
+     全部改写后才能退休或改为更窄的 malformed code。
+   - 验证：`cargo test -p ravel-parser`、
+     `cargo test -p ravel-cli --test diagnostics_json`。
+
+4. P7D-03d：`match` / FSM checker semantics。
+   - 检查 subject 必须是 enum/state register、case label 必须存在且不重复、
+     `default` / exhaustiveness policy、branch-local assignment ownership、
+     state transition target compatibility。
+   - 不引入 full control-flow dataflow、pipeline/FIFO scheduling 或 memory method
+     surface。
+   - 验证：`cargo test -p ravel-check`、
+     `cargo test -p ravel-cli --test diagnostics_json`。
+
+5. P7D-03e：SystemVerilog emitter 和 formatter。
+   - formatter 输出 canonical enum/match block。
+   - emitter 将最小 FSM lower 为 enum/localparam + `case` 或等价 seed-scale SV；
+     不依赖 CIRCT/MLIR、Verilator 或 Yosys。
+   - 新增 `tests/golden/fsm_minimal.sv` 和 `format_fsm_minimal.rvl` 后才能把
+     `examples/fsm_minimal.rvl` 从 advanced target 升为 limited current gate。
+   - 验证：`cargo test -p ravel-format`、
+     `cargo test -p ravel-emit-sv`、
+     `cargo test -p ravel-cli --test cli`。
+
+6. P7D-03f：Graduation and status update。
+   - 更新 `examples/status.json`、`PROJECT_MANIFEST.json`、`README.md`、
+     `docs/project_status_zh.md`、`tests/README.md` 和 `FILE_LIST.json`。
+   - `examples/fsm_arbiter.rvl` 继续保持 advanced target，不能随
+     `fsm_minimal` 自动毕业。
+   - 最终验证必须运行 `make validate`；如记录到 `VALIDATION.md`，需写明 host
+     或 container 环境。
+
 ## Validation Policy
 
 Docs-only backlog updates:
