@@ -104,13 +104,13 @@ class ProjectStatusDocTest(unittest.TestCase):
         docker = section(doc, "Docker Ubuntu 24.04 开发方式")
         validation = section(doc, "Validation Commands")
 
-        for tool in ["CIRCT/MLIR", "Verilator", "Yosys"]:
+        for tool in ["CIRCT/MLIR", "Yosys"]:
             self.assertIn(tool, unsupported)
             self.assertIn(tool, phase0)
             self.assertIn(tool, docker)
 
         not_gate = validation.split("当前不作为 gate：", maxsplit=1)[1]
-        for command in ["verilator --version", "yosys -V", "firtool --version"]:
+        for command in ["yosys -V", "firtool --version"]:
             self.assertIn(command, not_gate)
 
     def test_llm_provider_placeholder_schema_is_documented(self) -> None:
@@ -264,6 +264,44 @@ class DocCodeConsistencyTest(unittest.TestCase):
         self.assertIn("def call_model", repair_src)
         self.assertIn("chat/completions", repair_src)
 
+    def test_docker_sv_lint_tools_status_is_consistent(self) -> None:
+        """P0-1: docs/project_status_zh.md must not claim Docker lacks Icarus/Verilator."""
+        doc = status_doc()
+        # Must NOT say Verilator/Icarus are absent from Docker
+        self.assertNotIn("容器不包含", doc[doc.find("Icarus"):doc.find("Icarus") + 80]
+            if "Icarus" in doc else "")
+        # Must mention optional evidence gate
+        self.assertIn("可选 evidence gate", doc)
+        self.assertIn("make docker-sv-lint", doc)
+        # Must not list iverilog/verilator in "当前不作为 gate" alongside yosys/firtool/circt
+        not_gate_section = doc[doc.find("当前不作为 gate"):]
+        self.assertNotIn("verilator", not_gate_section.lower())
+        self.assertNotIn("iverilog", not_gate_section.lower())
+
+
+class ToolchainStatusDriftTest(unittest.TestCase):
+    """P0-1: Cross-document toolchain status consistency tests."""
+
+    def test_all_docs_agree_iverilog_verilator_are_optional(self) -> None:
+        """Dockerfile, TOOLCHAIN.md, VALIDATION.md, project_status_zh.md all agree."""
+        dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8").lower()
+        toolchain = (ROOT / "TOOLCHAIN.md").read_text(encoding="utf-8").lower()
+        validation = (ROOT / "VALIDATION.md").read_text(encoding="utf-8").lower()
+        status = status_doc().lower()
+
+        # All must reference iverilog or verilator as available
+        for name, doc in [("Dockerfile", dockerfile), ("TOOLCHAIN.md", toolchain),
+                          ("VALIDATION.md", validation), ("project_status_zh.md", status)]:
+            self.assertTrue("iverilog" in doc or "verilator" in doc,
+                f"{name} should reference iverilog or verilator")
+
+        # project_status_zh.md must not put verilator/iverilog in "容器不包含"
+        if "容器不包含" in status:
+            after_header = status[status.find("容器不包含"):status.find("容器不包含") + 300]
+            self.assertNotIn("verilator", after_header,
+                "project_status_zh.md: verilator should not be in '容器不包含'")
+            self.assertNotIn("iverilog", after_header,
+                "project_status_zh.md: iverilog should not be in '容器不包含'")
 
 
 if __name__ == "__main__":

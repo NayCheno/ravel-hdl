@@ -47,7 +47,7 @@ RavelHDL 是一门面向 LLM 辅助 RTL 生成的人类可审查硬件意图语�
 - full enum/state transition semantics、multi-line chained ternary expression、arbiter-scale FSM、expression-level memory read / full memory method-call surface；当前 enum comparison 仅覆盖 `==` / `!=` 的 same-enum variant/signal 小切片，memory method-call 仅覆盖 statement-level `.write` sugar。
 - ready/valid pipeline stage、memory-backed/full FIFO、memory accumulator、expression-level memory read、QoR hints。
 - 可执行 assertion / assume / cover lowering。
-- Verilator、Icarus、Yosys 仿真或综合 gate。
+- Yosys 仿真或综合 gate、formal proof 和 production synthesis。
 - CIRCT/MLIR textual emitter、`firtool` / `circt-opt` 集成、MLIR binding。
 
 `examples/fsm_arbiter.rvl`、`examples/ready_valid_pipeline.rvl`、`examples/sync_fifo.rvl`、`examples/memory_accumulator.rvl` 等 advanced examples 是语言设计目标。它们存在的目的是约束路线图和论文叙事，不代表 seed compiler 已支持；当前 ready/valid 支持只覆盖 `examples/ready_valid_pass.rvl` 这种 passthrough slice、`examples/ready_valid_fire.rvl` 这种 RHS helper slice、`examples/ready_valid_when.rvl` 这种 one-level seq guard slice、`examples/ready_valid_register_slice.rvl` 这种 single-entry registered buffer slice 和 `examples/ready_valid_two_slot_buffer.rvl` 这种 two-slot explicit-register buffer slice；当前 basic pattern 支持只覆盖 `examples/edge_detect.rvl` 这种 rising-edge detector slice、`examples/pulse_stretch.rvl` 这种 pulse stretch slice 和 `examples/simple_adder.rvl` 这种 combinational adder slice；当前 control-flow 支持覆盖 `examples/seq_when_else.rvl` 这种 one-level `when/else` slice、`examples/seq_when_else_memory.rvl` 这种 `when/else` sync memory slice、`examples/seq_else_if.rvl` 这种 `else if` sugar canonicalization slice、`examples/nested_seq_when.rvl` / `examples/deep_nested_seq_when.rvl` 这种 nested `when` 普通赋值 slice、`examples/nested_sync_memory.rvl` 这种 nested sync memory slice、`examples/fsm_minimal.rvl` 这种 minimal enum-state FSM slice、`examples/fsm_memory.rvl` 这种 match branch sync memory slice、`examples/fsm_memory_guarded.rvl` 这种 guarded match branch sync memory slice、`examples/fsm_3state.rvl` 这种 3-state FSM slice 和 `examples/fsm_traffic.rvl` 这种 traffic light controller slice；当前 memory 支持只覆盖 `examples/single_port_mem.rvl`、`examples/guarded_sync_memory.rvl`、`examples/seq_when_else_memory.rvl`、`examples/nested_sync_memory.rvl`、`examples/fsm_memory.rvl`、`examples/fsm_memory_guarded.rvl` 和 `examples/single_port_read.rvl` 这种 single-port read-first slice。
@@ -68,7 +68,7 @@ Phase 0 以 `PROJECT_MANIFEST.json` 的 `compiler_mvp` 和 `docs/04_implementati
 不纳入 Phase 0 的内容：
 
 - 不扩展语言语法；
-- 不引入 CIRCT/MLIR、Verilator、Yosys 强依赖；
+- 不引入 CIRCT/MLIR、Yosys 强依赖；Icarus/Verilator 作为 optional SV lint 工具已安装于 Docker image。
 - 不把 benchmark advanced task 作为当前 gate；
 - 不把 `assert`、unsupported raw-expression examples 或 advanced protocol/memory examples 宣称为 synthesizable baseline。
 
@@ -133,10 +133,15 @@ make validate
 - Python 3、uv；
 - build-essential、pkg-config、curl、git、ca-certificates、make。
 
+容器包含但不依赖：
+
+- Icarus Verilog 12.0（optional `make docker-sv-lint` gate）；
+- Verilator 5（optional `make docker-sv-lint` gate）。
+
 容器不包含：
 
 - CIRCT/MLIR；
-- Verilator、Icarus、Yosys；
+- Yosys；
 - vendor model SDK。
 
 LLM provider 配置目前只是后续真实模型集成的占位 schema。真实配置文件
@@ -224,11 +229,16 @@ uv run python scripts/analyze_results.py --help
 uv run python scripts/llm_repair_loop.py --help
 ```
 
+可选 evidence gate（不进入 `make validate`）：
+
+```bash
+make docker-sv-lint SV_LINT_ARGS="--lint iverilog"
+make docker-sv-lint SV_LINT_ARGS="--lint verilator"
+```
+
 当前不作为 gate：
 
 ```bash
-verilator --version
-iverilog -V
 yosys -V
 firtool --version
 circt-opt --version
