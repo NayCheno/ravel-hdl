@@ -15,7 +15,7 @@ pipeline/FIFO examples 仍应作为 unsupported diagnostics 测试，而不是 p
 - `examples/ready_valid_pass.rvl` 当前作为 minimal ready/valid passthrough
   compiler gate；`examples/ready_valid_fire.rvl` 当前作为 RHS `.fire` helper
   gate；`examples/ready_valid_when.rvl` 当前作为 one-level seq `when` guard gate。
-  `examples/seq_when_else.rvl`、`examples/nested_seq_when.rvl`、
+  `examples/seq_when_else.rvl`、`examples/seq_when_else_memory.rvl`、`examples/nested_seq_when.rvl`、
   `examples/deep_nested_seq_when.rvl` 和 `examples/nested_sync_memory.rvl` 是独立
   control-flow / memory gates，不升级 pipeline/FIFO。
 - `examples/ready_valid_pipeline.rvl` 当前在 `pipeline latency ...` 行返回

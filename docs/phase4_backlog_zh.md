@@ -147,8 +147,8 @@ make validate
   幂等测试。
 - 覆盖 `examples/saturating_add.rvl`、`examples/ready_valid_pass.rvl`、
   `examples/ready_valid_fire.rvl`、`examples/ready_valid_when.rvl`、
-  `examples/seq_when_else.rvl`、`examples/nested_seq_when.rvl`、
-  `examples/guarded_sync_memory.rvl` 和
+  `examples/seq_when_else.rvl`、`examples/seq_when_else_memory.rvl`、
+  `examples/nested_seq_when.rvl`、`examples/guarded_sync_memory.rvl` 和
   `examples/single_port_mem.rvl`。
 - 不新增 formatter 语义，不改变 canonical source golden，不扩大 advanced
   examples 支持范围。
@@ -1446,6 +1446,41 @@ make validate
 
 ```bash
 cargo test -p ravel-cli --test diagnostics_json
+make validate
+```
+
+### P6E-37 Add one-level `when/else` sync memory gate（已完成）
+
+范围：
+
+- 新增 `examples/seq_when_else_memory.rvl`，覆盖 one-level sequential
+  `when/else` 两个互斥 branch 内的 core-style single-port sync memory
+  write/read。
+- 不新增语法或 memory semantics，只把已有 `when/else` ownership 规则和
+  sync memory read/write slice 的交集变成 parser/checker/emitter/formatter/CLI
+  gate。
+- 不实现 memory method-call surface、memory accumulator、ready/valid memory
+  integration、FIFO 或 scheduling semantics。
+
+验收：
+
+- `examples/seq_when_else_memory.rvl` 通过 `check`、`ast-json`、`format` 和
+  `emit-sv`。
+- `tests/golden/seq_when_else_memory.sv`、
+  `tests/golden/format_seq_when_else_memory.rvl`、
+  `tests/golden/ast_seq_when_else_memory.json` 和
+  `tests/golden/check_seq_when_else_memory.json` 锁定输出。
+- `examples/status.json`、`PROJECT_MANIFEST.json`、status docs、diagnostics
+  matrix 和 validation docs 同步当前 gate。
+
+验证：
+
+```bash
+cargo test -p ravel-emit-sv seq_when_else_memory
+cargo test -p ravel-format seq_when_else_memory
+cargo test -p ravel-cli --test cli seq_when_else_memory
+cargo test -p ravel-cli --test diagnostics_json current_limited_gate_check_json_ok_payloads_have_empty_diagnostics
+uv run python -m unittest tests.python.test_example_status tests.python.test_project_manifest tests.python.test_project_status tests.python.test_readme_status tests.python.test_validation_doc tests.python.test_diagnostics_coverage_matrix
 make validate
 ```
 

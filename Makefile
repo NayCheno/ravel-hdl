@@ -29,6 +29,8 @@ validate: fmt test lint
 	cargo run -p ravel-cli -- emit-sv examples/ready_valid_when.rvl
 	cargo run -p ravel-cli -- check examples/seq_when_else.rvl
 	cargo run -p ravel-cli -- emit-sv examples/seq_when_else.rvl
+	cargo run -p ravel-cli -- check examples/seq_when_else_memory.rvl
+	cargo run -p ravel-cli -- emit-sv examples/seq_when_else_memory.rvl
 	cargo run -p ravel-cli -- check examples/seq_else_if.rvl
 	cargo run -p ravel-cli -- emit-sv examples/seq_else_if.rvl
 	cargo run -p ravel-cli -- check examples/nested_seq_when.rvl

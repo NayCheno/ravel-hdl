@@ -379,6 +379,10 @@ mod tests {
                 "examples/seq_when_else.rvl",
             ),
             (
+                include_str!("../../../examples/seq_when_else_memory.rvl"),
+                "examples/seq_when_else_memory.rvl",
+            ),
+            (
                 include_str!("../../../examples/seq_else_if.rvl"),
                 "examples/seq_else_if.rvl",
             ),
@@ -569,6 +573,20 @@ mod tests {
         assert_eq!(
             format_module(&module),
             include_str!("../../../tests/golden/format_seq_when_else.rvl")
+        );
+    }
+
+    #[test]
+    fn formats_seq_when_else_memory_source() {
+        let module = ravel_parser::parse_module(
+            include_str!("../../../examples/seq_when_else_memory.rvl"),
+            "examples/seq_when_else_memory.rvl",
+        )
+        .expect("seq_when_else_memory example should parse");
+
+        assert_eq!(
+            format_module(&module),
+            include_str!("../../../tests/golden/format_seq_when_else_memory.rvl")
         );
     }
 

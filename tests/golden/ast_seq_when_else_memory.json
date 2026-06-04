@@ -1,0 +1,281 @@
+{
+  "name": "SeqWhenElseMemory",
+  "ports": [
+    {
+      "name": "clk",
+      "direction": "Input",
+      "ty": "Clock",
+      "span": {
+        "file": "examples/seq_when_else_memory.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 2,
+        "column": 1
+      }
+    },
+    {
+      "name": "rst",
+      "direction": "Input",
+      "ty": "Reset",
+      "span": {
+        "file": "examples/seq_when_else_memory.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 3,
+        "column": 1
+      }
+    },
+    {
+      "name": "sel",
+      "direction": "Input",
+      "ty": "Bit",
+      "span": {
+        "file": "examples/seq_when_else_memory.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 4,
+        "column": 1
+      }
+    },
+    {
+      "name": "wen_a",
+      "direction": "Input",
+      "ty": "Bit",
+      "span": {
+        "file": "examples/seq_when_else_memory.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 5,
+        "column": 1
+      }
+    },
+    {
+      "name": "wen_b",
+      "direction": "Input",
+      "ty": "Bit",
+      "span": {
+        "file": "examples/seq_when_else_memory.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 6,
+        "column": 1
+      }
+    },
+    {
+      "name": "addr_a",
+      "direction": "Input",
+      "ty": {
+        "UInt": 4
+      },
+      "span": {
+        "file": "examples/seq_when_else_memory.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 7,
+        "column": 1
+      }
+    },
+    {
+      "name": "addr_b",
+      "direction": "Input",
+      "ty": {
+        "UInt": 4
+      },
+      "span": {
+        "file": "examples/seq_when_else_memory.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 8,
+        "column": 1
+      }
+    },
+    {
+      "name": "data_a",
+      "direction": "Input",
+      "ty": {
+        "UInt": 8
+      },
+      "span": {
+        "file": "examples/seq_when_else_memory.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 9,
+        "column": 1
+      }
+    },
+    {
+      "name": "data_b",
+      "direction": "Input",
+      "ty": {
+        "UInt": 8
+      },
+      "span": {
+        "file": "examples/seq_when_else_memory.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 10,
+        "column": 1
+      }
+    },
+    {
+      "name": "y",
+      "direction": "Output",
+      "ty": {
+        "UInt": 8
+      },
+      "span": {
+        "file": "examples/seq_when_else_memory.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 11,
+        "column": 1
+      }
+    }
+  ],
+  "streams": [],
+  "regs": [
+    {
+      "name": "rdata",
+      "ty": {
+        "UInt": 8
+      },
+      "reset": "0",
+      "span": {
+        "file": "examples/seq_when_else_memory.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 14,
+        "column": 1
+      }
+    }
+  ],
+  "wires": [],
+  "memories": [
+    {
+      "name": "ram",
+      "elem_ty": {
+        "UInt": 8
+      },
+      "depth": 16,
+      "read_latency": 1,
+      "ports": 1,
+      "span": {
+        "file": "examples/seq_when_else_memory.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 13,
+        "column": 1
+      }
+    }
+  ],
+  "combs": [],
+  "seqs": [
+    {
+      "clock": "clk",
+      "reset": "rst",
+      "assigns": [],
+      "memory_writes": [],
+      "memory_reads": [],
+      "whens": [
+        {
+          "condition": "sel",
+          "has_else": true,
+          "assigns": [],
+          "memory_writes": [
+            {
+              "memory": "ram",
+              "addr": "addr_a",
+              "data": "data_a",
+              "enable": "wen_a",
+              "span": {
+                "file": "examples/seq_when_else_memory.rvl",
+                "start": 0,
+                "end": 0,
+                "line": 18,
+                "column": 1
+              }
+            }
+          ],
+          "memory_reads": [
+            {
+              "memory": "ram",
+              "addr": "addr_a",
+              "target_reg": "rdata",
+              "span": {
+                "file": "examples/seq_when_else_memory.rvl",
+                "start": 0,
+                "end": 0,
+                "line": 19,
+                "column": 1
+              }
+            }
+          ],
+          "else_memory_writes": [
+            {
+              "memory": "ram",
+              "addr": "addr_b",
+              "data": "data_b",
+              "enable": "wen_b",
+              "span": {
+                "file": "examples/seq_when_else_memory.rvl",
+                "start": 0,
+                "end": 0,
+                "line": 21,
+                "column": 1
+              }
+            }
+          ],
+          "else_memory_reads": [
+            {
+              "memory": "ram",
+              "addr": "addr_b",
+              "target_reg": "rdata",
+              "span": {
+                "file": "examples/seq_when_else_memory.rvl",
+                "start": 0,
+                "end": 0,
+                "line": 22,
+                "column": 1
+              }
+            }
+          ],
+          "span": {
+            "file": "examples/seq_when_else_memory.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 17,
+            "column": 1
+          }
+        }
+      ],
+      "span": {
+        "file": "examples/seq_when_else_memory.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 16,
+        "column": 1
+      }
+    }
+  ],
+  "drives": [
+    {
+      "lhs": "y",
+      "rhs": "rdata",
+      "span": {
+        "file": "examples/seq_when_else_memory.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 26,
+        "column": 1
+      }
+    }
+  ],
+  "assertions": [],
+  "span": {
+    "file": "examples/seq_when_else_memory.rvl",
+    "start": 0,
+    "end": 0,
+    "line": 1,
+    "column": 1
+  }
+}

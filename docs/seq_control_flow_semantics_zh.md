@@ -4,7 +4,8 @@
 Phase 7C 的 nested sequential `when` 语义边界，以及 Phase 7D 的 minimal
 enum-state sequential `match` / FSM slice。当前 compiler 已支持 `seq` 内
 `when expr { ... }`、`when expr { ... } else { ... }`、`else if` parser sugar、
-自然递归 nested `when` ordinary assignments 和 nested sync memory read/write operations，并支持
+自然递归 nested `when` ordinary assignments、`when/else` sync memory branch operations
+和 nested sync memory read/write operations，并支持
 `examples/fsm_minimal.rvl` 和 `examples/fsm_memory.rvl` 这种 minimal enum-state
 sequential `match` / FSM slice。dangling `else`、memory method-call
 surface 和 arbiter-scale FSM 仍不是 current support。
@@ -18,7 +19,8 @@ surface 和 arbiter-scale FSM 仍不是 current support。
 - top-level sync memory read/write；
 - 一层 `when expr { ... }`，branch 内允许 ordinary seq assignment 和当前
   sync memory read/write slice；
-- 一层 `when expr { ... } else { ... }`，true/else branch 互斥执行；
+- 一层 `when expr { ... } else { ... }`，true/else branch 互斥执行，并可在
+  branch 内使用当前 core-style sync memory read/write slice；
 - `else if` surface form，parser canonicalizes 为 nested `else { when ... }`；
 - 自然递归 nested `when expr { ... }`，nested branch 的 current gate 覆盖
   ordinary seq assignment 和 core-style sync memory read/write；
@@ -342,8 +344,10 @@ one-level `when else` 已因以下内容全部完成而写入 current support：
 - `SeqWhen` AST branch 表示更新；
 - parser tests 覆盖 accepted and rejected forms；
 - checker tests 覆盖 assignment/memory ownership 和 bad condition；
-- formatter golden；
-- SystemVerilog golden；
+- formatter golden（含 `examples/seq_when_else.rvl` 和
+  `examples/seq_when_else_memory.rvl`）；
+- SystemVerilog golden（含 `examples/seq_when_else.rvl` 和
+  `examples/seq_when_else_memory.rvl`）；
 - CLI `check`、`ast-json`、`format`、`emit-sv` tests；
 - diagnostics coverage 和 LLM generation contract 同步；
 - `docs/project_status_zh.md`、`PROJECT_MANIFEST.json` 和 benchmark graduation matrix 同步。

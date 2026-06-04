@@ -138,6 +138,7 @@ fn current_limited_gate_check_json_ok_payloads_have_empty_diagnostics() {
         "examples/ready_valid_fire.rvl",
         "examples/ready_valid_when.rvl",
         "examples/seq_when_else.rvl",
+        "examples/seq_when_else_memory.rvl",
         "examples/seq_else_if.rvl",
         "examples/nested_seq_when.rvl",
         "examples/deep_nested_seq_when.rvl",
@@ -186,6 +187,10 @@ fn check_json_matches_golden_payloads() {
         (
             "examples/seq_when_else.rvl",
             include_str!("../../../tests/golden/check_seq_when_else.json"),
+        ),
+        (
+            "examples/seq_when_else_memory.rvl",
+            include_str!("../../../tests/golden/check_seq_when_else_memory.json"),
         ),
         (
             "examples/seq_else_if.rvl",

@@ -112,6 +112,15 @@ fn ravel_check_seq_when_else_returns_ok() {
 }
 
 #[test]
+fn ravel_check_seq_when_else_memory_returns_ok() {
+    let source = workspace_path("examples/seq_when_else_memory.rvl");
+    let output = run("ravel", &["check", source.to_str().unwrap()]);
+
+    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
+    assert_eq!(stdout(&output), "ok\n");
+}
+
+#[test]
 fn ravel_check_seq_else_if_returns_ok() {
     let source = workspace_path("examples/seq_else_if.rvl");
     let output = run("ravel", &["check", source.to_str().unwrap()]);
@@ -292,6 +301,18 @@ fn emit_sv_seq_when_else_matches_golden() {
     assert_eq!(
         stdout(&output),
         include_str!("../../../tests/golden/seq_when_else.sv")
+    );
+}
+
+#[test]
+fn emit_sv_seq_when_else_memory_matches_golden() {
+    let source = workspace_path("examples/seq_when_else_memory.rvl");
+    let output = run("ravel", &["emit-sv", source.to_str().unwrap()]);
+
+    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
+    assert_eq!(
+        stdout(&output),
+        include_str!("../../../tests/golden/seq_when_else_memory.sv")
     );
 }
 
@@ -767,6 +788,20 @@ fn ast_json_seq_when_else_matches_golden() {
 }
 
 #[test]
+fn ast_json_seq_when_else_memory_matches_golden() {
+    let output = run_from_workspace("ravel", &["ast-json", "examples/seq_when_else_memory.rvl"]);
+
+    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
+    let actual: Value = serde_json::from_slice(&output.stdout).expect("stdout should be JSON");
+    let expected: Value = serde_json::from_str(include_str!(
+        "../../../tests/golden/ast_seq_when_else_memory.json"
+    ))
+    .expect("golden JSON should parse");
+
+    assert_eq!(actual, expected);
+}
+
+#[test]
 fn ast_json_seq_else_if_matches_golden() {
     let output = run_from_workspace("ravel", &["ast-json", "examples/seq_else_if.rvl"]);
 
@@ -927,6 +962,17 @@ fn format_seq_when_else_matches_golden() {
     assert_eq!(
         stdout(&output),
         include_str!("../../../tests/golden/format_seq_when_else.rvl")
+    );
+}
+
+#[test]
+fn format_seq_when_else_memory_matches_golden() {
+    let output = run_from_workspace("ravel", &["format", "examples/seq_when_else_memory.rvl"]);
+
+    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
+    assert_eq!(
+        stdout(&output),
+        include_str!("../../../tests/golden/format_seq_when_else_memory.rvl")
     );
 }
 

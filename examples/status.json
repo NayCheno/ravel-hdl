@@ -108,6 +108,15 @@
       "notes": "One-level sequential when/else guard with mutually exclusive branch assignments."
     },
     {
+      "path": "examples/seq_when_else_memory.rvl",
+      "status": "limited_current_gate",
+      "validation_commands": [
+        "check",
+        "emit-sv"
+      ],
+      "notes": "One-level sequential when/else guard with mutually exclusive sync memory read/write operations."
+    },
+    {
       "path": "examples/seq_else_if.rvl",
       "status": "limited_current_gate",
       "validation_commands": [

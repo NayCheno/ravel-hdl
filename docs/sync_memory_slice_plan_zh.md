@@ -5,11 +5,11 @@
 本文记录 Phase 6 sync memory primitive 的第一垂直切片。当前已实现
 `memory ... sync_mem<..., depth=N, read_latency=1, ports=1>` 的 single-port
 read-first core syntax，并已用 `examples/single_port_mem.rvl` 和
-`examples/guarded_sync_memory.rvl`、`examples/nested_sync_memory.rvl` 锁定 flat
-seq、one-level guarded seq 与 nested guarded seq 三种 gate。one-level
-`when/else` 分支内的 memory ownership 已由 checker unit tests 覆盖，但尚未新增
-独立 memory example gate。`examples/memory_accumulator.rvl` 当前仍是 design target，并已作为
-unsupported diagnostics 测试锁定。
+`examples/guarded_sync_memory.rvl`、`examples/seq_when_else_memory.rvl` 和
+`examples/nested_sync_memory.rvl` 锁定 flat seq、one-level guarded seq、
+one-level `when/else` branch 与 nested guarded seq 四种 gate。
+`examples/memory_accumulator.rvl` 当前仍是 design target，并已作为 unsupported
+diagnostics 测试锁定。
 
 ## 当前状态
 
@@ -138,9 +138,11 @@ logic [31:0] ram [0:15];
 - CLI JSON diagnostics for `examples/invalid/bad_sync_memory.rvl` plus
   per-code `RVL0802`-`RVL0807` invalid fixtures；
 - emitter golden for `examples/single_port_mem.rvl` and
-  `examples/guarded_sync_memory.rvl` / `examples/nested_sync_memory.rvl`；
+  `examples/guarded_sync_memory.rvl` / `examples/seq_when_else_memory.rvl` /
+  `examples/nested_sync_memory.rvl`；
 - formatter golden for `examples/single_port_mem.rvl` and
-  `examples/guarded_sync_memory.rvl` / `examples/nested_sync_memory.rvl`；
+  `examples/guarded_sync_memory.rvl` / `examples/seq_when_else_memory.rvl` /
+  `examples/nested_sync_memory.rvl`；
 - status docs update that only the single-port read-first slice is supported。
 
 ## Non-Goals

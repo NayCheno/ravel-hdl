@@ -199,11 +199,13 @@ examples 升级为当前支持能力。ready/valid 当前只支持
 `examples/ready_valid_pass.rvl` 这类 register-free passthrough 和
 `examples/ready_valid_fire.rvl` 这类 RHS helper，以及
 `examples/ready_valid_when.rvl` 这类 one-level seq guard；control-flow 当前支持
-`examples/seq_when_else.rvl` 这类 one-level `when/else` guard 和
+`examples/seq_when_else.rvl` 这类 one-level `when/else` guard、
+`examples/seq_when_else_memory.rvl` 这类 `when/else` memory guard 和
 `examples/nested_seq_when.rvl` / `examples/deep_nested_seq_when.rvl` 这类
 nested `when` ordinary assignment guard；memory 当前只支持
 `examples/single_port_mem.rvl`、`examples/guarded_sync_memory.rvl`、
-`examples/nested_sync_memory.rvl` 和 `examples/fsm_memory.rvl` 这类 single-port
+`examples/seq_when_else_memory.rvl`、`examples/nested_sync_memory.rvl` 和
+`examples/fsm_memory.rvl` 这类 single-port
 read-first core syntax。
 
 Ready/valid 的第一垂直切片计划见 `docs/ready_valid_slice_plan_zh.md`。该计划

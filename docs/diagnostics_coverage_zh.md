@@ -125,6 +125,7 @@ Checker taxonomy smoke test 也会被检查为覆盖本矩阵的 checker code �
 | ready/valid `.fire` ok check payload | `examples/ready_valid_fire.rvl` | `tests/golden/check_ready_valid_fire.json` | `current_limited_gate_check_json_ok_payloads_have_empty_diagnostics`; golden table |
 | ready/valid `when` ok check payload | `examples/ready_valid_when.rvl` | `tests/golden/check_ready_valid_when.json` | `current_limited_gate_check_json_ok_payloads_have_empty_diagnostics`; golden table |
 | one-level `when/else` ok check payload | `examples/seq_when_else.rvl` | `tests/golden/check_seq_when_else.json` | `current_limited_gate_check_json_ok_payloads_have_empty_diagnostics`; golden table |
+| one-level `when/else` sync-memory ok check payload | `examples/seq_when_else_memory.rvl` | `tests/golden/check_seq_when_else_memory.json` | `current_limited_gate_check_json_ok_payloads_have_empty_diagnostics`; golden table |
 | sequential `else if` sugar ok check payload | `examples/seq_else_if.rvl` | `tests/golden/check_seq_else_if.json` | `current_limited_gate_check_json_ok_payloads_have_empty_diagnostics`; golden table |
 | one-level nested `when` ok check payload | `examples/nested_seq_when.rvl` | `tests/golden/check_nested_seq_when.json` | `current_limited_gate_check_json_ok_payloads_have_empty_diagnostics`; golden table |
 | recursive nested `when` ok check payload | `examples/deep_nested_seq_when.rvl` | `tests/golden/check_deep_nested_seq_when.json` | `current_limited_gate_check_json_ok_payloads_have_empty_diagnostics`; golden table |

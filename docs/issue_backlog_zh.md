@@ -1189,7 +1189,7 @@ git diff --check
 
 - 为 `examples/saturating_add.rvl`、`examples/ready_valid_fire.rvl`、
   `examples/ready_valid_when.rvl`、`examples/seq_when_else.rvl`、
-  `examples/seq_else_if.rvl`、`examples/nested_seq_when.rvl`、`examples/deep_nested_seq_when.rvl`、
+  `examples/seq_when_else_memory.rvl`、`examples/seq_else_if.rvl`、`examples/nested_seq_when.rvl`、`examples/deep_nested_seq_when.rvl`、
   `examples/nested_sync_memory.rvl`、
   `examples/guarded_sync_memory.rvl` 和
   `examples/single_port_mem.rvl` 增加 `check --json` ok golden。
@@ -1411,6 +1411,7 @@ Phase 4+ 和 Phase 6 readiness 的下一批 issue-sized tasks 已拆到
 `examples/ready_valid_fire.rvl`、`examples/ready_valid_when.rvl`、
 `examples/seq_when_else.rvl`、`examples/seq_else_if.rvl`、`examples/nested_seq_when.rvl`、
 `examples/deep_nested_seq_when.rvl`、
+`examples/seq_when_else_memory.rvl`、
 `examples/nested_sync_memory.rvl`、
 `examples/single_port_mem.rvl` 和
 `examples/guarded_sync_memory.rvl`

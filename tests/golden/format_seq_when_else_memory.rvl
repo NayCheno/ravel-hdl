@@ -1,0 +1,28 @@
+module SeqWhenElseMemory {
+  input clk: clock;
+  input rst: reset;
+  input sel: bit;
+  input wen_a: bit;
+  input wen_b: bit;
+  input addr_a: u4;
+  input addr_b: u4;
+  input data_a: u8;
+  input data_b: u8;
+  output y: u8;
+
+  reg rdata: u8 reset 0;
+
+  memory ram: sync_mem<u8, depth=16, read_latency=1, ports=1>;
+
+  seq on rising(clk) reset rst {
+    when sel {
+      write ram[addr_a] := data_a when wen_a;
+      read ram[addr_a] -> rdata;
+    } else {
+      write ram[addr_b] := data_b when wen_b;
+      read ram[addr_b] -> rdata;
+    }
+  }
+
+  drive y = rdata;
+}

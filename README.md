@@ -78,6 +78,8 @@ module Counter {
 SystemVerilog lowering slice.
 `examples/ready_valid_when.rvl` covers a one-level sequential `when` guard, and
 `examples/seq_when_else.rvl` covers the one-level sequential `when/else` slice.
+`examples/seq_when_else_memory.rvl` covers core-style sync memory read/write
+inside mutually exclusive `when/else` branches.
 `examples/seq_else_if.rvl` covers sequential `else if` parser sugar; the
 formatter canonicalizes it as nested `else { when ... }` source.
 `examples/nested_seq_when.rvl` and `examples/deep_nested_seq_when.rvl` cover
@@ -88,9 +90,11 @@ inside nested guards.
 `match` lowering, and `examples/fsm_memory.rvl` covers sync memory read/write
 operations inside match branches; larger arbiter/control examples remain design
 targets.
-`examples/single_port_mem.rvl` is a limited single-port sync memory gate, and
-`examples/guarded_sync_memory.rvl` covers sync memory operations inside that
-one-level guard. Memory method-call syntax remains outside the current gate.
+`examples/single_port_mem.rvl` is a limited single-port sync memory gate,
+`examples/guarded_sync_memory.rvl` covers sync memory operations inside a
+one-level guard, and `examples/seq_when_else_memory.rvl` covers the
+corresponding `when/else` branch form. Memory method-call syntax remains
+outside the current gate.
 Advanced examples such as `fsm_arbiter.rvl`, `ready_valid_pipeline.rvl`,
 `sync_fifo.rvl`, and `memory_accumulator.rvl` are language-design targets and
 are not yet fully implemented in the seed compiler.
