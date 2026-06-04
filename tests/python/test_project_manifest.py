@@ -132,13 +132,14 @@ class ProjectManifestTest(unittest.TestCase):
     def test_limited_gate_examples_have_cli_sv_golden_tests(self) -> None:
         cli_test_source = CLI_TEST.read_text(encoding="utf-8")
 
+        self.assertIn("emit_sv_current_gate_examples_match_goldens", cli_test_source)
+        self.assertIn("sv_golden_path_for", cli_test_source)
+
         for gate in sorted(manifest_limited_gate_examples()):
             stem = Path(gate).stem
             golden = f"tests/golden/{stem}.sv"
 
             self.assertTrue((ROOT / golden).is_file(), golden)
-            self.assertIn(gate, cli_test_source)
-            self.assertIn(f'include_str!("../../../{golden}")', cli_test_source)
 
     def test_limited_gate_examples_are_in_make_validate(self) -> None:
         makefile = MAKEFILE.read_text(encoding="utf-8")
