@@ -60,7 +60,7 @@ uv run python -m unittest tests.python.test_issue_backlog tests.python.test_file
 git diff --check
 ```
 
-### P8R-02 冻结 ready/valid pipeline primitive 切片
+### P8R-02 冻结 ready/valid pipeline primitive 切片（已完成）
 
 范围：
 
@@ -77,6 +77,8 @@ git diff --check
 - `examples/ready_valid_pipeline.rvl` 仍保持 advanced design target，直到全部 gate
   和文档完成。
 - 第一实现切片小到一个 PR 可 review，且不会自动毕业 FIFO。
+- `docs/ready_valid_pipeline_slice_plan_zh.md` 记录 first diagnostic slice、
+  later vertical checklist、non-goals 和 graduation rule。
 
 验证：
 
