@@ -100,6 +100,46 @@ liveness 或 scheduling。
 每一步都必须独立更新 grammar/AST/parser/checker/emitter/formatter/CLI/golden/tests/docs；
 不能因为某个前置 slice 通过就把 `examples/sync_fifo.rvl` 加入 validation gate。
 
+## Single-Entry Register Slice Decision
+
+FIFO 前的第一个 protocol implementation candidate 应该是 single-entry
+ready/valid register slice，而不是直接支持 `examples/sync_fifo.rvl`。
+
+该 slice 的目标是验证最小 registered buffering policy：
+
+- 一个 `full` / valid bit register；
+- 一个 data payload register；
+- `in.ready` 由 buffer 空闲或 downstream ready 决定；
+- `out.valid` 由 `full` 决定；
+- `out.data` 来自 data register；
+- sequential logic 在 accept 和 consume events 上更新 registers。
+
+该 slice 不应引入 memory、multi-entry FIFO、two-port RAM、formal liveness 或
+QoR scheduling。它也不应依赖 `pipeline` / `stage` syntax。
+
+主要设计阻塞点不是 ready/valid field flattening，而是 sequential assignment
+ownership：一个真实 register slice 通常需要在 accept / consume / simultaneous
+fire 等互斥或优先级分支中更新同一 register。当前 checker 对 duplicate seq
+assignment 保持保守策略；后续实现前必须先定义以下之一：
+
+- 保持 single assignment rule，并要求用户写出一个 canonical priority expression；
+- 或为 supported guarded branches 增加明确的 same-register assignment merge policy；
+- 或先只支持无 backpressure 的 one-way registered valid/data slice。
+
+推荐 first implementation gate 只选一个小 fixture，例如未来的
+`ready_valid_register_slice`，并在同一提交补齐：
+
+- grammar / canonical profile 状态说明；
+- parser/AST tests；
+- checker tests 覆盖 accepted path 和 duplicate/unsupported path；
+- SV golden；
+- `check --json`、`ast-json`、`format`、`emit-sv` goldens；
+- `examples/status.json`、`PROJECT_MANIFEST.json`、`docs/project_status_zh.md` 和
+  `tests/README.md` 同步。
+
+在这些条件完成前，single-entry register slice 只能作为后续 design target，
+不能被写成 current support。
+
 ## Non-Goals For The First Slice
 
 - 不实现 parameter expression evaluation。

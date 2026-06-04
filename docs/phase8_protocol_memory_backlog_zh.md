@@ -167,6 +167,34 @@ git diff --check
 uv run python -m unittest tests.python.test_file_list
 ```
 
+### P8R-06 冻结 single-entry ready/valid register slice 边界（已完成）
+
+范围：
+
+- 明确 FIFO 前的第一个 protocol implementation candidate 是 single-entry
+  ready/valid register slice，而不是 full `examples/sync_fifo.rvl`。
+- 记录该 slice 的最小 state：valid/full bit、data register、ready propagation
+  和 accept/consume update。
+- 明确当前最大阻塞点是 guarded sequential assignments 对同一 register 的
+  ownership / merge policy，而不是 stream field flattening。
+- 不修改 compiler 行为，不新增 example，不把 register slice 或 FIFO 写成
+  current support。
+
+验收：
+
+- `docs/ready_valid_fifo_slice_plan_zh.md` 有 single-entry register slice 决策、
+  non-goals、主要阻塞点和 future gate checklist。
+- `examples/sync_fifo.rvl` 和任何 future register-slice fixture 在实现前仍不是
+  current validation gate。
+- 后续实现必须单独补齐 grammar/parser/checker/emitter/formatter/CLI/golden/docs。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_issue_backlog
+git diff --check
+```
+
 ## Phase 8E：Implementation Candidates
 
 ### P8E-01 增加 module-scope `param` declaration skeleton（已完成）
