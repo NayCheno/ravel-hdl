@@ -73,6 +73,7 @@
     "docs/source_notes.md",
     "docs/sync_memory_slice_plan_zh.md",
     "examples/counter.rvl",
+    "examples/deep_nested_seq_when.rvl",
     "examples/fsm_arbiter.rvl",
     "examples/fsm_memory.rvl",
     "examples/fsm_minimal.rvl",
@@ -142,7 +143,6 @@
     "examples/invalid/unsupported_field_access.rvl",
     "examples/invalid/unsupported_field_target.rvl",
     "examples/invalid/unsupported_method_call.rvl",
-    "examples/invalid/unsupported_nested_seq_when.rvl",
     "examples/invalid/unsupported_ready_valid_fire.rvl",
     "examples/invalid/unsupported_seq_match.rvl",
     "examples/invalid/unsupported_seq_match_bad_enum_assignment.rvl",
@@ -187,6 +187,7 @@
     "tests/README.md",
     "tests/fixtures/repair_missing_drive_replay.json",
     "tests/golden/ast_counter.json",
+    "tests/golden/ast_deep_nested_seq_when.json",
     "tests/golden/ast_fsm_memory.json",
     "tests/golden/ast_fsm_minimal.json",
     "tests/golden/ast_guarded_sync_memory.json",
@@ -221,6 +222,7 @@
     "tests/golden/check_comparison_literal_overflow.json",
     "tests/golden/check_comparison_operand_mismatch.json",
     "tests/golden/check_counter.json",
+    "tests/golden/check_deep_nested_seq_when.json",
     "tests/golden/check_drive_input.json",
     "tests/golden/check_drive_register.json",
     "tests/golden/check_drive_undeclared.json",
@@ -279,7 +281,6 @@
     "tests/golden/check_unsupported_field_access.json",
     "tests/golden/check_unsupported_field_target.json",
     "tests/golden/check_unsupported_method_call.json",
-    "tests/golden/check_unsupported_nested_seq_when_parse_error.json",
     "tests/golden/check_unsupported_ready_valid_fire.json",
     "tests/golden/check_unsupported_seq_match_bad_enum_assignment.json",
     "tests/golden/check_unsupported_seq_match_bad_subject.json",
@@ -297,8 +298,10 @@
     "tests/golden/check_unterminated_seq_parse_error.json",
     "tests/golden/comparison_lowering.sv",
     "tests/golden/counter.sv",
+    "tests/golden/deep_nested_seq_when.sv",
     "tests/golden/direct_helper_lowering.sv",
     "tests/golden/format_counter.rvl",
+    "tests/golden/format_deep_nested_seq_when.rvl",
     "tests/golden/format_fsm_memory.rvl",
     "tests/golden/format_fsm_minimal.rvl",
     "tests/golden/format_guarded_sync_memory.rvl",
@@ -337,5 +340,5 @@
     "tests/python/test_validation_doc.py",
     "uv.lock"
   ],
-  "count": 336
+  "count": 339
 }

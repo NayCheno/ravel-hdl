@@ -1378,20 +1378,18 @@ make validate
 
 - 为超过当前深度限制的 nested seq `when`、当时 unsupported 的 sequential `else`
   form 和 `match` block 增加 invalid fixtures。
-- 锁定 parse-phase `RVL0005`-`RVL0007` JSON diagnostics，避免 future target 被误
+- 锁定当时剩余 parse-phase control-flow JSON diagnostics，避免 future target 被误
   认为 current support。
 - 本切片不修改 parser 以接受这些语法，不实现 control-flow semantics。注：
-  one-level `when/else` 后续已由 Phase 7B 单独毕业，一层 nested `when` 后续已由
-  Phase 7C 单独毕业；`RVL0005` 当前保留给更深 nested `when`，`RVL0006` 当前保留给
-  `else if` 和 dangling else 等 unsupported forms。
+  one-level `when/else` 后续已由 Phase 7B 单独毕业，nested `when` 后续已由
+  Phase 7C 单独毕业；unsupported sequential else forms 继续由 `RVL0006` 覆盖。
 
 验收：
 
-- `examples/invalid/unsupported_nested_seq_when.rvl`、
-  `examples/invalid/unsupported_seq_when_else.rvl` 和
+- `examples/invalid/unsupported_seq_when_else.rvl` 和
   `examples/invalid/unsupported_seq_match.rvl` 都有 CLI JSON golden。
 - diagnostics JSON tests 覆盖 code、phase、message、hint、span line。
-- diagnostics taxonomy 和 LLM generation contract 同步 `RVL0005`-`RVL0007`。
+- diagnostics taxonomy 和 LLM generation contract 同步 current parser codes。
 - tests docs 明确剩余 unsupported control blocks 仍是 unsupported 行为。
 
 验证：
@@ -1455,8 +1453,8 @@ make validate
 以下仍是设计目标，不是下一批实现 gate：
 
 - ready/valid pipeline / FIFO / registered backpressure scheduling；
-- 更深 nested `when` / `else if` / `match` control blocks，后续 issue-sized tasks 已拆到
-  `docs/phase7_control_flow_backlog_zh.md`；
+- nested-branch memory operations / `else if` / advanced `match` control blocks，
+  后续 issue-sized tasks 已拆到 `docs/phase7_control_flow_backlog_zh.md`；
 - memory accumulator、memory method-call surface 和 ready/valid memory integration；
 - pipeline/QoR hints；
 - Verilator/Yosys gates；

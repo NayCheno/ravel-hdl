@@ -76,8 +76,9 @@ module Counter {
 `examples/ready_valid_fire.rvl` covers the `.fire` RHS helper only.
 `examples/ready_valid_when.rvl` covers a one-level sequential `when` guard, and
 `examples/seq_when_else.rvl` covers the one-level sequential `when/else` slice.
-`examples/nested_seq_when.rvl` covers one nested sequential `when` level for
-ordinary register assignment.
+`examples/nested_seq_when.rvl` and `examples/deep_nested_seq_when.rvl` cover
+nested sequential `when` ordinary register assignment; nested-branch memory
+operations remain outside the current gate.
 `examples/fsm_minimal.rvl` is a minimal enum-state FSM gate with sequential
 `match` lowering, and `examples/fsm_memory.rvl` covers sync memory read/write
 operations inside match branches; larger arbiter/control examples remain design

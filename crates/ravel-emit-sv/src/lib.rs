@@ -830,6 +830,25 @@ mod tests {
     }
 
     #[test]
+    fn emits_deep_nested_seq_when_golden_systemverilog() {
+        let module = ravel_parser::parse_module(
+            include_str!("../../../examples/deep_nested_seq_when.rvl"),
+            "examples/deep_nested_seq_when.rvl",
+        )
+        .expect("deep_nested_seq_when example should parse");
+        let diagnostics = ravel_check::check_module(&module);
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected checked deep_nested_seq_when before emission, got {diagnostics:#?}"
+        );
+        assert_eq!(
+            emit_systemverilog(&module),
+            include_str!("../../../tests/golden/deep_nested_seq_when.sv")
+        );
+    }
+
+    #[test]
     fn emits_guarded_sync_memory_golden_systemverilog() {
         let module = ravel_parser::parse_module(
             include_str!("../../../examples/guarded_sync_memory.rvl"),

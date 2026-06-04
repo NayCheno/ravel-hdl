@@ -18,6 +18,15 @@
       "notes": "Counter-class MVP path."
     },
     {
+      "path": "examples/deep_nested_seq_when.rvl",
+      "status": "limited_current_gate",
+      "validation_commands": [
+        "check",
+        "emit-sv"
+      ],
+      "notes": "Naturally recursive nested sequential when gate for ordinary register assignment."
+    },
+    {
       "path": "examples/fsm_arbiter.rvl",
       "status": "advanced_design_target",
       "validation_commands": [],

@@ -3,10 +3,10 @@
 本文把 Phase 6+ parking lot 中的 sequential control-flow 目标拆成可独立提交的
 issue-sized tasks。当前 RavelHDL 已支持 `seq` 内一层
 `when expr { ... }` guard、一层 `when expr { ... } else { ... }` guard，以及
-一层 nested `when` guard，以及 `examples/fsm_minimal.rvl` /
+自然递归 nested `when` ordinary assignment guard，以及 `examples/fsm_minimal.rvl` /
 `examples/fsm_memory.rvl` 这种 minimal enum-state sequential `match` gates；
-更深 nested `when`、`else if`、dangling `else` 和 arbiter-scale FSM 仍是
-unsupported design targets，并由 `RVL0005`-`RVL0008` diagnostics 锁定。
+nested-branch memory operations、`else if`、dangling `else` 和 arbiter-scale FSM
+仍是 unsupported design targets，并由当前 parser/checker diagnostics 锁定。
 
 权威状态仍以 `docs/project_status_zh.md`、`PROJECT_MANIFEST.json` 和实际
 CLI/tests 为准。任何条目只有在 grammar、AST/parser、checker、formatter、
@@ -18,9 +18,9 @@ current support。
 进入本 backlog 前必须保持：
 
 - `examples/ready_valid_when.rvl` 继续作为当前 one-level seq `when` gate；
-- `examples/nested_seq_when.rvl` 继续作为当前 one nested seq `when` gate；
-- `examples/invalid/unsupported_nested_seq_when.rvl`、
-  `examples/invalid/unsupported_seq_when_else.rvl` 和
+- `examples/nested_seq_when.rvl` 和 `examples/deep_nested_seq_when.rvl` 继续作为
+  当前 nested seq `when` gates；
+- `examples/invalid/unsupported_seq_when_else.rvl` 和
   `examples/invalid/unsupported_seq_match.rvl` / `examples/invalid/unsupported_enum_decl.rvl`
   继续锁定剩余 unsupported behavior；
 - 不引入 CIRCT/MLIR、Verilator 或 Yosys 作为当前 validation gate；
@@ -62,13 +62,13 @@ uv run python -m unittest tests.python.test_file_list
 
 - 为 `SeqWhen` 增加 else branch 的显式 AST 表示。
 - parser 接受一层 `when expr { ... } else { ... }`。
-- 继续拒绝更深 nested `when`、`match`、`else if` 和悬空 `else`。
+- 继续拒绝 `match`、`else if` 和悬空 `else`。
 - 更新 grammar 中的 current core syntax。
 
 验收：
 
-- parser unit tests 覆盖 accepted one-level else、unsupported deeper nested when、
-  unsupported match、unsupported dangling else。
+- parser unit tests 覆盖 accepted one-level else、当时仍 unsupported 的 deeper
+  nested when、unsupported match、unsupported dangling else。
 - `ast-json` golden 覆盖含 else branch 的最小示例。
 - 当前 unsupported fixtures 按新的 diagnostic policy 调整，不留下误导性 failing
   fixture。
@@ -140,8 +140,8 @@ make validate
 
 验收：
 
-- 文档不再把 one-level `when else` 写成 unsupported，但仍明确更深 nested `when` 和
-  `match` unsupported。
+- 文档不再把 one-level `when else` 写成 unsupported，但仍明确 nested-branch
+  memory operations、`else if` 和 advanced `match` unsupported。
 - `FILE_LIST.json` 与新增示例/golden 同步。
 
 验证：
@@ -173,8 +173,8 @@ make validate
 
 - 设计记录明确 reset interaction、condition policy、assignment ownership、
   memory operation boundary、formatter policy 和 SV lowering target。
-- `RVL0005` 在实现前继续保持 unsupported diagnostic；P7C-02 完成后该 fixture
-  改为 deeper-than-supported diagnostic。
+- depth-limit diagnostic 在实现前继续保持；P7C-02 完成后该 fixture
+  改为 deeper-than-supported diagnostic，P7C-04 自然递归切片完成后退休。
 - 不修改 parser/checker/emitter 行为。
 
 验证：
@@ -188,7 +188,8 @@ uv run python -m unittest tests.python.test_file_list
 
 范围：
 
-- 只支持 `seq` 内一层 nested `when`。
+- 该切片当时只支持 `seq` 内单层 nested `when`；P7C-04 已升级为自然递归
+  ordinary assignment 子集。
 - 支持 ordinary seq assignments；sync memory operations 初始继续保持 one-level
   `when` / `when else` 能力，后续如要放入 nested branch 需要补齐 ownership tests。
 - 不实现 `match` 或 FSM lowering。
@@ -197,8 +198,7 @@ uv run python -m unittest tests.python.test_file_list
 
 - parser/checker/emitter/formatter/golden tests 成套落地。
 - unsupported diagnostics 更新后仍覆盖剩余 unsupported control-flow forms。
-- `examples/invalid/unsupported_nested_seq_when.rvl` 已改为 deeper-than-supported
-  fixture，并继续覆盖 `RVL0005`。
+- deeper-than-supported fixture 已在 P7C-04 自然递归切片中退休。
 
 验证：
 
@@ -212,14 +212,14 @@ cargo test -p ravel-cli --test diagnostics_json
 make validate
 ```
 
-### P7C-03 定义更深 nested `when` graduation criteria（已完成）
+### P7C-03 定义 recursive nested `when` graduation criteria（已完成）
 
 范围：
 
-- 决定是否从一层 nested `when` 升级到有限深度 N 或自然递归。
+- 决定是否从当时的单层 nested `when` 升级到有限深度 N 或自然递归。
 - 决定 nested branch 是否纳入 sync memory read/write owner tests。
-- 明确 `RVL0005` 在任意深度支持后是否保留给 malformed deeper forms，或从
-  diagnostics taxonomy 中退休。
+- 明确 depth-limit diagnostic 在任意深度支持后是否保留给 malformed deeper forms，
+  或从 diagnostics taxonomy 中退休。
 - 在 `docs/seq_control_flow_semantics_zh.md` 记录 depth policy、branch statement
   policy、ownership policy、diagnostic policy 和 formatting policy 的后续决策入口。
 
@@ -235,15 +235,15 @@ git diff --check
 uv run python -m unittest tests.python.test_file_list
 ```
 
-### P7C-04 实现更深 nested `when` 后续切片
+### P7C-04 实现 recursive nested `when` 后续切片（已完成）
 
 范围：
 
-- 只在 P7C-03 的 depth/diagnostic/ownership 决策确认后实施。
-- 如选择固定深度 N，继续保留 `RVL0005` 给超过 N 的 nested `when`。
-- 如选择自然递归，必须同步 retire 或重定义 `RVL0005`。
+- P7C-03 决策选择自然递归 ordinary assignment 子集。
+- depth-limit parser fixture 已退休；current parser taxonomy 不再登记 nested
+  `when` 深度限制 diagnostic。
 - memory operations 只有在 checker/emitter/golden tests 同步落地时才可进入
-  deeper nested branch current support。
+  nested branch current support。
 
 验收：
 

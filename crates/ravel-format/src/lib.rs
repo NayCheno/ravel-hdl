@@ -383,6 +383,10 @@ mod tests {
                 "examples/nested_seq_when.rvl",
             ),
             (
+                include_str!("../../../examples/deep_nested_seq_when.rvl"),
+                "examples/deep_nested_seq_when.rvl",
+            ),
+            (
                 include_str!("../../../examples/fsm_minimal.rvl"),
                 "examples/fsm_minimal.rvl",
             ),
@@ -571,6 +575,20 @@ mod tests {
         assert_eq!(
             format_module(&module),
             include_str!("../../../tests/golden/format_nested_seq_when.rvl")
+        );
+    }
+
+    #[test]
+    fn formats_deep_nested_seq_when_source() {
+        let module = ravel_parser::parse_module(
+            include_str!("../../../examples/deep_nested_seq_when.rvl"),
+            "examples/deep_nested_seq_when.rvl",
+        )
+        .expect("deep_nested_seq_when example should parse");
+
+        assert_eq!(
+            format_module(&module),
+            include_str!("../../../tests/golden/format_deep_nested_seq_when.rvl")
         );
     }
 

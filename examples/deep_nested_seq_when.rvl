@@ -1,4 +1,4 @@
-module UnsupportedNestedSeqWhen {
+module DeepNestedSeqWhen {
   input clk: clock;
   input rst: reset;
   input cond: bit;

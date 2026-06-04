@@ -139,6 +139,7 @@ fn current_limited_gate_check_json_ok_payloads_have_empty_diagnostics() {
         "examples/ready_valid_when.rvl",
         "examples/seq_when_else.rvl",
         "examples/nested_seq_when.rvl",
+        "examples/deep_nested_seq_when.rvl",
         "examples/fsm_minimal.rvl",
         "examples/fsm_memory.rvl",
         "examples/guarded_sync_memory.rvl",
@@ -187,6 +188,10 @@ fn check_json_matches_golden_payloads() {
         (
             "examples/nested_seq_when.rvl",
             include_str!("../../../tests/golden/check_nested_seq_when.json"),
+        ),
+        (
+            "examples/deep_nested_seq_when.rvl",
+            include_str!("../../../tests/golden/check_deep_nested_seq_when.json"),
         ),
         (
             "examples/fsm_minimal.rvl",
@@ -377,12 +382,6 @@ fn check_json_matches_golden_payloads() {
         (
             "examples/invalid/unsupported_method_call.rvl",
             include_str!("../../../tests/golden/check_unsupported_method_call.json"),
-        ),
-        (
-            "examples/invalid/unsupported_nested_seq_when.rvl",
-            include_str!(
-                "../../../tests/golden/check_unsupported_nested_seq_when_parse_error.json"
-            ),
         ),
         (
             "examples/invalid/unsupported_seq_match.rvl",
@@ -1948,13 +1947,6 @@ fn seq_match_semantic_diagnostics_json_preserve_spans_and_hints() {
 #[test]
 fn unsupported_seq_control_blocks_report_parse_diagnostics() {
     let cases = [
-        (
-            "examples/invalid/unsupported_nested_seq_when.rvl",
-            "RVL0005",
-            14,
-            "sequential `when` nesting is deeper than the supported limit at line 14: when gate {",
-            "Keep `seq` guards to one nested `when` level; combine deeper conditions with `&&` when the expression is supported.",
-        ),
         (
             "examples/invalid/unsupported_seq_when_else.rvl",
             "RVL0006",

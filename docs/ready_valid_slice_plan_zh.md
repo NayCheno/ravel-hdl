@@ -6,8 +6,8 @@
 RHS `.fire` helper / one-level sequential `when` guard 小切片。当前已实现
 `stream ... ready_valid<T>` 的 minimal passthrough gate、`stream.fire` RHS
 lowering、`seq` 内一层 `when expr { ... }` guard，以及独立 control-flow
-slice 中的一层 `when expr { ... } else { ... }` guard 和一层 nested `when`
-guard；advanced ready/valid
+slice 中的一层 `when expr { ... } else { ... }` guard 和自然递归 nested
+`when` ordinary assignment guard；advanced ready/valid
 pipeline/FIFO examples 仍应作为 unsupported diagnostics 测试，而不是 pass gate。
 
 ## 当前状态
@@ -15,8 +15,9 @@ pipeline/FIFO examples 仍应作为 unsupported diagnostics 测试，而不是 p
 - `examples/ready_valid_pass.rvl` 当前作为 minimal ready/valid passthrough
   compiler gate；`examples/ready_valid_fire.rvl` 当前作为 RHS `.fire` helper
   gate；`examples/ready_valid_when.rvl` 当前作为 one-level seq `when` guard gate。
-  `examples/seq_when_else.rvl` 和 `examples/nested_seq_when.rvl` 是独立
-  control-flow gates，不升级 pipeline/FIFO。
+  `examples/seq_when_else.rvl`、`examples/nested_seq_when.rvl` 和
+  `examples/deep_nested_seq_when.rvl` 是独立 control-flow gates，不升级
+  pipeline/FIFO。
 - `examples/ready_valid_pipeline.rvl` 当前在 `pipeline latency ...` 行返回
   parse-phase `RVL0002`；`examples/sync_fifo.rvl` 当前在 `param DEPTH ...` 行返回
   parse-phase `RVL0002`。
@@ -121,7 +122,7 @@ foundation 之上接入 field-level symbols、checker 和 lowering 测试。
 
 ## Non-Goals
 
-- deeper nested `when` / `else if` / `match` guards；
+- nested-branch memory operations / `else if` / advanced `match` guards；
 - pipeline stage insertion；
 - skid buffer / FIFO generation；
 - memory coupling；

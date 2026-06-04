@@ -21,18 +21,20 @@ comb_block  = "comb" "{" comb_stmt* "}" ;
 comb_stmt   = target_ref "=" expr ";" ;
 
 seq_block   = "seq" "on" "rising" "(" ident ")" "reset" ident "{" seq_stmt* "}" ;
-seq_stmt    = target_ref ":=" expr ";" | memory_write | memory_read | when_stmt | match_stmt ;
+seq_stmt    = seq_simple_stmt | when_stmt | match_stmt ;
 seq_simple_stmt = target_ref ":=" expr ";" | memory_write | memory_read ;
 seq_assign_stmt = target_ref ":=" expr ";" ;
 memory_write = "write" ident "[" expr "]" ":=" expr ("when" expr)? ";" ;
 memory_read  = "read" ident "[" expr "]" "->" ident ";" ;
 
-when_stmt   = "when" expr "{" (seq_simple_stmt | nested_when_stmt)* "}" ("else" "{" (seq_simple_stmt | nested_when_stmt)* "}")? ;
-nested_when_stmt = "when" expr "{" seq_assign_stmt* "}" ("else" "{" seq_assign_stmt* "}")? ;
+when_stmt   = "when" expr "{" seq_guard_stmt* "}" ("else" "{" seq_guard_stmt* "}")? ;
+seq_guard_stmt = seq_simple_stmt | nested_when_stmt ;
+nested_when_stmt = "when" expr "{" nested_guard_stmt* "}" ("else" "{" nested_guard_stmt* "}")? ;
+nested_guard_stmt = seq_assign_stmt | nested_when_stmt ;
 match_stmt  = "match" ident "{" match_arm* "}" ;
-match_arm   = (ident | "default") "=>" "{" (seq_assign_stmt | nested_when_stmt)* "}" ;
-(* match_stmt is parser/AST/formatter skeleton only; checker/emitter semantics are not current support. *)
-(* deeper nested when and else-if forms are design targets, not current core syntax. *)
+match_arm   = (ident | "default") "=>" "{" (seq_assign_stmt | memory_write | memory_read | nested_when_stmt)* "}" ;
+(* match_stmt is current only for minimal enum-state gates; arbiter-scale FSM remains future work. *)
+(* nested-branch memory operations and else-if forms are design targets, not current core syntax. *)
 
 assert_decl = "assert" property ";" ;
 property    = "never" expr | "always" expr | expr ;

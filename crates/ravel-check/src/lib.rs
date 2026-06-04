@@ -3603,6 +3603,17 @@ module WhenElseMemoryOwners {
     }
 
     #[test]
+    fn accepts_deep_nested_seq_when_assignment_owner() {
+        let diagnostics =
+            diagnostics_for(include_str!("../../../examples/deep_nested_seq_when.rvl"));
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected no diagnostics, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
     fn reports_nested_seq_when_parent_child_assignment_conflict() {
         let diagnostics = diagnostics_for(include_str!(
             "../../../examples/invalid/nested_seq_when_duplicate_assignment.rvl"

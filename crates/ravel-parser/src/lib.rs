@@ -9,8 +9,6 @@ pub enum ParseError {
     ExpectedModule { line: usize },
     #[error("could not parse line {line}: {text}")]
     BadLine { line: usize, text: String },
-    #[error("sequential `when` nesting is deeper than the supported limit at line {line}: {text}")]
-    UnsupportedNestedSeqWhen { line: usize, text: String },
     #[error("unsupported sequential `else` form at line {line}: {text}")]
     UnsupportedSeqWhenElse { line: usize, text: String },
     #[error("sequential `match` block is not supported at line {line}: {text}")]
@@ -370,15 +368,6 @@ impl ParseError {
                 Some(Span::line(file, *line)),
                 "Use the current module/port/stream/reg/seq/drive subset.",
             ),
-            ParseError::UnsupportedNestedSeqWhen { line, text } => diagnostic_with_hint(
-                "RVL0005",
-                format!(
-                    "sequential `when` nesting is deeper than the supported limit at line {}: {}",
-                    line, text
-                ),
-                Some(Span::line(file, *line)),
-                "Keep `seq` guards to one nested `when` level; combine deeper conditions with `&&` when the expression is supported.",
-            ),
             ParseError::UnsupportedSeqWhenElse { line, text } => diagnostic_with_hint(
                 "RVL0006",
                 format!(
@@ -433,8 +422,6 @@ enum SeqWhenBranch {
     Then,
     Else,
 }
-
-const MAX_SEQ_WHEN_DEPTH: usize = 2;
 
 struct SeqWhenFrame {
     when: SeqWhen,
@@ -557,12 +544,6 @@ pub fn parse_module(src: &str, file: &str) -> Result<Module, ParseError> {
                 continue;
             }
             if let Some(condition) = parse_when_header(&line) {
-                if when_stack.len() >= MAX_SEQ_WHEN_DEPTH {
-                    return Err(ParseError::UnsupportedNestedSeqWhen {
-                        line: line_no,
-                        text: line,
-                    });
-                }
                 when_stack.push(SeqWhenFrame {
                     when: new_seq_when(condition, file, line_no),
                     branch: SeqWhenBranch::Then,
@@ -1676,20 +1657,23 @@ module MatchMemory {
     }
 
     #[test]
-    fn reports_unsupported_nested_seq_when() {
-        let err = parse_module(
-            include_str!("../../../examples/invalid/unsupported_nested_seq_when.rvl"),
-            "examples/invalid/unsupported_nested_seq_when.rvl",
+    fn parses_deep_nested_seq_when() {
+        let module = parse_module(
+            include_str!("../../../examples/deep_nested_seq_when.rvl"),
+            "examples/deep_nested_seq_when.rvl",
         )
-        .expect_err("deeper nested seq when should remain unsupported");
+        .expect("deep nested seq when should parse");
 
-        match err {
-            ParseError::UnsupportedNestedSeqWhen { line, text } => {
-                assert_eq!(line, 14);
-                assert_eq!(text, "when gate {");
-            }
-            other => panic!("expected UnsupportedNestedSeqWhen, got {other:?}"),
-        }
+        let seq = &module.seqs[0];
+        let outer = &seq.whens[0];
+        let middle = &outer.whens[0];
+        let inner = &middle.whens[0];
+        assert_eq!(outer.condition, "cond");
+        assert_eq!(middle.condition, "en");
+        assert_eq!(inner.condition, "gate");
+        assert_eq!(inner.assigns.len(), 1);
+        assert_eq!(inner.assigns[0].lhs, "r");
+        assert_eq!(inner.assigns[0].rhs, "1");
     }
 
     #[test]
