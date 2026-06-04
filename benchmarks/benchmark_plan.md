@@ -1,37 +1,56 @@
 # Benchmark Plan
 
-## Seed task classes
+RavelHDL benchmarks should test whether explicit intent structure improves
+cold-start generation, reviewability, protocol correctness, verification
+collateral, QoR controllability, and traceability. They should not only report
+parse/check pass rates.
 
-1. combinational arithmetic;
-2. counter/register logic;
-3. FSM;
-4. arbiter;
-5. ready/valid stage;
-6. FIFO;
-7. memory read/write;
-8. pipelined multiply-add;
-9. small ALU;
-10. saturating arithmetic.
+## Benchmark Matrix
+
+| Category | Tasks | Main metric |
+|---|---|---|
+| Cold-start generation | comb, FSM, small sequential | parse/static/sim pass |
+| Protocol correctness | ready_valid, FIFO, skid buffer, arbiter | protocol assertion pass |
+| QoR controllability | pipelined arithmetic, resource sharing, memory | target satisfaction rate |
+| Human review | compare SV vs RavelHDL vs JSON IR | review time / bug finding |
+| Verification collateral | SVA/monitor generation | mutant detection / SVA pass |
+| Traceability | injected errors | localization / repair success |
 
 ## Baselines
 
-- direct Verilog;
+- direct Verilog/SystemVerilog;
 - direct Chisel;
+- CPPL-style structured frontend / JSON-like IR;
+- Arch-style AI-native HDL baseline when a runnable baseline exists;
 - raw CIRCT/MLIR textual IR;
-- JSON-like structured IR;
 - RavelHDL surface;
-- RavelHDL core.
+- RavelHDL canonical profile.
 
-## Tool flow
+## Tool Flow
 
 ```text
-model output
-  ↓
-compile/check
-  ↓
-simulation
-  ↓
-synthesis
-  ↓
-metrics JSONL
+natural language spec
+  -> model output
+  -> parse/check/protocol/property check
+  -> SystemVerilog + SVA/monitor/trace map
+  -> simulation/formal/synthesis
+  -> metrics JSONL
+  -> repair or human review
 ```
+
+## Controls
+
+- same model;
+- same temperature;
+- same prompt budget;
+- same example budget;
+- same repair budget;
+- same simulator/synthesis flow;
+- same timeout.
+
+## Interpretation Rules
+
+- Direct Verilog/SystemVerilog is a strong baseline because of pretraining data and mature tools.
+- RavelHDL results must report cold-start conditions and repair budget.
+- QoR claims require area/Fmax/latency/throughput data.
+- Verification collateral and traceability are independent metrics, not implied by RTL pass.

@@ -35,6 +35,19 @@ Contract notes:
   or `null` for module-level diagnostics without a precise source span.
 - `hint` is a repair hint string when available, otherwise `null`.
 
+Future repair-oriented compact schemas should preserve the current information
+and may add intent-level fields:
+
+- `source_span`: normalized file/line/column/range form derived from `span`.
+- `intent_id`: stable source intent identifier when traceability exists.
+- `related_intents`: nearby protocol/property/QoR intents involved in the diagnostic.
+- `suggested_fix`: human-facing repair action.
+- `repair_hint_for_llm`: compact, model-facing repair instruction.
+
+Do not remove the Phase 0 `code`, `severity`, `message`, `span`, or `hint`
+fields without updating CLI tests, golden JSON, repair prompts, and this
+contract together.
+
 Current Phase 0 code taxonomy:
 
 | Code range | Owner | Meaning |

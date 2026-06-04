@@ -1,6 +1,26 @@
-# RavelHDL LLM Canonical Profile
+# RavelHDL Canonical Profile
 
-The canonical profile is the subset that LLMs should generate by default.
+The canonical profile is the target form for LLM generation and compiler
+formatting. It intentionally avoids shorthand, implicit state, implicit width
+conversion, and handwritten protocol expansion.
+
+LLM-friendly does not mean pretraining-friendly. In RavelHDL, LLM-friendly means
+that the target representation has low syntactic entropy, supports
+grammar-constrained decoding, exposes compiler-checkable structure, produces
+semantic diagnostics, and admits short repair paths.
+
+## Rules
+
+- Declare all ports before state.
+- Declare all registers before seq blocks.
+- Use `:=` only for register updates.
+- Use `=` only for local combinational definitions.
+- Use `drive` only for output/wire/stream-field continuous drivers.
+- Use protocol primitives instead of manually expanding ready/valid signals when protocol intent is required.
+- Use explicit `zext`, `sext`, and `trunc` for width conversions.
+- Add `property` blocks for protocol and latency contracts when the task asks for verification intent.
+- Add `qor` blocks when performance/area/latency/throughput constraints exist.
+- Treat property, QoR, pipeline, FIFO, and traceability constructs as design targets unless the current compiler gate explicitly supports the requested slice.
 
 ## Phase 0 compiler status
 

@@ -30,6 +30,18 @@ Current fields:
 The default runner intentionally does not read source files, call `ravel`, call
 an LLM, or run EDA tools.
 
+`benchmarks/seed_tasks.csv` now carries the planned research-task metadata
+needed by the revised RavelHDL evaluation plan:
+
+```csv
+id,task_id,category,name,description,requires_protocol,requires_qor,requires_property,requires_trace,baseline_sv_allowed,source_path
+```
+
+The duplicated `task_id` column is kept for the current runner contract. The
+new boolean requirement columns are planning metadata for future protocol,
+property, QoR, and traceability evaluation; the Phase 5 no-model runner does
+not interpret them yet.
+
 ## No-Model Check Mode
 
 `scripts/run_benchmarks.py --mode check` runs local compiler checks only:

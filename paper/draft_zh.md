@@ -1,29 +1,29 @@
-# RavelHDL：一门人类可读且适合 LLM 生成的硬件意图语言
+# RavelHDL：面向 LLM 辅助 RTL 生成的人类可审查硬件意图语言
 
 ## 摘要
 
-大语言模型已经展示出辅助生成 RTL 的潜力，但直接生成 Verilog/SystemVerilog 仍然面临语法正确但语义错误、位宽不一致、协议处理不完整、修复反馈难以结构化等问题。另一方面，JSON 风格的结构化 IR 虽然适合 LLM 和编译器处理，却不适合人类硬件工程师审查。本文提出 RavelHDL，一门人类可读、LLM 易生成、编译器可严格检查的硬件意图语言。RavelHDL 通过显式端口、显式状态、显式输出驱动、受限时序语义、类型/位宽检查、协议/流水线意图表达来降低 LLM 生成硬件的错误空间。我们实现一个 Rust 编写的编译器原型，包含 parser、AST、checker、diagnostics、canonicalization placeholder 和 SystemVerilog emitter，并设计了面向 LLM 的 repair loop。我们的目标是证明：相比直接生成 RTL 或机器友好的 JSON IR，RavelHDL 能在保持人类可读性的同时提升生成成功率和可修复性。
+大语言模型已经可以直接生成 Verilog/SystemVerilog，但直接 RTL 生成仍然面临协议错误、QoR 不可控、验证制品缺失、人类审查困难和调试追踪困难等问题。本文提出 RavelHDL，一门面向 LLM 辅助 RTL 生成的人类可审查硬件意图语言。RavelHDL 并不假设模型在预训练中见过该语言；相反，它将 LLM-friendly 定义为低熵语法、grammar-constrained generation、compiler-checkable structure、semantic diagnostics 和短修复路径的组合。RavelHDL 在降到 RTL 之前显式表示接口、状态、协议、pipeline、memory timing、property、QoR hint 和 source traceability，并由 Rust 编译器生成 SystemVerilog、SystemVerilog Assertions、monitors 和 trace maps。我们计划通过 direct SystemVerilog、CPPL-style structured IR、AI-native HDL baseline 与 RavelHDL 的对比，评估其在 cold-start generation、human reviewability、protocol correctness、verification collateral、QoR controllability 和 traceability 上的效果。
 
 ## 1 引言
 
-LLM 生成代码已经成为软件开发中的常见实践。然而在 RTL 设计中，LLM 的输出仍然很难直接进入工程流程。RTL 设计不仅要求语法正确，还要求时序、位宽、状态更新、握手协议、资源映射和综合质量正确。Verilog/SystemVerilog 是成熟语言，但它拥有大量历史语义和多种等价写法，使 LLM 容易生成不一致或难以维护的代码。Chisel 等高级 HDL 提高了硬件构造能力，但其 embedded DSL 需要模型同时处理 host language 和硬件语义。Raw CIRCT/MLIR IR 适合编译器优化，却对 LLM 和人类都不够自然。
+LLM 辅助硬件设计正在快速进步。Verilog/SystemVerilog 由于预训练数据丰富、工具链成熟、工程师熟悉，仍然是强 baseline。直接生成 RTL 的问题不只是语法错误；许多失败来自 ready/valid backpressure、valid/data 对齐、FIFO full/empty、memory read latency、pipeline stall、arbiter fairness、资源绑定和时序目标等隐式意图。
 
-本文关注一个问题：能否设计一门语言，使它像 RTL 一样可读，但像 IR 一样可检查，并像受限 DSL 一样容易让 LLM 生成？
+RavelHDL 探索另一个设计点：让 LLM 生成一层人类可审查的硬件意图表示，由编译器在 lowering 到 RTL 之前检查接口、状态、协议、pipeline、memory timing、property、QoR hint 和 traceability。核心问题不是“新语言是否天然更适合 LLM”，而是：在几乎没有预训练语料的情况下，显式意图结构是否能让 LLM 生成的硬件更易审查、更易验证、更易优化、更易修复。
 
 ## 2 设计原则
 
 RavelHDL 的设计原则包括：
 
-1. 人类可读优先，避免 JSON/YAML 作为主语法；
-2. LLM 生成低熵，语法结构固定；
-3. 所有状态显式声明；
-4. 寄存器更新和组合赋值严格分离；
-5. 输出必须显式 `drive`；
-6. 编译器负责位宽、reset、多驱动、未声明符号等检查；
-7. 协议、memory、pipeline 应逐步成为一等公民；
-8. 后端先输出 SystemVerilog，再接 CIRCT/MLIR。
+1. 人类审查 intent-level artifacts，而不是所有低层 RTL 展开细节；
+2. LLM 默认生成 canonical profile，避免 shorthand、隐式状态和隐式位宽转换；
+3. 编译器把 LLM 输出当作不可信 candidate intent；
+4. protocol、pipeline、memory timing、property、QoR 和 traceability 是核心语言目标；
+5. MVP 先直接输出 SystemVerilog，后续接入 SVA/monitor/trace map 和 CIRCT/MLIR；
+6. QoR 主张必须通过综合反馈和设计空间探索验证，不能作为先验结论。
 
 ## 3 语言示例
+
+当前 MVP 的可执行子集从 counter-class 设计开始：
 
 ```ravel
 module Counter {
@@ -42,29 +42,74 @@ module Counter {
 }
 ```
 
-这个例子把端口、状态、时序更新和输出驱动分离，避免 LLM 自行选择 `always_ff`、continuous assignment、blocking/non-blocking assignment 的细节。
+长期 protocol/property/QoR 目标示例：
 
-## 4 Rust 编译器原型
+```ravel
+stream in  : input  ready_valid<u32>;
+stream out : output ready_valid<u32>;
 
-RavelHDL 编译器采用 Rust workspace。Rust 负责可信编译器核心，Python 负责实验。当前原型包括：
+qor {
+  objective: maximize_fmax subject_to area <= 1200;
+  target_fmax_mhz: 500;
+  latency: 2;
+  initiation_interval: 1;
+  resource mul: dsp;
+}
 
-- `ravel-span`：源位置；
-- `ravel-ast`：AST 和类型；
-- `ravel-parser`：最小 parser；
-- `ravel-check`：静态检查；
-- `ravel-ir`：canonical IR placeholder；
-- `ravel-emit-sv`：SystemVerilog emitter；
-- `ravel-diagnostics`：诊断数据模型；
-- `ravel-cli`：命令行。
+pipeline latency 2 initiation 1 {
+  stage s0 when in.fire {
+    x = in.data;
+  }
 
-## 5 LLM repair loop
+  stage s1 {
+    y = x + 1;
+  }
 
-LLM 输出 RavelHDL 后，编译器给出结构化 diagnostics。LLM 根据 diagnostics 修改完整源文件。与直接修复 Verilog 相比，RavelHDL 的诊断空间更小，错误更局部，修复建议更明确。
+  stage s2 {
+    out.data = y;
+  }
+}
+
+property data_latency {
+  in.fire -> after[2] out.valid && out.data == delay(in.data + 1, 2);
+}
+```
+
+上述 advanced syntax 是研究目标，当前 seed compiler 的实际支持范围以 `docs/project_status_zh.md` 和 `examples/status.json` 为准。
+
+## 4 编译器原型
+
+RavelHDL 编译器采用 Rust workspace。Rust 是可信编译器核心，负责 spans、AST、parser、checker、diagnostics、formatter、IR placeholder 和 SystemVerilog emission。Python 保留给 LLM prompting、repair loop、benchmark orchestration、综合报告解析和结果分析。
+
+当前原型已经支持一个小而可验证的垂直切片，包括 `module`、ports、`reg reset`、`seq`、`drive`、有限 `wire/comb`、有限表达式检查、有限 ready/valid、有限 sync memory、有限 enum-state FSM 和 SystemVerilog golden tests。Protocol checker、property/SVA lowering、QoR block、trace map 和 CIRCT/MLIR backend 是后续阶段。
+
+## 5 贡献
+
+本文计划贡献：
+
+1. 一门面向 LLM 辅助 RTL 生成的人类可审查 intent-layer language，并区分 human profile 与 canonical profile。
+2. 一个在 RTL lowering 前检查 state、width、protocol、property、QoR 和 traceability constraints 的编译器架构。
+3. 一个研究 cold-start LLM generation 的 generation-and-repair framework，而不是假设模型已经熟悉该语言。
+4. 一套评测方法，不只覆盖功能正确性，也覆盖 reviewability、protocol correctness、verification collateral、QoR controllability 和 diagnostic traceability。
 
 ## 6 评测计划
 
-我们计划对比 direct Verilog、direct Chisel、raw CIRCT/MLIR、JSON-like IR 和 RavelHDL。评估指标包括语法通过率、静态检查通过率、仿真通过率、平均修复轮数、人类阅读评分、面积、Fmax、latency、throughput。
+实验围绕以下假设：
 
-## 7 结论
+H1：RavelHDL 在 compact grammar 和 small example budget 下可以取得有竞争力的 cold-start generation pass rate。
 
-RavelHDL 的核心贡献不是创造另一门通用 HDL，而是提供一个面向 LLM 的硬件生成中间层。它用人类可读语法保留 reviewability，用 Rust 编译器提供可信检查，用后端 lowering 接入现有 RTL 工具链。
+H2：RavelHDL 在 ready/valid、FIFO、pipeline 和 memory tasks 上减少 direct SystemVerilog 的 protocol-specific failures。
+
+H3：RavelHDL 通过暴露 interface、state、protocol、pipeline、property 和 QoR intent，提高 human review efficiency。
+
+H4：RavelHDL 通过在 RTL lowering 前暴露 latency、II、resource 和 fmax constraints，提高 QoR objectives 的可控性。
+
+H5：RavelHDL trace maps 比 raw generated RTL diagnostics 更能提升 debugging 和 LLM repair success。
+
+## 7 相关工作定位
+
+Direct Verilog/SystemVerilog generation 是强 baseline，VerilogCoder 等 agent flow 已经证明工具反馈能显著改善直接 RTL 生成。CPPL 已经提出 compiler-mediated frontend，并通过 Python DSL、JSON-based IR 和 CIRCT lowering 进行静态检查。Arch 更接近完整 AI-native HDL，支持大量 first-class microarchitecture constructs。RavelHDL 的差异不在于否认这些工作，而在于研究 human-reviewable intent syntax、cold-start generatability、verification collateral、QoR feedback 和 source-to-RTL traceability 的组合。
+
+## 8 结论
+
+RavelHDL 的核心贡献不是创造另一门通用 HDL，也不是宣称新语言天然适合 LLM。它探索的是一套 human-reviewable intent-to-RTL 编译框架：让 LLM 生成候选意图，让人类审查关键设计选择，让编译器静态检查并确定性 lowering，让仿真、形式验证和综合反馈进入 repair loop。

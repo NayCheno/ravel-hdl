@@ -4,12 +4,14 @@
 
 ## 项目定位
 
-RavelHDL 是一门人类可读、LLM 易生成、编译器可严格检查的硬件意图语言。当前仓库是小型编译器/研究系统的 Phase 0 基线：
+RavelHDL 是一门面向 LLM 辅助 RTL 生成的人类可审查硬件意图语言，用于在确定性降到可综合 RTL 之前，将协议行为、微架构选择、验证属性、QoR 约束和源码追踪信息显式化。当前仓库是小型编译器/研究系统的 Phase 0 基线：
 
 - Rust 是可信编译器核心，负责 parser、AST、checker、diagnostics 和 SystemVerilog emission。
 - Python 是 benchmark、analysis 和 LLM repair harness。
 - CIRCT/MLIR 是后续后端方向，不是 day-one blocker。
 - Windows 宿主机主要作为编辑器和 Docker Desktop 运行环境；Rust/Python/EDA 依赖优先放在 Ubuntu 24.04 容器内统一管理。
+
+项目不声称“新语言天然更适合 LLM”。新版研究问题是：在几乎没有预训练语料的情况下，低熵语法、canonical profile、grammar-constrained generation、compiler diagnostics、protocol/property/QoR intent 和 traceability 能否让 LLM 生成的硬件更易审查、更易验证、更易优化和更易修复。
 
 ## 当前支持能力
 

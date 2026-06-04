@@ -1,7 +1,9 @@
 (* RavelHDL v0.1 core EBNF draft *)
 
 module      = "module" ident "{" item* "}" ;
-item        = port_decl | stream_decl | enum_decl | param_decl | reg_decl | wire_decl | memory_decl | comb_block | seq_block | drive_decl | assert_decl ;
+item        = port_decl | stream_decl | enum_decl | param_decl | reg_decl | wire_decl | memory_decl | comb_block | seq_block | drive_decl | assert_decl | future_item ;
+future_item = property_decl | qor_block | pipeline_block | tune_block ;
+(* future_item productions document the language roadmap; the Phase 0 parser rejects most of them unless a limited slice is explicitly implemented. *)
 
 port_decl   = direction ident ":" type ";" ;
 stream_decl = "stream" ident ":" direction ready_valid_type ";" ;
@@ -46,6 +48,30 @@ match_arm   = (ident | "default") "=>" "{" (seq_assign_stmt | memory_write | mem
 
 assert_decl = "assert" property ";" ;
 property    = "never" expr | "always" expr | expr ;
+
+property_decl  = "property" ident "{" property_expr "}" ;
+property_expr  = "always" expr
+               | "never" expr
+               | expr "->" temporal_expr ;
+temporal_expr  = "eventually" "[" digit+ "]" expr
+               | "after" "[" digit+ "]" expr
+               | expr ;
+
+qor_block      = "qor" "{" qor_stmt* "}" ;
+qor_stmt       = ident ":" raw_expression_until_semicolon_or_block_boundary ";" ;
+
+pipeline_block = "pipeline" ("latency" digit+)? ("initiation" digit+)? "{" stage_block* "}" ;
+stage_block    = "stage" ident ("when" expr)? "{" stmt* "}" ;
+stmt           = target_ref "=" expr ";"
+               | target_ref ":=" expr ";"
+               | drive_decl
+               | memory_write
+               | memory_read ;
+
+tune_block     = "tune" "{" tune_stmt* "}" ;
+tune_stmt      = ident "in" tune_domain ";"
+               | "objective" ":" raw_expression_until_semicolon_or_block_boundary ";" ;
+tune_domain    = digit+ ".." digit+ | "{" literal ("," literal)* "}" ;
 
 type        = "bit" | "bool" | "clock" | "reset" | uint | sint | ident ;
 uint        = "u" digit+ ;

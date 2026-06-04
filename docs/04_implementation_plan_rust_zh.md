@@ -83,6 +83,7 @@ spec → model → RavelHDL → ravelc check → diagnostics JSON → model repa
 - 记录 pass@1；
 - 记录 pass@k；
 - 记录平均修复轮数；
+- 记录 cold-start example budget / prompt budget / repair budget；
 - 输出 JSONL 结果。
 
 ## Phase 6：协议和 memory primitives
@@ -93,19 +94,32 @@ spec → model → RavelHDL → ravelc check → diagnostics JSON → model repa
 - `in.fire`；
 - simple ready/valid expansion；
 - `sync_mem<T, depth=N, read_latency=M>`；
-- RAM backend pattern。
+- RAM backend pattern；
+- protocol diagnostics；
+- protocol-derived default assertion/monitor skeleton。
 
-## Phase 7：pipeline/QoR hints
+## Phase 7：property / traceability
 
 实现：
+
+- `property` block AST；
+- basic property checker；
+- SVA/comment-preserving lowering path；
+- AST `Span` preservation audit；
+- `IntentId` allocation；
+- source-to-RTL trace map schema and emission。
+
+## Phase 8：pipeline/QoR hints and feedback
 
 - `pipeline latency L initiation I`；
 - stage variables；
 - valid/data alignment；
 - basic retiming/pipeline checks；
-- synthesis feedback fields。
+- `qor` / `implementation` hints；
+- synthesis feedback fields；
+- QoR report compression for LLM repair。
 
-## Phase 8：MLIR/CIRCT backend
+## Phase 9：MLIR/CIRCT backend
 
 第一步：emit textual MLIR/CIRCT dialect subset。
 
@@ -113,7 +127,7 @@ spec → model → RavelHDL → ravelc check → diagnostics JSON → model repa
 
 第三步：根据需要评估 melior 或 C++ bridge。
 
-## Phase 9：论文系统化
+## Phase 10：论文系统化
 
 产出：
 
@@ -121,5 +135,7 @@ spec → model → RavelHDL → ravelc check → diagnostics JSON → model repa
 - baseline 对比；
 - ablation study；
 - human readability study；
+- verification collateral study；
+- traceability/debugging study；
 - QoR table；
 - paper draft。

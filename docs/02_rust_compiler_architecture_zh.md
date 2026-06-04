@@ -27,6 +27,10 @@ SystemVerilog
 ```text
 ravel-ir
   ↓
+ravel-property / ravel-trace    planned
+  ↓
+SystemVerilog + SVA + trace map
+  ↓
 ravel-emit-mlir    Phase 2
   ↓
 Textual MLIR/CIRCT
@@ -65,6 +69,9 @@ crates/ravel-emit-sv
 
 crates/ravel-diagnostics
   Diagnostic model, eventually ariadne-style human diagnostics and JSON diagnostics for LLM repair.
+
+planned crates/ravel-trace
+  Source-to-generated RTL/SVA trace map records keyed by future IntentId values.
 
 crates/ravel-cli
   Command line driver.
@@ -129,6 +136,8 @@ message: human-readable message
 span: file/line/column/range
 hint: repair hint
 related: optional related spans
+intent_id: optional future source intent id
+repair_hint_for_llm: optional compact repair instruction
 ```
 
 示例：

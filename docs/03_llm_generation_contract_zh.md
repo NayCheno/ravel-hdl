@@ -2,7 +2,7 @@
 
 ## 目标
 
-让 LLM 生成可解析、可检查、易修复的 RavelHDL，而不是自由发挥式 RTL。
+让 LLM 生成可解析、可检查、易修复的 RavelHDL intent，而不是自由发挥式 RTL。这里的 LLM-friendly 不表示模型在预训练中熟悉 RavelHDL，而是表示目标表示低熵、可 grammar-constrained generation、暴露 compiler-checkable structure、能产生 semantic diagnostics，并且 repair path 短。
 
 ## LLM 必须遵守的 core profile
 
@@ -16,12 +16,14 @@
 8. 不使用隐式位宽转换；需要扩展/截断时使用 `zext/sext/trunc`。
 9. 不生成未声明标识符。
 10. 不生成多个 module，除非 prompt 明确要求 hierarchy。
+11. 优先使用协议原语表达 ready/valid、memory、pipeline 和 FIFO intent；不要手写低层协议展开，除非当前 compiler gate 明确只支持该小切片。
+12. 如果 spec 包含 safety、latency、protocol、area、Fmax、throughput、resource 或 traceability 要求，在输出中保留可审查 intent；当前 compiler 未支持的 block 必须按任务目标和验证 gate 区分为 design target。
 
 ## 推荐 prompt 输出格式
 
 ```text
 Return RavelHDL source only.
-Use the RavelHDL core profile.
+Use the RavelHDL canonical profile.
 Do not include explanation.
 Do not include Markdown fences.
 ```
@@ -88,9 +90,11 @@ memory accumulator、FIFO、method-call surface 或 ready/valid memory integrati
 
 - first-pass parse success；
 - first-pass check success；
+- protocol/property check success；
 - repair success within N iterations；
 - average repair iterations；
 - semantic test pass；
 - synthesis pass；
 - human review time；
+- trace localization success；
 - QoR metrics。

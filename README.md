@@ -1,6 +1,6 @@
 # RavelHDL
 
-RavelHDL is a human-readable, LLM-generatable hardware intent language that lowers checked design intent into synthesizable RTL.
+RavelHDL is a human-reviewable hardware intent language for LLM-assisted RTL generation, designed to make protocol behavior, microarchitectural choices, verification properties, QoR constraints, and source traceability explicit before deterministic lowering to synthesizable RTL.
 
 The project is organized around the following names:
 
@@ -20,13 +20,41 @@ Python = LLM/evaluation harness
 CIRCT/MLIR = staged backend target, not a day-one blocker
 ```
 
-The goal is not to create another cosmetic HDL. The goal is to design a hardware language with:
+## Why RavelHDL?
+
+Direct LLM-to-SystemVerilog generation benefits from pretraining data and mature tools, but it leaves protocol behavior, pipeline timing, memory latency, verification collateral, QoR intent, and source traceability implicit in low-level RTL. RavelHDL does not assume that LLMs have seen the language during pretraining. Instead, it is designed for cold-start generation using a compact grammar, a canonical generation profile, compiler diagnostics, and repair feedback.
+
+RavelHDL shifts human review from low-level RTL expansion to intent-level artifacts: interfaces, state, protocol contracts, pipeline stages, memory timing, QoR hints, and properties.
+
+## Non-goals
+
+- RavelHDL is not a drop-in replacement for SystemVerilog.
+- RavelHDL does not claim that a new language automatically improves LLM generation.
+- RavelHDL does not promise better QoR without explicit constraints, candidate generation, and synthesis feedback.
+- RavelHDL does not remove human review from hardware design.
+
+## Design thesis
+
+LLM-generated hardware should be reviewed at the intent level, checked by a compiler, lowered deterministically, and evaluated by simulation, formal checks, and synthesis feedback.
+
+```text
+Natural language spec
+  -> LLM-generated RavelHDL
+  -> parser/checker/protocol checker/property checker
+  -> SystemVerilog + SVA + trace map
+  -> simulation/formal/synthesis
+  -> diagnostics + QoR feedback
+  -> LLM repair or human review
+```
+
+The goal is not to create another cosmetic HDL. The goal is to design a hardware intent layer with:
 
 - human-readable surface syntax;
-- LLM-friendly canonical subset;
+- cold-start LLM generation through a low-entropy canonical subset;
 - compiler-grade static checks;
 - repairable diagnostics;
 - SystemVerilog emission first;
+- future SVA/monitor/trace-map generation;
 - MLIR/CIRCT lowering later;
 - evaluation on correctness, repair iterations, readability, area, timing, and throughput.
 
@@ -134,17 +162,16 @@ examples.
 └── tests/                          testing strategy and golden output
 ```
 
-## Design thesis
-
-RavelHDL should be:
+## Positioning
 
 ```text
-more readable than JSON IR;
-more constrained than Verilog;
-less host-language-dependent than Chisel;
-easier for LLMs than raw CIRCT/MLIR IR;
-more QoR/protocol-aware than a simple syntax wrapper.
+LLM:      generate candidate intent, repair diagnostics, propose microarchitectures
+Human:    review interfaces, state, protocol, pipeline, QoR intent, and properties
+Compiler: parse, type-check, protocol-check, property-check, lower, and trace
+Tools:    simulate, formally check, synthesize, and return QoR feedback
 ```
+
+The central research question is whether a human-reviewable, grammar-constrained hardware intent language can make LLM-generated RTL more reviewable, verifiable, and QoR-controllable than direct RTL generation despite little or no pretraining data.
 
 ## Current status
 

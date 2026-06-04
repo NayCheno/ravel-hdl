@@ -1,7 +1,9 @@
-task_id,category,description,required_features,source_path
-counter_001,state,"8-bit counter with enable and synchronous reset",reg seq drive,examples/counter.rvl
-satadd_001,comb,"8-bit saturating add with 9-bit intermediate sum",wire comb width,examples/saturating_add.rvl
-arbiter_001,fsm,"two-input fixed-priority arbiter with mutual exclusion assertion",fsm assert,examples/fsm_arbiter.rvl
-pipe_001,pipeline,"ready/valid add-one pipeline with latency 2",ready_valid pipeline,examples/ready_valid_pipeline.rvl
-fifo_001,protocol,"synchronous FIFO with ready/valid input and output",ready_valid memory,examples/sync_fifo.rvl
-memacc_001,memory,"accumulate a range of memory words after start",memory fsm,examples/memory_accumulator.rvl
+id,task_id,category,name,description,requires_protocol,requires_qor,requires_property,requires_trace,baseline_sv_allowed,source_path
+counter_001,counter_001,cold_start,Counter,"8-bit counter with enable and synchronous reset",false,false,false,false,true,examples/counter.rvl
+satadd_001,satadd_001,cold_start,SaturatingAdd,"8-bit saturating add with 9-bit intermediate sum",false,false,false,false,true,examples/saturating_add.rvl
+rv_pipe_001,rv_pipe_001,protocol,ReadyValidAddPipe,"Two-stage ready/valid add-one pipeline",true,true,true,true,true,examples/ready_valid_pipeline.rvl
+fifo_001,fifo_001,protocol,SyncFifoWithBackpressure,"Depth-16 FIFO with ready/valid input and output",true,false,true,true,true,examples/sync_fifo.rvl
+qor_001,qor_001,qor,MulAddFmax,"Two-stage mul-add targeting 500MHz",false,true,true,true,true,examples/ready_valid_pipeline.rvl
+mem_001,mem_001,protocol,SyncMemReadLatency,"One-cycle sync memory read latency",true,true,true,true,true,examples/single_port_mem.rvl
+arb_001,arb_001,protocol,RoundRobinArbiter4,"Four-input fair arbiter",true,false,true,true,true,examples/fsm_arbiter.rvl
+memacc_001,memacc_001,traceability,MemoryAccumulator,"Accumulate a range of memory words after start",true,true,true,true,true,examples/memory_accumulator.rvl

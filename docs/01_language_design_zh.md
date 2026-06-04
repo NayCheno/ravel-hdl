@@ -1,18 +1,21 @@
-# RavelHDL 语言设计文档
+# RavelHDL Language Design
 
-## 设计目标
+## 1. Design Principles
 
-RavelHDL 的语法必须同时满足三方需求：
+RavelHDL 的语言设计服务于 intent-to-RTL 流程，而不是做一门普通 HDL：
 
-```text
-人类：能读、能 review、接近 RTL 习惯
-LLM：低熵、结构固定、少歧义、易修复
-编译器：可解析、可检查、可 lowering、可优化
-```
+- Human-reviewable surface syntax：工程师 review 接口、状态、协议、pipeline、memory timing、property、QoR intent，而不是所有 RTL 展开细节。
+- LLM canonical profile：默认生成形态低熵、结构固定、少语法糖，便于 constrained decoding 和 repair。
+- Explicit state：寄存器、reset、状态转移显式出现。
+- Explicit protocol：ready/valid、FIFO、memory latency、arbiter 等协议目标应成为可检查结构。
+- Explicit timing/pipeline intent：latency、initiation interval、stage 边界和 valid/data 对齐必须可审查。
+- Explicit QoR hints：resource binding、target Fmax、area/latency/throughput objective 应在 RTL lowering 前表达。
+- Embedded properties：安全性、活性、协议和 latency contract 应能生成 SVA/monitor/coverage。
+- Source traceability：AST `Span`、未来 `IntentId` 和 trace map 要把生成 RTL 的问题映射回 `.rvl` 源码。
 
-## 基本风格
+## 2. Core Syntax
 
-采用大括号和分号，不使用缩进作为语义：
+当前 Phase 0 / limited gates 使用大括号和分号，不用缩进作为语义：
 
 ```ravel
 module Counter {
@@ -31,81 +34,18 @@ module Counter {
 }
 ```
 
-## 关键语义规则
+核心语义：
 
-### 1. 端口必须显式声明
+- `input` / `output`：端口必须显式声明，没有 implicit net。
+- `reg ... reset ...`：状态集中声明，reset 策略显式。
+- `wire` / `comb`：当前已有有限 seed surface，用于组合临时量。
+- `seq on rising(clk) reset rst`：寄存器 next-state 更新。
+- `drive`：输出、wire 和当前支持的 module-owned stream field 使用显式驱动。
+- `when` / `match`：当前仅支持有限 sequential guard 和 minimal enum-state FSM slice。
+- `=` 与 `:=` 分离：`=` 用于组合定义或 continuous drive，`:=` 只用于寄存器更新。
+- 位宽转换使用 `zext`、`sext`、`trunc`，不依赖隐式 Verilog 扩展或截断。
 
-```ravel
-input a: u8;
-output y: u9;
-```
-
-没有隐式 net，没有隐式端口。
-
-### 2. 状态必须集中声明
-
-```ravel
-reg acc: u32 reset 0;
-reg busy: bit reset 0;
-```
-
-所有寄存器必须有 reset 策略。后续可支持 `reset none`，但需要显式写出。
-
-### 3. `=` 与 `:=` 严格区分
-
-```text
-=   组合定义或 continuous drive
-:=  寄存器 next-state 更新
-```
-
-示例：
-
-```ravel
-comb {
-  next_count = count + 1;
-}
-
-seq on rising(clk) reset rst {
-  count := en ? next_count : count;
-}
-```
-
-### 4. `drive` 负责模块输出和 wire 的持续驱动
-
-```ravel
-drive value = count;
-```
-
-输出没有 `drive` 会报错。
-
-### 5. `seq` 负责寄存器更新
-
-```ravel
-seq on rising(clk) reset rst {
-  count := count + 1;
-}
-```
-
-`seq` 内只能更新已经声明的 `reg`。
-
-### 6. 不允许多驱动
-
-同一个 output/wire/reg 不能在多个语义位置被写入。
-
-### 7. 位宽转换应显式
-
-推荐：
-
-```ravel
-sum = zext(a, 9) + zext(b, 9);
-y = overflow ? 255 : trunc(sum, 8);
-```
-
-不推荐依赖隐式 Verilog 扩展和截断。
-
-## 类型系统
-
-基础类型：
+类型草案：
 
 ```text
 bit
@@ -117,19 +57,120 @@ i<N>
 enum {...}
 struct {...}
 array<T, N>
-stream<T>
-mem<T, depth=N>
+ready_valid<T>
+fifo<T, depth=N>
+sync_mem<T, depth=N, read_latency=M>
 ```
 
-第一阶段实现：
+当前实现支持的子集以 `docs/project_status_zh.md` 为准；上面的 protocol/property/QoR 形态包含路线图内容。
+
+## 3. Protocol Primitives
+
+协议是 RavelHDL 的核心设计目标，不应由 LLM 手写底层 ready/valid 展开逻辑。
+
+目标语法示例：
+
+```ravel
+stream in  : input  ready_valid<u32>;
+stream out : output ready_valid<u32>;
+
+pipeline latency 2 initiation 1 {
+  stage s0 when in.fire {
+    x = in.data;
+  }
+
+  stage s1 {
+    y = x + 1;
+  }
+
+  stage s2 {
+    out.data = y;
+  }
+}
+
+property data_latency {
+  in.fire -> after[2] out.valid && out.data == delay(in.data + 1, 2);
+}
+```
+
+Protocol checker 应覆盖：
+
+- valid/data 对齐；
+- backpressure 传播；
+- FIFO full/empty；
+- memory read latency；
+- pipeline stall；
+- arbiter fairness；
+- ready 组合环；
+- multi-cycle done/ready 合约。
+
+当前 compiler 只实现了 limited ready/valid stream field、RHS `.fire` helper、ready/valid passthrough 和 explicit-register buffer 小切片；pipeline stage、FIFO 和完整 protocol checker 仍是设计目标。
+
+## 4. QoR Constructs
+
+RavelHDL 不声称自动得到更好 QoR。它的目标是把 QoR intent 显式化，使候选生成和综合反馈有可审查对象。
+
+候选模块级语法：
+
+```ravel
+qor {
+  objective: minimize_area subject_to fmax >= 400MHz;
+  latency: 2;
+  initiation_interval: 1;
+  resource mul: dsp;
+  memory ram: bram;
+}
+```
+
+候选 implementation block：
+
+```ravel
+implementation {
+  schedule: pipeline;
+  latency: 2;
+  initiation_interval: 1;
+  resource mul: dsp;
+  target_fmax_mhz: 500;
+}
+```
+
+这些 hint 是否是硬约束、优化偏好或评测目标，需要在 checker、lowering 和 benchmark 中分别定义。当前 Phase 0 不实现 QoR block，也不把综合工具作为 validation gate。
+
+## 5. Properties
+
+RavelHDL 的 property 目标是从意图层生成 SVA、monitor、coverage hook 和 traceable diagnostics。
+
+候选语法：
+
+```ravel
+property no_empty_pop {
+  always !(fifo.empty && pop.fire);
+}
+
+property no_full_push {
+  always !(fifo.full && push.fire);
+}
+
+property latency_contract {
+  in.fire -> eventually[2] out.fire;
+}
+```
+
+Property expression 草案：
 
 ```text
-bit, bool, clock, reset, u<N>, i<N>, custom/raw type
+always expr
+never expr
+eventually[N] expr
+after[N] expr
+delay(expr, N)
 ```
 
-## Surface syntax 与 Core profile
+当前 parser/AST 仅有 `assert` skeleton，SystemVerilog emitter 仅保留注释，不代表可执行 formal assertion 支持。
 
-人类可以写较简洁的 surface syntax。LLM 默认生成更规整的 core profile。
+## 6. Human Profile vs Canonical Profile
+
+Human profile 可以保留少量可读 shorthand；canonical profile 是 LLM 默认生成和 formatter 稳定输出的目标形式。
 
 Human-friendly surface:
 
@@ -137,7 +178,7 @@ Human-friendly surface:
 count += 1 when en;
 ```
 
-LLM/core canonical form:
+Canonical profile:
 
 ```ravel
 seq on rising(clk) reset rst {
@@ -145,77 +186,43 @@ seq on rising(clk) reset rst {
 }
 ```
 
-编译器 pipeline：
+Canonical profile 规则：
+
+- ports before state；
+- registers before seq blocks；
+- `:=` only for register updates；
+- `=` only for local combinational definitions；
+- `drive` only for output/wire/stream-field continuous drivers；
+- protocol primitives instead of handwritten ready/valid expansion；
+- explicit `zext` / `sext` / `trunc` for width conversions；
+- property blocks for protocol and latency contracts；
+- QoR blocks when performance/area/latency/throughput constraints exist；
+- no implicit state, no implicit width conversion, no host-language computation。
+
+## 7. Lowering and Traceability
+
+RavelHDL lowering should eventually emit more than RTL:
 
 ```text
-Surface RavelHDL
-  ↓ desugar
-Core RavelHDL
-  ↓ check
-Canonical IR
-  ↓ emit
-RTL / MLIR
+build/foo.sv
+build/foo.sva
+build/foo.trace.json
+build/foo.diagnostics.json
 ```
 
-## 协议一等公民
+Trace map design target:
 
-第二阶段引入：
+```rust
+pub struct IntentId(pub u32);
 
-```ravel
-stream in: input ready_valid<u32>;
-stream out: output ready_valid<u32>;
-
-pipeline latency 2 initiation 1 {
-  stage s0 when in.fire {
-    x0 = in.data;
-  }
-
-  stage s1 {
-    y1 = x0 + 1;
-  }
-
-  stage s2 {
-    out.data = y1;
-    out.valid = valid(s2);
-  }
+pub struct TraceRecord {
+    pub intent_id: IntentId,
+    pub source_file: String,
+    pub source_span: Span,
+    pub generated_file: String,
+    pub generated_span: Span,
+    pub kind: TraceKind,
 }
 ```
 
-编译器负责展开 ready/valid 信号，并检查：
-
-- valid/data 对齐；
-- backpressure 传播；
-- ready 环路；
-- latency 声明与实现是否一致。
-
-## Memory 一等公民
-
-第二阶段引入：
-
-```ravel
-memory ram: sync_mem<u32, depth=1024, read_latency=1, ports=1>;
-
-seq on rising(clk) reset rst {
-  ram.write(waddr, wdata) when wen;
-  rdata := ram.read(raddr);
-}
-```
-
-目标是避免 LLM 手写不稳定的 RAM inference 模板。
-
-## Pipeline 一等公民
-
-第二阶段引入：
-
-```ravel
-pipeline latency 2 initiation 1 {
-  stage s0 {
-    m = a * b;
-  }
-  stage s1 {
-    y = m + c;
-  }
-}
-```
-
-这样将微架构选择显式化，便于 QoR-aware generation。
+The MVP emits SystemVerilog directly for controllability and rapid evaluation. Later versions can lower to textual MLIR/CIRCT or integrate through MLIR/CIRCT APIs to reuse existing hardware compiler infrastructure.

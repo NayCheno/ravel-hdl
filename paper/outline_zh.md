@@ -2,22 +2,23 @@
 
 ## Title
 
-RavelHDL: A Human-Readable and LLM-Generatable Hardware Intent Language
+RavelHDL: A Human-Reviewable Hardware Intent Language for LLM-Assisted RTL Generation
 
 ## Abstract
 
-提出 RavelHDL，一门介于 HDL 与 compiler IR 之间的硬件意图语言，用于提升 LLM-assisted RTL generation 的功能正确率、可修复性和人类可审查性。
+提出 RavelHDL，一门面向 LLM 辅助 RTL 生成的人类可审查硬件意图语言。它不假设模型在预训练中见过该语言，而是研究低熵语法、grammar-constrained generation、compiler diagnostics、protocol/property/QoR intent 和 traceability 是否能让 LLM 生成的硬件更易审查、更易验证、更易优化和更易修复。
 
 ## 1 Introduction
 
 - LLM 生成 RTL 的机会和问题；
-- direct RTL generation 的低可靠性；
-- JSON/IR 的人类可读性问题；
-- RavelHDL 的核心主张。
+- direct RTL generation 的预训练优势和隐式 intent 问题；
+- cold-start 新语言不能只靠 “LLM-friendly” 口号；
+- human-reviewable intent layer 的核心主张。
 
 ## 2 Motivation
 
 - Verilog 错误模式；
+- protocol、memory latency、pipeline、QoR 和 traceability 错误模式；
 - Chisel/host-language 问题；
 - raw MLIR/CIRCT 难生成；
 - 人类 review 仍然必要。
@@ -29,7 +30,8 @@ RavelHDL: A Human-Readable and LLM-Generatable Hardware Intent Language
 - explicit state；
 - explicit drive；
 - type/width discipline；
-- protocol/pipeline/memory intent。
+- protocol/pipeline/memory intent；
+- property/QoR/traceability intent。
 
 ## 4 Compiler Implementation
 
@@ -53,7 +55,12 @@ RavelHDL: A Human-Readable and LLM-Generatable Hardware Intent Language
 - baselines；
 - metrics；
 - ablation；
-- human readability study。
+- cold-start generation；
+- human reviewability study；
+- protocol correctness；
+- verification collateral；
+- QoR controllability；
+- traceability/debugging。
 
 ## 7 Related Work
 
@@ -63,15 +70,20 @@ RavelHDL: A Human-Readable and LLM-Generatable Hardware Intent Language
 - Chisel/FIRRTL；
 - CIRCT/MLIR；
 - Calyx；
-- CPPL。
+- CPPL；
+- Arch；
+- ChatSVA；
+- representation-bottleneck work。
 
 ## 8 Limitations
 
 - current subset；
-- complex SoC not targeted；
+- lack of pretraining data；
+- tool adoption risk；
 - MLIR backend deferred；
-- QoR attribution challenge。
+- QoR attribution challenge；
+- property/SVA/trace map still future work。
 
 ## 9 Conclusion
 
-RavelHDL offers a compiler-mediated middle ground between human HDL and machine IR for LLM-assisted hardware generation.
+RavelHDL offers a compiler-mediated human-reviewable intent-to-RTL framework for LLM-assisted hardware generation.
