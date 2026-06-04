@@ -33,6 +33,7 @@
     "crates/ravel-cli/src/main.rs",
     "crates/ravel-cli/tests/cli.rs",
     "crates/ravel-cli/tests/diagnostics_json.rs",
+    "crates/ravel-cli/tests/support/mod.rs",
     "crates/ravel-diagnostics/Cargo.toml",
     "crates/ravel-diagnostics/src/lib.rs",
     "crates/ravel-emit-sv/Cargo.toml",
@@ -381,5 +382,5 @@
     "tests/python/test_validation_doc.py",
     "uv.lock"
   ],
-  "count": 380
+  "count": 381
 }

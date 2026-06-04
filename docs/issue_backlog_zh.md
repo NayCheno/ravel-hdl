@@ -1005,6 +1005,35 @@ uv run python -m unittest tests.python.test_issue_backlog
 git diff --check
 ```
 
+### G-42 抽出 ravel-cli integration test 的 example-status support helper（已完成）
+
+范围：
+
+- 新增 `crates/ravel-cli/tests/support/mod.rs`，集中提供 workspace path helpers
+  和 `examples/status.json` current-gate 解析 helper。
+- 将 `crates/ravel-cli/tests/cli.rs` 与
+  `crates/ravel-cli/tests/diagnostics_json.rs` 改为复用同一 helper，避免继续维护
+  两份解析逻辑。
+- 同步 `FILE_LIST.json`，不修改 CLI、diagnostics payload、examples、goldens 或
+  validation commands。
+
+验收：
+
+- CLI integration tests 和 diagnostics JSON integration tests 仍从同一个
+  `examples/status.json` helper 派生 current `check` gates。
+- 新增 support module 被 `FILE_LIST.json` 管理测试覆盖。
+
+验证：
+
+```bash
+cargo fmt --all --check
+cargo test -p ravel-cli --test cli ravel_check_current_gate_examples_return_ok
+cargo test -p ravel-cli --test diagnostics_json current_gate_check_json_ok_payloads_have_empty_diagnostics
+uv run python -m unittest tests.python.test_file_list
+uv run python -m unittest tests.python.test_issue_backlog
+git diff --check
+```
+
 ## Phase 1：Parser / AST Hardening
 
 ### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态（已完成）
