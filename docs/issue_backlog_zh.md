@@ -726,6 +726,28 @@ cargo test -p ravel-cli --test cli ravelc_check_
 git diff --check
 ```
 
+### G-31 收敛 CLI failure-path stdout 断言 helper（已完成）
+
+范围：
+
+- 在 `crates/ravel-cli/tests/cli.rs` 中新增小型 test helper，统一断言命令失败且
+  stdout 为空。
+- 将 `check`、`ravelc check`、`emit-sv --output`、`ast-json` 和 `format` 的
+  failure-path tests 复用该 helper。
+- 不修改 CLI 行为、diagnostics payload、fixtures 或测试覆盖范围。
+
+验收：
+
+- 失败路径测试仍覆盖 checker-error 和 parse-error 两类 stderr 关键字段。
+- 后续新增 CLI failure-path test 不需要重复手写 status/stdout 两行断言。
+
+验证：
+
+```bash
+cargo test -p ravel-cli --test cli
+git diff --check
+```
+
 ## Phase 1：Parser / AST Hardening
 
 ### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态（已完成）

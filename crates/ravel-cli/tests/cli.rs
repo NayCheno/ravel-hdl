@@ -47,6 +47,12 @@ fn stderr(output: &Output) -> String {
     String::from_utf8(output.stderr.clone()).expect("stderr should be UTF-8")
 }
 
+fn assert_failed_with_empty_stdout(output: &Output) {
+    let output_stdout = stdout(output);
+    assert!(!output.status.success(), "stdout:\n{output_stdout}");
+    assert_eq!(output_stdout, "");
+}
+
 fn temp_dir(stem: &str) -> PathBuf {
     let suffix = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -80,8 +86,7 @@ fn ravelc_check_missing_drive_without_json_fails_without_output() {
     let missing_drive = workspace_path("examples/invalid/missing_drive.rvl");
     let output = run("ravelc", &["check", missing_drive.to_str().unwrap()]);
 
-    assert!(!output.status.success(), "stdout:\n{}", stdout(&output));
-    assert_eq!(stdout(&output), "");
+    assert_failed_with_empty_stdout(&output);
     let stderr = stderr(&output);
     assert!(stderr.contains("error[RVL0201]"), "stderr:\n{stderr}");
     assert!(
@@ -95,8 +100,7 @@ fn ravelc_check_advanced_example_without_json_returns_parse_error() {
     let advanced_example = workspace_path("examples/ready_valid_pipeline.rvl");
     let output = run("ravelc", &["check", advanced_example.to_str().unwrap()]);
 
-    assert!(!output.status.success(), "stdout:\n{}", stdout(&output));
-    assert_eq!(stdout(&output), "");
+    assert_failed_with_empty_stdout(&output);
     let stderr = stderr(&output);
     assert!(stderr.contains("BadLine"), "stderr:\n{stderr}");
     assert!(
@@ -262,8 +266,7 @@ fn check_missing_drive_without_json_fails_without_output() {
     let missing_drive = workspace_path("examples/invalid/missing_drive.rvl");
     let output = run("ravel", &["check", missing_drive.to_str().unwrap()]);
 
-    assert!(!output.status.success(), "stdout:\n{}", stdout(&output));
-    assert_eq!(stdout(&output), "");
+    assert_failed_with_empty_stdout(&output);
     let stderr = stderr(&output);
     assert!(stderr.contains("error[RVL0201]"), "stderr:\n{stderr}");
     assert!(
@@ -277,8 +280,7 @@ fn check_advanced_example_without_json_returns_parse_error() {
     let advanced_example = workspace_path("examples/ready_valid_pipeline.rvl");
     let output = run("ravel", &["check", advanced_example.to_str().unwrap()]);
 
-    assert!(!output.status.success(), "stdout:\n{}", stdout(&output));
-    assert_eq!(stdout(&output), "");
+    assert_failed_with_empty_stdout(&output);
     let stderr = stderr(&output);
     assert!(stderr.contains("BadLine"), "stderr:\n{stderr}");
     assert!(
@@ -683,8 +685,7 @@ fn emit_sv_invalid_input_fails_without_writing_output_file() {
         ],
     );
 
-    assert!(!output.status.success(), "stdout:\n{}", stdout(&output));
-    assert_eq!(stdout(&output), "");
+    assert_failed_with_empty_stdout(&output);
     let stderr = stderr(&output);
     assert!(stderr.contains("error[RVL0201]"), "stderr:\n{stderr}");
     assert!(
@@ -713,8 +714,7 @@ fn emit_sv_parse_error_fails_without_writing_output_file() {
         ],
     );
 
-    assert!(!output.status.success(), "stdout:\n{}", stdout(&output));
-    assert_eq!(stdout(&output), "");
+    assert_failed_with_empty_stdout(&output);
     let stderr = stderr(&output);
     assert!(stderr.contains("BadLine"), "stderr:\n{stderr}");
     assert!(
@@ -1025,8 +1025,7 @@ fn ast_json_fsm_memory_guarded_matches_golden() {
 fn ast_json_parse_error_fails_without_output() {
     let output = run_from_workspace("ravel", &["ast-json", "examples/ready_valid_pipeline.rvl"]);
 
-    assert!(!output.status.success(), "stdout:\n{}", stdout(&output));
-    assert_eq!(stdout(&output), "");
+    assert_failed_with_empty_stdout(&output);
     let stderr = stderr(&output);
     assert!(stderr.contains("BadLine"), "stderr:\n{stderr}");
     assert!(
@@ -1215,8 +1214,7 @@ fn format_single_port_mem_matches_golden() {
 fn format_invalid_input_fails_without_output() {
     let output = run_from_workspace("ravel", &["format", "examples/invalid/missing_drive.rvl"]);
 
-    assert!(!output.status.success(), "stdout:\n{}", stdout(&output));
-    assert_eq!(stdout(&output), "");
+    assert_failed_with_empty_stdout(&output);
     let stderr = stderr(&output);
     assert!(stderr.contains("error[RVL0201]"), "stderr:\n{stderr}");
     assert!(
@@ -1229,8 +1227,7 @@ fn format_invalid_input_fails_without_output() {
 fn format_parse_error_fails_without_output() {
     let output = run_from_workspace("ravel", &["format", "examples/ready_valid_pipeline.rvl"]);
 
-    assert!(!output.status.success(), "stdout:\n{}", stdout(&output));
-    assert_eq!(stdout(&output), "");
+    assert_failed_with_empty_stdout(&output);
     let stderr = stderr(&output);
     assert!(stderr.contains("BadLine"), "stderr:\n{stderr}");
     assert!(
