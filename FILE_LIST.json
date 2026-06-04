@@ -62,7 +62,9 @@
     "docs/ast_json_schema.md",
     "docs/benchmark_graduation_criteria_zh.md",
     "docs/benchmark_jsonl_schema.md",
+    "docs/benchmark_protocol_v0_zh.md",
     "docs/diagnostics_coverage_zh.md",
+    "docs/expression_support_matrix_zh.md",
     "docs/expression_width_policy_zh.md",
     "docs/formatting_contract_zh.md",
     "docs/issue_backlog_zh.md",
@@ -437,6 +439,7 @@
     "tests/python/test_diagnostics_coverage_matrix.py",
     "tests/python/test_docker_baseline.py",
     "tests/python/test_example_status.py",
+    "tests/python/test_expression_support_matrix.py",
     "tests/python/test_file_list.py",
     "tests/python/test_issue_backlog.py",
     "tests/python/test_llm_repair_loop.py",
@@ -449,5 +452,5 @@
     "tests/python/test_validation_doc.py",
     "uv.lock"
   ],
-  "count": 448
+  "count": 451
 }
