@@ -49,6 +49,7 @@ fn current_gate_examples_matching(command: Option<&str>) -> Vec<String> {
     examples
 }
 
+#[allow(dead_code)]
 pub fn current_gate_examples() -> Vec<String> {
     let examples = current_gate_examples_matching(None);
     assert!(
