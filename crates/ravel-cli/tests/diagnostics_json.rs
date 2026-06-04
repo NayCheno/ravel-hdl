@@ -353,6 +353,12 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_unsupported_seq_match_parse_error.json"),
         ),
         (
+            "examples/invalid/unsupported_seq_match_missing_brace.rvl",
+            include_str!(
+                "../../../tests/golden/check_unsupported_seq_match_missing_brace_parse_error.json"
+            ),
+        ),
+        (
             "examples/invalid/unsupported_seq_when_else.rvl",
             include_str!("../../../tests/golden/check_unsupported_seq_when_else_parse_error.json"),
         ),
@@ -1740,6 +1746,13 @@ fn unsupported_seq_control_blocks_report_parse_diagnostics() {
             "RVL0007",
             10,
             "sequential `match` block is not supported at line 10: match state {",
+            "Keep FSM and match-style control flow as design targets until parser/checker/emitter support exists.",
+        ),
+        (
+            "examples/invalid/unsupported_seq_match_missing_brace.rvl",
+            "RVL0007",
+            10,
+            "sequential `match` block is not supported at line 10: match state",
             "Keep FSM and match-style control flow as design targets until parser/checker/emitter support exists.",
         ),
     ];

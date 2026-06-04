@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0007",
+      "hint": "Keep FSM and match-style control flow as design targets until parser/checker/emitter support exists.",
+      "message": "sequential `match` block is not supported at line 10: match state",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/unsupported_seq_match_missing_brace.rvl",
+        "line": 10,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "parse"
+}

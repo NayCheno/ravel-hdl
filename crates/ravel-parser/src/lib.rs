@@ -941,7 +941,7 @@ fn unsupported_seq_control_error(line: &str, line_no: usize) -> Option<ParseErro
             text: line.to_string(),
         });
     }
-    if line.starts_with("match ") && line.ends_with(" {") {
+    if line.starts_with("match ") {
         return Some(ParseError::UnsupportedSeqMatch {
             line: line_no,
             text: line.to_string(),
@@ -1453,6 +1453,23 @@ module SameLineElse {
             ParseError::UnsupportedSeqMatch { line, text } => {
                 assert_eq!(line, 10);
                 assert_eq!(text, "match state {");
+            }
+            other => panic!("expected UnsupportedSeqMatch, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn reports_malformed_seq_match_as_unsupported_match() {
+        let err = parse_module(
+            include_str!("../../../examples/invalid/unsupported_seq_match_missing_brace.rvl"),
+            "examples/invalid/unsupported_seq_match_missing_brace.rvl",
+        )
+        .expect_err("malformed seq match should remain an unsupported match diagnostic");
+
+        match err {
+            ParseError::UnsupportedSeqMatch { line, text } => {
+                assert_eq!(line, 10);
+                assert_eq!(text, "match state");
             }
             other => panic!("expected UnsupportedSeqMatch, got {other:?}"),
         }
