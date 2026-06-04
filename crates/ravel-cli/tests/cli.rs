@@ -53,6 +53,12 @@ fn assert_failed_with_empty_stdout(output: &Output) {
     assert_eq!(output_stdout, "");
 }
 
+fn assert_succeeded_with_empty_stderr(output: &Output) {
+    let output_stderr = stderr(output);
+    assert!(output.status.success(), "stderr:\n{output_stderr}");
+    assert_eq!(output_stderr, "");
+}
+
 fn temp_dir(stem: &str) -> PathBuf {
     let suffix = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -107,6 +113,34 @@ fn ravelc_check_advanced_example_without_json_returns_parse_error() {
         stderr.contains("pipeline latency 2 initiation 1 {"),
         "stderr:\n{stderr}"
     );
+}
+
+#[test]
+fn ravelc_check_json_missing_drive_writes_json_to_stdout_only() {
+    let output = run_from_workspace(
+        "ravelc",
+        &["check", "examples/invalid/missing_drive.rvl", "--json"],
+    );
+
+    assert_succeeded_with_empty_stderr(&output);
+    let payload: Value = serde_json::from_slice(&output.stdout).expect("stdout should be JSON");
+    assert_eq!(payload["ok"], false);
+    assert_eq!(payload["phase"], "check");
+    assert_eq!(payload["diagnostics"][0]["code"], "RVL0201");
+}
+
+#[test]
+fn ravelc_check_json_advanced_example_writes_parse_json_to_stdout_only() {
+    let output = run_from_workspace(
+        "ravelc",
+        &["check", "examples/ready_valid_pipeline.rvl", "--json"],
+    );
+
+    assert_succeeded_with_empty_stderr(&output);
+    let payload: Value = serde_json::from_slice(&output.stdout).expect("stdout should be JSON");
+    assert_eq!(payload["ok"], false);
+    assert_eq!(payload["phase"], "parse");
+    assert_eq!(payload["diagnostics"][0]["code"], "RVL0002");
 }
 
 #[test]

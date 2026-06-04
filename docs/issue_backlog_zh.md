@@ -872,6 +872,32 @@ uv run python -m unittest tests.python.test_issue_backlog
 git diff --check
 ```
 
+### G-37 覆盖 `ravelc check --json` 输出通道 parity（已完成）
+
+范围：
+
+- 新增 CLI integration tests，覆盖 `ravelc check --json` 的 checker-error 和
+  parse-error paths。
+- 验证 `ravelc check --json` 与 `ravel check --json` 一样：进程成功返回，
+  diagnostics JSON 写入 stdout，stderr 为空。
+- 同步 `tests/README.md` 的 CLI coverage 声明。
+- 不修改 `ravelc` 入口、CLI 行为、diagnostics payload、fixtures 或 golden。
+
+验收：
+
+- `ravelc check` 非 JSON 与 JSON failure paths 都有 parse/check 两类 parity
+  测试。
+- JSON 模式不会把 diagnostics 写入 stderr，也不会以 failure exit status 返回。
+
+验证：
+
+```bash
+cargo fmt --all --check
+cargo test -p ravel-cli --test cli ravelc_check_json_
+uv run python -m unittest tests.python.test_issue_backlog
+git diff --check
+```
+
 ## Phase 1：Parser / AST Hardening
 
 ### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态（已完成）
