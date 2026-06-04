@@ -641,6 +641,7 @@ impl Checker {
             }
         }
         for read in reads {
+            self.check_seq_memory_read_target_kind(read);
             self.check_rhs_symbols(read.addr_expr.as_ref(), &read.addr, &read.span);
         }
     }
@@ -3378,6 +3379,15 @@ module MatchMemoryCrossArmWrites {
         ));
 
         assert!(codes(&diagnostics).contains(&"RVL0803"));
+    }
+
+    #[test]
+    fn reports_seq_match_guarded_branch_memory_read_target_error() {
+        let diagnostics = diagnostics_for(include_str!(
+            "../../../examples/invalid/bad_seq_match_guarded_memory_read_target.rvl"
+        ));
+
+        assert!(codes(&diagnostics).contains(&"RVL0806"));
     }
 
     #[test]

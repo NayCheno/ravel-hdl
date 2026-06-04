@@ -1387,6 +1387,39 @@ uv run python -m unittest tests.python.test_diagnostics_coverage_matrix tests.py
 git diff --check
 ```
 
+### P2-34 修正 guarded match branch memory read-target diagnostics（已完成）
+
+范围：
+
+- 修正 checker，使 minimal enum-state `match` branch 内的 sync memory read target
+  kind 检查复用 flat seq 的 `RVL0806` non-reg / undeclared target policy。
+- 新增 `examples/invalid/bad_seq_match_guarded_memory_read_target.rvl`，覆盖
+  guarded match branch 内 `read ram[addr] -> output` 不能静默通过。
+- 新增 `tests/golden/check_bad_seq_match_guarded_memory_read_target.json`，锁定
+  `RVL0806` diagnostics JSON payload 和 nested memory read 行 span。
+- 扩展 diagnostics JSON CLI owner test、checker code taxonomy、checker unit test、
+  diagnostics coverage matrix、tests README 和 `FILE_LIST.json`。
+- 不新增 memory syntax 或 scheduling semantics；该切片只让已有 read target
+  diagnostic policy 在 match branch 内一致生效。
+
+验收：
+
+- `RVL0806` 同时覆盖 flat sync memory read target 和 guarded match branch memory
+  read target。
+- 新增 fixture/golden 被 `FILE_LIST.json` 和 diagnostics matrix consistency tests
+  覆盖。
+
+验证：
+
+```bash
+cargo fmt --all --check
+cargo test -p ravel-check reports_seq_match_guarded_branch_memory_read_target_error
+cargo test -p ravel-cli --test diagnostics_json sync_memory_operation_diagnostics_json_preserve_spans_and_hints
+cargo test -p ravel-cli --test diagnostics_json check_json_matches_golden_payloads
+uv run python -m unittest tests.python.test_diagnostics_coverage_matrix tests.python.test_file_list tests.python.test_readme_status
+git diff --check
+```
+
 ## Phase 3：SystemVerilog Emitter Hardening
 
 ### P3-01 覆盖 `emit-sv -o` CLI 行为（已完成）
