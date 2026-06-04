@@ -6,9 +6,9 @@
       "name": "FsmRoundRobinArbiter2",
       "source_file": "examples/fsm_round_robin_arbiter_2.rvl",
       "source_line": 1,
-      "sv_line_end": 87,
+      "sv_line_end": 89,
       "sv_line_start": 1,
-      "sv_text_hash": "69311a982900d20a"
+      "sv_text_hash": "fe454ada79973dcb"
     },
     {
       "intent_id": 1,
@@ -497,6 +497,16 @@
       "sv_line_end": 86,
       "sv_line_start": 86,
       "sv_text_hash": "4ccb8f23e0bc7013"
+    },
+    {
+      "intent_id": 51,
+      "kind": "Assertion",
+      "name": "assert",
+      "source_file": "examples/fsm_round_robin_arbiter_2.rvl",
+      "source_line": 81,
+      "sv_line_end": 88,
+      "sv_line_start": 88,
+      "sv_text_hash": "890bfc4798ef8349"
     }
   ],
   "schema": "ravel.sv_trace.v1",
