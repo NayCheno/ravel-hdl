@@ -592,6 +592,30 @@ uv run python -m unittest tests.python.test_diagnostics_coverage_matrix
 git diff --check
 ```
 
+### G-25 校验 diagnostics golden payload 分组唯一性（已完成）
+
+范围：
+
+- 扩展 diagnostics coverage matrix Python unittest，校验同一个
+  `tests/golden/check_*.json` 只能登记在 Parser Diagnostics、Checker
+  Diagnostics 或 Non-Error Payloads 中的一个分组。
+- 同步 diagnostics coverage matrix 维护规则和 tests docs。
+- 不修改 diagnostics payload、fixtures、parser、checker 或 CLI 行为。
+
+验收：
+
+- 如果同一个 checked-in check JSON golden 被重复登记到多个矩阵分组，Python
+  unittest 会失败。
+- parser/checker/non-error 分组继续由 payload phase、ok shape 和 diagnostic code
+  共同约束。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_diagnostics_coverage_matrix
+git diff --check
+```
+
 ## Phase 1：Parser / AST Hardening
 
 ### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态（已完成）

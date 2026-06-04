@@ -168,6 +168,21 @@ def diagnostic_section_golden_paths(section_heading: str) -> set[str]:
     return paths
 
 
+def matrix_golden_path_occurrences() -> dict[str, list[str]]:
+    occurrences: dict[str, list[str]] = {}
+
+    for section in ["## Parser Diagnostics", "## Checker Diagnostics"]:
+        for _, _, golden_paths, _ in diagnostic_rows_in_section(section):
+            for path in golden_paths:
+                occurrences.setdefault(path, []).append(section)
+
+    for _, golden_paths, _ in non_error_rows():
+        for path in golden_paths:
+            occurrences.setdefault(path, []).append("## Non-Error Payloads")
+
+    return occurrences
+
+
 def checked_in_check_golden_paths() -> set[str]:
     return {
         path.relative_to(ROOT).as_posix()
@@ -354,6 +369,15 @@ class DiagnosticsCoverageMatrixTest(unittest.TestCase):
                 mismatches.append(f"{path}: unsupported phase {phase!r}")
 
         self.assertEqual(mismatches, [])
+
+    def test_check_golden_payloads_are_registered_in_only_one_matrix_group(self) -> None:
+        duplicates = {
+            path: sections
+            for path, sections in matrix_golden_path_occurrences().items()
+            if path.startswith("tests/golden/check_") and len(sections) > 1
+        }
+
+        self.assertEqual(duplicates, {})
 
     def test_checker_taxonomy_smoke_covers_checker_matrix_codes(self) -> None:
         matrix_codes = {
