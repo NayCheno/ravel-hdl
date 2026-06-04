@@ -2635,7 +2635,7 @@ impl Checker {
             Some(span.clone()),
         )
         .with_hint(
-            "Use a flat signal expression for now; memory method semantics will be enabled in a later sync-memory slice.",
+            "For memory reads use core syntax `read ram[addr] -> reg;` or statement-level sugar `ram.read(addr) -> reg;`; expression-level method calls are not yet supported.",
         );
     }
 
@@ -4834,6 +4834,45 @@ module UnsupportedMethodCall {
         assert!(
             !codes(&diagnostics).contains(&"RVL0501"),
             "method names should not be reported as undeclared symbols, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_expression_level_memory_read_unsupported() {
+        // Expression-level memory read `ram.read(addr)` should produce RVL0605
+        let diagnostics = diagnostics_for(
+            r#"
+module MemReadExpr {
+  input clk: clock;
+  input rst: reset;
+  input addr: u4;
+  output y: u8;
+
+  memory ram: sync_mem<u8, depth=16, read_latency=1, ports=1>;
+  reg rdata: u8 reset 0;
+
+  seq on rising(clk) reset rst {
+    rdata := ram.read(addr);
+  }
+
+  drive y = rdata;
+}
+"#,
+        );
+
+        assert!(
+            codes(&diagnostics).contains(&"RVL0605"),
+            "expression-level memory read should produce RVL0605, got {diagnostics:#?}"
+        );
+
+        let diag = diagnostics
+            .iter()
+            .find(|d| d.code == "RVL0605")
+            .expect("RVL0605 should be reported");
+        assert!(
+            diag.message.contains("read"),
+            "diagnostic should mention the unsupported read method, got: {}",
+            diag.message
         );
     }
 

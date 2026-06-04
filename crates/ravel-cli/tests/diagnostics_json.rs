@@ -1432,7 +1432,7 @@ fn unsupported_method_call_json_preserves_assignment_span_and_hint() {
     );
     assert_eq!(
         diagnostic["hint"],
-        "Use a flat signal expression for now; memory method semantics will be enabled in a later sync-memory slice."
+        "For memory reads use core syntax `read ram[addr] -> reg;` or statement-level sugar `ram.read(addr) -> reg;`; expression-level method calls are not yet supported."
     );
 
     let span = &diagnostic["span"];
@@ -1930,7 +1930,7 @@ fn advanced_design_target_examples_report_unsupported_diagnostics() {
             "RVL0605",
             32,
             "method call `data.read` is not supported in the current checker slice",
-            "Use a flat signal expression for now; memory method semantics will be enabled in a later sync-memory slice.",
+            "For memory reads use core syntax `read ram[addr] -> reg;` or statement-level sugar `ram.read(addr) -> reg;`; expression-level method calls are not yet supported.",
         ),
         (
             "examples/memory_accumulator.rvl",
@@ -1938,7 +1938,7 @@ fn advanced_design_target_examples_report_unsupported_diagnostics() {
             "RVL0605",
             19,
             "method call `ram.read` is not supported in the current checker slice",
-            "Use a flat signal expression for now; memory method semantics will be enabled in a later sync-memory slice.",
+            "For memory reads use core syntax `read ram[addr] -> reg;` or statement-level sugar `ram.read(addr) -> reg;`; expression-level method calls are not yet supported.",
         ),
     ];
 
