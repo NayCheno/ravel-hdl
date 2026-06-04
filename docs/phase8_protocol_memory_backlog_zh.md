@@ -253,6 +253,36 @@ uv run python -m unittest tests.python.test_issue_backlog tests.python.test_file
 git diff --check
 ```
 
+### P8R-09 冻结 fixed-depth FIFO-like buffer first gate（已完成）
+
+范围：
+
+- 定义 P8E-10 之后第一个 FIFO-adjacent implementation candidate：fixed-depth
+  FIFO-like buffer，但只作为 small registered-buffer gate，不作为 full FIFO。
+- 约束该 gate 使用现有 language surface：ready/valid stream fields、ordinary
+  registers、supported ternary / boolean / comparison expressions 和 canonical
+  single-assignment next-state logic。
+- 明确 first gate 不使用 `memory`、two-port RAM、arrays、pipeline/stage syntax、
+  same-register branch merge analysis、liveness proof 或 QoR scheduling。
+- 冻结验收资产：一个 small future fixture、check / ast-json / format / emit-sv
+  goldens、status/doc sync 和 diagnostics boundary；实现必须单独提交。
+
+验收：
+
+- `docs/ready_valid_fifo_slice_plan_zh.md` 有 fixed-depth FIFO-like first gate 的
+  state model、non-goals、expected tests 和 graduation boundary。
+- `examples/sync_fifo.rvl` 仍是 advanced design target；fixed-depth small gate
+  不自动允许 `ports=2` 或 expression-level memory read。
+- 后续 implementation issue 可以独立 review，不需要同时设计 two-port memory 或
+  full FIFO correctness。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_issue_backlog tests.python.test_file_list
+git diff --check
+```
+
 ## Phase 8E：Implementation Candidates
 
 ### P8E-01 增加 module-scope `param` declaration skeleton（已完成）

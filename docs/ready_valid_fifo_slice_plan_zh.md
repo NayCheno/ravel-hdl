@@ -146,6 +146,32 @@ route：每个 register 一个 next-state assignment，用 expression 表达 pri
 same-register branch merge analysis；`examples/sync_fifo.rvl` 仍不是 current
 support。
 
+## Fixed-Depth FIFO-Like Buffer Boundary
+
+single-entry register slice 之后的 first FIFO-adjacent gate 应该仍然是
+registered-buffer gate，而不是 memory-backed FIFO。推荐边界：
+
+- 使用少量显式 registers 表达 occupancy 和 payload state；
+- `in.ready` / `out.valid` 只由 occupancy 和 downstream ready 组合得到；
+- accept / consume / simultaneous fire 的 next-state 通过每个 register 一个
+  canonical assignment 表达；
+- 只使用当前已支持的 ternary、comparison、boolean 和 simple arithmetic slices；
+- 不使用 `memory` declaration、two-port RAM、array-like syntax 或 read latency
+  modeling。
+
+该 gate 的目的不是证明 full FIFO correctness，而是验证比 single-entry
+register slice 多一个 occupancy/state transition 场景。后续实现必须在同一提交补齐：
+
+- small fixture 的 `check`、`ast-json`、`format` 和 `emit-sv` goldens；
+- checker accepted path 和 relevant duplicate-owner / unsupported boundary tests；
+- `examples/status.json`、`PROJECT_MANIFEST.json`、`docs/project_status_zh.md`、
+  `tests/README.md` 和 validation docs；
+- 明确说明该 gate 不支持 `examples/sync_fifo.rvl`、`ports=2`、`data.read(...)`
+  或 memory-backed FIFO。
+
+如果实现需要 guarded sibling assignments、array indexing、multi-port memory 或
+expression-level read，则说明该 fixture 超出 first gate，必须拆回 design issue。
+
 ## Non-Goals For The First Slice
 
 - 不实现 parameter expression evaluation。
