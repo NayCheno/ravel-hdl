@@ -308,7 +308,7 @@
     "tests/golden/check_seq_when_else_memory.json",
     "tests/golden/check_signed_reset_literal_overflow.json",
     "tests/golden/check_single_port_mem.json",
-    "tests/golden/check_sync_fifo_parse_error.json",
+    "tests/golden/check_sync_fifo_check_error.json",
     "tests/golden/check_sync_memory_address_too_narrow.json",
     "tests/golden/check_sync_memory_read_target_error.json",
     "tests/golden/check_sync_memory_write_data_mismatch.json",

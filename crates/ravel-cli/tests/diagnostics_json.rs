@@ -594,7 +594,7 @@ fn check_json_matches_golden_payloads() {
         ),
         (
             "examples/sync_fifo.rvl",
-            include_str!("../../../tests/golden/check_sync_fifo_parse_error.json"),
+            include_str!("../../../tests/golden/check_sync_fifo_check_error.json"),
         ),
         (
             "examples/invalid/unterminated_seq.rvl",
