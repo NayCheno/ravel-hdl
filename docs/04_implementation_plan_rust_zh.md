@@ -106,8 +106,8 @@ spec → model → RavelHDL → ravelc check → diagnostics JSON → model repa
 - basic property checker；
 - SVA/comment-preserving lowering path；
 - AST `Span` preservation audit；
-- `IntentId` allocation；
-- source-to-RTL trace map schema and emission。
+- `IntentId` allocation（已完成：ravel-ir canonicalization 中分配）；
+- source-to-RTL trace map schema and emission（已完成：ravel-ir 中 TraceMap）。
 
 ## Phase 8：pipeline/QoR hints and feedback
 

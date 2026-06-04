@@ -57,7 +57,7 @@ crates/ravel-check
   Name resolution, type checks, output-drive checks, state-update checks.
 
 crates/ravel-ir
-  Desugaring and canonical IR placeholder.
+  Canonicalization（IntentId allocation、TraceMap、stream flattening）。
 
 crates/ravel-format
   Source-level canonical formatter.
@@ -70,8 +70,7 @@ crates/ravel-emit-sv
 crates/ravel-diagnostics
   Diagnostic model, eventually ariadne-style human diagnostics and JSON diagnostics for LLM repair.
 
-planned crates/ravel-trace
-  Source-to-generated RTL/SVA trace map records keyed by future IntentId values.
+TraceMap 已实现在 ravel-ir 中：源到生成 RTL/SVA 的 trace 记录，Key 为 IntentId。
 
 crates/ravel-cli
   Command line driver.
@@ -136,7 +135,7 @@ message: human-readable message
 span: file/line/column/range
 hint: repair hint
 related: optional related spans
-intent_id: optional future source intent id
+intent_id: optional source intent id（ravel-ir 分配）
 repair_hint_for_llm: optional compact repair instruction
 ```
 

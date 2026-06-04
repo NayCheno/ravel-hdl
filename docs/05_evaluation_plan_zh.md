@@ -69,7 +69,7 @@ H5：RavelHDL trace maps 能把仿真、断言和综合问题映射回 `.rvl` so
 - 无 protocol primitive；
 - 无 property generation；
 - 无 QoR hints；
-- 无 trace map；
+- 无 trace map CLI 暴露（库级 TraceMap 已实现于 ravel-ir）；
 - 无 structured repair diagnostics；
 - 无 formatter。
 

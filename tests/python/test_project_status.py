@@ -124,7 +124,10 @@ class ProjectStatusDocTest(unittest.TestCase):
         self.assertIn("model", docker)
         self.assertIn("api_key", docker)
         self.assertIn("脱敏", docker)
-        self.assertIn("不调用 EDA 工具或模型 API", benchmark)
+        self.assertIn("不调用 EDA 工具", benchmark)
+        self.assertIn("no-model local compiler checks", benchmark)
+        self.assertIn("live LLM repair", docker)
+        self.assertIn("--repair", docker)
         self.assertTrue((ROOT / "config" / "llm_provider.example.toml").is_file())
 
     def test_formatter_coverage_matches_current_status(self) -> None:
@@ -155,6 +158,112 @@ class ProjectStatusDocTest(unittest.TestCase):
 
         for example in sorted(ADVANCED_TARGET_EXAMPLES):
             self.assertIn(example, doc)
+
+
+class DocCodeConsistencyTest(unittest.TestCase):
+    """Prevent drift: docs must not claim features are skeleton/future
+    when the implementation already provides them."""
+
+    # ── stale-phrase denylist ────────────────────────────────────────
+
+    # Documents that MUST stay up-to-date (canonical status docs).
+    CANONICAL_DOCS = [
+        "docs/project_status_zh.md",
+        "PROJECT_MANIFEST.json",
+        "README.md",
+    ]
+
+    # Backlog/planning docs that describe historical state — stale phrases
+    # in these are acceptable because they capture the plan at the time.
+    BACKLOG_DOCS = {
+        "docs/issue_backlog_zh.md",
+        "docs/phase4_backlog_zh.md",
+        "docs/phase6_entry_criteria_zh.md",
+        "docs/phase7_control_flow_backlog_zh.md",
+        "docs/phase8_protocol_memory_backlog_zh.md",
+        "docs/arbiter_fsm_slice_plan_zh.md",
+        "docs/ready_valid_fifo_slice_plan_zh.md",
+        "docs/memory_method_call_slice_plan_zh.md",
+        "docs/seq_control_flow_semantics_zh.md",
+        "docs/09_migration_from_python_to_rust_zh.md",
+    }
+
+    def _read_canonical_docs(self) -> str:
+        texts = []
+        for path in self.CANONICAL_DOCS:
+            p = ROOT / path
+            if p.is_file():
+                texts.append(p.read_text(encoding="utf-8"))
+        return "\n".join(texts)
+
+    # ── Stale-phrase detection ───────────────────────────────────────
+
+    def test_canonical_docs_do_not_claim_assert_is_comment_skeleton(self) -> None:
+        """'assert 只是 parser/comment skeleton' (et al.) is now stale:
+        SVA immediate assertion lowering has been implemented."""
+        stale_phrases = [
+            "assert skeleton exists but the v0.1 SystemVerilog emitter preserves assertions as comments only",  # PROJECT_MANIFEST
+            "assert 目前只是 parser/AST skeleton",
+            "assert 保持 parser/comment skeleton",
+            "assert 是 parser/comment skeleton",
+        ]
+        text = self._read_canonical_docs()
+        for phrase in stale_phrases:
+            self.assertNotIn(
+                phrase, text,
+                f"stale assertion claim in canonical docs: {phrase!r}"
+            )
+
+    def test_canonical_docs_do_not_claim_repair_is_no_model_only(self) -> None:
+        """Live LLM repair via --repair now exists."""
+        stale_phrases = [
+            "不调用模型 API",
+            "without a model API",
+            "harness 只支持解析并脱敏打印，不调用模型 API",
+        ]
+        text = self._read_canonical_docs()
+        for phrase in stale_phrases:
+            self.assertNotIn(
+                phrase, text,
+                f"stale repair claim in canonical docs: {phrase!r}"
+            )
+
+    def test_canonical_docs_do_not_claim_ravel_ir_is_placeholder(self) -> None:
+        """ravel-ir now has IntentId, TraceMap, and stream flattening."""
+        stale_phrases = [
+            "desugaring/canonical IR placeholder",
+            "ravel-ir/                  desugaring/canonical IR placeholder",
+        ]
+        text = self._read_canonical_docs()
+        for phrase in stale_phrases:
+            self.assertNotIn(
+                phrase, text,
+                f"stale ravel-ir claim in canonical docs: {phrase!r}"
+            )
+
+    # ── Positive checks: docs claim X → code has X ────────────────────
+
+    def test_sva_lowering_code_exists_if_docs_claim_it(self) -> None:
+        """If docs say SVA lowering exists, ravel-emit-sv must emit it."""
+        emit_src = (ROOT / "crates" / "ravel-emit-sv" / "src" / "lib.rs").read_text(encoding="utf-8")
+        self.assertIn("assert", emit_src.lower())
+        # Verify the SVA emission path exists (not just comment fallback)
+        self.assertIn("property_expr", emit_src)
+
+    def test_trace_map_code_exists_if_docs_claim_it(self) -> None:
+        """If docs mention TraceMap/IntentId, ravel-ir must have it."""
+        ir_src = (ROOT / "crates" / "ravel-ir" / "src" / "lib.rs").read_text(encoding="utf-8")
+        self.assertIn("TraceMap", ir_src)
+        self.assertIn("IntentId", ir_src)
+        self.assertIn("canonicalize", ir_src)
+
+    def test_live_repair_code_exists_if_docs_claim_it(self) -> None:
+        """If docs mention --repair, the script must implement it."""
+        repair_src = (ROOT / "scripts" / "llm_repair_loop.py").read_text(encoding="utf-8")
+        self.assertIn("--repair", repair_src)
+        self.assertIn("def call_model", repair_src)
+        self.assertIn("chat/completions", repair_src)
+
 
 
 if __name__ == "__main__":

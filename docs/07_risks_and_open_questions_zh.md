@@ -26,7 +26,7 @@
 
 ## 风险 7：验证制品和 traceability 被过早宣传
 
-规避：当前 `assert`、SVA/monitor/coverage 和 trace map 仍应标为 design target 或 skeleton，不能宣传成已完整支持。后续必须有 property checker、emitter、golden tests 和 repair-loop trace tests 后再升级支持状态。
+规避：当前 `assert` 已有可解析属性的 SVA lowering 实现（不支持的语法降级保留注释），trace map 已在 ravel-ir 实现库级 API，但 SVA/monitor/coverage 和 trace map 的 CLI 暴露和 golden tests 仍待后续补齐。
 
 ## 风险 8：LLM 可能倾向生成不支持的语法糖
 
@@ -40,5 +40,5 @@
 4. pipeline stage 是否应该有 SSA 风格变量？
 5. QoR hint 是语义约束、optimization preference，还是 benchmark target？
 6. 形式验证属性应使用 `assert` 语法、`property` block，还是两者共存？
-7. `IntentId` 和 trace map 应由 parser 分配、IR pass 分配，还是 lowering pass 分配？
+7. `IntentId` 和 trace map 应由 parser 分配、IR pass 分配，还是 lowering pass 分配？→ 已在 ravel-ir canonicalization 中分配，以 IntentId 为 key 构建 TraceMap。
 8. design-space exploration 的 tunable parameter 是否属于源语言，还是属于外部 experiment harness？

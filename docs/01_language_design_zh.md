@@ -11,7 +11,7 @@ RavelHDL 的语言设计服务于 intent-to-RTL 流程，而不是做一门普�
 - Explicit timing/pipeline intent：latency、initiation interval、stage 边界和 valid/data 对齐必须可审查。
 - Explicit QoR hints：resource binding、target Fmax、area/latency/throughput objective 应在 RTL lowering 前表达。
 - Embedded properties：安全性、活性、协议和 latency contract 应能生成 SVA/monitor/coverage。
-- Source traceability：AST `Span`、未来 `IntentId` 和 trace map 要把生成 RTL 的问题映射回 `.rvl` 源码。
+- Source traceability：AST `Span`、`IntentId` 和 trace map（ravel-ir 库 API，暂未 CLI 暴露）把生成 RTL 的问题映射回 `.rvl` 源码。
 
 ## 2. Core Syntax
 
@@ -166,7 +166,7 @@ after[N] expr
 delay(expr, N)
 ```
 
-当前 parser/AST 仅有 `assert` skeleton，SystemVerilog emitter 仅保留注释，不代表可执行 formal assertion 支持。
+当前 parser/AST 支持 `assert` skeleton，SystemVerilog emitter 对可解析 property 形式的断言做 SVA lowering（含 `always_comb` 封装和标签命名），遇到不支持的语法（property block、sequence、timing 表达式、连续蕴含等）时降级为注释保留。
 
 ## 6. Human Profile vs Canonical Profile
 
@@ -210,7 +210,7 @@ build/foo.trace.json
 build/foo.diagnostics.json
 ```
 
-Trace map design target:
+Trace map（已在 ravel-ir 中实现）设计结构：
 
 ```rust
 pub struct IntentId(pub u32);

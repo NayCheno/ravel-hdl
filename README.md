@@ -54,7 +54,8 @@ The goal is not to create another cosmetic HDL. The goal is to design a hardware
 - compiler-grade static checks;
 - repairable diagnostics;
 - SystemVerilog emission first;
-- future SVA/monitor/trace-map generation;
+- SVA immediate assertion lowering for parseable properties; comment fallback for unsupported syntax;
+- trace-map construction (in-memory, not yet CLI-exposed);
 - MLIR/CIRCT lowering later;
 - evaluation on correctness, repair iterations, readability, area, timing, and throughput.
 
@@ -148,7 +149,7 @@ examples.
 │   ├── ravel-ast/                 AST and hardware types
 │   ├── ravel-parser/              minimal source parser
 │   ├── ravel-check/               semantic checks
-│   ├── ravel-ir/                  desugaring/canonical IR placeholder
+│   ├── ravel-ir/                  canonicalization, IntentId, TraceMap
 │   ├── ravel-format/              canonical source formatter
 │   ├── ravel-emit-sv/             SystemVerilog backend
 │   ├── ravel-diagnostics/         diagnostic data model
