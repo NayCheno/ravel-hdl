@@ -1,6 +1,7 @@
 # Sequential Control-Flow Semantics
 
-本文冻结并记录 Phase 7A/P7B 的 one-level sequential `when else` 语义。
+本文冻结并记录 Phase 7A/P7B 的 one-level sequential `when else` 语义，
+并为 Phase 7C 的 nested sequential `when` 后续切片冻结最小语义边界。
 当前 compiler 已支持 `seq` 内一层 `when expr { ... }` 和
 `when expr { ... } else { ... }` guard；nested `when`、`else if`、dangling
 `else` 和 `match` 仍由 parser diagnostics 锁定为 unsupported。
@@ -116,6 +117,64 @@ end
 - formatter 使用 canonical block form，不引入 `else if`。
 - emitter 只 lower 当前已支持的 expression 和 memory operation surface。
 - 不把 `when else` lowering 扩展为 FSM、pipeline stage 或 ready/valid scheduling。
+
+## Future Nested `when` Policy
+
+nested `when` 仍不是当前 compiler 支持能力；parser 继续用 `RVL0005` 锁定
+`examples/invalid/unsupported_nested_seq_when.rvl`。后续实现 P7C-02 时，最小
+支持面冻结为：
+
+```ravel
+seq on rising(clk) reset rst {
+  when outer {
+    when inner {
+      state := next;
+    }
+  }
+}
+```
+
+语义边界：
+
+- nested `when` 仍只允许出现在 `seq` reset-else 分支内。
+- condition 检查逐层复用当前 `when` 规则：每层 condition 必须是 `bool` 或 one-bit
+  signal，否则报告 `RVL0310`。
+- 第一版只需要支持 ordinary seq assignment；sync memory operation 可以继续保持
+  one-level `when` / `when else` 能力，除非 P7C-02 同时补齐 memory ownership tests。
+- nested `when` 不引入 `else if`、`match`、FSM dispatch、enum exhaustiveness 或
+  full control-flow dataflow analysis。
+- formatter 必须输出显式 block nesting；不把 nested `when` 重写为 `&&` condition。
+
+assignment ownership 规则冻结为路径内严格、路径间保守：
+
+- 同一条 nested branch path 内重复赋值同一 register 报告 `RVL0305`。
+- outer block 的 assignment 与其 nested child assignment 赋值同一 register 报告
+  `RVL0305`，因为二者可能在同一时钟周期同时执行。
+- sibling nested control nodes 赋值同一 register 仍按保守 sibling-level conflict
+  处理并报告 `RVL0305`，直到未来明确引入互斥分析。
+- 只有同一个已支持的 `when else` 节点的 true/else branch 可以共享同一 register
+  ownership；nested `when` 本身不新增互斥性。
+- 不同 `seq` block 的同一 register owner 继续报告 `RVL0306`。
+
+SystemVerilog lowering 目标是直接嵌套 `if` block：
+
+```systemverilog
+always_ff @(posedge clk) begin
+  if (rst) begin
+    state <= RESET_VALUE;
+  end else begin
+    if (outer) begin
+      if (inner) begin
+        state <= next;
+      end
+    end
+  end
+end
+```
+
+P7C-02 graduation 必须同时更新 grammar、AST/parser、checker、formatter、
+SystemVerilog emitter、CLI/golden tests、diagnostics matrix 和状态文档。实现前
+不得把 nested `when` 写成 current support。
 
 ## Diagnostic Policy
 

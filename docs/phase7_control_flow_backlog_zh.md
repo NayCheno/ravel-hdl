@@ -149,30 +149,52 @@ make validate
 
 ## Phase 7C：Nested `when` 后续切片
 
-### P7C-01 冻结 nested `when` 语义
+### P7C-01 冻结 nested `when` 语义（已完成）
 
 范围：
 
-- 决定 nested branch 的 assignment ownership、reset interaction 和 memory op ownership。
-- 明确是否先支持 formatter/parser skeleton，或必须作为 checker/emitter 垂直切片同时落地。
+- 在 `docs/seq_control_flow_semantics_zh.md` 记录 nested `when` 仍不是 current
+  support，直到 P7C-02 的 parser/checker/emitter/formatter/golden tests 全部落地。
+- nested `when` 只允许出现在 `seq` reset-else 分支内；每层 condition 复用当前
+  `RVL0310` bool/one-bit condition policy。
+- 第一版 nested `when` 只要求 ordinary seq assignment；sync memory operation
+  是否纳入 P7C-02 必须由对应 owner tests 决定。
+- assignment ownership 使用保守策略：同一路径、parent/child、sibling nested
+  control nodes 对同一 register 的 assignment 都报告 `RVL0305`；只有同一个
+  `when else` 的 true/else branch 继续享有互斥 owner。
+- formatter/emitter 必须直接保留显式 block nesting，不把 nested `when` 重写为
+  `&&` condition。
 
 验收：
 
-- 新增设计记录和 issue-sized acceptance criteria。
-- `RVL0005` 在实现前继续保持 unsupported diagnostic。
+- 设计记录明确 reset interaction、condition policy、assignment ownership、
+  memory operation boundary、formatter policy 和 SV lowering target。
+- `RVL0005` 在实现前继续保持 unsupported diagnostic，且
+  `examples/invalid/unsupported_nested_seq_when.rvl` 不毕业为 pass gate。
+- 不修改 parser/checker/emitter 行为。
+
+验证：
+
+```bash
+git diff --check
+uv run python -m unittest tests.python.test_file_list
+```
 
 ### P7C-02 实现 nested `when` 最小垂直切片
 
 范围：
 
 - 只支持 `seq` 内有限深度或自然递归的 nested `when`。
-- 支持 ordinary seq assignments；memory operations 是否纳入由 P7C-01 决定。
+- 支持 ordinary seq assignments；sync memory operations 初始可以继续拒绝，除非
+  同一提交补齐 parser/checker/emitter/formatter/golden tests。
 - 不实现 `match` 或 FSM lowering。
 
 验收：
 
 - parser/checker/emitter/formatter/golden tests 成套落地。
 - unsupported diagnostics 更新后仍覆盖剩余 unsupported control-flow forms。
+- `examples/invalid/unsupported_nested_seq_when.rvl` 只有在 replacement fixture 和
+  `RVL0005` policy 同步后才能改写。
 
 ## Phase 7D：`match` / FSM 仍为后续研究目标
 
