@@ -3363,6 +3363,15 @@ module MatchMemoryCrossArmWrites {
     }
 
     #[test]
+    fn reports_seq_match_guarded_branch_memory_enable_error() {
+        let diagnostics = diagnostics_for(include_str!(
+            "../../../examples/invalid/bad_seq_match_guarded_memory_enable.rvl"
+        ));
+
+        assert!(codes(&diagnostics).contains(&"RVL0805"));
+    }
+
+    #[test]
     fn reports_duplicate_enum_declarations_and_variants() {
         let duplicate_enum = diagnostics_for(
             r#"
