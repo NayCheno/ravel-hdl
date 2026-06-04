@@ -88,7 +88,7 @@ Observed latest run:
 
 Observed latest host run:
 
-- `make validate`: passed on the Windows host.
+- `make validate`: passed on the Windows host after status-derived golden coverage updates.
 - `uv run python -m unittest discover -s tests/python`: Python unittest discovery passed on the host.
 
 Known validation gaps:
