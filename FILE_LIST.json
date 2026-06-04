@@ -65,6 +65,7 @@
     "docs/expression_width_policy_zh.md",
     "docs/formatting_contract_zh.md",
     "docs/issue_backlog_zh.md",
+    "docs/memory_method_call_slice_plan_zh.md",
     "docs/phase4_backlog_zh.md",
     "docs/phase6_entry_criteria_zh.md",
     "docs/phase7_control_flow_backlog_zh.md",
@@ -385,5 +386,5 @@
     "tests/python/test_validation_doc.py",
     "uv.lock"
   ],
-  "count": 384
+  "count": 385
 }

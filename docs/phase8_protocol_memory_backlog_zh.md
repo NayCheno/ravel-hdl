@@ -113,7 +113,7 @@ git diff --check
 uv run python -m unittest tests.python.test_file_list
 ```
 
-### P8R-04 冻结 memory method-call surface 切片
+### P8R-04 冻结 memory method-call surface 切片（已完成）
 
 范围：
 
@@ -130,6 +130,8 @@ uv run python -m unittest tests.python.test_file_list
 - memory method-call 后续设计不会绕过当前 sync memory checker policy。
 - `examples/memory_accumulator.rvl` 继续不作为 current pass gate。
 - 第一实现切片不同时引入 memory accumulator control-flow。
+- `docs/memory_method_call_slice_plan_zh.md` 记录 statement-level write sugar、
+  expression-level read non-goal、first diagnostic slice 和 graduation rule。
 
 验证：
 
