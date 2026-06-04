@@ -1,0 +1,324 @@
+{
+  "name": "FsmMinimal",
+  "ports": [
+    {
+      "name": "clk",
+      "direction": "Input",
+      "ty": "Clock",
+      "span": {
+        "file": "examples/fsm_minimal.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 2,
+        "column": 1
+      }
+    },
+    {
+      "name": "rst",
+      "direction": "Input",
+      "ty": "Reset",
+      "span": {
+        "file": "examples/fsm_minimal.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 3,
+        "column": 1
+      }
+    },
+    {
+      "name": "start",
+      "direction": "Input",
+      "ty": "Bit",
+      "span": {
+        "file": "examples/fsm_minimal.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 4,
+        "column": 1
+      }
+    },
+    {
+      "name": "done",
+      "direction": "Input",
+      "ty": "Bit",
+      "span": {
+        "file": "examples/fsm_minimal.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 5,
+        "column": 1
+      }
+    },
+    {
+      "name": "busy",
+      "direction": "Output",
+      "ty": "Bit",
+      "span": {
+        "file": "examples/fsm_minimal.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 6,
+        "column": 1
+      }
+    }
+  ],
+  "streams": [],
+  "enums": [
+    {
+      "name": "State",
+      "variants": [
+        {
+          "name": "Idle",
+          "span": {
+            "file": "examples/fsm_minimal.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 9,
+            "column": 1
+          }
+        },
+        {
+          "name": "Busy",
+          "span": {
+            "file": "examples/fsm_minimal.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 10,
+            "column": 1
+          }
+        }
+      ],
+      "span": {
+        "file": "examples/fsm_minimal.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 8,
+        "column": 1
+      }
+    }
+  ],
+  "regs": [
+    {
+      "name": "state",
+      "ty": {
+        "Custom": "State"
+      },
+      "reset": "Idle",
+      "span": {
+        "file": "examples/fsm_minimal.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 13,
+        "column": 1
+      }
+    },
+    {
+      "name": "busy_reg",
+      "ty": "Bit",
+      "reset": "0",
+      "span": {
+        "file": "examples/fsm_minimal.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 14,
+        "column": 1
+      }
+    }
+  ],
+  "wires": [],
+  "memories": [],
+  "combs": [],
+  "seqs": [
+    {
+      "clock": "clk",
+      "reset": "rst",
+      "assigns": [],
+      "memory_writes": [],
+      "memory_reads": [],
+      "whens": [],
+      "matches": [
+        {
+          "subject": "state",
+          "arms": [
+            {
+              "label": "Idle",
+              "assigns": [
+                {
+                  "lhs": "busy_reg",
+                  "rhs": "0",
+                  "span": {
+                    "file": "examples/fsm_minimal.rvl",
+                    "start": 0,
+                    "end": 0,
+                    "line": 19,
+                    "column": 1
+                  }
+                }
+              ],
+              "memory_writes": [],
+              "memory_reads": [],
+              "whens": [
+                {
+                  "condition": "start",
+                  "assigns": [
+                    {
+                      "lhs": "state",
+                      "rhs": "Busy",
+                      "span": {
+                        "file": "examples/fsm_minimal.rvl",
+                        "start": 0,
+                        "end": 0,
+                        "line": 21,
+                        "column": 1
+                      }
+                    }
+                  ],
+                  "memory_writes": [],
+                  "memory_reads": [],
+                  "span": {
+                    "file": "examples/fsm_minimal.rvl",
+                    "start": 0,
+                    "end": 0,
+                    "line": 20,
+                    "column": 1
+                  }
+                }
+              ],
+              "span": {
+                "file": "examples/fsm_minimal.rvl",
+                "start": 0,
+                "end": 0,
+                "line": 18,
+                "column": 1
+              }
+            },
+            {
+              "label": "Busy",
+              "assigns": [
+                {
+                  "lhs": "busy_reg",
+                  "rhs": "1",
+                  "span": {
+                    "file": "examples/fsm_minimal.rvl",
+                    "start": 0,
+                    "end": 0,
+                    "line": 25,
+                    "column": 1
+                  }
+                }
+              ],
+              "memory_writes": [],
+              "memory_reads": [],
+              "whens": [
+                {
+                  "condition": "done",
+                  "assigns": [
+                    {
+                      "lhs": "state",
+                      "rhs": "Idle",
+                      "span": {
+                        "file": "examples/fsm_minimal.rvl",
+                        "start": 0,
+                        "end": 0,
+                        "line": 27,
+                        "column": 1
+                      }
+                    }
+                  ],
+                  "memory_writes": [],
+                  "memory_reads": [],
+                  "span": {
+                    "file": "examples/fsm_minimal.rvl",
+                    "start": 0,
+                    "end": 0,
+                    "line": 26,
+                    "column": 1
+                  }
+                }
+              ],
+              "span": {
+                "file": "examples/fsm_minimal.rvl",
+                "start": 0,
+                "end": 0,
+                "line": 24,
+                "column": 1
+              }
+            },
+            {
+              "label": "default",
+              "is_default": true,
+              "assigns": [
+                {
+                  "lhs": "state",
+                  "rhs": "Idle",
+                  "span": {
+                    "file": "examples/fsm_minimal.rvl",
+                    "start": 0,
+                    "end": 0,
+                    "line": 31,
+                    "column": 1
+                  }
+                },
+                {
+                  "lhs": "busy_reg",
+                  "rhs": "0",
+                  "span": {
+                    "file": "examples/fsm_minimal.rvl",
+                    "start": 0,
+                    "end": 0,
+                    "line": 32,
+                    "column": 1
+                  }
+                }
+              ],
+              "memory_writes": [],
+              "memory_reads": [],
+              "span": {
+                "file": "examples/fsm_minimal.rvl",
+                "start": 0,
+                "end": 0,
+                "line": 30,
+                "column": 1
+              }
+            }
+          ],
+          "span": {
+            "file": "examples/fsm_minimal.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 17,
+            "column": 1
+          }
+        }
+      ],
+      "span": {
+        "file": "examples/fsm_minimal.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 16,
+        "column": 1
+      }
+    }
+  ],
+  "drives": [
+    {
+      "lhs": "busy",
+      "rhs": "busy_reg",
+      "span": {
+        "file": "examples/fsm_minimal.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 37,
+        "column": 1
+      }
+    }
+  ],
+  "assertions": [],
+  "span": {
+    "file": "examples/fsm_minimal.rvl",
+    "start": 0,
+    "end": 0,
+    "line": 1,
+    "column": 1
+  }
+}

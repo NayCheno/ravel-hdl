@@ -752,6 +752,20 @@ fn ast_json_single_port_mem_matches_golden() {
 }
 
 #[test]
+fn ast_json_fsm_minimal_skeleton_matches_golden_without_graduating_gate() {
+    let output = run_from_workspace("ravel", &["ast-json", "examples/fsm_minimal.rvl"]);
+
+    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
+    let actual: Value = serde_json::from_slice(&output.stdout).expect("stdout should be JSON");
+    let expected: Value = serde_json::from_str(include_str!(
+        "../../../tests/golden/ast_fsm_minimal_skeleton.json"
+    ))
+    .expect("golden JSON should parse");
+
+    assert_eq!(actual, expected);
+}
+
+#[test]
 fn format_counter_matches_golden() {
     let output = run_from_workspace("ravel", &["format", "examples/counter.rvl"]);
 

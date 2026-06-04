@@ -20,6 +20,9 @@ ALLOWED_STATUSES = {
     "limited_current_gate",
     "advanced_design_target",
 }
+ADVANCED_AST_JSON_SKELETON_GOLDENS = {
+    "examples/fsm_minimal.rvl": "tests/golden/ast_fsm_minimal_skeleton.json",
+}
 PATH_REF = re.compile(r"\b(examples/[A-Za-z0-9_./-]+\.rvl)")
 
 
@@ -198,7 +201,17 @@ class ExampleStatusTest(unittest.TestCase):
                 self.assertRegex(cli_test, rf'include_str!\(\s*"{include_path}"\s*\)')
             elif status == "advanced_design_target":
                 self.assertFalse((ROOT / golden).exists(), golden)
-                self.assertNotIn(f'"ast-json", "{path}"', cli_test)
+                skeleton_golden = ADVANCED_AST_JSON_SKELETON_GOLDENS.get(path)
+                if skeleton_golden is None:
+                    self.assertNotIn(f'"ast-json", "{path}"', cli_test)
+                else:
+                    self.assertTrue((ROOT / skeleton_golden).is_file(), skeleton_golden)
+                    self.assertIn(f'"ast-json", "{path}"', cli_test)
+                    include_path = re.escape(f"../../../{skeleton_golden}")
+                    self.assertRegex(
+                        cli_test,
+                        rf'include_str!\(\s*"{include_path}"\s*\)',
+                    )
 
     def test_current_gates_have_check_json_ok_golden_coverage(self) -> None:
         diagnostics_test = DIAGNOSTICS_JSON_TEST.read_text(encoding="utf-8")

@@ -471,6 +471,10 @@ mod tests {
         .expect("fsm_minimal match skeleton should parse");
         let formatted = format_module(&module);
 
+        assert_eq!(
+            formatted,
+            include_str!("../../../tests/golden/format_fsm_minimal_skeleton.rvl")
+        );
         assert!(formatted.contains("match state {"));
         assert!(formatted.contains("Idle => {"));
         assert!(formatted.contains("default => {"));

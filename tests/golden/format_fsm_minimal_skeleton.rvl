@@ -1,0 +1,38 @@
+module FsmMinimal {
+  input clk: clock;
+  input rst: reset;
+  input start: bit;
+  input done: bit;
+  output busy: bit;
+
+  enum State {
+    Idle,
+    Busy,
+  }
+
+  reg state: State reset Idle;
+  reg busy_reg: bit reset 0;
+
+  seq on rising(clk) reset rst {
+    match state {
+      Idle => {
+        busy_reg := 0;
+        when start {
+          state := Busy;
+        }
+      }
+      Busy => {
+        busy_reg := 1;
+        when done {
+          state := Idle;
+        }
+      }
+      default => {
+        state := Idle;
+        busy_reg := 0;
+      }
+    }
+  }
+
+  drive busy = busy_reg;
+}

@@ -187,6 +187,7 @@
     "tests/README.md",
     "tests/fixtures/repair_missing_drive_replay.json",
     "tests/golden/ast_counter.json",
+    "tests/golden/ast_fsm_minimal_skeleton.json",
     "tests/golden/ast_guarded_sync_memory.json",
     "tests/golden/ast_nested_seq_when.json",
     "tests/golden/ast_ready_valid_fire.json",
@@ -297,6 +298,7 @@
     "tests/golden/counter.sv",
     "tests/golden/direct_helper_lowering.sv",
     "tests/golden/format_counter.rvl",
+    "tests/golden/format_fsm_minimal_skeleton.rvl",
     "tests/golden/format_guarded_sync_memory.rvl",
     "tests/golden/format_limited_wire_comb_assert.rvl",
     "tests/golden/format_nested_seq_when.rvl",
@@ -331,5 +333,5 @@
     "tests/python/test_validation_doc.py",
     "uv.lock"
   ],
-  "count": 330
+  "count": 332
 }
