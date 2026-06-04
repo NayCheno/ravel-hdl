@@ -782,20 +782,31 @@ fn sv_trace_json_current_gate_examples_match_goldens() {
 
 #[test]
 fn sv_trace_json_entries_have_valid_line_ranges() {
-    let output = run_from_workspace("ravel", &["sv-trace-json", "examples/fsm_memory_guarded.rvl"]);
+    let output = run_from_workspace(
+        "ravel",
+        &["sv-trace-json", "examples/fsm_memory_guarded.rvl"],
+    );
     assert!(output.status.success(), "stderr:\n{}", stderr(&output));
     let value: Value =
         serde_json::from_str(&stdout(&output)).expect("sv-trace-json should be valid JSON");
     assert_eq!(value["schema"], "ravel.sv_trace.v1");
-    let entries = value["entries"].as_array().expect("entries should be an array");
+    let entries = value["entries"]
+        .as_array()
+        .expect("entries should be an array");
     let mut kinds_seen = std::collections::HashSet::new();
     for entry in entries {
         let start = entry["sv_line_start"].as_u64();
         let end = entry["sv_line_end"].as_u64();
         if let (Some(s), Some(e)) = (start, end) {
-            assert!(s <= e, "sv_line_start ({s}) <= sv_line_end ({e}) for entry {:?}", entry["intent_id"]);
+            assert!(
+                s <= e,
+                "sv_line_start ({s}) <= sv_line_end ({e}) for entry {:?}",
+                entry["intent_id"]
+            );
             assert!(s >= 1, "sv_line_start should be >= 1");
-            let hash = entry["sv_text_hash"].as_str().expect("sv_text_hash should be a string");
+            let hash = entry["sv_text_hash"]
+                .as_str()
+                .expect("sv_text_hash should be a string");
             assert!(!hash.is_empty(), "sv_text_hash should not be empty");
         }
         if let Some(kind) = entry["kind"].as_str() {
@@ -803,7 +814,19 @@ fn sv_trace_json_entries_have_valid_line_ranges() {
         }
     }
     // Verify required intent kinds are covered
-    for required in &["Module", "Port", "Reg", "Drive", "SeqAssign", "MemoryWrite", "MemoryRead", "MatchArm"] {
-        assert!(kinds_seen.contains(*required), "should contain {required} entry");
+    for required in &[
+        "Module",
+        "Port",
+        "Reg",
+        "Drive",
+        "SeqAssign",
+        "MemoryWrite",
+        "MemoryRead",
+        "MatchArm",
+    ] {
+        assert!(
+            kinds_seen.contains(*required),
+            "should contain {required} entry"
+        );
     }
 }

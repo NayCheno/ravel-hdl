@@ -144,21 +144,26 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             let line_ranges = ravel_emit_sv::compute_sv_line_ranges(&sv, &canonical.trace_map);
             let range_by_id: std::collections::HashMap<u64, &ravel_emit_sv::SvLineRange> =
                 line_ranges.iter().map(|r| (r.intent_id, r)).collect();
-            let entries: Vec<_> = canonical.trace_map.entries.values().map(|e| {
-                let mut entry = serde_json::json!({
-                    "intent_id": e.id.0,
-                    "kind": format!("{:?}", e.kind),
-                    "source_file": e.span.file,
-                    "source_line": e.span.line,
-                    "name": e.name,
-                });
-                if let Some(r) = range_by_id.get(&e.id.0) {
-                    entry["sv_line_start"] = serde_json::json!(r.sv_line_start);
-                    entry["sv_line_end"] = serde_json::json!(r.sv_line_end);
-                    entry["sv_text_hash"] = serde_json::json!(r.sv_text_hash);
-                }
-                entry
-            }).collect();
+            let entries: Vec<_> = canonical
+                .trace_map
+                .entries
+                .values()
+                .map(|e| {
+                    let mut entry = serde_json::json!({
+                        "intent_id": e.id.0,
+                        "kind": format!("{:?}", e.kind),
+                        "source_file": e.span.file,
+                        "source_line": e.span.line,
+                        "name": e.name,
+                    });
+                    if let Some(r) = range_by_id.get(&e.id.0) {
+                        entry["sv_line_start"] = serde_json::json!(r.sv_line_start);
+                        entry["sv_line_end"] = serde_json::json!(r.sv_line_end);
+                        entry["sv_text_hash"] = serde_json::json!(r.sv_text_hash);
+                    }
+                    entry
+                })
+                .collect();
             let sidecar = serde_json::json!({
                 "schema": "ravel.sv_trace.v1",
                 "source": file.display().to_string(),

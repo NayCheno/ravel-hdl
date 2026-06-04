@@ -474,10 +474,7 @@ pub struct SvLineRange {
 /// Compute SV line ranges by matching intent names against the emitted SV
 /// output.  Uses structural knowledge of `emit_systemverilog` to locate each
 /// intent's corresponding SV lines.
-pub fn compute_sv_line_ranges(
-    sv: &str,
-    trace_map: &ravel_ir::TraceMap,
-) -> Vec<SvLineRange> {
+pub fn compute_sv_line_ranges(sv: &str, trace_map: &ravel_ir::TraceMap) -> Vec<SvLineRange> {
     let lines: Vec<&str> = sv.lines().collect();
     let mut ranges = Vec::new();
 
@@ -489,10 +486,7 @@ pub fn compute_sv_line_ranges(
     ranges
 }
 
-fn locate_intent_in_sv(
-    lines: &[&str],
-    entry: &ravel_ir::TraceEntry,
-) -> Option<SvLineRange> {
+fn locate_intent_in_sv(lines: &[&str], entry: &ravel_ir::TraceEntry) -> Option<SvLineRange> {
     use ravel_ir::IntentKind;
     let id = entry.id.0;
     let name = &entry.name;
@@ -501,48 +495,67 @@ fn locate_intent_in_sv(
         IntentKind::Module => {
             let end = lines.len();
             let hash = hash_lines(lines, 1, end);
-            Some(SvLineRange { intent_id: id, sv_line_start: 1, sv_line_end: end, sv_text_hash: hash })
+            Some(SvLineRange {
+                intent_id: id,
+                sv_line_start: 1,
+                sv_line_end: end,
+                sv_text_hash: hash,
+            })
         }
-        IntentKind::Port => {
-            find_port_line(lines, name)
-                .map(|ln| single_line_range(id, ln, lines))
-        }
+        IntentKind::Port => find_port_line(lines, name).map(|ln| single_line_range(id, ln, lines)),
         IntentKind::Enum => {
-            let first = lines.iter().position(|l| l.contains("localparam") && l.contains(name))?;
-            let end = lines[first..].iter().position(|l| !l.contains("localparam") && !l.trim().is_empty()).map_or(first + 1, |p| first + p);
+            let first = lines
+                .iter()
+                .position(|l| l.contains("localparam") && l.contains(name))?;
+            let end = lines[first..]
+                .iter()
+                .position(|l| !l.contains("localparam") && !l.trim().is_empty())
+                .map_or(first + 1, |p| first + p);
             let hash = hash_lines(lines, first + 1, end);
-            Some(SvLineRange { intent_id: id, sv_line_start: first + 1, sv_line_end: end, sv_text_hash: hash })
+            Some(SvLineRange {
+                intent_id: id,
+                sv_line_start: first + 1,
+                sv_line_end: end,
+                sv_text_hash: hash,
+            })
         }
         IntentKind::Reg | IntentKind::Wire => {
-            find_decl_line(lines, name)
-                .map(|ln| single_line_range(id, ln, lines))
+            find_decl_line(lines, name).map(|ln| single_line_range(id, ln, lines))
         }
-        IntentKind::Memory => {
-            lines.iter().position(|l| l.contains(name) && l.contains('[') && l.contains("logic"))
-                .map(|ln| single_line_range(id, ln + 1, lines))
-        }
+        IntentKind::Memory => lines
+            .iter()
+            .position(|l| l.contains(name) && l.contains('[') && l.contains("logic"))
+            .map(|ln| single_line_range(id, ln + 1, lines)),
         IntentKind::SeqBlock => {
             let start = lines.iter().position(|l| l.contains("always_ff"))?;
             let end = find_block_end(lines, start)?;
             let hash = hash_lines(lines, start + 1, end);
-            Some(SvLineRange { intent_id: id, sv_line_start: start + 1, sv_line_end: end, sv_text_hash: hash })
+            Some(SvLineRange {
+                intent_id: id,
+                sv_line_start: start + 1,
+                sv_line_end: end,
+                sv_text_hash: hash,
+            })
         }
         IntentKind::CombBlock => {
             let start = lines.iter().position(|l| l.contains("always_comb"))?;
             let end = find_block_end(lines, start)?;
             let hash = hash_lines(lines, start + 1, end);
-            Some(SvLineRange { intent_id: id, sv_line_start: start + 1, sv_line_end: end, sv_text_hash: hash })
+            Some(SvLineRange {
+                intent_id: id,
+                sv_line_start: start + 1,
+                sv_line_end: end,
+                sv_text_hash: hash,
+            })
         }
         IntentKind::Drive => {
             let target = name.strip_prefix("drive_").unwrap_or(name);
-            find_line_by_word(lines, "assign", target)
-                .map(|ln| single_line_range(id, ln, lines))
+            find_line_by_word(lines, "assign", target).map(|ln| single_line_range(id, ln, lines))
         }
         IntentKind::SeqAssign => {
             let reg = name.strip_prefix("seq_assign_").unwrap_or(name);
             // Only search in the else block (after "end else begin"), skip reset block
-            find_seq_assign_in_else(lines, reg)
-                .map(|ln| single_line_range(id, ln, lines))
+            find_seq_assign_in_else(lines, reg).map(|ln| single_line_range(id, ln, lines))
         }
         IntentKind::CombAssign => {
             let wire = name.strip_prefix("comb_assign_").unwrap_or(name);
@@ -577,24 +590,43 @@ fn locate_intent_in_sv(
                 .or_else(|| find_line_containing_word(lines, &pattern2))?;
             let end = find_match_arm_end(lines, start);
             let hash = hash_lines(lines, start, end);
-            Some(SvLineRange { intent_id: id, sv_line_start: start, sv_line_end: end, sv_text_hash: hash })
+            Some(SvLineRange {
+                intent_id: id,
+                sv_line_start: start,
+                sv_line_end: end,
+                sv_text_hash: hash,
+            })
         }
         IntentKind::SeqWhen => {
             let cond_label = name.strip_prefix("when_").unwrap_or(name);
-            let start = lines.iter().position(|l| l.contains("if (") && l.contains(cond_label))?;
+            let start = lines
+                .iter()
+                .position(|l| l.contains("if (") && l.contains(cond_label))?;
             let end = find_block_end(lines, start)?;
             let hash = hash_lines(lines, start + 1, end);
-            Some(SvLineRange { intent_id: id, sv_line_start: start + 1, sv_line_end: end, sv_text_hash: hash })
+            Some(SvLineRange {
+                intent_id: id,
+                sv_line_start: start + 1,
+                sv_line_end: end,
+                sv_text_hash: hash,
+            })
         }
         IntentKind::SeqMatch => {
             let start = lines.iter().position(|l| l.contains("case ("))?;
-            let end = lines[start..].iter().position(|l| l.contains("endcase")).map_or(lines.len(), |p| start + p + 1);
+            let end = lines[start..]
+                .iter()
+                .position(|l| l.contains("endcase"))
+                .map_or(lines.len(), |p| start + p + 1);
             let hash = hash_lines(lines, start + 1, end);
-            Some(SvLineRange { intent_id: id, sv_line_start: start + 1, sv_line_end: end, sv_text_hash: hash })
+            Some(SvLineRange {
+                intent_id: id,
+                sv_line_start: start + 1,
+                sv_line_end: end,
+                sv_text_hash: hash,
+            })
         }
         IntentKind::Assertion => {
-            find_line_containing_word(lines, "assert")
-                .map(|ln| single_line_range(id, ln, lines))
+            find_line_containing_word(lines, "assert").map(|ln| single_line_range(id, ln, lines))
         }
         _ => None,
     }
@@ -602,23 +634,34 @@ fn locate_intent_in_sv(
 
 /// Match a port declaration like "  input logic clk," or "  output logic [7:0] value"
 fn find_port_line(lines: &[&str], name: &str) -> Option<usize> {
-    lines.iter().position(|l| {
-        let t = l.trim();
-        (t.starts_with("input") || t.starts_with("output")) && t.contains("logic") && t.contains(name)
-    }).map(|i| i + 1)
+    lines
+        .iter()
+        .position(|l| {
+            let t = l.trim();
+            (t.starts_with("input") || t.starts_with("output"))
+                && t.contains("logic")
+                && t.contains(name)
+        })
+        .map(|i| i + 1)
 }
 
 /// Match a declaration like "  logic [7:0] count;" or "  logic state;"
 fn find_decl_line(lines: &[&str], name: &str) -> Option<usize> {
-    lines.iter().position(|l| {
-        let t = l.trim();
-        t.starts_with("logic") && l.contains(name) && t.ends_with(';') && !l.contains("[0:")
-    }).map(|i| i + 1)
+    lines
+        .iter()
+        .position(|l| {
+            let t = l.trim();
+            t.starts_with("logic") && l.contains(name) && t.ends_with(';') && !l.contains("[0:")
+        })
+        .map(|i| i + 1)
 }
 
 fn find_line_in_block(lines: &[&str], needle: &str, block_marker: &str) -> Option<usize> {
     let block_start = lines.iter().position(|l| l.contains(block_marker))?;
-    lines[block_start..].iter().position(|l| l.contains(needle)).map(|i| block_start + i + 1)
+    lines[block_start..]
+        .iter()
+        .position(|l| l.contains(needle))
+        .map(|i| block_start + i + 1)
 }
 
 /// Find a seq assign "<reg> <=" only in the else block (after "end else begin")
@@ -626,12 +669,16 @@ fn find_seq_assign_in_else(lines: &[&str], reg: &str) -> Option<usize> {
     let needle = format!("{} <=", reg);
     // Skip past the reset block: find "end else begin" and search after it
     if let Some(else_begin) = lines.iter().position(|l| l.trim() == "end else begin") {
-        lines[else_begin..].iter().position(|l| l.contains(&needle))
+        lines[else_begin..]
+            .iter()
+            .position(|l| l.contains(&needle))
             .map(|i| else_begin + i + 1)
     } else {
         // No explicit else block; search after "if (rst)" block
         let always = lines.iter().position(|l| l.contains("always_ff"))?;
-        lines[always..].iter().position(|l| l.contains(&needle))
+        lines[always..]
+            .iter()
+            .position(|l| l.contains(&needle))
             .map(|i| always + i + 1)
     }
 }
@@ -644,13 +691,17 @@ fn find_block_end(lines: &[&str], start: usize) -> Option<usize> {
         // "end else begin" closes one block and opens another
         if t.starts_with("end else") {
             depth -= 1;
-            if depth == 0 { return Some(start + i + 1); }
+            if depth == 0 {
+                return Some(start + i + 1);
+            }
             depth += 1; // the "begin" opens a new block
         } else if t.ends_with(" begin") {
             depth += 1;
         } else if t == "end" {
             depth -= 1;
-            if depth == 0 { return Some(start + i + 1); }
+            if depth == 0 {
+                return Some(start + i + 1);
+            }
         }
     }
     None
@@ -660,7 +711,8 @@ fn find_match_arm_end(lines: &[&str], start: usize) -> usize {
     let start_idx = start - 1;
     for (i, line) in lines[start_idx..].iter().enumerate().skip(1) {
         let t = line.trim();
-        if t == "end" || t == "endcase"
+        if t == "end"
+            || t == "endcase"
             || (t.starts_with("State_") && t.ends_with(':'))
             || ((t.ends_with(':') || t == "default:") && !t.contains("//") && i > 1)
         {
@@ -671,10 +723,13 @@ fn find_match_arm_end(lines: &[&str], start: usize) -> usize {
 }
 
 fn find_line_by_word(lines: &[&str], prefix: &str, word: &str) -> Option<usize> {
-    lines.iter().position(|l| {
-        let t = l.trim();
-        t.starts_with(prefix) && l.contains(word)
-    }).map(|i| i + 1)
+    lines
+        .iter()
+        .position(|l| {
+            let t = l.trim();
+            t.starts_with(prefix) && l.contains(word)
+        })
+        .map(|i| i + 1)
 }
 
 fn find_line_containing_word(lines: &[&str], needle: &str) -> Option<usize> {
@@ -682,18 +737,31 @@ fn find_line_containing_word(lines: &[&str], needle: &str) -> Option<usize> {
 }
 
 fn hash_lines(lines: &[&str], start: usize, end: usize) -> String {
-    use std::collections::hash_map::DefaultHasher;
-    use std::hash::{Hash, Hasher};
     let slice = &lines[(start - 1).min(lines.len())..end.min(lines.len())];
     let joined = slice.join("\n");
-    let mut hasher = DefaultHasher::new();
-    joined.hash(&mut hasher);
-    format!("{:016x}", hasher.finish())
+    stable_trace_text_hash(&joined)
+}
+
+fn stable_trace_text_hash(text: &str) -> String {
+    const FNV_OFFSET_BASIS: u64 = 0xcbf29ce484222325;
+    const FNV_PRIME: u64 = 0x00000100000001b3;
+
+    let mut hash = FNV_OFFSET_BASIS;
+    for byte in text.as_bytes() {
+        hash ^= u64::from(*byte);
+        hash = hash.wrapping_mul(FNV_PRIME);
+    }
+    format!("{hash:016x}")
 }
 
 fn single_line_range(id: u64, line: usize, lines: &[&str]) -> SvLineRange {
     let hash = hash_lines(lines, line, line);
-    SvLineRange { intent_id: id, sv_line_start: line, sv_line_end: line, sv_text_hash: hash }
+    SvLineRange {
+        intent_id: id,
+        sv_line_start: line,
+        sv_line_end: line,
+        sv_text_hash: hash,
+    }
 }
 pub fn emit_systemverilog(module: &Module) -> String {
     let ctx = EmitContext::new(module);
@@ -2207,7 +2275,10 @@ endmodule
                 r.intent_id
             );
             assert!(r.sv_line_start >= 1, "sv_line_start should be >= 1");
-            assert!(!r.sv_text_hash.is_empty(), "sv_text_hash should not be empty");
+            assert!(
+                !r.sv_text_hash.is_empty(),
+                "sv_text_hash should not be empty"
+            );
 
             // Verify line range is locatable in SV
             let sv_lines: Vec<&str> = sv.lines().collect();
@@ -2240,6 +2311,14 @@ endmodule
                     .unwrap_or(false)
             })
             .expect("should have Module entry");
-        assert_eq!(module_range.sv_line_start, 1, "Module should start at line 1");
+        assert_eq!(
+            module_range.sv_line_start, 1,
+            "Module should start at line 1"
+        );
+    }
+
+    #[test]
+    fn trace_text_hash_uses_stable_fnv1a_vector() {
+        assert_eq!(stable_trace_text_hash("hello"), "a430d84680aabd0b");
     }
 }
