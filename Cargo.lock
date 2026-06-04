@@ -211,7 +211,9 @@ name = "ravel-ir"
 version = "0.1.0"
 dependencies = [
  "ravel-ast",
+ "ravel-span",
  "serde",
+ "serde_json",
 ]
 
 [[package]]

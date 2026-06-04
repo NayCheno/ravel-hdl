@@ -158,11 +158,18 @@ pub fn emit_systemverilog(module: &Module) -> String {
     }
 
     if !module.assertions.is_empty() {
-        out.push_str(
-            "\n  // RavelHDL assertions are preserved as comments in the v0.1 SV emitter.\n",
-        );
+        out.push('\n');
         for assertion in &module.assertions {
-            out.push_str(&format!("  // assert {};\n", assertion.property));
+            let property_sv =
+                lower_assignment_expr(assertion.property_expr.as_ref(), &assertion.property, &ctx);
+            // Emit as SVA immediate assertion when the property lowers cleanly;
+            // keep the comment fallback for properties the expression parser
+            // cannot yet handle.
+            if assertion.property_expr.is_some() {
+                out.push_str(&format!("  assert ({property_sv});\n"));
+            } else {
+                out.push_str(&format!("  // assert {};\n", assertion.property));
+            }
         }
     }
 
@@ -884,6 +891,43 @@ mod tests {
             emit_systemverilog(&module),
             include_str!("../../../tests/golden/limited_wire_comb_assert.sv")
         );
+    }
+
+    #[test]
+    fn emits_sva_assertion_for_parsed_property() {
+        let module = ravel_parser::parse_module(
+            r#"module SvaAssert {
+  input clk: clock;
+  input rst: reset;
+  input en: bit;
+  output flag: bit;
+
+  reg triggered: bit reset 0;
+
+  seq on rising(clk) reset rst {
+    triggered := 1;
+  }
+
+  assert triggered == 1;
+  drive flag = triggered;
+}
+"#,
+            "sva_assert.rvl",
+        )
+        .expect("sva assert source should parse");
+        let diagnostics = ravel_check::check_module(&module);
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected checked sva assert before emission"
+        );
+        let sv = emit_systemverilog(&module);
+        assert!(
+            sv.contains("assert ((triggered == 1));"),
+            "expected SVA immediate assertion, got:\n{sv}"
+        );
+        // Should NOT contain the comment fallback
+        assert!(!sv.contains("RavelHDL assertions are preserved"));
     }
 
     #[test]

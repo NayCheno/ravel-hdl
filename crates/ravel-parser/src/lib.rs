@@ -1198,8 +1198,11 @@ fn parse_assert(line: &str, file: &str, line_no: usize) -> Result<Option<Asserti
         line: line_no,
         text: line.to_string(),
     })?;
+    let property = rest.trim().to_string();
+    let property_expr = parse_expr(&property).ok();
     Ok(Some(Assertion {
-        property: rest.trim().to_string(),
+        property,
+        property_expr,
         span: Span::line(file, line_no),
     }))
 }

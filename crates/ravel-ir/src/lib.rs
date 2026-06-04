@@ -405,6 +405,7 @@ mod tests {
         });
         module.assertions.push(Assertion {
             property: "overflow == 0".into(),
+            property_expr: None,
             span: mk_span(),
         });
 

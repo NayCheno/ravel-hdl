@@ -22,6 +22,5 @@ module LimitedSurface (
 
   assign y = acc;
 
-  // RavelHDL assertions are preserved as comments in the v0.1 SV emitter.
   // assert never tmp == 8'hff;
 endmodule

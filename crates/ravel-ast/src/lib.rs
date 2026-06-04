@@ -364,6 +364,8 @@ pub struct CombBlock {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Assertion {
     pub property: String,
+    #[serde(skip)]
+    pub property_expr: Option<Expr>,
     pub span: Span,
 }
 
