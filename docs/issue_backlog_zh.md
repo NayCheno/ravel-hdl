@@ -1482,6 +1482,37 @@ uv run python -m unittest tests.python.test_diagnostics_coverage_matrix tests.py
 git diff --check
 ```
 
+### P2-37 覆盖 guarded match branch duplicate memory operation diagnostics（已完成）
+
+范围：
+
+- 新增 `examples/invalid/bad_seq_match_guarded_duplicate_memory_write.rvl`，覆盖
+  minimal enum-state `match` branch 内同一个 guarded block 对同一 sync memory 重复写入的错误路径。
+- 新增 `tests/golden/check_bad_seq_match_guarded_duplicate_memory_write.json`，锁定
+  `RVL0807` diagnostics JSON payload、当前写入行 span 和 previous-write hint。
+- 扩展 diagnostics JSON CLI owner test、checker code taxonomy、checker unit test、
+  diagnostics coverage matrix、tests README 和 `FILE_LIST.json`。
+- 不新增 scheduling semantics；该切片只补齐已支持 guarded match branch memory
+  operation 的 duplicate-owner diagnostics。
+
+验收：
+
+- `RVL0807` 同时覆盖 flat sync memory duplicate operation、direct match branch
+  duplicate operation 和 guarded match branch duplicate operation。
+- 新增 fixture/golden 被 `FILE_LIST.json` 和 diagnostics matrix consistency tests
+  覆盖。
+
+验证：
+
+```bash
+cargo fmt --all --check
+cargo test -p ravel-check reports_seq_match_guarded_branch_duplicate_memory_write_error
+cargo test -p ravel-cli --test diagnostics_json sync_memory_operation_diagnostics_json_preserve_spans_and_hints
+cargo test -p ravel-cli --test diagnostics_json check_json_matches_golden_payloads
+uv run python -m unittest tests.python.test_diagnostics_coverage_matrix tests.python.test_file_list tests.python.test_readme_status
+git diff --check
+```
+
 ## Phase 3：SystemVerilog Emitter Hardening
 
 ### P3-01 覆盖 `emit-sv -o` CLI 行为（已完成）

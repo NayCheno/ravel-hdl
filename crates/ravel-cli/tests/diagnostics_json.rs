@@ -488,6 +488,12 @@ fn check_json_matches_golden_payloads() {
             ),
         ),
         (
+            "examples/invalid/bad_seq_match_guarded_duplicate_memory_write.rvl",
+            include_str!(
+                "../../../tests/golden/check_bad_seq_match_guarded_duplicate_memory_write.json"
+            ),
+        ),
+        (
             "examples/invalid/unsupported_seq_match_duplicate_memory_write.rvl",
             include_str!(
                 "../../../tests/golden/check_unsupported_seq_match_duplicate_memory_write.json"
@@ -1178,6 +1184,13 @@ fn sync_memory_operation_diagnostics_json_preserve_spans_and_hints() {
             "memory `ram` has more than one write in the same seq block",
             "Previous write appears near line 20.",
             21,
+        ),
+        (
+            "examples/invalid/bad_seq_match_guarded_duplicate_memory_write.rvl",
+            "RVL0807",
+            "memory `ram` has more than one write in the same seq block",
+            "Previous write appears near line 23.",
+            24,
         ),
     ];
 
@@ -2326,6 +2339,10 @@ fn checker_json_covers_current_code_taxonomy() {
         ),
         (
             "examples/invalid/duplicate_sync_memory_operation.rvl",
+            "RVL0807",
+        ),
+        (
+            "examples/invalid/bad_seq_match_guarded_duplicate_memory_write.rvl",
             "RVL0807",
         ),
     ];
