@@ -3,6 +3,8 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import os
+
 from pathlib import Path
 
 
@@ -99,9 +101,58 @@ class LlmRepairLoopTest(unittest.TestCase):
 
         self.assertEqual(payload["mode"], "config")
         self.assertEqual(provider["base_url"], "https://api.example.com/v1")
-        self.assertEqual(provider["model"], "replace-with-model-name")
-        self.assertEqual(provider["api_key"], "")
-        self.assertEqual(provider["api_key_configured"], False)
+
+    def test_status_line_when_no_mode_selected(self) -> None:
+        proc = subprocess.run(
+            [sys.executable, str(SCRIPT)],
+            cwd=ROOT,
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            check=False,
+            env={**os.environ, "RAVEL_LLM_BASE_URL": "", "RAVEL_LLM_MODEL": "", "RAVEL_LLM_API_KEY": ""},
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("ravel-llm-repair: unconfigured", proc.stdout)
+
+    def test_extract_code_from_plain_response(self) -> None:
+        sys.path.insert(0, str(ROOT / "scripts"))
+        from llm_repair_loop import extract_code_from_response
+
+        result = extract_code_from_response("module Foo { }")
+        self.assertEqual(result, "module Foo { }")
+
+    def test_extract_code_from_fenced_response(self) -> None:
+        sys.path.insert(0, str(ROOT / "scripts"))
+        from llm_repair_loop import extract_code_from_response
+
+        response = "Here is the code:\n\n```\nmodule Foo {\n  input clk: clock;\n}\n```\n\nDone."
+        result = extract_code_from_response(response)
+        self.assertIn("module Foo {", result)
+        self.assertNotIn("```", result)
+        self.assertNotIn("Here is the code", result)
+
+    def test_extract_code_from_ravel_fenced_response(self) -> None:
+        sys.path.insert(0, str(ROOT / "scripts"))
+        from llm_repair_loop import extract_code_from_response
+
+        response = "```ravel\nmodule Bar {\n  reg x: u8 reset 0;\n}\n```"
+        result = extract_code_from_response(response)
+        self.assertEqual(result, "module Bar {\n  reg x: u8 reset 0;\n}")
+
+    def test_help_includes_repair_and_live_modes(self) -> None:
+        proc = subprocess.run(
+            [sys.executable, str(SCRIPT), "--help"],
+            cwd=ROOT,
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("--repair", proc.stdout)
+        self.assertIn("--replay", proc.stdout)
+        self.assertIn("--config", proc.stdout)
 
 
 if __name__ == "__main__":

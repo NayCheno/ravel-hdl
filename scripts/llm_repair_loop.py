@@ -85,10 +85,110 @@ def run_ravel_check(ravelc: str, source_path: Path) -> CheckResult:
             [{"code": "HARNESS0001", "message": proc.stderr or proc.stdout}],
         )
 
+def call_model(prompt: str, config: ProviderConfig | None = None) -> str:
+    """Call an LLM via OpenAI-compatible chat completions API.
 
-def call_model(prompt: str) -> str:
-    raise NotImplementedError("Connect your model client here.")
+    When `config` is None, falls back to the ``RAVEL_LLM_BASE_URL``,
+    ``RAVEL_LLM_MODEL``, and ``RAVEL_LLM_API_KEY`` environment variables.
+    """
+    if config is None:
+        import os
 
+        base_url = os.environ.get("RAVEL_LLM_BASE_URL", "")
+        model = os.environ.get("RAVEL_LLM_MODEL", "")
+        api_key = os.environ.get("RAVEL_LLM_API_KEY", "")
+        if not base_url or not model:
+            raise RuntimeError(
+                "No provider config and RAVEL_LLM_BASE_URL/RAVEL_LLM_MODEL "
+                "environment variables are not set."
+            )
+    else:
+        base_url = config.base_url
+        model = config.model
+        api_key = config.api_key
+
+    import json as _json
+    import urllib.request
+    import urllib.error
+
+    url = base_url.rstrip("/") + "/v1/chat/completions"
+
+    body = _json.dumps(
+        {
+            "model": model,
+            "messages": [
+                {
+                    "role": "system",
+                    "content": (
+                        "You are a RavelHDL code generator. "
+                        "Return only valid RavelHDL source code. "
+                        "Do not include explanations, markdown fences, or commentary."
+                    ),
+                },
+                {"role": "user", "content": prompt},
+            ],
+            "temperature": 0.0,
+        }
+    ).encode("utf-8")
+
+    headers: dict[str, str] = {
+        "Content-Type": "application/json",
+    }
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
+
+    req = urllib.request.Request(url, data=body, headers=headers, method="POST")
+
+    try:
+        with urllib.request.urlopen(req, timeout=120) as resp:
+            raw = resp.read().decode("utf-8")
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")
+        raise RuntimeError(
+            f"LLM API returned HTTP {exc.code}: {detail[:500]}"
+        ) from exc
+    except OSError as exc:
+        raise RuntimeError(f"LLM API request failed: {exc}") from exc
+
+    payload = _json.loads(raw)
+    choices = payload.get("choices", [])
+    if not choices:
+        raise RuntimeError("LLM API returned no choices.")
+
+    content = choices[0].get("message", {}).get("content", "")
+    if not isinstance(content, str):
+        raise RuntimeError("LLM API returned unexpected response format.")
+
+    return extract_code_from_response(content)
+
+
+def extract_code_from_response(response: str) -> str:
+    """Extract RavelHDL source code from a model response.
+
+    Handles responses wrapped in markdown code fences (`` ```ravel `` or
+    `` ``` ``), and passes through plain-text responses unchanged.
+    """
+    text = response.strip()
+
+    # Try to find a code fence block
+    lines = text.split("\n")
+    fence_start: int | None = None
+    fence_end: int | None = None
+
+    for i, line in enumerate(lines):
+        stripped = line.strip()
+        if fence_start is None and stripped.startswith("```"):
+            fence_start = i
+        elif fence_start is not None and stripped == "```":
+            fence_end = i
+            break
+
+    if fence_start is not None and fence_end is not None and fence_end > fence_start:
+        inner = lines[fence_start + 1 : fence_end]
+        return "\n".join(inner).strip()
+
+    # No fence found — return raw text
+    return text
 
 def config_string(
     table: dict[str, object], field: str, allow_empty: bool = False
@@ -134,8 +234,23 @@ def repair_loop(
     workdir: Path,
     ravelc: str = "ravelc",
     max_iters: int = 3,
-    model_fn: Callable[[str], str] = call_model,
+    model_fn: Callable[[str], str] | None = None,
+    provider_config: ProviderConfig | None = None,
 ) -> RepairResult:
+    """Run the repair loop.
+
+    If `model_fn` is provided, it is used directly. Otherwise, the
+    built-in `call_model` is used together with `provider_config`
+    (or environment variables when `provider_config` is None).
+    """
+    if model_fn is None:
+        config = provider_config
+
+        def _call(prompt: str) -> str:
+            return call_model(prompt, config)
+
+        model_fn = _call
+
     workdir.mkdir(parents=True, exist_ok=True)
     source = initial_source
     diagnostics: list[dict] = []
@@ -201,8 +316,8 @@ def run_replay_fixture(fixture_path: Path) -> dict[str, object]:
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=(
-            "RavelHDL LLM repair-loop harness skeleton. "
-            "Replay mode is deterministic and does not call a model API."
+            "RavelHDL LLM repair-loop harness. "
+            "Supports replay (deterministic, no API) and live repair modes."
         )
     )
     parser.add_argument(
@@ -211,12 +326,30 @@ def parse_args() -> argparse.Namespace:
         help="Replay one fixed repair fixture without calling a model API.",
     )
     parser.add_argument(
-        "--config",
+        "--repair",
         type=Path,
         help=(
-            "Load an LLM provider config TOML for future model-client "
-            "integration. Current modes still do not call a model API."
+            "Path to a JSON repair task file with keys: task_id, spec, "
+            "initial_source. Runs the live repair loop with the configured "
+            "or environment-provided LLM."
         ),
+    )
+    parser.add_argument(
+        "--workdir",
+        type=Path,
+        default=Path("build/repair"),
+        help="Working directory for repair artifacts.  Default: build/repair.",
+    )
+    parser.add_argument(
+        "--max-iters",
+        type=int,
+        default=3,
+        help="Maximum repair iterations.  Default: 3.",
+    )
+    parser.add_argument(
+        "--config",
+        type=Path,
+        help="Load an LLM provider config TOML.",
     )
     parser.add_argument(
         "--print-config",
@@ -226,7 +359,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--version",
         action="version",
-        version="ravel llm repair harness 0.1.0",
+        version="ravel llm repair harness 0.2.0",
     )
     return parser.parse_args()
 
@@ -260,6 +393,55 @@ def main() -> None:
         except (OSError, ValueError, json.JSONDecodeError) as exc:
             raise SystemExit(f"error: {exc}") from exc
         print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
+        return
+    if args.repair:
+        try:
+            task_payload = json.loads(args.repair.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise SystemExit(f"error: cannot read repair task: {exc}") from exc
+        if not isinstance(task_payload, dict):
+            raise SystemExit("error: repair task must be a JSON object")
+        task_id = required_string(task_payload, "task_id")
+        spec = required_string(task_payload, "spec")
+        initial_source = required_string(task_payload, "initial_source")
+        try:
+            result = repair_loop(
+                task_id=task_id,
+                spec=spec,
+                initial_source=initial_source,
+                workdir=args.workdir,
+                ravelc="ravelc",
+                max_iters=args.max_iters,
+                provider_config=provider_config,
+            )
+        except RuntimeError as exc:
+            raise SystemExit(f"error: repair failed: {exc}") from exc
+        print(
+            json.dumps(
+                {
+                    "mode": "repair",
+                    "task_id": result.task_id,
+                    "ok": result.ok,
+                    "iterations": result.iterations,
+                    "diagnostic_codes": [
+                        d.get("code") for d in result.diagnostics if isinstance(d, dict)
+                    ],
+                    "source": result.source,
+                },
+                ensure_ascii=False,
+                indent=2,
+                sort_keys=True,
+            )
+        )
+        return
+    # No mode selected — print a minimal status line for health checks
+    config_status = "configured" if provider_config else "unconfigured"
+    env_status = ""
+    if not provider_config:
+        import os
+        if os.environ.get("RAVEL_LLM_BASE_URL"):
+            env_status = " (env vars set)"
+    print(f"ravel-llm-repair: {config_status}{env_status}")
 
 
 if __name__ == "__main__":
