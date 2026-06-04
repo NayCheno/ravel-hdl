@@ -4,7 +4,7 @@ Generated package date: 2026-06-03.
 
 Last Docker validation: 2026-06-04 after commit `20b9352`.
 
-Last host validation: 2026-06-04 after commit `ced3f8a`.
+Last host validation: 2026-06-04 after commit `0522d3c`.
 
 Environment:
 
@@ -69,8 +69,10 @@ Observed latest run:
 
 Observed latest host run:
 
-- `make validate`: passed on the Windows host after commit `ced3f8a`.
+- `make validate`: passed on the Windows host after commit `0522d3c`.
 - `uv run python -m unittest discover -s tests/python`: 62 tests passed on the host.
+- Docker was not rerun for commit `0522d3c`; the latest Docker validation remains
+  the `20b9352` Ubuntu 24.04 container run above.
 
 Known validation gaps:
 
