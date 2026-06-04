@@ -157,6 +157,7 @@
     "examples/invalid/unsupported_enum_decl.rvl",
     "examples/invalid/unsupported_field_access.rvl",
     "examples/invalid/unsupported_field_target.rvl",
+    "examples/invalid/unsupported_memory_method_statement.rvl",
     "examples/invalid/unsupported_method_call.rvl",
     "examples/invalid/unsupported_ready_valid_fire.rvl",
     "examples/invalid/unsupported_seq_closing_else_if_missing_condition.rvl",
@@ -316,6 +317,7 @@
     "tests/golden/check_unsupported_enum_decl_parse_error.json",
     "tests/golden/check_unsupported_field_access.json",
     "tests/golden/check_unsupported_field_target.json",
+    "tests/golden/check_unsupported_memory_method_statement_parse_error.json",
     "tests/golden/check_unsupported_method_call.json",
     "tests/golden/check_unsupported_ready_valid_fire.json",
     "tests/golden/check_unsupported_seq_closing_else_if_missing_condition_parse_error.json",
@@ -387,5 +389,5 @@
     "tests/python/test_validation_doc.py",
     "uv.lock"
   ],
-  "count": 386
+  "count": 388
 }

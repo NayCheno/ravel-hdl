@@ -1346,7 +1346,7 @@ cargo test -p ravel-emit-sv
 
 验收：
 
-- `tests/golden/` 覆盖 parser code `RVL0001`-`RVL0009` 的代表性 CLI JSON payload。
+- `tests/golden/` 覆盖 parser code `RVL0001`-`RVL0010` 的代表性 CLI JSON payload。
 
 验证：
 

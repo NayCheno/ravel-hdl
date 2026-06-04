@@ -198,7 +198,7 @@ uv run python -m unittest tests.python.test_diagnostics_coverage_matrix
 git diff --check
 ```
 
-### P8E-02 增加 memory method-call statement unsupported diagnostics
+### P8E-02 增加 memory method-call statement unsupported diagnostics（已完成）
 
 范围：
 
@@ -210,15 +210,17 @@ git diff --check
 
 验收：
 
-- invalid fixture 和 JSON golden 锁定 statement-level method-call unsupported code。
+- invalid fixture 和 JSON golden 锁定 statement-level method-call unsupported code
+  `RVL0010`。
 - diagnostics matrix 和 prompt contract 同步。
 - existing `RVL0605` RHS method-call diagnostic 边界保持清晰。
 
 验证：
 
 ```bash
-cargo test -p ravel-parser
-cargo test -p ravel-cli --test diagnostics_json
+cargo test -p ravel-parser reports_unsupported_memory_method_call_statement
+cargo test -p ravel-cli --test diagnostics_json unsupported_memory_method_statement_reports_parse_diagnostic
+cargo test -p ravel-cli --test diagnostics_json check_json_matches_golden_payloads
 uv run python -m unittest tests.python.test_diagnostics_coverage_matrix
 git diff --check
 ```

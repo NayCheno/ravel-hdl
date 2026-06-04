@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0010",
+      "hint": "Use core-style `write memory[addr] := data when enable;` or `read memory[addr] -> reg;` inside `seq`.",
+      "message": "memory method-call statements are not supported at line 12: ram.write(addr, wdata);",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/unsupported_memory_method_statement.rvl",
+        "line": 12,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "parse"
+}

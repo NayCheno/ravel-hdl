@@ -17,6 +17,8 @@ pub enum ParseError {
     UnsupportedSeqMatch { line: usize, text: String },
     #[error("enum declarations are not supported at line {line}: {text}")]
     UnsupportedEnumDecl { line: usize, text: String },
+    #[error("memory method-call statements are not supported at line {line}: {text}")]
+    UnsupportedMemoryMethodCallStatement { line: usize, text: String },
     #[error("unterminated enum block")]
     UnterminatedEnum,
     #[error("unterminated seq block")]
@@ -403,6 +405,17 @@ impl ParseError {
                 Some(Span::line(file, *line)),
                 "Keep enum/state declarations as match/FSM design targets until parser/checker/emitter support exists.",
             ),
+            ParseError::UnsupportedMemoryMethodCallStatement { line, text } => {
+                diagnostic_with_hint(
+                    "RVL0010",
+                    format!(
+                        "memory method-call statements are not supported at line {}: {}",
+                        line, text
+                    ),
+                    Some(Span::line(file, *line)),
+                    "Use core-style `write memory[addr] := data when enable;` or `read memory[addr] -> reg;` inside `seq`.",
+                )
+            }
             ParseError::UnterminatedEnum => diagnostic_with_hint(
                 "RVL0009",
                 "unterminated enum block",
@@ -1275,6 +1288,11 @@ fn parse_seq_statement_into(
         memory_writes.push(write);
     } else if let Some(read) = parse_memory_read(line, file, line_no)? {
         memory_reads.push(read);
+    } else if is_memory_method_call_statement(line) {
+        return Err(ParseError::UnsupportedMemoryMethodCallStatement {
+            line: line_no,
+            text: line.to_string(),
+        });
     } else {
         let assign = parse_seq_assign(line, file, line_no)?;
         assigns.push(assign);
@@ -1415,6 +1433,16 @@ fn parse_comb_assign(line: &str, file: &str, line_no: usize) -> Result<CombAssig
 
 fn parse_module_rhs_expr(rhs: &str) -> Option<Expr> {
     parse_expr(rhs).ok()
+}
+
+fn is_memory_method_call_statement(line: &str) -> bool {
+    let Some(expr_src) = line.strip_suffix(';') else {
+        return false;
+    };
+    matches!(
+        parse_expr(expr_src.trim()).ok(),
+        Some(Expr::MethodCall { method, .. }) if method == "read" || method == "write"
+    )
 }
 
 fn parse_target_ref(target: &str) -> Option<TargetRef> {
@@ -1858,6 +1886,23 @@ module MatchMemory {
                 assert_eq!(text, "pipeline latency 2 initiation 1 {");
             }
             other => panic!("expected UnsupportedPipeline, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn reports_unsupported_memory_method_call_statement() {
+        let err = parse_module(
+            include_str!("../../../examples/invalid/unsupported_memory_method_statement.rvl"),
+            "examples/invalid/unsupported_memory_method_statement.rvl",
+        )
+        .expect_err("memory method-call statements should remain unsupported");
+
+        match err {
+            ParseError::UnsupportedMemoryMethodCallStatement { line, text } => {
+                assert_eq!(line, 12);
+                assert_eq!(text, "ram.write(addr, wdata);");
+            }
+            other => panic!("expected UnsupportedMemoryMethodCallStatement, got {other:?}"),
         }
     }
 
@@ -2462,6 +2507,15 @@ module BadMatchSubject {
                 "RVL0008",
                 "enum declarations are not supported at line 7: enum State {",
                 Some(7),
+            ),
+            (
+                ParseError::UnsupportedMemoryMethodCallStatement {
+                    line: 12,
+                    text: "ram.write(addr, wdata);".to_string(),
+                },
+                "RVL0010",
+                "memory method-call statements are not supported at line 12: ram.write(addr, wdata);",
+                Some(12),
             ),
             (
                 ParseError::UnterminatedEnum,

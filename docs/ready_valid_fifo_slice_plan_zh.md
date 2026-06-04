@@ -49,7 +49,7 @@ memory data: sync_mem<u32, depth=DEPTH, read_latency=1, ports=2>;
 
 1. `param` skeleton：module metadata only，不做 constant folding（已完成）。
 2. Constant-only parameter reference：只允许 memory depth 读取 literal param。
-3. Dedicated unsupported diagnostics for statement-level memory method calls。
+3. Dedicated unsupported diagnostics for statement-level memory method calls（已完成）。
 4. Single-entry ready/valid register slice gate，不使用 memory。
 5. Single-port FIFO-like buffer gate，只支持 depth 1 或 fixed depth without two-port RAM。
 6. Two-port memory design decision and checker/emitter slice。

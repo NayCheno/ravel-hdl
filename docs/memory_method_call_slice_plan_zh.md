@@ -21,11 +21,12 @@ method-call surface 仍是 advanced target，不是 current support。
 - core-style sequential read：`read ram[addr] -> reg;`
 - checker diagnostics `RVL0801`-`RVL0807`；
 - RHS method-call expression AST preservation；
-- RHS method-call unsupported checker diagnostic `RVL0605`。
+- RHS method-call unsupported checker diagnostic `RVL0605`；
+- statement-level memory method-call unsupported parser diagnostic `RVL0010`。
 
 当前未实现：
 
-- statement-level `ram.write(addr, data);`
+- statement-level `ram.write(addr, data);` semantics；
 - expression-level `ram.read(addr)` semantics；
 - expression-level read latency modeling；
 - memory method-call SystemVerilog lowering；
@@ -49,10 +50,10 @@ memory model：
 
 ## First Implementation Slice
 
-第一实现切片仍然只做 dedicated unsupported diagnostics：
+第一实现切片已完成 dedicated unsupported diagnostics：
 
 - parser 识别 statement-level method-call shape，例如 `data.write(wptr, in.data);`；
-- 返回稳定 unsupported diagnostic，而不是 generic bad-line parse error；
+- 返回稳定 `RVL0010` unsupported diagnostic，而不是 generic bad-line parse error；
 - CLI JSON golden 锁定 statement-level method-call payload；
 - diagnostics matrix 和 LLM contract 同步；
 - 不修改 AST、checker、formatter、emitter 或 examples status。

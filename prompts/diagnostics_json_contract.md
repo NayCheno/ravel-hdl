@@ -48,6 +48,7 @@ Current Phase 0 code taxonomy:
 | `RVL0007` | parser | malformed or unsupported sequential `match` syntax |
 | `RVL0008` | parser | top-level enum declarations are unsupported; module-scope enums are only supported inside the current limited compiler surface |
 | `RVL0009` | parser | unterminated enum block |
+| `RVL0010` | parser | statement-level memory method-call syntax is unsupported until memory method-call sugar is implemented |
 | `RVL0101`-`RVL0105` | checker | declaration, reset declaration, and enum/state declaration or assignment errors |
 | `RVL0201`-`RVL0205` | checker | module-scope `drive` and output-drive errors |
 | `RVL0301`-`RVL0308` | checker | sequential block clock/reset and `:=` assignment errors |
@@ -92,7 +93,7 @@ Code stability policy:
 - Message and hint text may be improved, but the code must continue to imply the
   same repair action unless the change is intentionally documented with updated
   tests and prompts.
-- Parser codes stay in the `RVL000x` range. Checker codes use the existing
+- Parser codes stay in the documented parser range. Checker codes use the existing
   topic ranges while they fit; introduce a new documented checker range when a
   new checker topic does not belong to declarations, drives, seq blocks,
   limited comb assignments, or raw RHS symbol references.

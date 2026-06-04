@@ -345,8 +345,11 @@ class DiagnosticsCoverageMatrixTest(unittest.TestCase):
         self.assertEqual(mismatches, [])
 
     def test_check_golden_payloads_match_matrix_section_phases(self) -> None:
-        parser_goldens = diagnostic_section_golden_paths("## Parser Diagnostics")
-        checker_goldens = diagnostic_section_golden_paths("## Checker Diagnostics")
+        parser_rows = diagnostic_rows_in_section("## Parser Diagnostics")
+        checker_rows = diagnostic_rows_in_section("## Checker Diagnostics")
+        parser_goldens = {path for _, _, golden_paths, _ in parser_rows for path in golden_paths}
+        checker_goldens = {path for _, _, golden_paths, _ in checker_rows for path in golden_paths}
+        parser_codes = {code for code, _, _, _ in parser_rows}
         non_error_goldens = {
             path for _, golden_paths, _ in non_error_rows() for path in golden_paths
         }
@@ -380,8 +383,8 @@ class DiagnosticsCoverageMatrixTest(unittest.TestCase):
             code = first.get("code")
             phase = payload.get("phase")
             if phase == "parse":
-                if not isinstance(code, str) or not code.startswith("RVL000"):
-                    mismatches.append(f"{path}: parse payload code is not RVL000x")
+                if not isinstance(code, str) or code not in parser_codes:
+                    mismatches.append(f"{path}: parse payload code is not documented as parser")
                 if path not in parser_goldens:
                     mismatches.append(f"{path}: parse payload is not in Parser Diagnostics")
             elif phase == "check":

@@ -22,7 +22,8 @@
   when available；`ast-json` 仍只暴露 raw RHS string。checker 已优先使用
   parsed RHS；declared ready/valid stream field access 和 RHS `.fire` helper
   已进入 minimal passthrough slice，其他 field access 当前报告 `RVL0603`，含 method call 的 RHS 当前报告
-  `RVL0605`，直到对应 field-level symbols / checker、sync memory method-call
+  `RVL0605`，statement-level memory method call 当前报告 parser diagnostic
+  `RVL0010`，直到对应 field-level symbols / checker、sync memory method-call
   semantics / lowering 落地。emitter 只在当前 supported expression lowering
   slice 中使用 parsed RHS。
 - `Expr::identifier_refs` 已能遍历 identifier references，并跳过 helper call
@@ -158,6 +159,7 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 | `RVL0311`-`RVL0314` | checker | parsed sequential `match` subject, case-label, and coverage diagnostics before executable FSM semantics |
 | `RVL0008` | parser | top-level enum declarations are unsupported |
 | `RVL0009` | parser | unterminated enum block |
+| `RVL0010` | parser | statement-level memory method-call syntax is recognized but unsupported until write sugar semantics are implemented |
 | `RVL0310` | checker | sequential `when` / `else if` condition must be bool or one-bit signal |
 | `RVL0601` | checker | parsed width helper call shape errors |
 | `RVL0602` | checker | parsed width helper operand type errors |
@@ -211,7 +213,9 @@ read-first core syntax。
 
 Ready/valid 的第一垂直切片计划见 `docs/ready_valid_slice_plan_zh.md`。该计划
 已有 field access / target AST foundation、`RVL0603` RHS diagnostic 和 `RVL0604`
-LHS diagnostic；method-call AST foundation 也已有 `RVL0605` unsupported diagnostic。
+LHS diagnostic；method-call AST foundation 也已有 `RVL0605` RHS unsupported
+diagnostic，statement-level memory method-call syntax 已有 `RVL0010` parser
+diagnostic。
 当前 minimal ready/valid passthrough 已具备 field-level symbol、ownership check、
 RHS `.fire` helper、one-level seq `when` / `when else` guard 和 lowering 支持；后续
 pipeline/FIFO 仍不能通过 ad hoc raw-string replacement 实现 stream field 语义。

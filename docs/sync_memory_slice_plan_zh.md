@@ -22,9 +22,11 @@ diagnostics 测试锁定。
   operation。
 - 当前 emitter 生成 module-local unpacked array 和 `always_ff` read/write pattern。
 - 当前 formatter 支持 canonical rendering。
-- 当前 expression policy 已能把 `data.read(rptr)` 这类 method call 保存为
-  internal Expr AST，并用 `RVL0605` 报告 unsupported；memory semantics 和
-  lowering 对 method-call surface 仍未实现。
+- 当前 expression policy 已能把 `data.read(rptr)` 这类 RHS method call 保存为
+  internal Expr AST，并用 `RVL0605` 报告 unsupported；statement-level
+  `data.write(...)` 使用 parser diagnostic `RVL0010`，不再落回 generic
+  bad-line parse error；memory semantics 和 lowering 对 method-call surface
+  仍未实现。
 
 ## 第一垂直切片决策
 
@@ -57,7 +59,8 @@ module SinglePortMem {
 
 该 syntax 已作为 grammar / AST / parser / checker / emitter / formatter / CLI
 tests / docs 的完整垂直切片实现。`ram.read(addr)` / `ram.write(...)`
-method-call surface 仍未实现。
+method-call semantics 和 lowering 仍未实现；当前只有 RHS `RVL0605` 和
+statement-level `RVL0010` unsupported diagnostics。
 
 ## Semantics
 

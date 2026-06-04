@@ -30,7 +30,8 @@ pipeline/FIFO examples 仍应作为 unsupported diagnostics 测试，而不是 p
 - emitter 已把 declared stream fields flatten 为 `stream_field` SystemVerilog
   ports/signals，lower RHS/LHS field access，并把 RHS `stream.fire` lower 为
   `stream_valid && stream_ready`。
-- method-call AST foundation 仍只有 `RVL0605` unsupported diagnostic，属于后续
+- method-call AST foundation 仍只有 RHS `RVL0605` unsupported diagnostic，statement-level
+  memory method call 已有 parser `RVL0010` unsupported diagnostic；二者都属于后续
   memory slice 前置工作。
 
 ## 第一垂直切片决策

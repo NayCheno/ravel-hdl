@@ -567,6 +567,12 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_expected_module_parse_error.json"),
         ),
         (
+            "examples/invalid/unsupported_memory_method_statement.rvl",
+            include_str!(
+                "../../../tests/golden/check_unsupported_memory_method_statement_parse_error.json"
+            ),
+        ),
+        (
             "examples/memory_accumulator.rvl",
             include_str!("../../../tests/golden/check_memory_accumulator_check_error.json"),
         ),
@@ -2085,6 +2091,31 @@ fn unsupported_seq_control_blocks_report_parse_diagnostics() {
         assert_eq!(span["line"], expected_line);
         assert_eq!(span["column"], 1);
     }
+}
+
+#[test]
+fn unsupported_memory_method_statement_reports_parse_diagnostic() {
+    let path = "examples/invalid/unsupported_memory_method_statement.rvl";
+    let payload = payload_for_relative(path);
+
+    assert_parse_payload_contract(&payload);
+    let diagnostic = &payload["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "RVL0010");
+    assert_eq!(diagnostic["severity"], "Error");
+    assert_eq!(
+        diagnostic["message"],
+        "memory method-call statements are not supported at line 12: ram.write(addr, wdata);"
+    );
+    assert_eq!(
+        diagnostic["hint"],
+        "Use core-style `write memory[addr] := data when enable;` or `read memory[addr] -> reg;` inside `seq`."
+    );
+
+    let span = &diagnostic["span"];
+    assert!(span.is_object(), "RVL0010 should include a source span");
+    assert!(normalized_path(&span["file"]).ends_with(path));
+    assert_eq!(span["line"], 12);
+    assert_eq!(span["column"], 1);
 }
 
 #[test]

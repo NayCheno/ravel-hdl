@@ -64,6 +64,7 @@ Non-Error Payloads。同一个 `tests/golden/check_*.json` 只能登记在一个
 | `RVL0007` | malformed or unsupported sequential `match` syntax | `examples/invalid/unsupported_seq_match.rvl`; `examples/invalid/unsupported_seq_match_missing_brace.rvl` | `tests/golden/check_unsupported_seq_match_parse_error.json`; `tests/golden/check_unsupported_seq_match_missing_brace_parse_error.json` | `unsupported_seq_control_blocks_report_parse_diagnostics` |
 | `RVL0008` | top-level enum declarations are unsupported | `examples/invalid/unsupported_enum_decl.rvl` | `tests/golden/check_unsupported_enum_decl_parse_error.json` | `unsupported_future_state_syntax_reports_parse_diagnostics` |
 | `RVL0009` | unterminated enum block | `examples/invalid/unterminated_enum_decl.rvl` | `tests/golden/check_unterminated_enum_decl_parse_error.json` | `unterminated_enum_json_reports_parse_phase_diagnostic` |
+| `RVL0010` | statement-level memory method-call syntax is unsupported | `examples/invalid/unsupported_memory_method_statement.rvl` | `tests/golden/check_unsupported_memory_method_statement_parse_error.json` | `unsupported_memory_method_statement_reports_parse_diagnostic` |
 
 ## Checker Diagnostics
 
