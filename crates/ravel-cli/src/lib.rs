@@ -30,6 +30,11 @@ enum Command {
     Format {
         file: PathBuf,
     },
+    TraceJson {
+        file: PathBuf,
+        #[arg(short, long)]
+        output: Option<PathBuf>,
+    },
 }
 
 pub fn run() -> Result<(), Box<dyn std::error::Error>> {
@@ -100,6 +105,21 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
                 std::process::exit(1);
             }
             print!("{}", ravel_format::format_module(&module));
+        }
+        Command::TraceJson { file, output } => {
+            let module = load_module(&file)?;
+            let canonical = ravel_ir::canonicalize(module);
+            let trace_json = serde_json::to_string_pretty(&canonical.trace_map)?;
+            if let Some(output) = output {
+                if let Some(parent) = output.parent() {
+                    if !parent.as_os_str().is_empty() {
+                        fs::create_dir_all(parent)?;
+                    }
+                }
+                fs::write(&output, trace_json)?;
+            } else {
+                println!("{}", trace_json);
+            }
         }
     }
     Ok(())
