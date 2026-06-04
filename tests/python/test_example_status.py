@@ -188,7 +188,7 @@ class ExampleStatusTest(unittest.TestCase):
                 self.assertIn(f'include_str!("../../../{golden}")', format_lib)
             elif status == "advanced_design_target":
                 self.assertFalse((ROOT / golden).exists(), golden)
-                self.assertNotIn(f'"format", "{path}"', cli_test)
+                self.assertNotIn(f'include_str!("../../../{golden}")', cli_test)
 
     def test_checked_in_format_goldens_are_referenced_and_documented(self) -> None:
         format_lib = FORMAT_LIB.read_text(encoding="utf-8")

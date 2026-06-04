@@ -1164,3 +1164,17 @@ fn format_invalid_input_fails_without_output() {
         "stderr:\n{stderr}"
     );
 }
+
+#[test]
+fn format_parse_error_fails_without_output() {
+    let output = run_from_workspace("ravel", &["format", "examples/ready_valid_pipeline.rvl"]);
+
+    assert!(!output.status.success(), "stdout:\n{}", stdout(&output));
+    assert_eq!(stdout(&output), "");
+    let stderr = stderr(&output);
+    assert!(stderr.contains("BadLine"), "stderr:\n{stderr}");
+    assert!(
+        stderr.contains("pipeline latency 2 initiation 1 {"),
+        "stderr:\n{stderr}"
+    );
+}

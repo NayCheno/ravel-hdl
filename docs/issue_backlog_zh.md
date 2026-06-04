@@ -523,6 +523,27 @@ uv run python -m unittest tests.python.test_example_status
 git diff --check
 ```
 
+### G-22 覆盖 `format` parse-error 不输出（已完成）
+
+范围：
+
+- 为 advanced target parse error 增加 CLI integration test：
+  `format examples/ready_valid_pipeline.rvl`。
+- 验证命令失败、stdout 为空，stderr 保留 parse diagnostic 关键字段。
+- 不修改 parser、checker、formatter 或 advanced example 状态。
+
+验收：
+
+- `format` 的 checker-error 和 parse-error failure paths 均有测试。
+- advanced target 仍作为 unsupported parse diagnostic 覆盖，不进入 format pass gate。
+
+验证：
+
+```bash
+cargo test -p ravel-cli --test cli format_parse_error_fails_without_output
+git diff --check
+```
+
 ## Phase 1：Parser / AST Hardening
 
 ### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态（已完成）
