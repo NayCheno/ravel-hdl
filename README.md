@@ -55,7 +55,7 @@ The goal is not to create another cosmetic HDL. The goal is to design a hardware
 - repairable diagnostics;
 - SystemVerilog emission first;
 - SVA immediate assertion lowering for parseable properties; comment fallback for unsupported syntax;
-- trace-map construction (in-memory, not yet CLI-exposed);
+- trace-map construction (in-memory via `trace-json` CLI as seed-level trace map; not yet generated RTL line-level, not yet covering every seq/comb assignment, memory operation, or match arm);
 - MLIR/CIRCT lowering later;
 - evaluation on correctness, repair iterations, readability, area, timing, and throughput.
 
@@ -159,7 +159,7 @@ examples.
 ├── examples/                       RavelHDL examples
 ├── paper/                          Chinese and English paper drafts
 ├── prompts/                        LLM generation and repair prompts
-├── scripts/                        Python experiment harness stubs
+├── scripts/                        Python experiment harness
 ├── benchmarks/                     benchmark plan and seed tasks
 └── tests/                          testing strategy and golden output
 ```

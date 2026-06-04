@@ -634,3 +634,107 @@ fn format_parse_error_fails_without_output() {
     let stderr = stderr(&output);
     assert_unsupported_pipeline_stderr(&stderr);
 }
+
+fn trace_json_golden_path_for(example_path: &str) -> PathBuf {
+    let stem = Path::new(example_path)
+        .file_stem()
+        .expect("example path should have a file stem")
+        .to_str()
+        .expect("example file stem should be UTF-8");
+    workspace_path(format!("tests/golden/trace_{stem}.json"))
+}
+
+fn assert_trace_json_matches_golden_file(path: &str, golden_path: impl AsRef<Path>) {
+    let output = run_from_workspace("ravel", &["trace-json", path]);
+
+    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
+    let expected = std::fs::read_to_string(golden_path.as_ref())
+        .expect("trace-json golden file should be readable");
+
+    // Parse both as JSON for structural comparison (key ordering might differ)
+    let actual_value: Value =
+        serde_json::from_str(&stdout(&output)).expect("trace-json output should be valid JSON");
+    let expected_value: Value =
+        serde_json::from_str(&expected).expect("trace-json golden should be valid JSON");
+    assert_eq!(
+        actual_value, expected_value,
+        "trace-json golden mismatch for {path}"
+    );
+}
+
+#[test]
+fn trace_json_counter_matches_golden() {
+    let golden_path = trace_json_golden_path_for("examples/counter.rvl");
+    assert_trace_json_matches_golden_file("examples/counter.rvl", golden_path);
+}
+
+#[test]
+fn trace_json_output_contains_intent_entries() {
+    let output = run_from_workspace("ravel", &["trace-json", "examples/counter.rvl"]);
+    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
+
+    let value: Value =
+        serde_json::from_str(&stdout(&output)).expect("trace-json output should be valid JSON");
+    let entries = value["entries"]
+        .as_object()
+        .expect("entries should be an object");
+
+    // Verify key intent types are present
+    let kinds: Vec<&str> = entries
+        .values()
+        .filter_map(|v| v["kind"].as_str())
+        .collect();
+    assert!(kinds.contains(&"Module"), "should contain Module entry");
+    assert!(kinds.contains(&"Port"), "should contain Port entry");
+    assert!(kinds.contains(&"Reg"), "should contain Reg entry");
+    assert!(kinds.contains(&"SeqBlock"), "should contain SeqBlock entry");
+    assert!(kinds.contains(&"Drive"), "should contain Drive entry");
+}
+
+#[test]
+fn trace_json_statement_level_entries_for_fsm_memory_guarded() {
+    let output = run_from_workspace("ravel", &["trace-json", "examples/fsm_memory_guarded.rvl"]);
+    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
+
+    let value: Value =
+        serde_json::from_str(&stdout(&output)).expect("trace-json output should be valid JSON");
+    let entries = value["entries"]
+        .as_object()
+        .expect("entries should be an object");
+
+    let kinds: Vec<&str> = entries
+        .values()
+        .filter_map(|v| v["kind"].as_str())
+        .collect();
+
+    // Verify statement-level trace entries
+    assert!(kinds.contains(&"SeqMatch"), "should contain SeqMatch entry");
+    assert!(kinds.contains(&"MatchArm"), "should contain MatchArm entry");
+    assert!(
+        kinds.contains(&"SeqAssign"),
+        "should contain SeqAssign entry"
+    );
+    assert!(kinds.contains(&"SeqWhen"), "should contain SeqWhen entry");
+    assert!(
+        kinds.contains(&"MemoryWrite"),
+        "should contain MemoryWrite entry"
+    );
+    assert!(
+        kinds.contains(&"MemoryRead"),
+        "should contain MemoryRead entry"
+    );
+
+    // Count entries by kind
+    let match_arm_count = kinds.iter().filter(|k| **k == "MatchArm").count();
+    assert!(
+        match_arm_count >= 2,
+        "should have at least 2 match arms, got {}",
+        match_arm_count
+    );
+}
+
+#[test]
+fn trace_json_fsm_memory_guarded_matches_golden() {
+    let golden_path = trace_json_golden_path_for("examples/fsm_memory_guarded.rvl");
+    assert_trace_json_matches_golden_file("examples/fsm_memory_guarded.rvl", golden_path);
+}

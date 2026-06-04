@@ -70,7 +70,7 @@ crates/ravel-emit-sv
 crates/ravel-diagnostics
   Diagnostic model, eventually ariadne-style human diagnostics and JSON diagnostics for LLM repair.
 
-TraceMap 已实现在 ravel-ir 中：源到生成 RTL/SVA 的 trace 记录，Key 为 IntentId。
+TraceMap 已实现在 ravel-ir 中：源到生成 RTL/SVA 的 trace 记录，Key 为 IntentId。`ravel trace-json` CLI 已暴露 seed-level trace map（intent-node-level，不是 RTL line-level）。
 
 crates/ravel-cli
   Command line driver.
