@@ -46,6 +46,8 @@ wire targets, duplicate-LHS checks, and simple `always_comb` emission. Current
 `assert` coverage proves parser/AST acceptance and SV comment preservation only;
 `tests/golden/limited_wire_comb_assert.sv` is not formal assertion lowering or
 a synthesizable advanced-example gate.
+Enum declaration skeletons are deliberately rejected by `emit-sv` with
+`RVL0901` until enum/state SystemVerilog lowering exists.
 `tests/golden/direct_helper_lowering.sv` covers direct `zext` / `sext` /
 `trunc(identifier, width)` lowering only. `tests/golden/binary_helper_lowering.sv`
 covers supported `+` / `-` binary helper expressions only.

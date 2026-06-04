@@ -507,6 +507,54 @@ fn emit_sv_invalid_input_fails_without_writing_output_file() {
 }
 
 #[test]
+fn emit_sv_enum_skeleton_fails_without_writing_output_file() {
+    let temp_dir = temp_dir("emit-sv-enum");
+    let source_path = temp_dir.join("enum_emit_unsupported.rvl");
+    let output_path = temp_dir.join("enum_emit_unsupported.sv");
+    std::fs::write(
+        &source_path,
+        r#"module EnumEmitUnsupported {
+  enum State {
+    Idle,
+    Busy,
+  }
+
+  output y: bit;
+  reg state: State reset Idle;
+
+  drive y = 0;
+}
+"#,
+    )
+    .expect("enum emit fixture should be written");
+
+    let output = run(
+        "ravel",
+        &[
+            "emit-sv",
+            source_path.to_str().unwrap(),
+            "--output",
+            output_path.to_str().unwrap(),
+        ],
+    );
+
+    assert!(!output.status.success(), "stdout:\n{}", stdout(&output));
+    assert_eq!(stdout(&output), "");
+    let stderr = stderr(&output);
+    assert!(stderr.contains("error[RVL0901]"), "stderr:\n{stderr}");
+    assert!(
+        stderr.contains("SystemVerilog emission for enum `State` is not implemented"),
+        "stderr:\n{stderr}"
+    );
+    assert!(
+        !output_path.exists(),
+        "emit-sv should not write output when enum lowering is unsupported"
+    );
+
+    let _ = std::fs::remove_dir_all(temp_dir);
+}
+
+#[test]
 fn ast_json_counter_is_valid_json() {
     let counter = workspace_path("examples/counter.rvl");
     let output = run("ravel", &["ast-json", counter.to_str().unwrap()]);

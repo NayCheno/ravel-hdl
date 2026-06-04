@@ -324,7 +324,8 @@ uv run python -m unittest tests.python.test_file_list
      文档必须明确它类似 `assert` skeleton，不代表 FSM support。
    - `RVL0008` 现在保留给 top-level enum declaration；module-scope enum
      declaration skeleton 已进入 AST/parser/formatter，但不包含 checker enum/state
-     semantics 或 SV enum lowering。
+     semantics 或 SV enum lowering。`emit-sv` 当前用 `RVL0901` 拒绝 enum skeleton，
+     防止输出未 lower 的 SystemVerilog。
    - 验证：`cargo test -p ravel-parser`、
      `cargo test -p ravel-cli --test cli`、
      `cargo test -p ravel-cli --test diagnostics_json`。
@@ -363,6 +364,7 @@ uv run python -m unittest tests.python.test_file_list
    - formatter 输出 canonical enum/match block。
    - emitter 将最小 FSM lower 为 enum/localparam + `case` 或等价 seed-scale SV；
      不依赖 CIRCT/MLIR、Verilator 或 Yosys。
+   - 完成 enum lowering 后，删除或收窄 `RVL0901` 的 enum-skeleton 拒绝路径。
    - 新增 `tests/golden/fsm_minimal.sv` 和 `format_fsm_minimal.rvl` 后才能把
      `examples/fsm_minimal.rvl` 从 advanced target 升为 limited current gate。
    - 验证：`cargo test -p ravel-format`、

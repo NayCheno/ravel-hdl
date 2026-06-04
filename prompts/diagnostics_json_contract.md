@@ -80,6 +80,10 @@ Current Phase 0 code taxonomy:
 | `RVL0805` | checker | sync memory write enable is not bool or one-bit |
 | `RVL0806` | checker | sync memory read target is not a matching register |
 | `RVL0807` | checker | sync memory has duplicate read or write operation in one seq block |
+| `RVL0901` | emit-sv | SystemVerilog emission for the enum skeleton is not implemented |
+
+`RVL0901` is emitted by `emit-sv`, not by `check --json`; it is listed here so
+repair prompts know the current enum skeleton cannot be treated as SV-capable.
 
 Code stability policy:
 

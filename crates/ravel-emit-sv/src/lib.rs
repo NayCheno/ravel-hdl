@@ -1,6 +1,28 @@
 use std::collections::HashMap;
 
 use ravel_ast::{BinaryOp, Direction, Expr, Module, Type, UnaryOp};
+use ravel_diagnostics::Diagnostic;
+
+pub fn check_emit_supported(module: &Module) -> Vec<Diagnostic> {
+    module
+        .enums
+        .iter()
+        .map(|enum_decl| {
+            let mut diagnostic = Diagnostic::error(
+                "RVL0901",
+                format!(
+                    "SystemVerilog emission for enum `{}` is not implemented",
+                    enum_decl.name
+                ),
+                Some(enum_decl.span.clone()),
+            );
+            diagnostic.with_hint(
+                "Keep enum/state declarations out of emit-sv gates until enum lowering lands.",
+            );
+            diagnostic
+        })
+        .collect()
+}
 
 pub fn emit_systemverilog(module: &Module) -> String {
     let symbols = symbol_types(module);
@@ -729,6 +751,39 @@ mod tests {
         assert_eq!(
             emit_systemverilog(&module),
             include_str!("../../../tests/golden/limited_wire_comb_assert.sv")
+        );
+    }
+
+    #[test]
+    fn rejects_enum_declarations_until_lowering_exists() {
+        let module = ravel_parser::parse_module(
+            r#"module EnumEmitUnsupported {
+  enum State {
+    Idle,
+    Busy,
+  }
+
+  output y: bit;
+  reg state: State reset Idle;
+
+  drive y = 0;
+}
+"#,
+            "enum_emit_unsupported.rvl",
+        )
+        .expect("enum skeleton source should parse");
+        let diagnostics = ravel_check::check_module(&module);
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected enum declaration checker slice to pass, got {diagnostics:#?}"
+        );
+        let emit_diagnostics = check_emit_supported(&module);
+        assert_eq!(emit_diagnostics.len(), 1);
+        assert_eq!(emit_diagnostics[0].code, "RVL0901");
+        assert_eq!(
+            emit_diagnostics[0].message,
+            "SystemVerilog emission for enum `State` is not implemented"
         );
     }
 

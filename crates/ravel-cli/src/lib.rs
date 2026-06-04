@@ -67,6 +67,13 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
                 }
                 std::process::exit(1);
             }
+            let diagnostics = ravel_emit_sv::check_emit_supported(&module);
+            if !diagnostics.is_empty() {
+                for diagnostic in &diagnostics {
+                    eprintln!("{}\n", diagnostic.render_text());
+                }
+                std::process::exit(1);
+            }
             let sv = ravel_emit_sv::emit_systemverilog(&module);
             if let Some(output) = output {
                 if let Some(parent) = output.parent() {
