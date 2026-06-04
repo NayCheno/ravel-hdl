@@ -46,7 +46,8 @@ Current Phase 0 code taxonomy:
 | `RVL0005` | parser | sequential `when` nesting is deeper than the supported limit |
 | `RVL0006` | parser | unsupported sequential `else` form such as `else if` or dangling `else` |
 | `RVL0007` | parser | sequential `match` block is unsupported |
-| `RVL0008` | parser | enum declarations are unsupported |
+| `RVL0008` | parser | top-level enum declarations are unsupported; module-scope enum skeletons parse but are not FSM semantics |
+| `RVL0009` | parser | unterminated enum block |
 | `RVL0101`-`RVL0102` | checker | declaration and reset declaration errors |
 | `RVL0201`-`RVL0205` | checker | module-scope `drive` and output-drive errors |
 | `RVL0301`-`RVL0308` | checker | sequential block clock/reset and `:=` assignment errors |

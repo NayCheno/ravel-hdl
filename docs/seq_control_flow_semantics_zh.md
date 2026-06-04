@@ -4,7 +4,8 @@
 以及 Phase 7C 的一层 nested sequential `when` 最小语义边界。
 当前 compiler 已支持 `seq` 内一层 `when expr { ... }` 和
 `when expr { ... } else { ... }` guard，也支持在该 branch 内再嵌套一层
-`when` guard。更深 nested `when`、`else if`、dangling `else` 和 `match`
+`when` guard，并接受 module-scope `enum` declaration skeleton。更深 nested
+`when`、`else if`、dangling `else` 和 `match`
 仍由 parser diagnostics 锁定为 unsupported。
 
 ## Current Support
@@ -19,12 +20,14 @@
 - 一层 `when expr { ... } else { ... }`，true/else branch 互斥执行；
 - 一层 nested `when expr { ... }`，nested branch 的 current gate 只覆盖 ordinary
   seq assignment；
+- module-scope `enum` declaration parser/AST/formatter skeleton；
 - `when` condition 必须能推导为 `bool` 或 one-bit signal，否则报告 `RVL0310`。
 
 当前不支持：
 
 - 更深 nested `when`；
 - `match` / FSM dispatch；
+- enum/state checker semantics 和 SV enum lowering；
 - `else if`；
 - `comb` 或 module scope 中的 `when`；
 - ready/valid pipeline/FIFO scheduling 或 memory method-call control semantics。
@@ -209,15 +212,19 @@ formatter、SystemVerilog emitter、CLI/golden tests、diagnostics matrix 和状
 ## `match` / FSM Graduation Criteria
 
 Sequential `match` 和 FSM 专用语义仍是后续研究目标。当前 parser 用 `RVL0007`
-锁定 `examples/invalid/unsupported_seq_match.rvl`，用 `RVL0008` 锁定 future
-enum/state declaration surface，advanced `examples/fsm_arbiter.rvl` 仍不是 pass gate。
+锁定 `examples/invalid/unsupported_seq_match.rvl`。module-scope enum declaration
+目前只是 parser/AST/formatter skeleton；top-level enum declaration 继续用
+`RVL0008` 拒绝，advanced `examples/fsm_arbiter.rvl` 仍不是 pass gate。
 
 ### Future Concrete Syntax Sketch
 
-以下 syntax sketch 是后续实现目标，不是当前 `grammar/ravel_core.ebnf` 的 current
-core syntax。实现前不得把它写入 canonical profile 的默认生成子集。
+以下 syntax sketch 混合了当前 enum declaration skeleton 和后续 `match` / FSM
+实现目标。module-scope enum declaration 已在 `grammar/ravel_core.ebnf` 中作为
+parser/AST/formatter skeleton；`match`、state semantics、exhaustiveness 和 SV
+enum lowering 仍不是 current support。实现前不得把 `match` / FSM 写入
+canonical profile 的默认生成子集。
 
-最小 enum/state 声明候选：
+当前 enum declaration skeleton 与 future state declaration 候选：
 
 ```ravel
 enum State {
@@ -303,8 +310,11 @@ seq on rising(clk) reset rst {
 `RVL0007` 当前保留给 unsupported sequential `match` block，直到 `match` / FSM
 slice 的 parser/checker/emitter/golden tests 全部落地。
 
-`RVL0008` 当前保留给 unsupported enum declaration，直到 enum/state declaration
-进入 parser/AST/checker/emitter/formatter/golden tests 的完整 vertical slice。
+`RVL0008` 当前保留给 unsupported top-level enum declaration；module-scope enum
+declaration skeleton 已进入 parser/AST/formatter，但不包含 checker enum/state
+semantics 或 SV enum lowering。
+
+`RVL0009` 当前保留给 unterminated enum declaration block。
 
 当前 `examples/invalid/unsupported_seq_when_else.rvl` 已改写为 `else if` fixture，
 用于继续覆盖 `RVL0006`。

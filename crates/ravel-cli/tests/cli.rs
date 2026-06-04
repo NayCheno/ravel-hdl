@@ -526,6 +526,40 @@ fn ast_json_counter_is_valid_json() {
 }
 
 #[test]
+fn ast_json_enum_skeleton_includes_variants() {
+    let temp_dir = temp_dir("ast-json-enum");
+    let source_path = temp_dir.join("enum_skeleton.rvl");
+    std::fs::write(
+        &source_path,
+        r#"module EnumSkeleton {
+  enum State {
+    Idle,
+    Busy,
+  }
+
+  output y: bit;
+  drive y = 0;
+}
+"#,
+    )
+    .expect("enum skeleton fixture should be written");
+
+    let output = run("ravel", &["ast-json", source_path.to_str().unwrap()]);
+
+    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
+    let payload: Value = serde_json::from_slice(&output.stdout).expect("stdout should be JSON");
+    let enums = payload["enums"]
+        .as_array()
+        .expect("enums should be an array");
+    assert_eq!(enums.len(), 1);
+    assert_eq!(enums[0]["name"], "State");
+    assert_eq!(enums[0]["variants"][0]["name"], "Idle");
+    assert_eq!(enums[0]["variants"][1]["name"], "Busy");
+
+    let _ = std::fs::remove_dir_all(temp_dir);
+}
+
+#[test]
 fn ast_json_ready_valid_pass_includes_stream_ports() {
     let source = workspace_path("examples/ready_valid_pass.rvl");
     let output = run("ravel", &["ast-json", source.to_str().unwrap()]);

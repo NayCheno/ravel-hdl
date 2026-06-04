@@ -16,6 +16,10 @@ counter-class subset: `module`, ports, `reg reset`, `seq`, and `drive`.
   expression lowering slice.
 - `assert` is not part of default v0.1 generation. The parser/AST accept it,
   but the SystemVerilog emitter preserves it as a comment only.
+- Module-scope `enum` declarations are a parser/AST/formatter skeleton for
+  future FSM work. They are visible in `ast-json`, but the checker does not yet
+  implement enum/state semantics and the emitter does not lower enum types.
+  Do not generate enum/state declarations by default.
 - Function-style expressions such as `zext(...)`, `sext(...)`, and `trunc(...)`
   are the current limited expression style, not a full expression language. The
   current checker validates their call shape, operand types, and

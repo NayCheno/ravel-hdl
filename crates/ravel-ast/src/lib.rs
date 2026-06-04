@@ -182,6 +182,19 @@ pub struct StreamPort {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EnumVariant {
+    pub name: String,
+    pub span: Span,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EnumDecl {
+    pub name: String,
+    pub variants: Vec<EnumVariant>,
+    pub span: Span,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Reg {
     pub name: String,
     pub ty: Type,
@@ -325,6 +338,8 @@ pub struct Module {
     pub name: String,
     pub ports: Vec<Port>,
     pub streams: Vec<StreamPort>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub enums: Vec<EnumDecl>,
     pub regs: Vec<Reg>,
     pub wires: Vec<Wire>,
     #[serde(default)]
@@ -342,6 +357,7 @@ impl Module {
             name: name.into(),
             ports: Vec::new(),
             streams: Vec::new(),
+            enums: Vec::new(),
             regs: Vec::new(),
             wires: Vec::new(),
             memories: Vec::new(),

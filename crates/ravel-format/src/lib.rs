@@ -46,6 +46,21 @@ pub fn format_module(module: &Module) -> String {
         },
     );
 
+    write_group(
+        &mut out,
+        &mut wrote_group,
+        !module.enums.is_empty(),
+        |out| {
+            for enum_decl in &module.enums {
+                out.push_str(&format!("  enum {} {{\n", enum_decl.name.trim()));
+                for variant in &enum_decl.variants {
+                    out.push_str(&format!("    {},\n", variant.name.trim()));
+                }
+                out.push_str("  }\n");
+            }
+        },
+    );
+
     write_group(&mut out, &mut wrote_group, !module.regs.is_empty(), |out| {
         for reg in &module.regs {
             out.push_str(&format!(
@@ -386,6 +401,39 @@ mod tests {
         assert_eq!(
             format_module(&module),
             include_str!("../../../tests/golden/format_limited_wire_comb_assert.rvl")
+        );
+    }
+
+    #[test]
+    fn formats_enum_declaration_skeleton() {
+        let module = ravel_parser::parse_module(
+            r#"module EnumSkeleton {
+  enum State {
+    Idle
+    Busy,
+  }
+
+  output y: bit;
+  drive y = 0;
+}
+"#,
+            "enum_skeleton.rvl",
+        )
+        .expect("enum skeleton source should parse");
+
+        assert_eq!(
+            format_module(&module),
+            r#"module EnumSkeleton {
+  output y: bit;
+
+  enum State {
+    Idle,
+    Busy,
+  }
+
+  drive y = 0;
+}
+"#
         );
     }
 

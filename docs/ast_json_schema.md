@@ -33,6 +33,7 @@ The top-level payload is a module object:
 | `name` | string | Module name. |
 | `ports` | array of port objects | Input and output declarations in source order. |
 | `streams` | array of stream port objects | Ready/valid stream declarations in source order. |
+| `enums` | array of enum declaration objects | Module-scope enum skeleton declarations; omitted when empty. |
 | `regs` | array of register objects | Register declarations in source order. |
 | `wires` | array of wire objects | Limited skeleton surface; no width/expression inference. |
 | `memories` | array of sync memory declaration objects | Single-port sync memory declarations in source order. |
@@ -42,8 +43,10 @@ The top-level payload is a module object:
 | `assertions` | array of assertion objects | Parser skeleton; not formal assertion lowering. |
 | `span` | span object | Source location for the module header. |
 
-Established collections are serialized as empty arrays, not omitted. Optional
-`when/else` and nested `when` fields are omitted when they are empty.
+Established Phase 0 collections are serialized as empty arrays, not omitted.
+The newer `enums` skeleton field is omitted when empty to avoid rewriting older
+seed goldens. Optional `when/else` and nested `when` fields are omitted when
+they are empty.
 
 ## Node Shapes
 
@@ -68,6 +71,23 @@ Stream ports:
   "span": { "file": "examples/ready_valid_pass.rvl", "start": 0, "end": 0, "line": 2, "column": 1 }
 }
 ```
+
+Enum declarations:
+
+```json
+{
+  "name": "State",
+  "variants": [
+    { "name": "Idle", "span": { "file": "enum_skeleton.rvl", "start": 0, "end": 0, "line": 3, "column": 1 } },
+    { "name": "Busy", "span": { "file": "enum_skeleton.rvl", "start": 0, "end": 0, "line": 4, "column": 1 } }
+  ],
+  "span": { "file": "enum_skeleton.rvl", "start": 0, "end": 0, "line": 2, "column": 1 }
+}
+```
+
+Enum declarations are parser/AST/formatter skeletons only. `ast-json`
+visibility does not imply enum/state checking, FSM semantics, or SystemVerilog
+enum lowering.
 
 Registers:
 

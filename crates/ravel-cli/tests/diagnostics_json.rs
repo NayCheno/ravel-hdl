@@ -483,6 +483,10 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_unterminated_seq_parse_error.json"),
         ),
         (
+            "examples/invalid/unterminated_enum_decl.rvl",
+            include_str!("../../../tests/golden/check_unterminated_enum_decl_parse_error.json"),
+        ),
+        (
             "examples/invalid/unterminated_module.rvl",
             include_str!("../../../tests/golden/check_unterminated_module_parse_error.json"),
         ),
@@ -1817,6 +1821,22 @@ fn unsupported_future_state_syntax_reports_parse_diagnostics() {
     assert!(normalized_path(&span["file"]).ends_with(path));
     assert_eq!(span["line"], 2);
     assert_eq!(span["column"], 1);
+}
+
+#[test]
+fn unterminated_enum_json_reports_parse_phase_diagnostic() {
+    let payload = payload_for_relative("examples/invalid/unterminated_enum_decl.rvl");
+
+    assert_parse_payload_contract(&payload);
+    let diagnostic = &payload["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "RVL0009");
+    assert_eq!(diagnostic["severity"], "Error");
+    assert_eq!(diagnostic["message"], "unterminated enum block");
+    assert_eq!(
+        diagnostic["hint"],
+        "Close the current `enum` block with `}`."
+    );
+    assert_eq!(diagnostic["span"], Value::Null);
 }
 
 #[test]

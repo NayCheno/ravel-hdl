@@ -1,0 +1,13 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0009",
+      "hint": "Close the current `enum` block with `}`.",
+      "message": "unterminated enum block",
+      "severity": "Error",
+      "span": null
+    }
+  ],
+  "ok": false,
+  "phase": "parse"
+}

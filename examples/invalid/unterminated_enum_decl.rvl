@@ -1,0 +1,4 @@
+module UnterminatedEnumDecl {
+  enum State {
+    Idle,
+    Busy,

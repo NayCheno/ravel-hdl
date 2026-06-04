@@ -17,6 +17,8 @@ pub enum ParseError {
     UnsupportedSeqMatch { line: usize, text: String },
     #[error("enum declarations are not supported at line {line}: {text}")]
     UnsupportedEnumDecl { line: usize, text: String },
+    #[error("unterminated enum block")]
+    UnterminatedEnum,
     #[error("unterminated seq block")]
     UnterminatedSeq,
     #[error("unterminated module")]
@@ -404,6 +406,12 @@ impl ParseError {
                 Some(Span::line(file, *line)),
                 "Keep enum/state declarations as match/FSM design targets until parser/checker/emitter support exists.",
             ),
+            ParseError::UnterminatedEnum => diagnostic_with_hint(
+                "RVL0009",
+                "unterminated enum block",
+                None,
+                "Close the current `enum` block with `}`.",
+            ),
             ParseError::UnterminatedSeq => diagnostic_with_hint(
                 "RVL0003",
                 "unterminated seq block",
@@ -450,6 +458,7 @@ pub fn parse_module(src: &str, file: &str) -> Result<Module, ParseError> {
     let mut when_stack: Vec<SeqWhenFrame> = Vec::new();
     let mut pending_when: Option<SeqWhen> = None;
     let mut current_comb: Option<CombBlock> = None;
+    let mut current_enum: Option<EnumDecl> = None;
     let mut module_closed = false;
 
     for (idx, raw_line) in src.lines().enumerate() {
@@ -468,6 +477,24 @@ pub fn parse_module(src: &str, file: &str) -> Result<Module, ParseError> {
                 return Err(error);
             }
             return Err(ParseError::ExpectedModule { line: line_no });
+        }
+
+        if current_enum.is_some() {
+            if line == "}" {
+                module
+                    .as_mut()
+                    .unwrap()
+                    .enums
+                    .push(current_enum.take().expect("current_enum checked above"));
+                continue;
+            }
+            let variant = parse_enum_variant(&line, file, line_no)?;
+            current_enum
+                .as_mut()
+                .expect("current_enum checked above")
+                .variants
+                .push(variant);
+            continue;
         }
 
         if let Some(mut when) = pending_when.take() {
@@ -604,8 +631,17 @@ pub fn parse_module(src: &str, file: &str) -> Result<Module, ParseError> {
         }
 
         let m = module.as_mut().unwrap();
-        if let Some(error) = unsupported_enum_decl_error(&line, line_no) {
-            return Err(error);
+        if let Some(enum_name) = parse_enum_header(&line) {
+            current_enum = Some(EnumDecl {
+                name: enum_name,
+                variants: Vec::new(),
+                span: Span::line(file, line_no),
+            });
+        } else if line.starts_with("enum ") {
+            return Err(ParseError::BadLine {
+                line: line_no,
+                text: line,
+            });
         } else if let Some(port) = parse_port(&line, file, line_no)? {
             m.ports.push(port);
         } else if let Some(stream) = parse_stream(&line, file, line_no)? {
@@ -643,6 +679,9 @@ pub fn parse_module(src: &str, file: &str) -> Result<Module, ParseError> {
         }
     }
 
+    if current_enum.is_some() {
+        return Err(ParseError::UnterminatedEnum);
+    }
     if current_seq.is_some() || !when_stack.is_empty() || pending_when.is_some() {
         return Err(ParseError::UnterminatedSeq);
     }
@@ -777,6 +816,25 @@ fn parse_stream(line: &str, file: &str, line_no: usize) -> Result<Option<StreamP
         payload_ty,
         span: Span::line(file, line_no),
     }))
+}
+
+fn parse_enum_header(line: &str) -> Option<String> {
+    let name = line.strip_prefix("enum ")?.strip_suffix(" {")?.trim();
+    is_ident(name).then(|| name.to_string())
+}
+
+fn parse_enum_variant(line: &str, file: &str, line_no: usize) -> Result<EnumVariant, ParseError> {
+    let name = line.strip_suffix(',').unwrap_or(line).trim();
+    if !is_ident(name) {
+        return Err(ParseError::BadLine {
+            line: line_no,
+            text: line.to_string(),
+        });
+    }
+    Ok(EnumVariant {
+        name: name.to_string(),
+        span: Span::line(file, line_no),
+    })
 }
 
 fn parse_ready_valid_payload(ty: &str) -> Option<Type> {
@@ -1500,6 +1558,35 @@ module SameLineElse {
     }
 
     #[test]
+    fn parses_module_scope_enum_decl_skeleton() {
+        let module = parse_module(
+            r#"module EnumSkeleton {
+  enum State {
+    Idle,
+    Busy,
+  }
+
+  output y: bit;
+  drive y = 0;
+}
+"#,
+            "enum_skeleton.rvl",
+        )
+        .expect("module-scope enum declaration skeleton should parse");
+
+        assert_eq!(module.enums.len(), 1);
+        assert_eq!(module.enums[0].name, "State");
+        assert_eq!(
+            module.enums[0]
+                .variants
+                .iter()
+                .map(|variant| variant.name.as_str())
+                .collect::<Vec<_>>(),
+            vec!["Idle", "Busy"]
+        );
+    }
+
+    #[test]
     fn reports_unsupported_enum_decl() {
         let err = parse_module(
             include_str!("../../../examples/invalid/unsupported_enum_decl.rvl"),
@@ -1514,6 +1601,17 @@ module SameLineElse {
             }
             other => panic!("expected UnsupportedEnumDecl, got {other:?}"),
         }
+    }
+
+    #[test]
+    fn reports_unterminated_enum_decl() {
+        let err = parse_module(
+            include_str!("../../../examples/invalid/unterminated_enum_decl.rvl"),
+            "examples/invalid/unterminated_enum_decl.rvl",
+        )
+        .expect_err("unterminated enum declarations should be diagnosed");
+
+        assert!(matches!(err, ParseError::UnterminatedEnum));
     }
 
     #[test]
@@ -1856,6 +1954,12 @@ module SameLineElse {
                 "RVL0008",
                 "enum declarations are not supported at line 7: enum State {",
                 Some(7),
+            ),
+            (
+                ParseError::UnterminatedEnum,
+                "RVL0009",
+                "unterminated enum block",
+                None,
             ),
         ];
 

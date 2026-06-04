@@ -1,9 +1,8 @@
-module UnsupportedEnumDecl {
-  enum State {
-    Idle,
-    Busy,
-  }
+// Top-level enum declarations remain outside the current module-only parser.
+enum State {
+  Idle,
+  Busy,
+}
 
-  input clk: clock;
-  input rst: reset;
+module UnsupportedEnumDecl {
 }

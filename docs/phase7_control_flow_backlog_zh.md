@@ -317,13 +317,14 @@ uv run python -m unittest tests.python.test_file_list
 
 拆分提交顺序：
 
-1. P7D-03a：Enum declaration AST/parser skeleton。
+1. P7D-03a：Enum declaration AST/parser skeleton（已完成）。
    - 为 module-scope `enum State { ... }` 增加 AST 表示、parser unit tests 和
      `ast-json` visibility。
    - checker/emitter 不把 enum 当作可综合能力；如果只完成 parser skeleton，
      文档必须明确它类似 `assert` skeleton，不代表 FSM support。
-   - `RVL0008` 只有在 enum declaration 的 parser/checker/docs owner tests
-     全部改写后才能退休或重定义。
+   - `RVL0008` 现在保留给 top-level enum declaration；module-scope enum
+     declaration skeleton 已进入 AST/parser/formatter，但不包含 checker enum/state
+     semantics 或 SV enum lowering。
    - 验证：`cargo test -p ravel-parser`、
      `cargo test -p ravel-cli --test cli`、
      `cargo test -p ravel-cli --test diagnostics_json`。

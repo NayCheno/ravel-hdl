@@ -153,8 +153,8 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 | `RVL0005` | parser | sequential `when` nesting is deeper than the supported limit |
 | `RVL0006` | parser | unsupported sequential `else` form |
 | `RVL0007` | parser | sequential `match` block is unsupported |
-| `RVL0008` | parser | enum declarations are unsupported |
-| `RVL0009` | parser | reserved parser diagnostic |
+| `RVL0008` | parser | top-level enum declarations are unsupported |
+| `RVL0009` | parser | unterminated enum block |
 | `RVL0310` | checker | sequential `when` condition must be bool or one-bit signal |
 | `RVL0601` | checker | parsed width helper call shape errors |
 | `RVL0602` | checker | parsed width helper operand type errors |
