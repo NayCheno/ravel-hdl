@@ -87,7 +87,7 @@ git diff --check
 uv run python -m unittest tests.python.test_file_list
 ```
 
-### P8R-03 冻结 FIFO / registered buffer 切片顺序
+### P8R-03 冻结 FIFO / registered buffer 切片顺序（已完成）
 
 范围：
 
@@ -103,6 +103,8 @@ uv run python -m unittest tests.python.test_file_list
 - FIFO 后续实现顺序不依赖一次性支持整个 example。
 - `examples/sync_fifo.rvl` 继续不作为 current pass gate。
 - 每个后续实现条目都能绑定单独 diagnostics/golden tests。
+- `docs/ready_valid_fifo_slice_plan_zh.md` 记录 first implementation slice、
+  follow-up order、non-goals 和 graduation rule。
 
 验证：
 
