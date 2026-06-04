@@ -23,3 +23,7 @@ ravel-check = { path = "../ravel-check" }
 ravel-format = { path = "../ravel-format" }
 ravel-ir = { path = "../ravel-ir" }
 ravel-emit-sv = { path = "../ravel-emit-sv" }
+
+
+[dev-dependencies]
+regex = "1"
