@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0303",
+      "hint": "Parameters are read-only constants in the current slice.",
+      "message": "`:=` target `DEPTH` is a parameter",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/seq_param_assignment.rvl",
+        "line": 8,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}

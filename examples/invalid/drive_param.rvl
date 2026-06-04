@@ -1,0 +1,6 @@
+module DriveParam {
+  output y: u1;
+  param DEPTH: u32 = 16;
+  drive DEPTH = 1;
+  drive y = 0;
+}

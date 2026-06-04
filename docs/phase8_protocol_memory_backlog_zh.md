@@ -417,6 +417,38 @@ uv run python -m unittest tests.python.test_diagnostics_coverage_matrix
 git diff --check
 ```
 
+### P8E-09 固化 param read-only target diagnostics（已完成）
+
+范围：
+
+- 增加 invalid fixtures 覆盖 module-scope `drive DEPTH = ...`、`comb` 中
+  `DEPTH = ...` 和 `seq` 中 `DEPTH := ...`。
+- checker 对 `seq` 赋值到 param 返回专用 `RVL0303` message，而不是泛化
+  “not a register”。
+- CLI JSON goldens、diagnostics matrix 和 tests README 同步 param read-only
+  边界。
+- 不修改 param RHS read semantics，不实现完整 constant evaluator 或
+  SystemVerilog `parameter` / `localparam` emission。
+
+验收：
+
+- `RVL0204` 覆盖 `drive` 到 read-only param。
+- `RVL0303` 覆盖 `seq` 赋值到 read-only param。
+- `RVL0402` 覆盖 `comb` 赋值到 read-only param。
+- 新增 fixtures/goldens 被 `check_json_matches_golden_payloads` 和
+  diagnostics coverage matrix consistency tests 覆盖。
+
+验证：
+
+```bash
+cargo test -p ravel-cli --test diagnostics_json drive_target_diagnostics_json_preserve_assignment_spans_and_hints
+cargo test -p ravel-cli --test diagnostics_json bad_reg_assignment_json_preserves_source_span
+cargo test -p ravel-cli --test diagnostics_json comb_target_diagnostics_json_preserve_assignment_spans_and_hints
+cargo test -p ravel-cli --test diagnostics_json check_json_matches_golden_payloads
+uv run python -m unittest tests.python.test_diagnostics_coverage_matrix tests.python.test_file_list
+git diff --check
+```
+
 ## Parking Lot
 
 以下仍然不是 Phase 8 first slices：

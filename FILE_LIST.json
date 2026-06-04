@@ -109,12 +109,14 @@
     "examples/invalid/comb_duplicate_wire_target.rvl",
     "examples/invalid/comb_input_target.rvl",
     "examples/invalid/comb_output_target.rvl",
+    "examples/invalid/comb_param_target.rvl",
     "examples/invalid/comb_register_target.rvl",
     "examples/invalid/comb_undeclared_rhs_symbol.rvl",
     "examples/invalid/comb_undeclared_target.rvl",
     "examples/invalid/comparison_literal_overflow.rvl",
     "examples/invalid/comparison_operand_mismatch.rvl",
     "examples/invalid/drive_input.rvl",
+    "examples/invalid/drive_param.rvl",
     "examples/invalid/drive_register.rvl",
     "examples/invalid/drive_undeclared.rvl",
     "examples/invalid/duplicate_drive.rvl",
@@ -139,6 +141,7 @@
     "examples/invalid/nested_seq_when_duplicate_assignment.rvl",
     "examples/invalid/ready_valid_wrong_direction_drive.rvl",
     "examples/invalid/reset_literal_overflow.rvl",
+    "examples/invalid/seq_param_assignment.rvl",
     "examples/invalid/seq_undeclared_rhs_symbol.rvl",
     "examples/invalid/seq_undeclared_target.rvl",
     "examples/invalid/seq_when_else_duplicate_assignment.rvl",
@@ -249,6 +252,7 @@
     "tests/golden/check_comb_duplicate_wire_target.json",
     "tests/golden/check_comb_input_target.json",
     "tests/golden/check_comb_output_target.json",
+    "tests/golden/check_comb_param_target.json",
     "tests/golden/check_comb_register_target.json",
     "tests/golden/check_comb_undeclared_rhs_symbol.json",
     "tests/golden/check_comb_undeclared_target.json",
@@ -257,6 +261,7 @@
     "tests/golden/check_counter.json",
     "tests/golden/check_deep_nested_seq_when.json",
     "tests/golden/check_drive_input.json",
+    "tests/golden/check_drive_param.json",
     "tests/golden/check_drive_register.json",
     "tests/golden/check_drive_undeclared.json",
     "tests/golden/check_duplicate_drive.json",
@@ -295,6 +300,7 @@
     "tests/golden/check_reset_literal_overflow.json",
     "tests/golden/check_saturating_add.json",
     "tests/golden/check_seq_else_if.json",
+    "tests/golden/check_seq_param_assignment.json",
     "tests/golden/check_seq_undeclared_rhs_symbol.json",
     "tests/golden/check_seq_undeclared_target.json",
     "tests/golden/check_seq_when_else.json",
@@ -390,5 +396,5 @@
     "tests/python/test_validation_doc.py",
     "uv.lock"
   ],
-  "count": 389
+  "count": 395
 }

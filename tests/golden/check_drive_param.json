@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0204",
+      "hint": "Parameters are read-only constants in the current slice.",
+      "message": "cannot `drive` parameter `DEPTH`",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/drive_param.rvl",
+        "line": 4,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}

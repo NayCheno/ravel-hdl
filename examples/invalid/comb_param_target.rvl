@@ -1,0 +1,10 @@
+module CombParamTarget {
+  output y: u1;
+  param DEPTH: u32 = 16;
+
+  comb {
+    DEPTH = 1;
+  }
+
+  drive y = 0;
+}

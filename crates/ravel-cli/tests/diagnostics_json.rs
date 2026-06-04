@@ -209,6 +209,10 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_drive_register.json"),
         ),
         (
+            "examples/invalid/drive_param.rvl",
+            include_str!("../../../tests/golden/check_drive_param.json"),
+        ),
+        (
             "examples/invalid/drive_undeclared.rvl",
             include_str!("../../../tests/golden/check_drive_undeclared.json"),
         ),
@@ -231,6 +235,10 @@ fn check_json_matches_golden_payloads() {
         (
             "examples/invalid/bad_reg_assignment.rvl",
             include_str!("../../../tests/golden/check_bad_reg_assignment.json"),
+        ),
+        (
+            "examples/invalid/seq_param_assignment.rvl",
+            include_str!("../../../tests/golden/check_seq_param_assignment.json"),
         ),
         (
             "examples/invalid/seq_undeclared_target.rvl",
@@ -267,6 +275,10 @@ fn check_json_matches_golden_payloads() {
         (
             "examples/invalid/comb_register_target.rvl",
             include_str!("../../../tests/golden/check_comb_register_target.json"),
+        ),
+        (
+            "examples/invalid/comb_param_target.rvl",
+            include_str!("../../../tests/golden/check_comb_param_target.json"),
         ),
         (
             "examples/invalid/comb_input_target.rvl",
@@ -742,6 +754,13 @@ fn drive_target_diagnostics_json_preserve_assignment_spans_and_hints() {
             6,
         ),
         (
+            "examples/invalid/drive_param.rvl",
+            "RVL0204",
+            "cannot `drive` parameter `DEPTH`",
+            Some("Parameters are read-only constants in the current slice."),
+            4,
+        ),
+        (
             "examples/invalid/drive_undeclared.rvl",
             "RVL0205",
             "drive target `missing` is not declared",
@@ -906,6 +925,13 @@ fn comb_target_diagnostics_json_preserve_assignment_spans_and_hints() {
             "comb assignment target `r` is a register",
             Some("Registers must be updated in `seq` with `:=`."),
             9,
+        ),
+        (
+            "examples/invalid/comb_param_target.rvl",
+            "RVL0402",
+            "comb assignment target `DEPTH` is a parameter",
+            Some("Parameters are read-only constants in the current slice."),
+            6,
         ),
         (
             "examples/invalid/comb_input_target.rvl",
@@ -1277,18 +1303,37 @@ fn ready_valid_field_diagnostics_json_preserve_assignment_spans_and_hints() {
 
 #[test]
 fn bad_reg_assignment_json_preserves_source_span() {
-    let payload = payload_for(workspace_path("examples/invalid/bad_reg_assignment.rvl"));
+    let cases = [
+        (
+            "examples/invalid/bad_reg_assignment.rvl",
+            "`:=` target `y` is not a register",
+            "Use `drive` for outputs/wires, and `:=` only for declared registers.",
+            9,
+        ),
+        (
+            "examples/invalid/seq_param_assignment.rvl",
+            "`:=` target `DEPTH` is a parameter",
+            "Parameters are read-only constants in the current slice.",
+            8,
+        ),
+    ];
 
-    assert_check_payload_contract(&payload, false);
-    let diagnostic = &payload["diagnostics"][0];
-    assert_eq!(diagnostic["code"], "RVL0303");
-    assert_eq!(diagnostic["severity"], "Error");
+    for (path, expected_message, expected_hint, expected_line) in cases {
+        let payload = payload_for(workspace_path(path));
 
-    let span = &diagnostic["span"];
-    assert!(span.is_object(), "RVL0303 should include a source span");
-    assert!(normalized_path(&span["file"]).ends_with("examples/invalid/bad_reg_assignment.rvl"));
-    assert_eq!(span["line"], 9);
-    assert_eq!(span["column"], 1);
+        assert_check_payload_contract(&payload, false);
+        let diagnostic = &payload["diagnostics"][0];
+        assert_eq!(diagnostic["code"], "RVL0303", "fixture: {path}");
+        assert_eq!(diagnostic["severity"], "Error", "fixture: {path}");
+        assert_eq!(diagnostic["message"], expected_message, "fixture: {path}");
+        assert_eq!(diagnostic["hint"], expected_hint, "fixture: {path}");
+
+        let span = &diagnostic["span"];
+        assert!(span.is_object(), "RVL0303 should include a source span");
+        assert!(normalized_path(&span["file"]).ends_with(path));
+        assert_eq!(span["line"], expected_line);
+        assert_eq!(span["column"], 1);
+    }
 }
 
 #[test]

@@ -843,6 +843,14 @@ impl Checker {
                 )
                 .with_hint("Use `drive stream.field = expr;` for ready/valid fields.");
             }
+            Some(SymbolKind::Param) => {
+                self.error(
+                    "RVL0303",
+                    format!("`:=` target `{}` is a parameter", assign.lhs),
+                    Some(assign.span.clone()),
+                )
+                .with_hint("Parameters are read-only constants in the current slice.");
+            }
             Some(_) => {
                 self.error(
                     "RVL0303",
