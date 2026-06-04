@@ -661,6 +661,27 @@ cargo test -p ravel-cli --test cli check_missing_drive_without_json_fails_withou
 git diff --check
 ```
 
+### G-28 覆盖 `check --json` parse-error 输出通道（已完成）
+
+范围：
+
+- 新增 diagnostics JSON CLI test：
+  `check --json examples/ready_valid_pipeline.rvl`。
+- 验证 parse diagnostic 以 JSON 写入 stdout，stderr 为空，进程仍成功返回。
+- 不修改 parser、diagnostics payload、CLI 行为或 advanced example 状态。
+
+验收：
+
+- JSON 模式 parse-error 与非 JSON 模式 parse-error 的输出通道契约都被测试覆盖。
+- advanced target 仍作为 unsupported parse diagnostic 覆盖，不进入 pass gate。
+
+验证：
+
+```bash
+cargo test -p ravel-cli --test diagnostics_json check_json_parse_errors_write_json_to_stdout_only
+git diff --check
+```
+
 ## Phase 1：Parser / AST Hardening
 
 ### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态（已完成）

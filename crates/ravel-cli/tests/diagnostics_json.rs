@@ -163,6 +163,24 @@ fn current_limited_gate_check_json_ok_payloads_have_empty_diagnostics() {
 }
 
 #[test]
+fn check_json_parse_errors_write_json_to_stdout_only() {
+    let output = run_check_json_relative("examples/ready_valid_pipeline.rvl");
+
+    assert!(
+        output.status.success(),
+        "check --json should report parse diagnostics in JSON without failing"
+    );
+    assert_eq!(
+        String::from_utf8(output.stderr.clone()).expect("stderr should be UTF-8"),
+        ""
+    );
+
+    let payload: Value = serde_json::from_slice(&output.stdout).expect("stdout should be JSON");
+    assert_parse_payload_contract(&payload);
+    assert_eq!(diagnostic_codes(&payload), ["RVL0002"]);
+}
+
+#[test]
 fn check_json_matches_golden_payloads() {
     let cases = [
         (
