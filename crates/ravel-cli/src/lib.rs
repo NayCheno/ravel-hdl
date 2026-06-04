@@ -23,6 +23,8 @@ enum Command {
         file: PathBuf,
         #[arg(short, long)]
         output: Option<PathBuf>,
+        #[arg(long)]
+        trace_comments: bool,
     },
     AstJson {
         file: PathBuf,
@@ -63,7 +65,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
                 std::process::exit(1);
             }
         }
-        Command::EmitSv { file, output } => {
+        Command::EmitSv { file, output, trace_comments } => {
             let module = load_module(&file)?;
             let diagnostics = ravel_check::check_module(&module);
             if !diagnostics.is_empty() {
@@ -79,7 +81,12 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
                 }
                 std::process::exit(1);
             }
-            let sv = ravel_emit_sv::emit_systemverilog(&module);
+            let sv = if trace_comments {
+                let canonical = ravel_ir::canonicalize(module.clone());
+                ravel_emit_sv::emit_systemverilog_with_trace(&module, &canonical.trace_map)
+            } else {
+                ravel_emit_sv::emit_systemverilog(&module)
+            };
             if let Some(output) = output {
                 if let Some(parent) = output.parent() {
                     if !parent.as_os_str().is_empty() {

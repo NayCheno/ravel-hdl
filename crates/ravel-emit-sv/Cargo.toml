@@ -7,10 +7,10 @@ license.workspace = true
 [dependencies]
 ravel-ast = { path = "../ravel-ast" }
 ravel-diagnostics = { path = "../ravel-diagnostics" }
+ravel-ir = { path = "../ravel-ir" }
 ravel-span = { path = "../ravel-span" }
+
 [dev-dependencies]
 ravel-check = { path = "../ravel-check" }
-ravel-ir = { path = "../ravel-ir" }
 ravel-parser = { path = "../ravel-parser" }
-ravel-span = { path = "../ravel-span" }
 serde_json = { workspace = true }

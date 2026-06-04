@@ -436,6 +436,28 @@ impl EmitContext {
     }
 }
 
+
+/// Emit SystemVerilog with trace map comment header.
+pub fn emit_systemverilog_with_trace(module: &Module, trace_map: &ravel_ir::TraceMap) -> String {
+    let mut sv = emit_systemverilog(module);
+    let header = build_trace_header(trace_map);
+    if let Some(pos) = sv.find(");\n\n") {
+        sv.insert_str(pos + 4, &header);
+    }
+    sv
+}
+
+fn build_trace_header(trace_map: &ravel_ir::TraceMap) -> String {
+    let mut h = String::from("\n  // ── RavelHDL Trace Map ──\n");
+    for (_, entry) in &trace_map.entries {
+        h.push_str(&format!(
+            "  // ravel: intent_id={} kind={:?} line={} name={}\n",
+            entry.id.0, entry.kind, entry.span.line, entry.name
+        ));
+    }
+    h.push_str("  // ── end trace map ──\n");
+    h
+}
 pub fn emit_systemverilog(module: &Module) -> String {
     let ctx = EmitContext::new(module);
     let mut out = String::new();
