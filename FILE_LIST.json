@@ -57,6 +57,7 @@
     "docs/08_future_extensions_zh.md",
     "docs/09_migration_from_python_to_rust_zh.md",
     "docs/10_mlir_circt_backend_strategy_zh.md",
+    "docs/arbiter_fsm_slice_plan_zh.md",
     "docs/architecture.mmd",
     "docs/ast_json_schema.md",
     "docs/benchmark_graduation_criteria_zh.md",
@@ -386,5 +387,5 @@
     "tests/python/test_validation_doc.py",
     "uv.lock"
   ],
-  "count": 385
+  "count": 386
 }

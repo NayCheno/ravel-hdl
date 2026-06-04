@@ -140,7 +140,7 @@ git diff --check
 uv run python -m unittest tests.python.test_file_list
 ```
 
-### P8R-05 冻结 arbiter-scale FSM expression boundary
+### P8R-05 冻结 arbiter-scale FSM expression boundary（已完成）
 
 范围：
 
@@ -157,6 +157,8 @@ uv run python -m unittest tests.python.test_file_list
 - arbiter-scale FSM 不会因为 minimal FSM gates 已存在而自动毕业。
 - 后续 enum-expression 支持有独立 parser/checker/emitter/golden tests。
 - assertion policy 不与 FSM expression work 混在同一提交。
+- `docs/arbiter_fsm_slice_plan_zh.md` 记录 explicit-match first path、
+  enum-valued ternary boundary、assertion boundary 和 graduation rule。
 
 验证：
 

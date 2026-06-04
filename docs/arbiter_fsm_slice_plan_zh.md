@@ -1,0 +1,107 @@
+# Arbiter-Scale FSM Slice Plan
+
+更新时间：2026-06-04。
+
+本文冻结 `examples/fsm_arbiter.rvl` 的后续拆分方式。当前 compiler 已支持
+`examples/fsm_minimal.rvl`、`examples/fsm_memory.rvl` 和
+`examples/fsm_memory_guarded.rvl` 这种 minimal enum-state `match` / FSM gates；
+`examples/fsm_arbiter.rvl` 仍是 `advanced_design_target`。
+
+## Current Blocking Points
+
+`examples/fsm_arbiter.rvl` 当前首先在 multi-line chained ternary transition
+处失败：
+
+```ravel
+state := state == Idle  ? (req0 ? Grant0 : (req1 ? Grant1 : Idle)) :
+         state == Grant0 ? (req0 ? Grant0 : Idle) :
+         state == Grant1 ? (req1 ? Grant1 : Idle) :
+         Idle;
+```
+
+即使该表达式能解析，完整 arbiter 仍至少依赖：
+
+- explicit `enum ArbState { Idle, Grant0, Grant1 }` declaration；
+- enum-valued comparison typing，例如 `state == Idle`；
+- enum-valued ternary branch typing；
+- multi-line expression parsing / formatting policy；
+- compact transition expression lowering；
+- `assert never grant0 && grant1;` 的 assertion policy。
+
+## Surface Decision
+
+arbiter-scale FSM 的第一条实现路径应优先使用显式 sequential `match`，而不是先支持
+compact enum-valued chained ternary：
+
+- minimal FSM 已经有 `match state { ... }` parser/checker/emitter/formatter gates；
+- explicit `match` 能复用现有 branch ownership、exhaustiveness 和 case-label
+  diagnostics；
+- chained ternary 同时要求 expression parser、enum type inference、multi-line
+  parsing 和 emitter lowering，适合作为后续 expression feature；
+- `assert never` 继续作为 parser/comment skeleton，不是 formal assertion lowering。
+
+推荐先新增一个 future `fsm_arbiter_match` 小切片，而不是直接毕业现有
+`examples/fsm_arbiter.rvl`。
+
+## First Implementation Slice
+
+第一实现切片应是 arbiter-style explicit-match seed，而不是修改现有 arbiter example：
+
+- 新增一个 small arbiter match example，显式声明 enum；
+- 使用 `match state { Idle => { ... } ... }` 而不是 chained ternary；
+- 只使用当前已支持的 ordinary assignment、direct enum assignment 和 `drive`；
+- 添加 check / ast-json / format / emit-sv goldens；
+- 更新 `examples/status.json` 时只把新的 small match arbiter gate 标为 limited
+  current gate，现有 `examples/fsm_arbiter.rvl` 继续 advanced。
+
+该切片完成后，才考虑是否让 compact ternary arbiter syntax 进入 expression roadmap。
+
+## Enum-Valued Ternary Boundary
+
+如果后续选择实现 enum-valued ternary，必须单独提交：
+
+- parser 支持对应 source shape，包括是否允许 multi-line expression；
+- checker 只接受同一 enum type 的 true/false branch；
+- comparison `state == Variant` 和 direct variant literals 有明确 type rules；
+- emitter 对 enum localparam / state signal lowering 有 golden；
+- diagnostics 覆盖 branch mismatch、unknown variant、unsupported multi-line syntax；
+- `examples/fsm_arbiter.rvl` 仍只有在全部 gates 完成后才能毕业。
+
+## Assertion Boundary
+
+`assert never grant0 && grant1;` 当前不能作为 formal guarantee：
+
+- parser 可以保留 assertion text；
+- emitter 当前不应把它宣传为 SVA/formal lowering；
+- 如果后续支持 assertion lowering，必须单独设计 property language、diagnostics、
+  emitter golden 和 optional simulation/formal gate；
+- arbiter FSM graduation 不应依赖未实现的 assertion semantics。
+
+## Non-Goals For The First Slice
+
+- 不支持 compact chained ternary FSM transition。
+- 不支持 multi-line expression parser。
+- 不支持 arbitrary enum-valued expression inference。
+- 不实现 formal assertion lowering。
+- 不引入 full FSM transition dataflow analysis。
+- 不引入 Verilator/Yosys/CIRCT/MLIR gate。
+
+## Graduation Rule
+
+`examples/fsm_arbiter.rvl` 只有在以下条件全部满足时才能从
+`advanced_design_target` 升为 current gate：
+
+- enum declaration 或 equivalent state type policy 已显式存在；
+- multi-line chained ternary expression parsing 已实现；
+- enum comparison、enum-valued ternary 和 state assignment compatibility 有 checker tests；
+- SystemVerilog emitter 有 exact golden；
+- `assert never` 要么有明确 lowering，要么文档和 tests 明确其仍只是 comment/skeleton；
+- `check`、`ast-json`、`format` 和 `emit-sv` goldens 全部存在；
+- status docs、benchmark graduation criteria 和 validation docs 同步。
+
+## Validation For This Design Freeze
+
+```bash
+git diff --check
+uv run python -m unittest tests.python.test_file_list
+```
