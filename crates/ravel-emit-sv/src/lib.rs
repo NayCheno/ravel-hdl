@@ -436,7 +436,6 @@ impl EmitContext {
     }
 }
 
-
 /// Emit SystemVerilog with trace map comment header.
 pub fn emit_systemverilog_with_trace(module: &Module, trace_map: &ravel_ir::TraceMap) -> String {
     let mut sv = emit_systemverilog(module);
@@ -449,7 +448,7 @@ pub fn emit_systemverilog_with_trace(module: &Module, trace_map: &ravel_ir::Trac
 
 fn build_trace_header(trace_map: &ravel_ir::TraceMap) -> String {
     let mut h = String::from("\n  // ── RavelHDL Trace Map ──\n");
-    for (_, entry) in &trace_map.entries {
+    for entry in trace_map.entries.values() {
         h.push_str(&format!(
             "  // ravel: intent_id={} kind={:?} line={} name={}\n",
             entry.id.0, entry.kind, entry.span.line, entry.name
@@ -1904,16 +1903,29 @@ endmodule
     #[test]
     fn trace_comments_goldens_match_all_four_reference_examples() {
         let refs: &[(&str, &str)] = &[
-            ("examples/counter.rvl", include_str!("../../../tests/golden/trace_counter.sv")),
-            ("examples/ready_valid_register_slice.rvl", include_str!("../../../tests/golden/trace_ready_valid_register_slice.sv")),
-            ("examples/single_port_read.rvl", include_str!("../../../tests/golden/trace_single_port_read.sv")),
-            ("examples/fsm_memory_guarded.rvl", include_str!("../../../tests/golden/trace_fsm_memory_guarded.sv")),
+            (
+                "examples/counter.rvl",
+                include_str!("../../../tests/golden/trace_counter.sv"),
+            ),
+            (
+                "examples/ready_valid_register_slice.rvl",
+                include_str!("../../../tests/golden/trace_ready_valid_register_slice.sv"),
+            ),
+            (
+                "examples/single_port_read.rvl",
+                include_str!("../../../tests/golden/trace_single_port_read.sv"),
+            ),
+            (
+                "examples/fsm_memory_guarded.rvl",
+                include_str!("../../../tests/golden/trace_fsm_memory_guarded.sv"),
+            ),
         ];
         for (example, expected) in refs {
             let module = ravel_parser::parse_module(
                 &std::fs::read_to_string(workspace_path(example)).unwrap(),
                 example,
-            ).unwrap();
+            )
+            .unwrap();
             let canonical = ravel_ir::canonicalize(module);
             let sv = emit_systemverilog_with_trace(&canonical.module, &canonical.trace_map);
             assert_eq!(sv, *expected, "trace golden mismatch for {example}");

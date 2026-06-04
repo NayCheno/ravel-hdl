@@ -65,7 +65,11 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
                 std::process::exit(1);
             }
         }
-        Command::EmitSv { file, output, trace_comments } => {
+        Command::EmitSv {
+            file,
+            output,
+            trace_comments,
+        } => {
             let module = load_module(&file)?;
             let diagnostics = ravel_check::check_module(&module);
             if !diagnostics.is_empty() {
