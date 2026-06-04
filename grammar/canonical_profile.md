@@ -70,6 +70,11 @@ counter-class subset: `module`, ports, `reg reset`, `seq`, and `drive`.
 - `stream.fire` may be used only as an RHS expression on declared ready/valid
   streams. A one-level sequential `when expr { ... }` guard may be used inside
   `seq` when the condition is `bool` or one-bit, including `when stream.fire`.
+  A single-entry ready/valid register slice may be generated only in the
+  current canonical single-assignment shape: use one next-state assignment per
+  register and encode accept/consume priority in ternary or boolean RHS
+  expressions. Do not generate multiple sibling guarded assignments to the
+  same register.
   A one-level `when expr { ... } else { ... }` form is allowed for mutually
   exclusive branch assignments. Nested sequential `when` guards are accepted
   recursively for ordinary register assignments, but should only be generated

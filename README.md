@@ -76,7 +76,10 @@ module Counter {
 `examples/ready_valid_fire.rvl` covers the `.fire` RHS helper only.
 `examples/saturating_add.rvl` covers the current limited expression and
 SystemVerilog lowering slice.
-`examples/ready_valid_when.rvl` covers a one-level sequential `when` guard, and
+`examples/ready_valid_when.rvl` covers a one-level sequential `when` guard.
+`examples/ready_valid_register_slice.rvl` covers a single-entry ready/valid
+registered buffer using canonical single-assignment next-state logic; it is not
+a FIFO or pipeline scheduling gate.
 `examples/seq_when_else.rvl` covers the one-level sequential `when/else` slice.
 `examples/seq_when_else_memory.rvl` covers core-style sync memory read/write
 inside mutually exclusive `when/else` branches.

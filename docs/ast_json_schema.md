@@ -11,6 +11,7 @@ tests/golden/ast_counter.json
 tests/golden/ast_ready_valid_pass.json
 tests/golden/ast_ready_valid_fire.json
 tests/golden/ast_ready_valid_when.json
+tests/golden/ast_ready_valid_register_slice.json
 tests/golden/ast_seq_when_else.json
 tests/golden/ast_seq_when_else_memory.json
 tests/golden/ast_seq_else_if.json

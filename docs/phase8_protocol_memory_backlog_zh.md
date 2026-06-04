@@ -20,7 +20,8 @@ advanced examples 提升为当前支持能力。
 
 - `make validate` 和 `make docker-validate` 在当前 baseline 通过；
 - `examples/status.json` 仍把 pipeline、FIFO、memory accumulator 和
-  arbiter-scale FSM 标为 `advanced_design_target`；
+  arbiter-scale FSM 标为 `advanced_design_target`；small register-slice gates
+  不自动毕业 full FIFO；
 - current limited gates 的 check / emit-sv / format / ast-json / diagnostics
   goldens 继续从 `examples/status.json` 派生；
 - 不引入 CIRCT/MLIR、Verilator 或 Yosys 作为必需 gate；
@@ -183,10 +184,10 @@ uv run python -m unittest tests.python.test_file_list
 验收：
 
 - `docs/ready_valid_fifo_slice_plan_zh.md` 有 single-entry register slice 决策、
-  non-goals、主要阻塞点和 future gate checklist。
-- `examples/sync_fifo.rvl` 和任何 future register-slice fixture 在实现前仍不是
-  current validation gate。
-- 后续实现必须单独补齐 grammar/parser/checker/emitter/formatter/CLI/golden/docs。
+  non-goals、主要阻塞点和 future gate checklist；后续 P8E-10 已把该小 slice
+  作为 limited current gate 落地。
+- `examples/sync_fifo.rvl` 仍不是 current validation gate。
+- 后续 larger FIFO 实现必须单独补齐 grammar/parser/checker/emitter/formatter/CLI/golden/docs。
 
 验证：
 
@@ -501,6 +502,37 @@ cargo test -p ravel-cli --test diagnostics_json bad_reg_assignment_json_preserve
 cargo test -p ravel-cli --test diagnostics_json comb_target_diagnostics_json_preserve_assignment_spans_and_hints
 cargo test -p ravel-cli --test diagnostics_json check_json_matches_golden_payloads
 uv run python -m unittest tests.python.test_diagnostics_coverage_matrix tests.python.test_file_list
+git diff --check
+```
+
+### P8E-10 增加 single-entry ready/valid register slice gate（已完成）
+
+范围：
+
+- 新增 `examples/ready_valid_register_slice.rvl`，使用现有 stream fields、
+  limited `wire` / `comb`、ternary expressions 和 canonical single-assignment
+  sequential next-state logic。
+- 新增 check JSON、AST JSON、format 和 SystemVerilog goldens。
+- 更新 `examples/status.json`、`PROJECT_MANIFEST.json`、`Makefile`、project
+  status、ready/valid/FIFO slice docs 和 tests docs。
+- 不实现 pipeline/stage syntax、FIFO/memory coupling、multi-entry buffering、
+  same-register branch merge analysis 或 liveness checking。
+
+验收：
+
+- `cargo run -p ravel-cli -- check examples/ready_valid_register_slice.rvl` 通过。
+- `emit-sv`、`ast-json` 和 `format` goldens 进入 current-gate dynamic tests。
+- `make validate` 包含该 example 的 `check` 和 `emit-sv` gate。
+- `examples/sync_fifo.rvl` 仍是 advanced design target。
+
+验证：
+
+```bash
+cargo test -p ravel-cli --test cli ravel_check_current_gate_examples_return_ok
+cargo test -p ravel-cli --test cli emit_sv_current_gate_examples_match_goldens
+cargo test -p ravel-cli --test cli ast_json_current_gate_examples_match_goldens
+cargo test -p ravel-cli --test cli format_current_gate_examples_match_goldens
+uv run python -m unittest tests.python.test_example_status tests.python.test_project_manifest tests.python.test_project_status tests.python.test_readme_status tests.python.test_validation_doc tests.python.test_diagnostics_coverage_matrix tests.python.test_file_list
 git diff --check
 ```
 

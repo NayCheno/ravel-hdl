@@ -99,6 +99,15 @@
       "notes": "Pipeline/stage scheduling is not implemented."
     },
     {
+      "path": "examples/ready_valid_register_slice.rvl",
+      "status": "limited_current_gate",
+      "validation_commands": [
+        "check",
+        "emit-sv"
+      ],
+      "notes": "Single-entry ready/valid register slice using canonical single-assignment next-state logic; not a FIFO or pipeline gate."
+    },
+    {
       "path": "examples/ready_valid_when.rvl",
       "status": "limited_current_gate",
       "validation_commands": [

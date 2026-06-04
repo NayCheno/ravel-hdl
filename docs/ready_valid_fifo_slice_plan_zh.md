@@ -92,7 +92,7 @@ liveness 或 scheduling。
 3. Dedicated unsupported diagnostics for statement-level memory method calls（已完成）。
 4. Statement-level `.write(addr, data)` sugar desugar（已完成）。
 5. Decimal-literal param RHS reference（已完成）。
-6. Single-entry ready/valid register slice gate，不使用 memory。
+6. Single-entry ready/valid register slice gate，不使用 memory（已完成）。
 7. Single-port FIFO-like buffer gate，只支持 depth 1 或 fixed depth without two-port RAM。
 8. Two-port memory design decision and checker/emitter slice。
 9. Full `examples/sync_fifo.rvl` graduation review。
@@ -102,8 +102,8 @@ liveness 或 scheduling。
 
 ## Single-Entry Register Slice Decision
 
-FIFO 前的第一个 protocol implementation candidate 应该是 single-entry
-ready/valid register slice，而不是直接支持 `examples/sync_fifo.rvl`。
+FIFO 前的第一个 protocol implementation candidate 已作为 single-entry
+ready/valid register slice gate 落地，而不是直接支持 `examples/sync_fifo.rvl`。
 
 该 slice 的目标是验证最小 registered buffering policy：
 
@@ -125,8 +125,8 @@ assignment 保持保守策略。第一个 register-slice implementation gate 应
 route：每个 register 一个 next-state assignment，用 expression 表达 priority；
 不要在该 slice 中新增 same-register branch merge analysis。
 
-推荐 first implementation gate 只选一个小 fixture，例如未来的
-`ready_valid_register_slice`，并在同一提交补齐：
+已完成的 first implementation gate 使用 `examples/ready_valid_register_slice.rvl`
+这个小 fixture，并在同一提交补齐：
 
 - grammar / canonical profile 状态说明；
 - parser/AST tests；
@@ -136,8 +136,9 @@ route：每个 register 一个 next-state assignment，用 expression 表达 pri
 - `examples/status.json`、`PROJECT_MANIFEST.json`、`docs/project_status_zh.md` 和
   `tests/README.md` 同步。
 
-在这些条件完成前，single-entry register slice 只能作为后续 design target，
-不能被写成 current support。
+该 gate 不支持 memory、multi-entry FIFO、two-port RAM、pipeline/stage syntax 或
+same-register branch merge analysis；`examples/sync_fifo.rvl` 仍不是 current
+support。
 
 ## Non-Goals For The First Slice
 

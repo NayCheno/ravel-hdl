@@ -1,0 +1,230 @@
+{
+  "name": "ReadyValidRegisterSlice",
+  "ports": [
+    {
+      "name": "clk",
+      "direction": "Input",
+      "ty": "Clock",
+      "span": {
+        "file": "examples/ready_valid_register_slice.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 2,
+        "column": 1
+      }
+    },
+    {
+      "name": "rst",
+      "direction": "Input",
+      "ty": "Reset",
+      "span": {
+        "file": "examples/ready_valid_register_slice.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 3,
+        "column": 1
+      }
+    }
+  ],
+  "streams": [
+    {
+      "name": "in",
+      "direction": "Input",
+      "payload_ty": {
+        "UInt": 32
+      },
+      "span": {
+        "file": "examples/ready_valid_register_slice.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 4,
+        "column": 1
+      }
+    },
+    {
+      "name": "out",
+      "direction": "Output",
+      "payload_ty": {
+        "UInt": 32
+      },
+      "span": {
+        "file": "examples/ready_valid_register_slice.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 5,
+        "column": 1
+      }
+    }
+  ],
+  "regs": [
+    {
+      "name": "full",
+      "ty": "Bit",
+      "reset": "0",
+      "span": {
+        "file": "examples/ready_valid_register_slice.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 7,
+        "column": 1
+      }
+    },
+    {
+      "name": "data_q",
+      "ty": {
+        "UInt": 32
+      },
+      "reset": "0",
+      "span": {
+        "file": "examples/ready_valid_register_slice.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 8,
+        "column": 1
+      }
+    }
+  ],
+  "wires": [
+    {
+      "name": "push",
+      "ty": "Bit",
+      "span": {
+        "file": "examples/ready_valid_register_slice.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 10,
+        "column": 1
+      }
+    },
+    {
+      "name": "pop",
+      "ty": "Bit",
+      "span": {
+        "file": "examples/ready_valid_register_slice.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 11,
+        "column": 1
+      }
+    }
+  ],
+  "memories": [],
+  "combs": [
+    {
+      "assigns": [
+        {
+          "lhs": "push",
+          "rhs": "in.valid ? in.ready : 0",
+          "span": {
+            "file": "examples/ready_valid_register_slice.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 14,
+            "column": 1
+          }
+        },
+        {
+          "lhs": "pop",
+          "rhs": "out.valid ? out.ready : 0",
+          "span": {
+            "file": "examples/ready_valid_register_slice.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 15,
+            "column": 1
+          }
+        }
+      ],
+      "span": {
+        "file": "examples/ready_valid_register_slice.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 13,
+        "column": 1
+      }
+    }
+  ],
+  "seqs": [
+    {
+      "clock": "clk",
+      "reset": "rst",
+      "assigns": [
+        {
+          "lhs": "full",
+          "rhs": "push ? 1 : (pop ? 0 : full)",
+          "span": {
+            "file": "examples/ready_valid_register_slice.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 19,
+            "column": 1
+          }
+        },
+        {
+          "lhs": "data_q",
+          "rhs": "push ? in.data : data_q",
+          "span": {
+            "file": "examples/ready_valid_register_slice.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 20,
+            "column": 1
+          }
+        }
+      ],
+      "memory_writes": [],
+      "memory_reads": [],
+      "whens": [],
+      "span": {
+        "file": "examples/ready_valid_register_slice.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 18,
+        "column": 1
+      }
+    }
+  ],
+  "drives": [
+    {
+      "lhs": "in.ready",
+      "rhs": "full ? out.ready : 1",
+      "span": {
+        "file": "examples/ready_valid_register_slice.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 23,
+        "column": 1
+      }
+    },
+    {
+      "lhs": "out.valid",
+      "rhs": "full",
+      "span": {
+        "file": "examples/ready_valid_register_slice.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 24,
+        "column": 1
+      }
+    },
+    {
+      "lhs": "out.data",
+      "rhs": "data_q",
+      "span": {
+        "file": "examples/ready_valid_register_slice.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 25,
+        "column": 1
+      }
+    }
+  ],
+  "assertions": [],
+  "span": {
+    "file": "examples/ready_valid_register_slice.rvl",
+    "start": 0,
+    "end": 0,
+    "line": 1,
+    "column": 1
+  }
+}

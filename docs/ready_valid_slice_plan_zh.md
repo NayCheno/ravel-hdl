@@ -3,9 +3,11 @@
 更新时间：2026-06-04。
 
 本文记录 Phase 6 ready/valid primitive 的第一垂直切片和紧随其后的
-RHS `.fire` helper / one-level sequential `when` guard 小切片。当前已实现
+RHS `.fire` helper / one-level sequential `when` guard / single-entry register
+slice 小切片。当前已实现
 `stream ... ready_valid<T>` 的 minimal passthrough gate、`stream.fire` RHS
-lowering、`seq` 内一层 `when expr { ... }` guard，以及独立 control-flow
+lowering、`seq` 内一层 `when expr { ... }` guard、canonical single-assignment
+ready/valid register slice，以及独立 control-flow
 slice 中的一层 `when expr { ... } else { ... }` guard 和自然递归 nested
 `when` ordinary assignment guard；advanced ready/valid
 pipeline/FIFO examples 仍应作为 unsupported diagnostics 测试，而不是 pass gate。
@@ -14,7 +16,9 @@ pipeline/FIFO examples 仍应作为 unsupported diagnostics 测试，而不是 p
 
 - `examples/ready_valid_pass.rvl` 当前作为 minimal ready/valid passthrough
   compiler gate；`examples/ready_valid_fire.rvl` 当前作为 RHS `.fire` helper
-  gate；`examples/ready_valid_when.rvl` 当前作为 one-level seq `when` guard gate。
+  gate；`examples/ready_valid_when.rvl` 当前作为 one-level seq `when` guard gate；
+  `examples/ready_valid_register_slice.rvl` 当前作为 single-entry registered
+  buffer gate，使用 canonical single-assignment next-state logic。
   `examples/seq_when_else.rvl`、`examples/seq_when_else_memory.rvl`、`examples/nested_seq_when.rvl`、
   `examples/deep_nested_seq_when.rvl` 和 `examples/nested_sync_memory.rvl` 是独立
   control-flow / memory gates，不升级 pipeline/FIFO。
@@ -36,6 +40,8 @@ pipeline/FIFO examples 仍应作为 unsupported diagnostics 测试，而不是 p
   statement-level `.write(addr, data)` 已 desugar 到 core memory write，其他
   statement-level memory method call 仍有 parser `RVL0010` unsupported diagnostic。
   expression-level read 属于后续 memory slice。
+- `examples/ready_valid_register_slice.rvl` 不引入 same-register branch merge
+  analysis；accept/consume priority 通过单一 ternary next-state assignment 表达。
 
 ## 第一垂直切片决策
 
@@ -153,6 +159,8 @@ foundation 之上接入 field-level symbols、checker 和 lowering 测试。
   one-level seq `when` lowering；
 - CLI invalid test：advanced syntax outside the first slice still fails with
   diagnostics；
+- single-entry register-slice golden：canonical single-assignment full/data_q
+  next-state logic、flattened ready/valid fields、format/AST/SV/check goldens；
 - `docs/project_status_zh.md` update：只把该最小 slice 标为 supported，不宣传 FIFO/pipeline。
 
 ## Graduation Rule

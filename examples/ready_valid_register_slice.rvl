@@ -1,0 +1,26 @@
+module ReadyValidRegisterSlice {
+  input clk: clock;
+  input rst: reset;
+  stream in: input ready_valid<u32>;
+  stream out: output ready_valid<u32>;
+
+  reg full: bit reset 0;
+  reg data_q: u32 reset 0;
+
+  wire push: bit;
+  wire pop: bit;
+
+  comb {
+    push = in.valid ? in.ready : 0;
+    pop = out.valid ? out.ready : 0;
+  }
+
+  seq on rising(clk) reset rst {
+    full := push ? 1 : (pop ? 0 : full);
+    data_q := push ? in.data : data_q;
+  }
+
+  drive in.ready = full ? out.ready : 1;
+  drive out.valid = full;
+  drive out.data = data_q;
+}

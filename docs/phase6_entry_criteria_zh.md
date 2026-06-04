@@ -14,14 +14,16 @@ Phase 6 开始前，当前支持能力仍以 `docs/project_status_zh.md` 为准�
 - `module` / ports / `reg reset` / `seq` / `drive` 是 counter-class gate；
 - `wire` / `comb` 是 limited seed surface；
 - `assert` 是 parser/comment skeleton；
-- `stream ... ready_valid<T>` 已支持 minimal register-free passthrough gate；
+- `stream ... ready_valid<T>` 已支持 minimal register-free passthrough gate 和
+  single-entry register slice gate；
 - `ast-json` 仍暴露 raw RHS string，但 checker / emitter 已有 parsed RHS
   expression 小切片；
 - `examples/fsm_arbiter.rvl`、`examples/ready_valid_pipeline.rvl`、
   `examples/sync_fifo.rvl`、`examples/memory_accumulator.rvl` 等 advanced
   examples 仍是 design targets；`examples/ready_valid_pass.rvl`、
-  `examples/ready_valid_fire.rvl` 和 `examples/ready_valid_when.rvl` 是当前
-  limited ready/valid / seq-guard gates；
+  `examples/ready_valid_fire.rvl`、`examples/ready_valid_when.rvl` 和
+  `examples/ready_valid_register_slice.rvl` 是当前 limited ready/valid /
+  seq-guard / register-slice gates；
   `examples/seq_when_else.rvl`、`examples/seq_when_else_memory.rvl`、`examples/nested_seq_when.rvl`、
   `examples/deep_nested_seq_when.rvl` 和 `examples/nested_sync_memory.rvl` 是当前
   limited control-flow / memory gates；
@@ -81,6 +83,7 @@ docs 同步完成后，才能进入 current support 声明。
   `examples/saturating_add.rvl`,
   `examples/ready_valid_pass.rvl`, `examples/ready_valid_fire.rvl`,
   `examples/ready_valid_when.rvl`, `examples/seq_when_else.rvl`,
+  `examples/ready_valid_register_slice.rvl`,
   `examples/seq_when_else_memory.rvl`, `examples/nested_seq_when.rvl`, `examples/deep_nested_seq_when.rvl`,
   `examples/nested_sync_memory.rvl`, `examples/single_port_mem.rvl`,
   `examples/guarded_sync_memory.rvl`, and `examples/fsm_memory_guarded.rvl` now
@@ -95,6 +98,10 @@ docs 同步完成后，才能进入 current support 声明。
   `examples/ready_valid_when.rvl`, `tests/golden/ready_valid_when.sv`,
   formatter/AST goldens, checker tests, CLI tests, and `RVL0310` bad-condition
   diagnostics.
+- Single-entry ready/valid register slice is implemented and gated by
+  `examples/ready_valid_register_slice.rvl`,
+  `tests/golden/ready_valid_register_slice.sv`, formatter/AST/check JSON
+  goldens, CLI tests, and the canonical single-assignment ownership policy.
 - One-level sequential `when else` guard is implemented and gated by
   `examples/seq_when_else.rvl`, `tests/golden/seq_when_else.sv`,
   formatter/AST goldens, checker tests, CLI tests, and an else-branch
@@ -147,8 +154,8 @@ implementation slice。
 1. Expression parser / typed expression AST 的最小内部切片。
 2. Width checker 和 helper lowering for `zext` / `sext` / `trunc` plus minimal
    binary arithmetic, comparison, and ternary inference。
-3. Minimal ready/valid passthrough、RHS `.fire` helper 和 one-level seq `when`
-   guard（已由 ready/valid examples 覆盖）。
+3. Minimal ready/valid passthrough、RHS `.fire` helper、one-level seq `when`
+   guard 和 single-entry register slice（已由 ready/valid examples 覆盖）。
 4. One-level seq `when else` guard（已由 `examples/seq_when_else.rvl` 覆盖）。
 5. Recursive nested seq `when` ordinary assignment / sync memory guard（已由
    `examples/nested_seq_when.rvl`、`examples/deep_nested_seq_when.rvl` 和

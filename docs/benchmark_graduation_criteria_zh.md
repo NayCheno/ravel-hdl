@@ -41,8 +41,9 @@
 
 ## Suggested Upgrade Order
 
-1. `examples/ready_valid_pass.rvl`、`examples/ready_valid_fire.rvl` 和
-   `examples/ready_valid_when.rvl` 已作为 small ready/valid / seq-guard gates；
+1. `examples/ready_valid_pass.rvl`、`examples/ready_valid_fire.rvl`、
+   `examples/ready_valid_when.rvl` 和 `examples/ready_valid_register_slice.rvl`
+   已作为 small ready/valid / seq-guard / register-slice gates；
    `pipe_001` 仍需 pipeline semantics。
 2. `examples/seq_when_else.rvl`、`examples/seq_when_else_memory.rvl`、`examples/seq_else_if.rvl`、`examples/nested_seq_when.rvl`、
    `examples/deep_nested_seq_when.rvl`、`examples/nested_sync_memory.rvl`、
