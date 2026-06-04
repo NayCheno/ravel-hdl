@@ -149,6 +149,12 @@ Non-Error Payloads。同一个 `tests/golden/check_*.json` 只能登记在一个
 | guarded sync-memory ok check payload | `examples/guarded_sync_memory.rvl` | `tests/golden/check_guarded_sync_memory.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
 | single-port memory ok check payload | `examples/single_port_mem.rvl` | `tests/golden/check_single_port_mem.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
 | dual-port memory ok check payload | `examples/dual_port_mem.rvl` | `tests/golden/check_dual_port_mem.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
+| edge detection ok check payload | `examples/edge_detect.rvl` | `tests/golden/check_edge_detect.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
+| three-state enum FSM ok check payload | `examples/fsm_3state.rvl` | `tests/golden/check_fsm_3state.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
+| traffic-light counter FSM ok check payload | `examples/fsm_traffic.rvl` | `tests/golden/check_fsm_traffic.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
+| pulse-stretch ok check payload | `examples/pulse_stretch.rvl` | `tests/golden/check_pulse_stretch.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
+| simple adder ok check payload | `examples/simple_adder.rvl` | `tests/golden/check_simple_adder.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
+| single-port sync-memory read ok check payload | `examples/single_port_read.rvl` | `tests/golden/check_single_port_read.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
 
 ## Known Coverage Notes
 

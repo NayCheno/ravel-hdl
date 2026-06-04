@@ -50,7 +50,7 @@ RavelHDL 是一门面向 LLM 辅助 RTL 生成的人类可审查硬件意图语�
 - Verilator、Icarus、Yosys 仿真或综合 gate。
 - CIRCT/MLIR textual emitter、`firtool` / `circt-opt` 集成、MLIR binding。
 
-`examples/fsm_arbiter.rvl`、`examples/ready_valid_pipeline.rvl`、`examples/sync_fifo.rvl`、`examples/memory_accumulator.rvl` 等 advanced examples 是语言设计目标。它们存在的目的是约束路线图和论文叙事，不代表 seed compiler 已支持；当前 ready/valid 支持只覆盖 `examples/ready_valid_pass.rvl` 这种 passthrough slice、`examples/ready_valid_fire.rvl` 这种 RHS helper slice、`examples/ready_valid_when.rvl` 这种 one-level seq guard slice、`examples/ready_valid_register_slice.rvl` 这种 single-entry registered buffer slice 和 `examples/ready_valid_two_slot_buffer.rvl` 这种 two-slot explicit-register buffer slice；当前 control-flow 支持覆盖 `examples/seq_when_else.rvl` 这种 one-level `when/else` slice、`examples/seq_when_else_memory.rvl` 这种 `when/else` sync memory slice、`examples/seq_else_if.rvl` 这种 `else if` sugar canonicalization slice、`examples/nested_seq_when.rvl` / `examples/deep_nested_seq_when.rvl` 这种 nested `when` 普通赋值 slice、`examples/nested_sync_memory.rvl` 这种 nested sync memory slice、`examples/fsm_minimal.rvl` 这种 minimal enum-state FSM slice、`examples/fsm_memory.rvl` 这种 match branch sync memory slice，以及 `examples/fsm_memory_guarded.rvl` 这种 guarded match branch sync memory slice；当前 memory 支持只覆盖 `examples/single_port_mem.rvl`、`examples/guarded_sync_memory.rvl`、`examples/seq_when_else_memory.rvl`、`examples/nested_sync_memory.rvl`、`examples/fsm_memory.rvl` 和 `examples/fsm_memory_guarded.rvl` 这种 single-port read-first slice。
+`examples/fsm_arbiter.rvl`、`examples/ready_valid_pipeline.rvl`、`examples/sync_fifo.rvl`、`examples/memory_accumulator.rvl` 等 advanced examples 是语言设计目标。它们存在的目的是约束路线图和论文叙事，不代表 seed compiler 已支持；当前 ready/valid 支持只覆盖 `examples/ready_valid_pass.rvl` 这种 passthrough slice、`examples/ready_valid_fire.rvl` 这种 RHS helper slice、`examples/ready_valid_when.rvl` 这种 one-level seq guard slice、`examples/ready_valid_register_slice.rvl` 这种 single-entry registered buffer slice 和 `examples/ready_valid_two_slot_buffer.rvl` 这种 two-slot explicit-register buffer slice；当前 basic pattern 支持只覆盖 `examples/edge_detect.rvl` 这种 rising-edge detector slice、`examples/pulse_stretch.rvl` 这种 pulse stretch slice 和 `examples/simple_adder.rvl` 这种 combinational adder slice；当前 control-flow 支持覆盖 `examples/seq_when_else.rvl` 这种 one-level `when/else` slice、`examples/seq_when_else_memory.rvl` 这种 `when/else` sync memory slice、`examples/seq_else_if.rvl` 这种 `else if` sugar canonicalization slice、`examples/nested_seq_when.rvl` / `examples/deep_nested_seq_when.rvl` 这种 nested `when` 普通赋值 slice、`examples/nested_sync_memory.rvl` 这种 nested sync memory slice、`examples/fsm_minimal.rvl` 这种 minimal enum-state FSM slice、`examples/fsm_memory.rvl` 这种 match branch sync memory slice、`examples/fsm_memory_guarded.rvl` 这种 guarded match branch sync memory slice、`examples/fsm_3state.rvl` 这种 3-state FSM slice 和 `examples/fsm_traffic.rvl` 这种 traffic light controller slice；当前 memory 支持只覆盖 `examples/single_port_mem.rvl`、`examples/guarded_sync_memory.rvl`、`examples/seq_when_else_memory.rvl`、`examples/nested_sync_memory.rvl`、`examples/fsm_memory.rvl`、`examples/fsm_memory_guarded.rvl` 和 `examples/single_port_read.rvl` 这种 single-port read-first slice。
 
 顶层示例的机器可读状态索引见 `examples/status.json`；`examples/invalid/` 下的文件是 diagnostics fixtures，不是功能支持示例。
 
@@ -205,6 +205,18 @@ cargo run -p ravel-cli -- check examples/single_port_mem.rvl
 cargo run -p ravel-cli -- emit-sv examples/single_port_mem.rvl
 cargo run -p ravel-cli -- check examples/dual_port_mem.rvl
 cargo run -p ravel-cli -- emit-sv examples/dual_port_mem.rvl
+cargo run -p ravel-cli -- check examples/edge_detect.rvl
+cargo run -p ravel-cli -- emit-sv examples/edge_detect.rvl
+cargo run -p ravel-cli -- check examples/pulse_stretch.rvl
+cargo run -p ravel-cli -- emit-sv examples/pulse_stretch.rvl
+cargo run -p ravel-cli -- check examples/simple_adder.rvl
+cargo run -p ravel-cli -- emit-sv examples/simple_adder.rvl
+cargo run -p ravel-cli -- check examples/single_port_read.rvl
+cargo run -p ravel-cli -- emit-sv examples/single_port_read.rvl
+cargo run -p ravel-cli -- check examples/fsm_3state.rvl
+cargo run -p ravel-cli -- emit-sv examples/fsm_3state.rvl
+cargo run -p ravel-cli -- check examples/fsm_traffic.rvl
+cargo run -p ravel-cli -- emit-sv examples/fsm_traffic.rvl
 uv lock --check
 uv run python -m unittest discover -s tests/python
 uv run python scripts/run_benchmarks.py --help
@@ -265,7 +277,7 @@ circt-opt --version
 - [x] Phase 4 formatter crate/API 边界已决策并新增 `ravel-format` crate。
 - [x] Counter-class canonical renderer 已有 crate-local test 和 `tests/golden/format_counter.rvl`。
 - [x] Limited `wire` / `comb` / `assert` canonical renderer 已有 crate-local test 和 `tests/golden/format_limited_wire_comb_assert.rvl`。
-- [x] Current limited gate examples canonical renderer 已有 crate-local tests、CLI stdout tests 和 `tests/golden/format_saturating_add.rvl`、`tests/golden/format_ready_valid_pass.rvl`、`tests/golden/format_ready_valid_fire.rvl`、`tests/golden/format_ready_valid_when.rvl`、`tests/golden/format_ready_valid_register_slice.rvl`、`tests/golden/format_ready_valid_two_slot_buffer.rvl`、`tests/golden/format_seq_when_else.rvl`、`tests/golden/format_seq_when_else_memory.rvl`、`tests/golden/format_seq_else_if.rvl`、`tests/golden/format_nested_seq_when.rvl`、`tests/golden/format_deep_nested_seq_when.rvl`、`tests/golden/format_nested_sync_memory.rvl`、`tests/golden/format_fsm_minimal.rvl`、`tests/golden/format_fsm_memory.rvl`、`tests/golden/format_fsm_memory_guarded.rvl`、`tests/golden/format_guarded_sync_memory.rvl`、`tests/golden/format_single_port_mem.rvl`、`tests/golden/format_dual_port_mem.rvl`。
+- [x] Current limited gate examples canonical renderer 已有 crate-local tests、CLI stdout tests 和 `tests/golden/format_saturating_add.rvl`、`tests/golden/format_ready_valid_pass.rvl`、`tests/golden/format_ready_valid_fire.rvl`、`tests/golden/format_ready_valid_when.rvl`、`tests/golden/format_ready_valid_register_slice.rvl`、`tests/golden/format_ready_valid_two_slot_buffer.rvl`、`tests/golden/format_seq_when_else.rvl`、`tests/golden/format_seq_when_else_memory.rvl`、`tests/golden/format_seq_else_if.rvl`、`tests/golden/format_nested_seq_when.rvl`、`tests/golden/format_deep_nested_seq_when.rvl`、`tests/golden/format_nested_sync_memory.rvl`、`tests/golden/format_fsm_minimal.rvl`、`tests/golden/format_fsm_memory.rvl`、`tests/golden/format_fsm_memory_guarded.rvl`、`tests/golden/format_guarded_sync_memory.rvl`、`tests/golden/format_single_port_mem.rvl`、`tests/golden/format_dual_port_mem.rvl`、`tests/golden/format_edge_detect.rvl`、`tests/golden/format_fsm_3state.rvl`、`tests/golden/format_fsm_traffic.rvl`、`tests/golden/format_pulse_stretch.rvl`、`tests/golden/format_simple_adder.rvl`、`tests/golden/format_single_port_read.rvl`。
 - [x] Counter-class 和 current limited gate examples canonical formatting 已有 `parse -> format -> parse` / idempotence round-trip tests。
 - [x] CLI `format` preview command 已覆盖 counter 和 current limited gate stdout goldens，以及 invalid-input failure。
 - [x] Benchmark JSONL seed schema 已文档化，覆盖 placeholder `todo` 和 no-model check rows。

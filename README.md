@@ -132,6 +132,18 @@ arbiter/control examples remain design targets.
 one-level guard, and `examples/seq_when_else_memory.rvl` covers the
 corresponding `when/else` branch form. Memory method-call syntax remains
 outside the current gate.
+`examples/edge_detect.rvl` covers sequential edge detection on a single-bit
+signal.
+`examples/pulse_stretch.rvl` covers sequential pulse stretching to a
+configurable number of cycles.
+`examples/simple_adder.rvl` covers a basic combinational adder with expression
+lowering.
+`examples/single_port_read.rvl` covers single-port sync memory single-cycle
+read.
+`examples/fsm_3state.rvl` covers a three-state FSM with sequential match
+lowering and explicit transition conditions.
+`examples/fsm_traffic.rvl` covers a traffic-light FSM with timed state
+transitions and match-based next-state logic.
 Advanced examples such as `fsm_arbiter.rvl`, `ready_valid_pipeline.rvl`,
 `sync_fifo.rvl`, and `memory_accumulator.rvl` are language-design targets and
 are not yet fully implemented in the seed compiler; `sync_fifo.rvl` remains

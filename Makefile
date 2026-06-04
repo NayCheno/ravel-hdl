@@ -55,6 +55,18 @@ validate: fmt test lint
 	cargo run -p ravel-cli -- emit-sv examples/single_port_mem.rvl
 	cargo run -p ravel-cli -- check examples/dual_port_mem.rvl
 	cargo run -p ravel-cli -- emit-sv examples/dual_port_mem.rvl
+	cargo run -p ravel-cli -- check examples/edge_detect.rvl
+	cargo run -p ravel-cli -- emit-sv examples/edge_detect.rvl
+	cargo run -p ravel-cli -- check examples/pulse_stretch.rvl
+	cargo run -p ravel-cli -- emit-sv examples/pulse_stretch.rvl
+	cargo run -p ravel-cli -- check examples/simple_adder.rvl
+	cargo run -p ravel-cli -- emit-sv examples/simple_adder.rvl
+	cargo run -p ravel-cli -- check examples/single_port_read.rvl
+	cargo run -p ravel-cli -- emit-sv examples/single_port_read.rvl
+	cargo run -p ravel-cli -- check examples/fsm_3state.rvl
+	cargo run -p ravel-cli -- emit-sv examples/fsm_3state.rvl
+	cargo run -p ravel-cli -- check examples/fsm_traffic.rvl
+	cargo run -p ravel-cli -- emit-sv examples/fsm_traffic.rvl
 	uv lock --check
 	uv run python -m unittest discover -s tests/python
 	uv run python scripts/run_benchmarks.py --help

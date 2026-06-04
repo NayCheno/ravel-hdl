@@ -202,6 +202,42 @@
       "status": "advanced_design_target",
       "validation_commands": [],
       "notes": "FIFO and ready/valid buffering are not implemented."
+    },
+    {
+      "path": "examples/edge_detect.rvl",
+      "status": "limited_current_gate",
+      "validation_commands": ["check", "emit-sv"],
+      "notes": "Rising-edge detector with 1-cycle pulse output."
+    },
+    {
+      "path": "examples/pulse_stretch.rvl",
+      "status": "limited_current_gate",
+      "validation_commands": ["check", "emit-sv"],
+      "notes": "1-cycle pulse stretched to 4 cycles."
+    },
+    {
+      "path": "examples/simple_adder.rvl",
+      "status": "limited_current_gate",
+      "validation_commands": ["check", "emit-sv"],
+      "notes": "Combinational 8-bit adder."
+    },
+    {
+      "path": "examples/single_port_read.rvl",
+      "status": "limited_current_gate",
+      "validation_commands": ["check", "emit-sv"],
+      "notes": "Single-port sync memory read from address."
+    },
+    {
+      "path": "examples/fsm_3state.rvl",
+      "status": "limited_current_gate",
+      "validation_commands": ["check", "emit-sv"],
+      "notes": "3-state FSM cycling IDLE->BUSY->DONE->IDLE on pulse."
+    },
+    {
+      "path": "examples/fsm_traffic.rvl",
+      "status": "limited_current_gate",
+      "validation_commands": ["check", "emit-sv"],
+      "notes": "2-state traffic light controller."
     }
   ]
 }

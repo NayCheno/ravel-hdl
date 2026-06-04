@@ -26,6 +26,12 @@ tests/golden/ast_guarded_sync_memory.json
 tests/golden/ast_saturating_add.json
 tests/golden/ast_dual_port_mem.json
 tests/golden/ast_single_port_mem.json
+tests/golden/ast_edge_detect.json
+tests/golden/ast_fsm_3state.json
+tests/golden/ast_fsm_traffic.json
+tests/golden/ast_pulse_stretch.json
+tests/golden/ast_simple_adder.json
+tests/golden/ast_single_port_read.json
 ```
 
 The validating CLI test is:

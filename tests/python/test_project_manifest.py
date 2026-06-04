@@ -25,6 +25,12 @@ EXPECTED_LIMITED_GATE_EXAMPLES = {
     "examples/fsm_memory_guarded.rvl",
     "examples/guarded_sync_memory.rvl",
     "examples/single_port_mem.rvl",
+    "examples/edge_detect.rvl",
+    "examples/pulse_stretch.rvl",
+    "examples/simple_adder.rvl",
+    "examples/single_port_read.rvl",
+    "examples/fsm_3state.rvl",
+    "examples/fsm_traffic.rvl",
 }
 
 
