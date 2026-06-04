@@ -873,7 +873,11 @@ fn typed_ast_json_current_seed_examples_match_goldens() {
 fn trace_comments_and_sv_trace_json_share_intent_ids() {
     let output = run_from_workspace(
         "ravel",
-        &["emit-sv", "--trace-comments", "examples/fsm_memory_guarded.rvl"],
+        &[
+            "emit-sv",
+            "--trace-comments",
+            "examples/fsm_memory_guarded.rvl",
+        ],
     );
     assert!(output.status.success(), "stderr:\n{}", stderr(&output));
     let sv_with_comments = stdout(&output);
@@ -899,9 +903,9 @@ fn trace_comments_and_sv_trace_json_share_intent_ids() {
         "stderr:\n{}",
         stderr(&trace_output)
     );
-    let trace: Value = serde_json::from_str(&stdout(&trace_output))
-        .expect("sv-trace-json should be valid JSON");
-    let trace_ids: std::collections::HashSet<u64> = trace["entries"]
+    let trace: Value =
+        serde_json::from_str(&stdout(&trace_output)).expect("sv-trace-json should be valid JSON");
+    let _trace_ids: std::collections::HashSet<u64> = trace["entries"]
         .as_array()
         .expect("entries should be an array")
         .iter()
@@ -910,8 +914,15 @@ fn trace_comments_and_sv_trace_json_share_intent_ids() {
 
     // Key intent kinds must be present in both
     let key_kinds = [
-        "Module", "Port", "Reg", "Drive", "SeqBlock", "SeqAssign",
-        "MemoryRead", "MemoryWrite", "MatchArm",
+        "Module",
+        "Port",
+        "Reg",
+        "Drive",
+        "SeqBlock",
+        "SeqAssign",
+        "MemoryRead",
+        "MemoryWrite",
+        "MatchArm",
     ];
     for kind in &key_kinds {
         let kind_ids: std::collections::HashSet<u64> = trace["entries"]

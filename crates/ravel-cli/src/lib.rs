@@ -288,7 +288,11 @@ fn build_typed_ast_summary(module: &ravel_ast::Module) -> serde_json::Value {
 
 fn expr_kind_name(expr: &Option<ravel_ast::Expr>) -> String {
     match expr {
-        Some(e) => format!("{:?}", e).split('(').next().unwrap_or("Expr").to_string(),
+        Some(e) => format!("{:?}", e)
+            .split('(')
+            .next()
+            .unwrap_or("Expr")
+            .to_string(),
         None => "Raw".to_string(),
     }
 }
