@@ -104,6 +104,27 @@ Known validation gaps:
 - CLI integration tests cover the Phase 0 happy path, JSON diagnostics, AST JSON, and SV emission, but not every failure mode yet.
 - Verilator, Icarus, Yosys, CIRCT, and MLIR tools are not installed in the Phase 0 Docker image and are not required gates.
 
+Optional SV lint validation:
+
+```bash
+# Emit all current gate examples to build/sv_lint/ (no external tools needed)
+make sv-lint
+
+# Run iverilog syntax check on emitted SV (requires iverilog on PATH)
+make sv-lint SV_LINT_ARGS="--lint iverilog"
+
+# Run verilator --lint-only (requires verilator on PATH)
+make sv-lint SV_LINT_ARGS="--lint verilator"
+
+# Write results as JSONL
+make sv-lint SV_LINT_ARGS="--lint iverilog --jsonl build/sv_lint.jsonl"
+
+# Docker-based optional lint
+make docker-sv-lint SV_LINT_ARGS="--lint iverilog"
+```
+
+`make validate` does not require external SV tools; `make sv-lint` is an optional gate.
+
 Current compiler skeleton supports the small MVP subset in
 `examples/counter.rvl` and a limited expression/SV gate in
 `examples/saturating_add.rvl`, plus a minimal ready/valid passthrough gate in

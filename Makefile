@@ -1,4 +1,4 @@
-.PHONY: fmt test lint validate docker-build docker-validate
+.PHONY: fmt test lint validate sv-lint docker-build docker-validate
 
 DOCKER_IMAGE ?= ravel-hdl-dev:ubuntu24.04
 HOST_WORKDIR ?= $(shell pwd -W 2>/dev/null || pwd)
@@ -60,6 +60,13 @@ validate: fmt test lint
 	uv run python scripts/run_benchmarks.py --help
 	uv run python scripts/analyze_results.py --help
 	uv run python scripts/llm_repair_loop.py --help
+
+sv-lint:
+	cargo build -p ravel-cli
+	uv run python scripts/sv_lint_current_gates.py $(SV_LINT_ARGS)
+
+docker-sv-lint: docker-build
+	MSYS_NO_PATHCONV=1 docker run --rm --mount type=bind,source="$(HOST_WORKDIR)",target=//workspace -w //workspace $(DOCKER_IMAGE) make sv-lint SV_LINT_ARGS="$(SV_LINT_ARGS)"
 
 docker-build:
 	docker build -t $(DOCKER_IMAGE) .
