@@ -378,6 +378,10 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_bad_seq_else_if_condition.json"),
         ),
         (
+            "examples/invalid/bad_seq_match_when_condition.rvl",
+            include_str!("../../../tests/golden/check_bad_seq_match_when_condition.json"),
+        ),
+        (
             "examples/invalid/bad_enum_reset_variant.rvl",
             include_str!("../../../tests/golden/check_bad_enum_reset_variant.json"),
         ),
@@ -1138,6 +1142,7 @@ fn bad_seq_when_condition_json_preserves_span_and_hint() {
     for (path, expected_line) in [
         ("examples/invalid/bad_seq_when_condition.rvl", 10),
         ("examples/invalid/bad_seq_else_if_condition.rvl", 14),
+        ("examples/invalid/bad_seq_match_when_condition.rvl", 18),
     ] {
         let payload = payload_for(workspace_path(path));
 
@@ -2124,6 +2129,10 @@ fn checker_json_covers_current_code_taxonomy() {
         ("examples/invalid/missing_reset.rvl", "RVL0308"),
         ("examples/invalid/bad_seq_when_condition.rvl", "RVL0310"),
         ("examples/invalid/bad_seq_else_if_condition.rvl", "RVL0310"),
+        (
+            "examples/invalid/bad_seq_match_when_condition.rvl",
+            "RVL0310",
+        ),
         (
             "examples/invalid/unsupported_seq_match_bad_subject.rvl",
             "RVL0311",

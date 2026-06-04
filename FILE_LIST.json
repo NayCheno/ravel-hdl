@@ -85,6 +85,7 @@
     "examples/invalid/bad_reg_assignment.rvl",
     "examples/invalid/bad_reset_type.rvl",
     "examples/invalid/bad_seq_else_if_condition.rvl",
+    "examples/invalid/bad_seq_match_when_condition.rvl",
     "examples/invalid/bad_seq_when_condition.rvl",
     "examples/invalid/bad_sync_memory.rvl",
     "examples/invalid/bad_width_helper.rvl",
@@ -217,6 +218,7 @@
     "tests/golden/check_bad_reg_assignment.json",
     "tests/golden/check_bad_reset_type.json",
     "tests/golden/check_bad_seq_else_if_condition.json",
+    "tests/golden/check_bad_seq_match_when_condition.json",
     "tests/golden/check_bad_seq_when_condition.json",
     "tests/golden/check_bad_sync_memory.json",
     "tests/golden/check_bad_width_helper.json",
@@ -366,5 +368,5 @@
     "tests/python/test_validation_doc.py",
     "uv.lock"
   ],
-  "count": 365
+  "count": 367
 }

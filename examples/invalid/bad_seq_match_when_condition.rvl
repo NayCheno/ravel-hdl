@@ -1,0 +1,30 @@
+module BadSeqMatchWhenCondition {
+  input clk: clock;
+  input rst: reset;
+  input cond: u8;
+  output y: bit;
+
+  enum State {
+    Idle,
+    Busy,
+  }
+
+  reg state: State reset Idle;
+  reg r: bit reset 0;
+
+  seq on rising(clk) reset rst {
+    match state {
+      Idle => {
+        when cond {
+          r := 1;
+        }
+        state := Busy;
+      }
+      Busy => {
+        state := Idle;
+      }
+    }
+  }
+
+  drive y = r;
+}

@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0310",
+      "hint": "Use a bit/bool condition such as `.fire`, a comparison result, or a one-bit signal.",
+      "message": "when condition must be bool or one-bit signal, got type u8",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/bad_seq_match_when_condition.rvl",
+        "line": 18,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}
