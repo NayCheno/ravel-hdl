@@ -18,8 +18,6 @@ REQUIRED_APT_PACKAGES = {
     "python3-venv",
 }
 FORBIDDEN_PHASE0_TOOLCHAINS = {
-    "verilator",
-    "iverilog",
     "yosys",
     "firtool",
     "circt",
@@ -45,7 +43,7 @@ class DockerBaselineTest(unittest.TestCase):
             self.assertIn(package, dockerfile)
         self.assertIn("rm -rf /var/lib/apt/lists/*", dockerfile)
 
-    def test_dockerfile_installs_uv_without_model_or_eda_toolchains(self) -> None:
+    def test_dockerfile_installs_uv_without_model_or_synthesis_toolchains(self) -> None:
         dockerfile = DOCKERFILE.read_text(encoding="utf-8")
         lower = dockerfile.lower()
 

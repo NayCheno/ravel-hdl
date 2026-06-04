@@ -9,11 +9,13 @@ RUN apt-get update \
         ca-certificates \
         curl \
         git \
+        iverilog \
         make \
         pkg-config \
         python-is-python3 \
         python3 \
         python3-venv \
+        verilator \
     && rm -rf /var/lib/apt/lists/*
 
 RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \

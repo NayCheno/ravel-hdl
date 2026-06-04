@@ -31,10 +31,12 @@ The image installs:
 - Ubuntu 24.04;
 - Rust stable, cargo, rustfmt, clippy;
 - Python 3 and uv;
-- build-essential, pkg-config, curl, git, ca-certificates, make.
+- build-essential, pkg-config, curl, git, ca-certificates, make;
+- Icarus Verilog 12.0 and Verilator 5 (for optional `make docker-sv-lint`).
 
-CIRCT/MLIR, Verilator, Icarus, and Yosys are intentionally not required for
-Phase 0 validation.
+CIRCT/MLIR and Yosys are intentionally not required for Phase 0 validation.
+Icarus and Verilator are installed but only used as optional SV syntax gates,
+never as default CI gates.
 
 ## Local Host Setup
 

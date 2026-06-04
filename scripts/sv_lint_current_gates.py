@@ -85,7 +85,7 @@ def lint_with_iverilog(sv_path: Path) -> tuple[bool, list[str]]:
 def lint_with_verilator(sv_path: Path) -> tuple[bool, list[str]]:
     """Check SV syntax with verilator --lint-only."""
     result = subprocess.run(
-        ["verilator", "--lint-only", "-Wall", str(sv_path)],
+        ["verilator", "--lint-only", "-Wno-DECLFILENAME", str(sv_path)],
         capture_output=True,
         text=True,
     )

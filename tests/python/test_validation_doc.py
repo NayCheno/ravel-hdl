@@ -95,8 +95,8 @@ class ValidationDocTest(unittest.TestCase):
 
         self.assertIn("Latest result: passed in Docker Ubuntu 24.04.", doc)
         self.assertIn("Known validation gaps:", doc)
-        self.assertIn("Verilator, Icarus, Yosys, CIRCT, and MLIR", doc)
         self.assertIn("are not required gates", doc)
+        self.assertIn("optional debugging gates", doc)
 
     def test_latest_validation_record_avoids_self_referential_commit_hash(self) -> None:
         doc = VALIDATION.read_text(encoding="utf-8")
