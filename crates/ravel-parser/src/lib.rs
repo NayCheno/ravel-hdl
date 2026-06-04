@@ -1729,6 +1729,39 @@ module MatchMemory {
     }
 
     #[test]
+    fn parses_seq_match_branch_guarded_memory_operations() {
+        let module = parse_module(
+            include_str!("../../../examples/fsm_memory_guarded.rvl"),
+            "examples/fsm_memory_guarded.rvl",
+        )
+        .expect("guarded match branch memory operations should parse");
+
+        let seq_match = &module.seqs[0].matches[0];
+        let idle = &seq_match.arms[0];
+        assert_eq!(idle.assigns.len(), 1);
+        assert!(idle.memory_writes.is_empty());
+        assert!(idle.memory_reads.is_empty());
+        assert_eq!(idle.whens.len(), 1);
+        assert_eq!(idle.whens[0].condition, "fire");
+        assert_eq!(idle.whens[0].memory_writes.len(), 1);
+        assert_eq!(idle.whens[0].memory_writes[0].memory, "ram");
+        assert_eq!(idle.whens[0].memory_writes[0].addr, "addr");
+        assert_eq!(idle.whens[0].memory_writes[0].data, "wdata");
+        assert_eq!(
+            idle.whens[0].memory_writes[0].enable.as_deref(),
+            Some("wen")
+        );
+
+        let busy = &seq_match.arms[1];
+        assert_eq!(busy.assigns.len(), 1);
+        assert_eq!(busy.whens.len(), 1);
+        assert_eq!(busy.whens[0].memory_reads.len(), 1);
+        assert_eq!(busy.whens[0].memory_reads[0].memory, "ram");
+        assert_eq!(busy.whens[0].memory_reads[0].addr, "addr");
+        assert_eq!(busy.whens[0].memory_reads[0].target_reg, "rdata");
+    }
+
+    #[test]
     fn parses_seq_when_guard_with_memory_operations() {
         let module = parse_module(
             include_str!("../../../examples/guarded_sync_memory.rvl"),
