@@ -1,0 +1,48 @@
+{
+  "schema": "ravel.ast-json.v2-design",
+  "design_note": "This is a DESIGN REFERENCE for the proposed v2 schema. It is NOT machine-generated. The v1 CLI still generates the production golden at tests/golden/ast_counter.json.",
+  "module": {
+    "name": "Counter",
+    "ports": [
+      {"name": "clk", "direction": "input", "type": "clock"},
+      {"name": "rst", "direction": "input", "type": "reset"},
+      {"name": "en", "direction": "input", "type": "bit"},
+      {"name": "value", "direction": "output", "type": {"base": "logic", "width": 8}}
+    ],
+    "regs": [
+      {"name": "count", "type": {"base": "logic", "width": 8}, "reset": 0}
+    ],
+    "seqs": [
+      {
+        "clock": "clk",
+        "reset": "rst",
+        "assigns": [
+          {
+            "lhs": "count",
+            "lhs_expr": {"kind": "Ident", "name": "count"},
+            "rhs": "en ? count + 1 : count",
+            "rhs_expr": {
+              "kind": "Ternary",
+              "condition": {"kind": "Ident", "name": "en"},
+              "consequent": {
+                "kind": "Binary",
+                "op": "Add",
+                "lhs": {"kind": "Ident", "name": "count"},
+                "rhs": {"kind": "IntLiteral", "value": 1}
+              },
+              "alternative": {"kind": "Ident", "name": "count"}
+            }
+          }
+        ]
+      }
+    ],
+    "drives": [
+      {
+        "lhs": "value",
+        "lhs_expr": {"kind": "Ident", "name": "value"},
+        "rhs": "count",
+        "rhs_expr": {"kind": "Ident", "name": "count"}
+      }
+    ]
+  }
+}

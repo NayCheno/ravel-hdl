@@ -48,6 +48,12 @@ ravel typed-ast-json <file.rvl>
 
 v2 输出在 v1 的基础上新增 `expr` 字段，位于每个有 parsed expression 的节点上：
 
+
+### v2 Golden 示例（设计参考）
+
+`docs/ast-json-v2-golden-counter.json` 展示了 `examples/counter.rvl` 的预期 v2 输出。
+该文件为设计参考，非机器生成；待 v2 CLI 实现后将替换为实际输出的 golden 文件并移入
+`tests/golden/`。
 ```json
 {
   "name": "Counter",
