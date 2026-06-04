@@ -1,6 +1,6 @@
 {
   "schema": "ravel.file_list.v1",
-  "count": 479,
+  "count": 480,
   "files": [
     ".codex/skills/git-commit/SKILL.md",
     ".codex/skills/git-commit/agents/openai.yaml",
@@ -82,6 +82,7 @@
     "docs/seq_control_flow_semantics_zh.md",
     "docs/source_notes.md",
     "docs/sync_memory_slice_plan_zh.md",
+    "docs/trace_coverage_matrix_zh.md",
     "examples/counter.rvl",
     "examples/deep_nested_seq_when.rvl",
     "examples/dual_port_mem.rvl",
