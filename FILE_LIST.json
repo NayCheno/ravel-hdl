@@ -186,6 +186,7 @@
     "examples/ready_valid_pass.rvl",
     "examples/ready_valid_pipeline.rvl",
     "examples/ready_valid_register_slice.rvl",
+    "examples/ready_valid_two_slot_buffer.rvl",
     "examples/ready_valid_when.rvl",
     "examples/saturating_add.rvl",
     "examples/seq_else_if.rvl",
@@ -222,6 +223,7 @@
     "tests/golden/ast_ready_valid_fire.json",
     "tests/golden/ast_ready_valid_pass.json",
     "tests/golden/ast_ready_valid_register_slice.json",
+    "tests/golden/ast_ready_valid_two_slot_buffer.json",
     "tests/golden/ast_ready_valid_when.json",
     "tests/golden/ast_saturating_add.json",
     "tests/golden/ast_seq_else_if.json",
@@ -298,6 +300,7 @@
     "tests/golden/check_ready_valid_parse_error.json",
     "tests/golden/check_ready_valid_pass.json",
     "tests/golden/check_ready_valid_register_slice.json",
+    "tests/golden/check_ready_valid_two_slot_buffer.json",
     "tests/golden/check_ready_valid_when.json",
     "tests/golden/check_ready_valid_wrong_direction_drive.json",
     "tests/golden/check_reset_literal_overflow.json",
@@ -362,6 +365,7 @@
     "tests/golden/format_ready_valid_fire.rvl",
     "tests/golden/format_ready_valid_pass.rvl",
     "tests/golden/format_ready_valid_register_slice.rvl",
+    "tests/golden/format_ready_valid_two_slot_buffer.rvl",
     "tests/golden/format_ready_valid_when.rvl",
     "tests/golden/format_saturating_add.rvl",
     "tests/golden/format_seq_else_if.rvl",
@@ -378,6 +382,7 @@
     "tests/golden/ready_valid_fire.sv",
     "tests/golden/ready_valid_pass.sv",
     "tests/golden/ready_valid_register_slice.sv",
+    "tests/golden/ready_valid_two_slot_buffer.sv",
     "tests/golden/ready_valid_when.sv",
     "tests/golden/saturating_add.sv",
     "tests/golden/seq_else_if.sv",
@@ -401,5 +406,5 @@
     "tests/python/test_validation_doc.py",
     "uv.lock"
   ],
-  "count": 400
+  "count": 405
 }

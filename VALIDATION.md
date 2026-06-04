@@ -50,6 +50,8 @@ cargo run -p ravel-cli -- check examples/ready_valid_when.rvl
 cargo run -p ravel-cli -- emit-sv examples/ready_valid_when.rvl
 cargo run -p ravel-cli -- check examples/ready_valid_register_slice.rvl
 cargo run -p ravel-cli -- emit-sv examples/ready_valid_register_slice.rvl
+cargo run -p ravel-cli -- check examples/ready_valid_two_slot_buffer.rvl
+cargo run -p ravel-cli -- emit-sv examples/ready_valid_two_slot_buffer.rvl
 cargo run -p ravel-cli -- check examples/seq_when_else.rvl
 cargo run -p ravel-cli -- emit-sv examples/seq_when_else.rvl
 cargo run -p ravel-cli -- check examples/seq_when_else_memory.rvl
@@ -106,7 +108,8 @@ Current compiler skeleton supports the small MVP subset in
 `examples/ready_valid_pass.rvl`, a ready/valid `.fire` RHS helper gate in
 `examples/ready_valid_fire.rvl`, a limited seq `when` guard gate in
 `examples/ready_valid_when.rvl`, a single-entry ready/valid register-slice gate in
-`examples/ready_valid_register_slice.rvl`, a limited seq `when/else` guard gate in
+`examples/ready_valid_register_slice.rvl`, a two-slot ready/valid registered-buffer
+gate in `examples/ready_valid_two_slot_buffer.rvl`, a limited seq `when/else` guard gate in
 `examples/seq_when_else.rvl`, a one-level `when/else` sync-memory gate in
 `examples/seq_when_else_memory.rvl`, a sequential `else if` parser-sugar gate in
 `examples/seq_else_if.rvl`, a one-level nested seq `when` gate in

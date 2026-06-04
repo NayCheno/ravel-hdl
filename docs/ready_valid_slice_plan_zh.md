@@ -4,13 +4,14 @@
 
 本文记录 Phase 6 ready/valid primitive 的第一垂直切片和紧随其后的
 RHS `.fire` helper / one-level sequential `when` guard / single-entry register
-slice 小切片。当前已实现
+slice / two-slot explicit-register buffer 小切片。当前已实现
 `stream ... ready_valid<T>` 的 minimal passthrough gate、`stream.fire` RHS
 lowering、`seq` 内一层 `when expr { ... }` guard、canonical single-assignment
-ready/valid register slice，以及独立 control-flow
+ready/valid register slice、two-slot explicit-register buffer，以及独立 control-flow
 slice 中的一层 `when expr { ... } else { ... }` guard 和自然递归 nested
 `when` ordinary assignment guard；advanced ready/valid
-pipeline/FIFO examples 仍应作为 unsupported diagnostics 测试，而不是 pass gate。
+pipeline 和 memory-backed/full FIFO examples 仍应作为 unsupported diagnostics
+测试，而不是 pass gate。
 
 ## 当前状态
 
@@ -18,17 +19,19 @@ pipeline/FIFO examples 仍应作为 unsupported diagnostics 测试，而不是 p
   compiler gate；`examples/ready_valid_fire.rvl` 当前作为 RHS `.fire` helper
   gate；`examples/ready_valid_when.rvl` 当前作为 one-level seq `when` guard gate；
   `examples/ready_valid_register_slice.rvl` 当前作为 single-entry registered
-  buffer gate，使用 canonical single-assignment next-state logic。
+  buffer gate，`examples/ready_valid_two_slot_buffer.rvl` 当前作为 two-slot
+  explicit-register buffer gate，均使用 canonical single-assignment next-state
+  logic。
   `examples/seq_when_else.rvl`、`examples/seq_when_else_memory.rvl`、`examples/nested_seq_when.rvl`、
   `examples/deep_nested_seq_when.rvl` 和 `examples/nested_sync_memory.rvl` 是独立
-  control-flow / memory gates，不升级 pipeline/FIFO。
+  control-flow / memory gates，不升级 pipeline 或 memory-backed/full FIFO。
 - `examples/ready_valid_pipeline.rvl` 当前在 `pipeline latency ...` 行返回
   parse-phase `RVL0005`；`examples/sync_fifo.rvl` 当前已越过
   module-scope `param DEPTH: u32 = 16;` skeleton 和 constant-only
   `depth=DEPTH` memory-depth reference，也已越过 `data.write(...)` statement
   sugar，并已支持 `DEPTH` 在 comparison RHS 中作为 decimal-literal constant
   reference；当前进入 checker phase，并首先在 `ports=2` 返回 `RVL0801`。
-  `data.read(...)` expression-level read 和 FIFO buffering 仍未支持。
+  `data.read(...)` expression-level read 和 memory-backed/full FIFO 仍未支持。
 - AST 已有 `StreamPort`，但只覆盖 `ready_valid<T>` stream port declaration。
 - checker 已注册 field-level symbols，并用 `RVL0701`-`RVL0706` 检查 unknown
   field、wrong direction/misplaced assignment、missing module-owned field drive、
@@ -42,6 +45,9 @@ pipeline/FIFO examples 仍应作为 unsupported diagnostics 测试，而不是 p
   expression-level read 属于后续 memory slice。
 - `examples/ready_valid_register_slice.rvl` 不引入 same-register branch merge
   analysis；accept/consume priority 通过单一 ternary next-state assignment 表达。
+- `examples/ready_valid_two_slot_buffer.rvl` 同样不引入 memory、array-like syntax
+  或 same-register branch merge analysis；occupancy 和 payload state 均用显式
+  registers 与单一 next-state assignment 表达。
 
 ## 第一垂直切片决策
 
@@ -49,7 +55,8 @@ pipeline/FIFO examples 仍应作为 unsupported diagnostics 测试，而不是 p
 drive/check/emission，目标是一个 combinational passthrough 或 register-free
 adapter。它已由 `examples/ready_valid_pass.rvl`、SV/formatter golden 和 CLI tests
 锁定。后续 `.fire` RHS helper 和一层 seq `when` guard 已作为独立小切片补齐。
-这些切片仍不实现 FIFO、pipeline stage/scheduling 或 memory coupling。
+这些切片仍不实现 memory-backed/full FIFO、pipeline stage/scheduling 或 memory
+coupling。
 
 推荐最小 source shape：
 
@@ -136,7 +143,7 @@ foundation 之上接入 field-level symbols、checker 和 lowering 测试。
 
 - advanced `match` guards beyond the current minimal gates；
 - pipeline stage insertion；
-- skid buffer / FIFO generation；
+- memory-backed/full FIFO generation；
 - memory coupling；
 - protocol scheduling beyond a single guarded seq block；
 - multi-channel arbitration；
@@ -161,11 +168,13 @@ foundation 之上接入 field-level symbols、checker 和 lowering 测试。
   diagnostics；
 - single-entry register-slice golden：canonical single-assignment full/data_q
   next-state logic、flattened ready/valid fields、format/AST/SV/check goldens；
+- two-slot registered-buffer golden：显式 occupancy/payload registers、flattened
+  ready/valid fields、format/AST/SV/check goldens；
 - `docs/project_status_zh.md` update：只把该最小 slice 标为 supported，不宣传 FIFO/pipeline。
 
 ## Graduation Rule
 
 `examples/ready_valid_pipeline.rvl` 或 `examples/sync_fifo.rvl` 只有在对应
-pipeline/FIFO 语义、SV golden 或 simulation gate、`docs/project_status_zh.md`
+pipeline / memory-backed full-FIFO 语义、SV golden 或 simulation gate、`docs/project_status_zh.md`
 更新和 diagnostics
 tests 都存在后，才能从 design target 升级为 current gate。

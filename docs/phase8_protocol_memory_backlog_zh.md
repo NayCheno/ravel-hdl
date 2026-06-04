@@ -273,8 +273,8 @@ git diff --check
   state model、non-goals、expected tests 和 graduation boundary。
 - `examples/sync_fifo.rvl` 仍是 advanced design target；fixed-depth small gate
   不自动允许 `ports=2` 或 expression-level memory read。
-- 后续 implementation issue 可以独立 review，不需要同时设计 two-port memory 或
-  full FIFO correctness。
+- 后续 P8E-11 已作为独立 implementation issue 落地，未同时设计 two-port memory
+  或 full FIFO correctness。
 
 验证：
 
@@ -670,6 +670,38 @@ git diff --check
 验收：
 
 - `cargo run -p ravel-cli -- check examples/ready_valid_register_slice.rvl` 通过。
+- `emit-sv`、`ast-json` 和 `format` goldens 进入 current-gate dynamic tests。
+- `make validate` 包含该 example 的 `check` 和 `emit-sv` gate。
+- `examples/sync_fifo.rvl` 仍是 advanced design target。
+
+验证：
+
+```bash
+cargo test -p ravel-cli --test cli ravel_check_current_gate_examples_return_ok
+cargo test -p ravel-cli --test cli emit_sv_current_gate_examples_match_goldens
+cargo test -p ravel-cli --test cli ast_json_current_gate_examples_match_goldens
+cargo test -p ravel-cli --test cli format_current_gate_examples_match_goldens
+uv run python -m unittest tests.python.test_example_status tests.python.test_project_manifest tests.python.test_project_status tests.python.test_readme_status tests.python.test_validation_doc tests.python.test_diagnostics_coverage_matrix tests.python.test_file_list
+git diff --check
+```
+
+### P8E-11 增加 two-slot ready/valid registered buffer gate（已完成）
+
+范围：
+
+- 新增 `examples/ready_valid_two_slot_buffer.rvl`，使用现有 stream fields、
+  limited `wire` / `comb`、comparison / ternary / boolean / simple arithmetic
+  expressions、显式 occupancy/payload registers 和 canonical single-assignment
+  sequential next-state logic。
+- 新增 check JSON、AST JSON、format 和 SystemVerilog goldens。
+- 更新 `examples/status.json`、`PROJECT_MANIFEST.json`、`Makefile`、project
+  status、ready/valid/FIFO slice docs、benchmark graduation docs 和 tests docs。
+- 不实现 memory-backed FIFO、two-port RAM、array syntax、pipeline/stage syntax、
+  same-register branch merge analysis、liveness proof 或 QoR scheduling。
+
+验收：
+
+- `cargo run -p ravel-cli -- check examples/ready_valid_two_slot_buffer.rvl` 通过。
 - `emit-sv`、`ast-json` 和 `format` goldens 进入 current-gate dynamic tests。
 - `make validate` 包含该 example 的 `check` 和 `emit-sv` gate。
 - `examples/sync_fifo.rvl` 仍是 advanced design target。

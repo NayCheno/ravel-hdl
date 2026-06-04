@@ -1,0 +1,257 @@
+{
+  "name": "ReadyValidTwoSlotBuffer",
+  "ports": [
+    {
+      "name": "clk",
+      "direction": "Input",
+      "ty": "Clock",
+      "span": {
+        "file": "examples/ready_valid_two_slot_buffer.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 2,
+        "column": 1
+      }
+    },
+    {
+      "name": "rst",
+      "direction": "Input",
+      "ty": "Reset",
+      "span": {
+        "file": "examples/ready_valid_two_slot_buffer.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 3,
+        "column": 1
+      }
+    }
+  ],
+  "streams": [
+    {
+      "name": "in",
+      "direction": "Input",
+      "payload_ty": {
+        "UInt": 32
+      },
+      "span": {
+        "file": "examples/ready_valid_two_slot_buffer.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 5,
+        "column": 1
+      }
+    },
+    {
+      "name": "out",
+      "direction": "Output",
+      "payload_ty": {
+        "UInt": 32
+      },
+      "span": {
+        "file": "examples/ready_valid_two_slot_buffer.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 6,
+        "column": 1
+      }
+    }
+  ],
+  "regs": [
+    {
+      "name": "count",
+      "ty": {
+        "UInt": 2
+      },
+      "reset": "0",
+      "span": {
+        "file": "examples/ready_valid_two_slot_buffer.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 8,
+        "column": 1
+      }
+    },
+    {
+      "name": "data0",
+      "ty": {
+        "UInt": 32
+      },
+      "reset": "0",
+      "span": {
+        "file": "examples/ready_valid_two_slot_buffer.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 9,
+        "column": 1
+      }
+    },
+    {
+      "name": "data1",
+      "ty": {
+        "UInt": 32
+      },
+      "reset": "0",
+      "span": {
+        "file": "examples/ready_valid_two_slot_buffer.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 10,
+        "column": 1
+      }
+    }
+  ],
+  "wires": [
+    {
+      "name": "push",
+      "ty": "Bit",
+      "span": {
+        "file": "examples/ready_valid_two_slot_buffer.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 12,
+        "column": 1
+      }
+    },
+    {
+      "name": "pop",
+      "ty": "Bit",
+      "span": {
+        "file": "examples/ready_valid_two_slot_buffer.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 13,
+        "column": 1
+      }
+    }
+  ],
+  "memories": [],
+  "combs": [
+    {
+      "assigns": [
+        {
+          "lhs": "push",
+          "rhs": "in.valid ? in.ready : 0",
+          "span": {
+            "file": "examples/ready_valid_two_slot_buffer.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 16,
+            "column": 1
+          }
+        },
+        {
+          "lhs": "pop",
+          "rhs": "out.valid ? out.ready : 0",
+          "span": {
+            "file": "examples/ready_valid_two_slot_buffer.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 17,
+            "column": 1
+          }
+        }
+      ],
+      "span": {
+        "file": "examples/ready_valid_two_slot_buffer.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 15,
+        "column": 1
+      }
+    }
+  ],
+  "seqs": [
+    {
+      "clock": "clk",
+      "reset": "rst",
+      "assigns": [
+        {
+          "lhs": "count",
+          "rhs": "push ? (pop ? count : count + 1) : (pop ? count - 1 : count)",
+          "span": {
+            "file": "examples/ready_valid_two_slot_buffer.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 21,
+            "column": 1
+          }
+        },
+        {
+          "lhs": "data0",
+          "rhs": "pop ? ((count == 2) ? data1 : (push ? in.data : data0)) : ((push && (count == 0)) ? in.data : data0)",
+          "span": {
+            "file": "examples/ready_valid_two_slot_buffer.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 22,
+            "column": 1
+          }
+        },
+        {
+          "lhs": "data1",
+          "rhs": "push ? ((count == 2) ? (pop ? in.data : data1) : ((count == 1) ? in.data : data1)) : data1",
+          "span": {
+            "file": "examples/ready_valid_two_slot_buffer.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 23,
+            "column": 1
+          }
+        }
+      ],
+      "memory_writes": [],
+      "memory_reads": [],
+      "whens": [],
+      "span": {
+        "file": "examples/ready_valid_two_slot_buffer.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 20,
+        "column": 1
+      }
+    }
+  ],
+  "drives": [
+    {
+      "lhs": "in.ready",
+      "rhs": "(count == 2) ? out.ready : 1",
+      "span": {
+        "file": "examples/ready_valid_two_slot_buffer.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 26,
+        "column": 1
+      }
+    },
+    {
+      "lhs": "out.valid",
+      "rhs": "count != 0",
+      "span": {
+        "file": "examples/ready_valid_two_slot_buffer.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 27,
+        "column": 1
+      }
+    },
+    {
+      "lhs": "out.data",
+      "rhs": "data0",
+      "span": {
+        "file": "examples/ready_valid_two_slot_buffer.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 28,
+        "column": 1
+      }
+    }
+  ],
+  "assertions": [],
+  "span": {
+    "file": "examples/ready_valid_two_slot_buffer.rvl",
+    "start": 0,
+    "end": 0,
+    "line": 1,
+    "column": 1
+  }
+}

@@ -75,6 +75,9 @@ counter-class subset: `module`, ports, `reg reset`, `seq`, and `drive`.
   register and encode accept/consume priority in ternary or boolean RHS
   expressions. Do not generate multiple sibling guarded assignments to the
   same register.
+  A two-slot ready/valid registered buffer may also be generated only in this
+  explicit-register, canonical next-state style. Do not describe it as a full
+  FIFO, and do not generate memory-backed FIFO logic by default.
   A one-level `when expr { ... } else { ... }` form is allowed for mutually
   exclusive branch assignments. Nested sequential `when` guards are accepted
   recursively for ordinary register assignments, but should only be generated

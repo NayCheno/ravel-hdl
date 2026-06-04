@@ -108,6 +108,15 @@
       "notes": "Single-entry ready/valid register slice using canonical single-assignment next-state logic; not a FIFO or pipeline gate."
     },
     {
+      "path": "examples/ready_valid_two_slot_buffer.rvl",
+      "status": "limited_current_gate",
+      "validation_commands": [
+        "check",
+        "emit-sv"
+      ],
+      "notes": "Two-slot ready/valid registered buffer using explicit registers and canonical next-state logic; not a memory-backed or full FIFO gate."
+    },
+    {
       "path": "examples/ready_valid_when.rvl",
       "status": "limited_current_gate",
       "validation_commands": [

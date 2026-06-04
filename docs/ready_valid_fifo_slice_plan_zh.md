@@ -29,7 +29,7 @@ propagation。
 
 - two-port sync memory；
 - expression-level / read-side memory method surface，例如 `data.read(...)`；
-- ready/valid registered buffering policy；
+- memory-backed/full FIFO buffering policy beyond explicit-register small gates；
 - count update 中的 protocol arithmetic；
 - full/empty correctness and liveness reasoning。
 
@@ -78,6 +78,17 @@ propagation。
 - `sync_fifo` 不因此毕业，因为 `ports=2`、`data.read(...)` 和 ready/valid
   buffering 仍未实现。
 
+第五个 protocol slice 已完成 explicit-register two-slot buffer gate：
+
+- `examples/ready_valid_two_slot_buffer.rvl` 使用显式 `count` / payload registers
+  表达一个 two-slot registered buffer；
+- accept / consume / simultaneous fire 的更新都通过每个 register 一个
+  canonical next-state assignment 表达；
+- 该 gate 不使用 `memory` declaration、array syntax、two-port RAM 或 read latency
+  modeling；
+- `sync_fifo` 不因此毕业，因为 `ports=2`、`data.read(...)`、memory-backed FIFO 和
+  full FIFO correctness 仍未实现。
+
 这个顺序优于直接实现 FIFO：`param` / constant depth reference 是独立 frontend
 surface，可以用小型 fixture 验证，不需要同时设计 memory ports、ready/valid
 liveness 或 scheduling。
@@ -94,8 +105,9 @@ liveness 或 scheduling。
 5. Decimal-literal param RHS reference（已完成）。
 6. Single-entry ready/valid register slice gate，不使用 memory（已完成）。
 7. Single-port FIFO-like buffer gate，只支持 depth 1 或 fixed depth without
-   two-port RAM；该 gate 必须先单独冻结 data/register state、full/empty
-   update 和 ready/valid handshake boundary，不能直接复用 full FIFO example。
+   two-port RAM（已完成为 two-slot explicit-register buffer）；该 gate 必须先单独冻结
+   data/register state、full/empty update 和 ready/valid handshake boundary，
+   不能直接复用 full FIFO example。
 8. Two-port memory design decision and checker/emitter slice；必须先有端口、
    read/write collision、latency 和 SV lowering policy，不能只因为
    single-port memory gate 已存在就接受 `ports=2`。
@@ -148,8 +160,8 @@ support。
 
 ## Fixed-Depth FIFO-Like Buffer Boundary
 
-single-entry register slice 之后的 first FIFO-adjacent gate 应该仍然是
-registered-buffer gate，而不是 memory-backed FIFO。推荐边界：
+single-entry register slice 之后的 first FIFO-adjacent gate 已作为
+two-slot registered-buffer gate 落地，而不是 memory-backed FIFO。该边界为：
 
 - 使用少量显式 registers 表达 occupancy 和 payload state；
 - `in.ready` / `out.valid` 只由 occupancy 和 downstream ready 组合得到；
@@ -160,10 +172,11 @@ registered-buffer gate，而不是 memory-backed FIFO。推荐边界：
   modeling。
 
 该 gate 的目的不是证明 full FIFO correctness，而是验证比 single-entry
-register slice 多一个 occupancy/state transition 场景。后续实现必须在同一提交补齐：
+register slice 多一个 occupancy/state transition 场景。已完成的实现提交补齐：
 
-- small fixture 的 `check`、`ast-json`、`format` 和 `emit-sv` goldens；
-- checker accepted path 和 relevant duplicate-owner / unsupported boundary tests；
+- `examples/ready_valid_two_slot_buffer.rvl` 的 `check`、`ast-json`、`format` 和
+  `emit-sv` goldens；
+- checker accepted path 通过 current-gate `check` / `check --json` goldens 覆盖；
 - `examples/status.json`、`PROJECT_MANIFEST.json`、`docs/project_status_zh.md`、
   `tests/README.md` 和 validation docs；
 - 明确说明该 gate 不支持 `examples/sync_fifo.rvl`、`ports=2`、`data.read(...)`

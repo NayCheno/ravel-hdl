@@ -80,6 +80,9 @@ SystemVerilog lowering slice.
 `examples/ready_valid_register_slice.rvl` covers a single-entry ready/valid
 registered buffer using canonical single-assignment next-state logic; it is not
 a FIFO or pipeline scheduling gate.
+`examples/ready_valid_two_slot_buffer.rvl` covers a two-slot ready/valid
+registered buffer using explicit registers and canonical next-state logic; it is
+not a memory-backed or full FIFO gate.
 `examples/seq_when_else.rvl` covers the one-level sequential `when/else` slice.
 `examples/seq_when_else_memory.rvl` covers core-style sync memory read/write
 inside mutually exclusive `when/else` branches.
@@ -101,7 +104,8 @@ corresponding `when/else` branch form. Memory method-call syntax remains
 outside the current gate.
 Advanced examples such as `fsm_arbiter.rvl`, `ready_valid_pipeline.rvl`,
 `sync_fifo.rvl`, and `memory_accumulator.rvl` are language-design targets and
-are not yet fully implemented in the seed compiler.
+are not yet fully implemented in the seed compiler; `sync_fifo.rvl` remains
+advanced even though smaller registered-buffer gates now exist.
 Top-level example support status is tracked in `examples/status.json`;
 `examples/invalid/` contains diagnostics fixtures rather than feature-support
 examples.
