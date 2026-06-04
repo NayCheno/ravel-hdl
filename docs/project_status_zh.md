@@ -46,7 +46,7 @@ RavelHDL 是一门人类可读、LLM 易生成、编译器可严格检查的硬�
 - CIRCT/MLIR textual emitter、`firtool` / `circt-opt` 集成、MLIR binding。
 - 可调用真实模型 API 的 LLM repair loop。
 
-`examples/ready_valid_pipeline.rvl`、`examples/sync_fifo.rvl`、`examples/memory_accumulator.rvl` 等 advanced examples 是语言设计目标。它们存在的目的是约束路线图和论文叙事，不代表 seed compiler 已支持；当前 ready/valid 支持只覆盖 `examples/ready_valid_pass.rvl` 这种 passthrough slice、`examples/ready_valid_fire.rvl` 这种 RHS helper slice 和 `examples/ready_valid_when.rvl` 这种 one-level seq guard slice；当前 control-flow 支持覆盖 `examples/seq_when_else.rvl` 这种 one-level `when/else` slice，以及 `examples/nested_seq_when.rvl` 这种一层 nested `when` 普通赋值 slice；当前 memory 支持只覆盖 `examples/single_port_mem.rvl` 和 `examples/guarded_sync_memory.rvl` 这种 single-port read-first slice。
+`examples/fsm_minimal.rvl`、`examples/ready_valid_pipeline.rvl`、`examples/sync_fifo.rvl`、`examples/memory_accumulator.rvl` 等 advanced examples 是语言设计目标。它们存在的目的是约束路线图和论文叙事，不代表 seed compiler 已支持；当前 ready/valid 支持只覆盖 `examples/ready_valid_pass.rvl` 这种 passthrough slice、`examples/ready_valid_fire.rvl` 这种 RHS helper slice 和 `examples/ready_valid_when.rvl` 这种 one-level seq guard slice；当前 control-flow 支持覆盖 `examples/seq_when_else.rvl` 这种 one-level `when/else` slice，以及 `examples/nested_seq_when.rvl` 这种一层 nested `when` 普通赋值 slice；当前 memory 支持只覆盖 `examples/single_port_mem.rvl` 和 `examples/guarded_sync_memory.rvl` 这种 single-port read-first slice。
 
 顶层示例的机器可读状态索引见 `examples/status.json`；`examples/invalid/` 下的文件是 diagnostics fixtures，不是功能支持示例。
 

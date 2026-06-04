@@ -305,6 +305,8 @@ uv run python -m unittest tests.python.test_file_list
 - 首个 gate 必须是 small FSM example，不直接使用 `examples/fsm_arbiter.rvl`。
 - 不引入 CIRCT/MLIR、Verilator 或 Yosys 必需依赖。
 - 不升级 pipeline/FIFO/ready-valid scheduling。
+- `examples/fsm_minimal.rvl` 是首个 small FSM advanced-target seed；在本切片
+  真正实现并补齐 tests 前，它必须继续报告 `RVL0007`，不进入 pass gate。
 
 验收：
 

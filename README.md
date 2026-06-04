@@ -81,9 +81,9 @@ ordinary register assignment.
 `examples/single_port_mem.rvl` is a limited single-port sync memory gate, and
 `examples/guarded_sync_memory.rvl` covers sync memory operations inside that
 one-level guard.
-Advanced examples such as `ready_valid_pipeline.rvl`, `sync_fifo.rvl`, and
-`memory_accumulator.rvl` are language-design targets and are not yet fully
-implemented in the seed compiler.
+Advanced examples such as `fsm_minimal.rvl`, `ready_valid_pipeline.rvl`,
+`sync_fifo.rvl`, and `memory_accumulator.rvl` are language-design targets and
+are not yet fully implemented in the seed compiler.
 Top-level example support status is tracked in `examples/status.json`;
 `examples/invalid/` contains diagnostics fixtures rather than feature-support
 examples.

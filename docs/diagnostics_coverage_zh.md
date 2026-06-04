@@ -52,7 +52,7 @@ Checker taxonomy smoke test 也会被检查为覆盖本矩阵的 checker code �
 | `RVL0004` | unterminated `module` block | `examples/invalid/unterminated_module.rvl` | `tests/golden/check_unterminated_module_parse_error.json` | `unterminated_module_json_reports_parse_phase_diagnostic` |
 | `RVL0005` | sequential `when` nesting is deeper than the supported limit | `examples/invalid/unsupported_nested_seq_when.rvl` | `tests/golden/check_unsupported_nested_seq_when_parse_error.json` | `unsupported_seq_control_blocks_report_parse_diagnostics` |
 | `RVL0006` | unsupported sequential `else` form | `examples/invalid/unsupported_seq_when_else.rvl` | `tests/golden/check_unsupported_seq_when_else_parse_error.json` | `unsupported_seq_control_blocks_report_parse_diagnostics` |
-| `RVL0007` | sequential `match` block is unsupported | `examples/invalid/unsupported_seq_match.rvl`; `examples/invalid/unsupported_seq_match_missing_brace.rvl` | `tests/golden/check_unsupported_seq_match_parse_error.json`; `tests/golden/check_unsupported_seq_match_missing_brace_parse_error.json` | `unsupported_seq_control_blocks_report_parse_diagnostics` |
+| `RVL0007` | sequential `match` block is unsupported | `examples/invalid/unsupported_seq_match.rvl`; `examples/invalid/unsupported_seq_match_missing_brace.rvl`; `examples/fsm_minimal.rvl` | `tests/golden/check_unsupported_seq_match_parse_error.json`; `tests/golden/check_unsupported_seq_match_missing_brace_parse_error.json`; `tests/golden/check_fsm_minimal_parse_error.json` | `unsupported_seq_control_blocks_report_parse_diagnostics`; `advanced_design_target_examples_report_unsupported_diagnostics` |
 
 ## Checker Diagnostics
 

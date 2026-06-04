@@ -74,6 +74,7 @@
     "docs/sync_memory_slice_plan_zh.md",
     "examples/counter.rvl",
     "examples/fsm_arbiter.rvl",
+    "examples/fsm_minimal.rvl",
     "examples/guarded_sync_memory.rvl",
     "examples/invalid/bad_clock_type.rvl",
     "examples/invalid/bad_reg_assignment.rvl",
@@ -211,6 +212,7 @@
     "tests/golden/check_empty_reset.json",
     "tests/golden/check_expected_module_parse_error.json",
     "tests/golden/check_fsm_arbiter_parse_error.json",
+    "tests/golden/check_fsm_minimal_parse_error.json",
     "tests/golden/check_guarded_sync_memory.json",
     "tests/golden/check_helper_operand_type_mismatch.json",
     "tests/golden/check_helper_result_width_mismatch.json",
@@ -297,5 +299,5 @@
     "tests/python/test_validation_doc.py",
     "uv.lock"
   ],
-  "count": 296
+  "count": 298
 }

@@ -455,6 +455,10 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_fsm_arbiter_parse_error.json"),
         ),
         (
+            "examples/fsm_minimal.rvl",
+            include_str!("../../../tests/golden/check_fsm_minimal_parse_error.json"),
+        ),
+        (
             "examples/invalid/expected_module.rvl",
             include_str!("../../../tests/golden/check_expected_module_parse_error.json"),
         ),
@@ -1626,6 +1630,14 @@ fn advanced_design_target_examples_report_unsupported_diagnostics() {
             12,
             "could not parse line 12: state := state == Idle  ? (req0 ? Grant0 : (req1 ? Grant1 : Idle)) :",
             "Use the current module/port/stream/reg/seq/drive subset.",
+        ),
+        (
+            "examples/fsm_minimal.rvl",
+            "parse",
+            "RVL0007",
+            12,
+            "sequential `match` block is not supported at line 12: match state {",
+            "Keep FSM and match-style control flow as design targets until parser/checker/emitter support exists.",
         ),
         (
             "examples/ready_valid_pipeline.rvl",

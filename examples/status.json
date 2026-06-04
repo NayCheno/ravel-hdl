@@ -24,6 +24,12 @@
       "notes": "FSM-specific semantics are not implemented."
     },
     {
+      "path": "examples/fsm_minimal.rvl",
+      "status": "advanced_design_target",
+      "validation_commands": [],
+      "notes": "Minimal future match/FSM seed; current compiler reports RVL0007."
+    },
+    {
       "path": "examples/guarded_sync_memory.rvl",
       "status": "limited_current_gate",
       "validation_commands": [

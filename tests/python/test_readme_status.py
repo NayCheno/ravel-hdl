@@ -18,6 +18,7 @@ LIMITED_GATE_EXAMPLES = {
 }
 
 ADVANCED_TARGETS = {
+    "fsm_minimal.rvl",
     "ready_valid_pipeline.rvl",
     "sync_fifo.rvl",
     "memory_accumulator.rvl",

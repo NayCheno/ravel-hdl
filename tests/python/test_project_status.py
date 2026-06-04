@@ -21,6 +21,7 @@ CURRENT_GATE_EXAMPLES = {
 }
 
 ADVANCED_TARGET_EXAMPLES = {
+    "examples/fsm_minimal.rvl",
     "examples/ready_valid_pipeline.rvl",
     "examples/sync_fifo.rvl",
     "examples/memory_accumulator.rvl",
