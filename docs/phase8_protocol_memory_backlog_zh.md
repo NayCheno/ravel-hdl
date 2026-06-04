@@ -223,6 +223,36 @@ uv run python -m unittest tests.python.test_issue_backlog
 git diff --check
 ```
 
+### P8R-08 冻结 post-register-slice advanced-target 顺序（已完成）
+
+范围：
+
+- 在 P8E-10 single-entry register slice gate 完成后，重新冻结后续
+  advanced-target 顺序，避免把该小 slice 误解为 FIFO、pipeline 或 memory
+  accumulator 的毕业条件。
+- 明确下一批 work items 应先处理 design-freeze 和 diagnostics/golden boundary，
+  而不是直接把 full advanced examples 变成 pass gates。
+- 固定 FIFO / memory / arbiter 的最小后续顺序：先做 fixed-depth single-port
+  FIFO-like buffer design，随后再单独设计 two-port memory、expression-level
+  memory read latency 和 compact arbiter expression。
+- 不新增 compiler behavior，不新增 example，不修改 `examples/status.json`。
+
+验收：
+
+- `docs/ready_valid_fifo_slice_plan_zh.md` 说明 register-slice 之后仍必须先走
+  small FIFO-like buffer / two-port memory / full FIFO review 的分步路线。
+- `docs/project_status_zh.md` 的 open-source readiness checklist 记录 Phase 8
+  post-register-slice order 已冻结，且 advanced examples 仍不是 current gates。
+- 本 backlog 保持 issue-sized task 结构，并继续禁止 CIRCT/MLIR、Verilator 或
+  Yosys 作为必需 validation gate。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_issue_backlog tests.python.test_file_list
+git diff --check
+```
+
 ## Phase 8E：Implementation Candidates
 
 ### P8E-01 增加 module-scope `param` declaration skeleton（已完成）

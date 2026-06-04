@@ -93,9 +93,15 @@ liveness 或 scheduling。
 4. Statement-level `.write(addr, data)` sugar desugar（已完成）。
 5. Decimal-literal param RHS reference（已完成）。
 6. Single-entry ready/valid register slice gate，不使用 memory（已完成）。
-7. Single-port FIFO-like buffer gate，只支持 depth 1 或 fixed depth without two-port RAM。
-8. Two-port memory design decision and checker/emitter slice。
-9. Full `examples/sync_fifo.rvl` graduation review。
+7. Single-port FIFO-like buffer gate，只支持 depth 1 或 fixed depth without
+   two-port RAM；该 gate 必须先单独冻结 data/register state、full/empty
+   update 和 ready/valid handshake boundary，不能直接复用 full FIFO example。
+8. Two-port memory design decision and checker/emitter slice；必须先有端口、
+   read/write collision、latency 和 SV lowering policy，不能只因为
+   single-port memory gate 已存在就接受 `ports=2`。
+9. Expression-level / read-side memory method design；必须先冻结 latency / target
+   register policy，再考虑 `data.read(...)`。
+10. Full `examples/sync_fifo.rvl` graduation review。
 
 每一步都必须独立更新 grammar/AST/parser/checker/emitter/formatter/CLI/golden/tests/docs；
 不能因为某个前置 slice 通过就把 `examples/sync_fifo.rvl` 加入 validation gate。

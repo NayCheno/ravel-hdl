@@ -253,6 +253,7 @@ circt-opt --version
 - [x] Phase 6 protocol / memory readiness work items 已拆分，且不提升当前支持能力声明。
 - [x] Phase 6 entry criteria 已文档化，明确 protocol / memory 进入条件和非目标。
 - [x] Phase 7 control-flow follow-up backlog 已拆分，且不提升 expression-level / full read-side memory method-call surface 或 arbiter-scale FSM 的当前支持能力声明。
+- [x] Phase 8 post-register-slice follow-up 顺序已冻结：single-entry register slice 不会自动毕业 FIFO，后续仍需分别设计 fixed-depth FIFO-like buffer、two-port memory、expression-level memory read latency 和 full FIFO review。
 - [x] One-level `when else`、`else if` parser sugar canonicalization、自然递归 nested `when` 普通赋值、nested sync memory read/write、minimal enum-state `match` / FSM、direct match branch sync memory 和 guarded match branch sync memory 语义决策已文档化，并已作为 limited current gates 实现；statement-level `.write` sugar 已支持，但 expression-level memory read / full memory method-call surface 和 arbiter-scale FSM 仍不支持。
 - [x] Phase 4 canonical formatting contract 已文档化。
 - [x] Phase 4 formatter crate/API 边界已决策并新增 `ravel-format` crate。
