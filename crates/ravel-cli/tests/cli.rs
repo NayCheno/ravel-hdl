@@ -228,6 +228,21 @@ fn check_missing_drive_json_reports_structured_diagnostic() {
 }
 
 #[test]
+fn check_missing_drive_without_json_fails_without_output() {
+    let missing_drive = workspace_path("examples/invalid/missing_drive.rvl");
+    let output = run("ravel", &["check", missing_drive.to_str().unwrap()]);
+
+    assert!(!output.status.success(), "stdout:\n{}", stdout(&output));
+    assert_eq!(stdout(&output), "");
+    let stderr = stderr(&output);
+    assert!(stderr.contains("error[RVL0201]"), "stderr:\n{stderr}");
+    assert!(
+        stderr.contains("output `y` is not driven"),
+        "stderr:\n{stderr}"
+    );
+}
+
+#[test]
 fn check_advanced_example_without_json_returns_parse_error() {
     let advanced_example = workspace_path("examples/ready_valid_pipeline.rvl");
     let output = run("ravel", &["check", advanced_example.to_str().unwrap()]);

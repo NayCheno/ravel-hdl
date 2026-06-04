@@ -638,6 +638,29 @@ cargo test -p ravel-cli --test cli check_advanced_example_without_json_returns_p
 git diff --check
 ```
 
+### G-27 覆盖非 JSON `check` checker-error 不输出 stdout（已完成）
+
+范围：
+
+- 新增 CLI integration test：
+  `check examples/invalid/missing_drive.rvl`。
+- 验证命令失败时 stdout 为空，stderr 保留 `RVL0201` checker diagnostic
+  关键字段。
+- 不修改 checker、CLI 行为或 missing-drive diagnostic payload。
+
+验收：
+
+- 非 JSON `check` 的 parse-error 和 checker-error failure paths 都有 stdout
+  safety 覆盖。
+- `check --json` 的 structured diagnostics contract 保持由既有 test/golden 覆盖。
+
+验证：
+
+```bash
+cargo test -p ravel-cli --test cli check_missing_drive_without_json_fails_without_output
+git diff --check
+```
+
 ## Phase 1：Parser / AST Hardening
 
 ### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态（已完成）
