@@ -66,7 +66,7 @@ cargo test --workspace
 
 - 渲染 `module`、ports、`reg reset`、`seq` 和 `drive`。
 - 保留 raw RHS 字符串。
-- 增加 `tests/golden/counter.rvl` 或 crate-local snapshot 类 golden。
+- 增加 `tests/golden/format_counter.rvl` 或 crate-local snapshot 类 golden。
 
 验收：
 

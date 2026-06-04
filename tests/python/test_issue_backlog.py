@@ -5,8 +5,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 BACKLOG = ROOT / "docs" / "issue_backlog_zh.md"
+BACKLOG_DOCS = [
+    BACKLOG,
+    ROOT / "docs" / "phase4_backlog_zh.md",
+    ROOT / "docs" / "phase6_entry_criteria_zh.md",
+    ROOT / "docs" / "phase7_control_flow_backlog_zh.md",
+]
 ENTRY_HEADING = re.compile(r"^###\s+((?:G|P\d)-\d{2})\s+(.+)$", re.MULTILINE)
 BASH_BLOCK = re.compile(r"```bash\n(.*?)\n```", re.DOTALL)
+PATH_REF = re.compile(r"`((?:docs|examples|tests/golden)/[^`]+)`")
 
 
 def backlog_text() -> str:
@@ -33,6 +40,17 @@ def command_lines(block: str) -> list[str]:
         for line in block.splitlines()
         if line.strip() and not line.strip().startswith("#")
     ]
+
+
+def explicit_path_refs(markdown: str) -> list[str]:
+    paths: list[str] = []
+    for path in PATH_REF.findall(markdown):
+        if "*" in path or "..." in path or "<" in path or ">" in path:
+            continue
+        if Path(path).suffix not in {".csv", ".json", ".md", ".rvl", ".sv", ".toml"}:
+            continue
+        paths.append(path)
+    return paths
 
 
 class IssueBacklogTest(unittest.TestCase):
@@ -71,6 +89,12 @@ class IssueBacklogTest(unittest.TestCase):
 
             for tool in future_tools:
                 self.assertNotIn(tool, commands, f"{issue_id} {title} promotes {tool}")
+
+    def test_backlog_path_references_exist(self) -> None:
+        for backlog in BACKLOG_DOCS:
+            self.assertTrue(backlog.is_file(), backlog)
+            for path in explicit_path_refs(backlog.read_text(encoding="utf-8")):
+                self.assertTrue((ROOT / path).is_file(), f"{backlog}: missing {path}")
 
 
 if __name__ == "__main__":

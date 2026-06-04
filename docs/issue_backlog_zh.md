@@ -773,6 +773,31 @@ uv run python -m unittest tests.python.test_file_list
 git diff --check
 ```
 
+### G-33 校验 repo-local backlog 路径引用（已完成）
+
+范围：
+
+- 扩展 backlog Python unittest，校验 repo-local backlog 文档中显式引用的
+  `docs/`、`examples/` 和 `tests/golden/` 路径存在。
+- 覆盖 `docs/issue_backlog_zh.md`、`docs/phase4_backlog_zh.md`、
+  `docs/phase6_entry_criteria_zh.md` 和
+  `docs/phase7_control_flow_backlog_zh.md`。
+- 忽略通配符和省略号形式的模板路径。
+- 修正 Phase 4 formatter backlog 中已过期的 counter format golden 路径。
+- 不修改 compiler、examples、golden payload 或 backlog 条目语义。
+
+验收：
+
+- 如果 backlog 引用了不存在的已确定 repo 路径，Python unittest 会失败。
+- Phase 4 formatter backlog 与当前 `format_counter` golden 命名保持一致。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_issue_backlog
+git diff --check
+```
+
 ## Phase 1：Parser / AST Hardening
 
 ### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态（已完成）
