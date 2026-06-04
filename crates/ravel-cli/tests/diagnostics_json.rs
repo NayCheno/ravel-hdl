@@ -470,6 +470,12 @@ fn check_json_matches_golden_payloads() {
             ),
         ),
         (
+            "examples/invalid/bad_seq_match_guarded_memory_write_data.rvl",
+            include_str!(
+                "../../../tests/golden/check_bad_seq_match_guarded_memory_write_data.json"
+            ),
+        ),
+        (
             "examples/invalid/bad_seq_match_guarded_memory_enable.rvl",
             include_str!(
                 "../../../tests/golden/check_bad_seq_match_guarded_memory_enable.json"
@@ -1123,6 +1129,13 @@ fn sync_memory_operation_diagnostics_json_preserve_spans_and_hints() {
             "memory `ram` write data type u16 does not match element type u32",
             "Write data must exactly match the memory element type.",
             20,
+        ),
+        (
+            "examples/invalid/bad_seq_match_guarded_memory_write_data.rvl",
+            "RVL0804",
+            "memory `ram` write data type u16 does not match element type u32",
+            "Write data must exactly match the memory element type.",
+            23,
         ),
         (
             "examples/invalid/sync_memory_write_enable_mismatch.rvl",
@@ -2293,6 +2306,10 @@ fn checker_json_covers_current_code_taxonomy() {
         ),
         (
             "examples/invalid/sync_memory_write_data_mismatch.rvl",
+            "RVL0804",
+        ),
+        (
+            "examples/invalid/bad_seq_match_guarded_memory_write_data.rvl",
             "RVL0804",
         ),
         (
