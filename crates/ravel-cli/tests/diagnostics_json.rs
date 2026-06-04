@@ -364,6 +364,10 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_bad_seq_when_condition.json"),
         ),
         (
+            "examples/invalid/bad_seq_else_if_condition.rvl",
+            include_str!("../../../tests/golden/check_bad_seq_else_if_condition.json"),
+        ),
+        (
             "examples/invalid/bad_enum_reset_variant.rvl",
             include_str!("../../../tests/golden/check_bad_enum_reset_variant.json"),
         ),
@@ -1109,28 +1113,31 @@ fn sync_memory_operation_diagnostics_json_preserve_spans_and_hints() {
 
 #[test]
 fn bad_seq_when_condition_json_preserves_span_and_hint() {
-    let payload = payload_for(workspace_path(
-        "examples/invalid/bad_seq_when_condition.rvl",
-    ));
+    for (path, expected_line) in [
+        ("examples/invalid/bad_seq_when_condition.rvl", 10),
+        ("examples/invalid/bad_seq_else_if_condition.rvl", 14),
+    ] {
+        let payload = payload_for(workspace_path(path));
 
-    assert_check_payload_contract(&payload, false);
-    let diagnostic = &payload["diagnostics"][0];
-    assert_eq!(diagnostic["code"], "RVL0310");
-    assert_eq!(diagnostic["severity"], "Error");
-    assert_eq!(
-        diagnostic["message"],
-        "when condition must be bool or one-bit signal, got type u8"
-    );
-    assert_eq!(
-        diagnostic["hint"],
-        "Use a bit/bool condition such as `.fire`, a comparison result, or a one-bit signal."
-    );
+        assert_check_payload_contract(&payload, false);
+        let diagnostic = &payload["diagnostics"][0];
+        assert_eq!(diagnostic["code"], "RVL0310");
+        assert_eq!(diagnostic["severity"], "Error");
+        assert_eq!(
+            diagnostic["message"],
+            "when condition must be bool or one-bit signal, got type u8"
+        );
+        assert_eq!(
+            diagnostic["hint"],
+            "Use a bit/bool condition such as `.fire`, a comparison result, or a one-bit signal."
+        );
 
-    let span = &diagnostic["span"];
-    assert!(span.is_object(), "RVL0310 should include a source span");
-    assert!(normalized_path(&span["file"]).ends_with("examples/invalid/bad_seq_when_condition.rvl"));
-    assert_eq!(span["line"], 10);
-    assert_eq!(span["column"], 1);
+        let span = &diagnostic["span"];
+        assert!(span.is_object(), "RVL0310 should include a source span");
+        assert!(normalized_path(&span["file"]).ends_with(path));
+        assert_eq!(span["line"], expected_line);
+        assert_eq!(span["column"], 1);
+    }
 }
 
 #[test]
@@ -2080,6 +2087,7 @@ fn checker_json_covers_current_code_taxonomy() {
         ("examples/invalid/bad_reset_type.rvl", "RVL0307"),
         ("examples/invalid/missing_reset.rvl", "RVL0308"),
         ("examples/invalid/bad_seq_when_condition.rvl", "RVL0310"),
+        ("examples/invalid/bad_seq_else_if_condition.rvl", "RVL0310"),
         (
             "examples/invalid/unsupported_seq_match_bad_subject.rvl",
             "RVL0311",

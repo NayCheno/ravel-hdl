@@ -50,7 +50,7 @@ Current Phase 0 code taxonomy:
 | `RVL0101`-`RVL0105` | checker | declaration, reset declaration, and enum/state declaration or assignment errors |
 | `RVL0201`-`RVL0205` | checker | module-scope `drive` and output-drive errors |
 | `RVL0301`-`RVL0308` | checker | sequential block clock/reset and `:=` assignment errors |
-| `RVL0310` | checker | sequential `when` condition is not bool or one-bit |
+| `RVL0310` | checker | sequential `when` / `else if` condition is not bool or one-bit |
 | `RVL0311`-`RVL0314` | checker | parsed sequential `match` subject, case-label, and coverage diagnostics for the minimal enum-state FSM gate |
 | `RVL0401`-`RVL0405` | checker | limited `comb` assignment errors |
 | `RVL0501` | checker | RHS undeclared symbol reference; parsed RHS refs are used when available, with raw scanner fallback |

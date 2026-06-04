@@ -1,0 +1,20 @@
+module BadSeqElseIfCondition {
+  input clk: clock;
+  input rst: reset;
+  input cond: bit;
+  input alt: u8;
+  output fired: bit;
+
+  reg seen: bit reset 0;
+
+  seq on rising(clk) reset rst {
+    when cond {
+      seen := 1;
+    }
+    else if alt {
+      seen := 0;
+    }
+  }
+
+  drive fired = seen;
+}

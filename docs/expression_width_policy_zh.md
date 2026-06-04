@@ -157,7 +157,7 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 | `RVL0311`-`RVL0314` | checker | parsed sequential `match` subject, case-label, and coverage diagnostics before executable FSM semantics |
 | `RVL0008` | parser | top-level enum declarations are unsupported |
 | `RVL0009` | parser | unterminated enum block |
-| `RVL0310` | checker | sequential `when` condition must be bool or one-bit signal |
+| `RVL0310` | checker | sequential `when` / `else if` condition must be bool or one-bit signal |
 | `RVL0601` | checker | parsed width helper call shape errors |
 | `RVL0602` | checker | parsed width helper operand type errors |
 | `RVL0603` | checker | non-stream RHS field access is parsed but unsupported until field-level symbols/lowering exist |

@@ -1213,6 +1213,33 @@ uv run python -m unittest discover -s tests/python
 git diff --check
 ```
 
+### P2-28 覆盖 `else if` condition diagnostics（已完成）
+
+范围：
+
+- 新增 `examples/invalid/bad_seq_else_if_condition.rvl`，覆盖 `else if` 条件不是
+  `bool` 或 one-bit signal 的错误路径。
+- 新增 `tests/golden/check_bad_seq_else_if_condition.json`，锁定 `RVL0310`
+  diagnostics JSON payload 和 `else if` 行 span。
+- 扩展 diagnostics JSON CLI owner test、checker code taxonomy、diagnostics
+  coverage matrix 和 prompt contract。
+- 不修改 parser/checker 语义；该切片只补齐刚毕业的 `else if` sugar 错误路径。
+
+验收：
+
+- `RVL0310` 同时覆盖 ordinary `when` 和 canonicalized `else if` condition。
+- 新增 fixture/golden 被 `FILE_LIST.json` 和 diagnostics matrix consistency tests
+  覆盖。
+
+验证：
+
+```bash
+cargo test -p ravel-cli --test diagnostics_json bad_seq_when_condition_json_preserves_span_and_hint
+cargo test -p ravel-cli --test diagnostics_json check_json_matches_golden_payloads
+uv run python -m unittest tests.python.test_diagnostics_coverage_matrix tests.python.test_file_list
+git diff --check
+```
+
 ## Phase 3：SystemVerilog Emitter Hardening
 
 ### P3-01 覆盖 `emit-sv -o` CLI 行为（已完成）
