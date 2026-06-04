@@ -975,6 +975,36 @@ uv run python -m unittest tests.python.test_issue_backlog
 git diff --check
 ```
 
+### G-41 从 examples 状态索引派生 diagnostics JSON current-gate ok 测试（已完成）
+
+范围：
+
+- 将 `crates/ravel-cli/tests/diagnostics_json.rs` 中 counter、ready/valid pass 和
+  limited gates 的 `check --json` ok-payload 空 diagnostics 测试收敛为读取
+  `examples/status.json`。
+- 只派生 `phase0_mvp_gate` / `limited_current_gate` 且声明 `check` validation
+  command 的示例；advanced design targets 不进入 ok payload pass gate。
+- 同步 `docs/diagnostics_coverage_zh.md` 的 Non-Error Payloads owner test 名称、
+  `tests/README.md` 覆盖描述和 Phase 4 backlog 中的测试名引用。
+- 不修改 diagnostics JSON payload、goldens、checker/parser 行为或 validation
+  commands。
+
+验收：
+
+- 新增 current gate 并在 `examples/status.json` 声明 `check` 后，
+  diagnostics JSON ok-payload empty diagnostics test 自动覆盖该 example。
+- diagnostics coverage matrix 不再引用已删除的分散 ok-payload owner tests。
+
+验证：
+
+```bash
+cargo fmt --all --check
+cargo test -p ravel-cli --test diagnostics_json current_gate_check_json_ok_payloads_have_empty_diagnostics
+uv run python -m unittest tests.python.test_diagnostics_coverage_matrix
+uv run python -m unittest tests.python.test_issue_backlog
+git diff --check
+```
+
 ## Phase 1：Parser / AST Hardening
 
 ### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态（已完成）

@@ -115,43 +115,46 @@ fn diagnostic_codes(payload: &Value) -> Vec<String> {
         .collect()
 }
 
-#[test]
-fn check_json_ok_payload_has_empty_diagnostics() {
-    let payload = payload_for(workspace_path("examples/counter.rvl"));
+fn current_gate_examples_with_command(command: &str) -> Vec<String> {
+    let status_path = workspace_path("examples/status.json");
+    let payload: Value = serde_json::from_str(
+        &std::fs::read_to_string(status_path).expect("examples/status.json should be readable"),
+    )
+    .expect("examples/status.json should parse");
+    let entries = payload["examples"]
+        .as_array()
+        .expect("examples/status.json examples should be an array");
+    let mut examples = Vec::new();
 
-    assert_check_payload_contract(&payload, true);
-    assert_eq!(payload["diagnostics"].as_array().unwrap().len(), 0);
+    for entry in entries {
+        let path = entry["path"]
+            .as_str()
+            .expect("example path should be a string");
+        let status = entry["status"]
+            .as_str()
+            .expect("example status should be a string");
+        let commands = entry["validation_commands"]
+            .as_array()
+            .expect("validation_commands should be an array");
+        let is_current_gate = matches!(status, "phase0_mvp_gate" | "limited_current_gate");
+        let has_command = commands.iter().any(|value| value.as_str() == Some(command));
+
+        if is_current_gate && has_command {
+            examples.push(path.to_owned());
+        }
+    }
+
+    assert!(
+        !examples.is_empty(),
+        "examples/status.json should list at least one current gate for `{command}`"
+    );
+    examples
 }
 
 #[test]
-fn ready_valid_check_json_ok_payload_has_empty_diagnostics() {
-    let payload = payload_for(workspace_path("examples/ready_valid_pass.rvl"));
-
-    assert_check_payload_contract(&payload, true);
-    assert_eq!(payload["diagnostics"].as_array().unwrap().len(), 0);
-}
-
-#[test]
-fn current_limited_gate_check_json_ok_payloads_have_empty_diagnostics() {
-    let cases = [
-        "examples/saturating_add.rvl",
-        "examples/ready_valid_fire.rvl",
-        "examples/ready_valid_when.rvl",
-        "examples/seq_when_else.rvl",
-        "examples/seq_when_else_memory.rvl",
-        "examples/seq_else_if.rvl",
-        "examples/nested_seq_when.rvl",
-        "examples/deep_nested_seq_when.rvl",
-        "examples/nested_sync_memory.rvl",
-        "examples/fsm_minimal.rvl",
-        "examples/fsm_memory.rvl",
-        "examples/fsm_memory_guarded.rvl",
-        "examples/guarded_sync_memory.rvl",
-        "examples/single_port_mem.rvl",
-    ];
-
-    for path in cases {
-        let payload = payload_for(workspace_path(path));
+fn current_gate_check_json_ok_payloads_have_empty_diagnostics() {
+    for path in current_gate_examples_with_command("check") {
+        let payload = payload_for_relative(path.as_str());
 
         assert_check_payload_contract(&payload, true);
         assert_eq!(

@@ -1480,7 +1480,7 @@ make validate
 cargo test -p ravel-emit-sv seq_when_else_memory
 cargo test -p ravel-format seq_when_else_memory
 cargo test -p ravel-cli --test cli seq_when_else_memory
-cargo test -p ravel-cli --test diagnostics_json current_limited_gate_check_json_ok_payloads_have_empty_diagnostics
+cargo test -p ravel-cli --test diagnostics_json current_gate_check_json_ok_payloads_have_empty_diagnostics
 uv run python -m unittest tests.python.test_example_status tests.python.test_project_manifest tests.python.test_project_status tests.python.test_readme_status tests.python.test_validation_doc tests.python.test_diagnostics_coverage_matrix
 make validate
 ```
@@ -1513,7 +1513,7 @@ make validate
 cargo test -p ravel-emit-sv fsm_memory_guarded
 cargo test -p ravel-format fsm_memory_guarded
 cargo test -p ravel-cli --test cli fsm_memory_guarded
-cargo test -p ravel-cli --test diagnostics_json current_limited_gate_check_json_ok_payloads_have_empty_diagnostics
+cargo test -p ravel-cli --test diagnostics_json current_gate_check_json_ok_payloads_have_empty_diagnostics
 uv run python -m unittest tests.python.test_example_status tests.python.test_project_manifest tests.python.test_project_status tests.python.test_readme_status tests.python.test_validation_doc tests.python.test_diagnostics_coverage_matrix
 make validate
 ```
