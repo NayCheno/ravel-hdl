@@ -1,0 +1,16 @@
+module ReadMethodSugar {
+  input clk: clock;
+  input rst: reset;
+  input addr: u4;
+  output y: u8;
+
+  reg rdata: u8 reset 0;
+
+  memory ram: sync_mem<u8, depth=16, read_latency=1, ports=1>;
+
+  seq on rising(clk) reset rst {
+    read ram[addr] -> rdata;
+  }
+
+  drive y = rdata;
+}

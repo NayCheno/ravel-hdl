@@ -1310,6 +1310,8 @@ fn parse_seq_statement_into(
         memory_writes.push(write);
     } else if let Some(write) = parse_memory_write_method_call(line, file, line_no)? {
         memory_writes.push(write);
+    } else if let Some(read) = parse_memory_read_method_call(line, file, line_no)? {
+        memory_reads.push(read);
     } else if let Some(read) = parse_memory_read(line, file, line_no)? {
         memory_reads.push(read);
     } else if is_memory_method_call_statement(line) {
@@ -1453,6 +1455,49 @@ fn split_top_level_comma(input: &str) -> Option<(&str, &str)> {
         }
     }
     None
+}
+
+fn parse_memory_read_method_call(
+    line: &str,
+    file: &str,
+    line_no: usize,
+) -> Result<Option<MemoryRead>, ParseError> {
+    let Some(rest) = line.strip_suffix(';') else {
+        return Ok(None);
+    };
+    // Expect: ram.read(addr) -> target
+    let Some((expr_src, target_reg)) = rest.split_once("->") else {
+        return Ok(None);
+    };
+    let expr_src = expr_src.trim();
+    let target_reg = target_reg.trim();
+    if !is_ident(target_reg) {
+        return Ok(None);
+    }
+    let Some((memory, addr)) = parse_memory_read_method_call_source(expr_src) else {
+        return Ok(None);
+    };
+
+    Ok(Some(MemoryRead {
+        memory: memory.to_string(),
+        addr: addr.to_string(),
+        addr_expr: parse_module_rhs_expr(addr),
+        target_reg: target_reg.to_string(),
+        span: Span::line(file, line_no),
+    }))
+}
+
+fn parse_memory_read_method_call_source(expr_src: &str) -> Option<(&str, &str)> {
+    let (memory, rest) = expr_src.split_once(".read(")?;
+    let memory = memory.trim();
+    if !is_ident(memory) {
+        return None;
+    }
+    let addr = rest.strip_suffix(')')?.trim();
+    if addr.is_empty() {
+        return None;
+    }
+    Some((memory, addr))
 }
 
 fn parse_memory_read(
@@ -2055,15 +2100,63 @@ module MatchMemory {
             include_str!("../../../examples/invalid/unsupported_memory_method_statement.rvl"),
             "examples/invalid/unsupported_memory_method_statement.rvl",
         )
-        .expect_err("memory read method-call statements should remain unsupported");
+        .expect_err("memory method-call statement should be rejected");
 
-        match err {
-            ParseError::UnsupportedMemoryMethodCallStatement { line, text } => {
-                assert_eq!(line, 12);
-                assert_eq!(text, "ram.read(addr);");
-            }
-            other => panic!("expected UnsupportedMemoryMethodCallStatement, got {other:?}"),
-        }
+        assert!(matches!(
+            err,
+            ParseError::UnsupportedMemoryMethodCallStatement { .. }
+        ));
+    }
+
+    #[test]
+    fn parses_memory_read_method_call_statement_as_core_read() {
+        let module = parse_module(
+            r#"module MemoryReadMethodSugar {
+  input clk: clock;
+  input rst: reset;
+  input addr: u4;
+  output y: u8;
+
+  memory ram: sync_mem<u8, depth=16, read_latency=1, ports=1>;
+
+  reg rdata: u8 reset 0;
+
+  seq on rising(clk) reset rst {
+    ram.read(addr) -> rdata;
+  }
+
+  drive y = rdata;
+}
+"#,
+            "memory_read_method_sugar.rvl",
+        )
+        .expect("statement-level memory read method should parse as core read");
+
+        let seq = &module.seqs[0];
+        assert_eq!(seq.memory_reads.len(), 1);
+        assert_eq!(seq.memory_reads[0].memory, "ram");
+        assert_eq!(seq.memory_reads[0].addr, "addr");
+        assert_eq!(seq.memory_reads[0].target_reg, "rdata");
+    }
+
+    #[test]
+    fn read_method_rejected_without_target_arrow() {
+        let result = parse_module(
+            r#"module BadReadMethod {
+  input clk: clock;
+  input rst: reset;
+  memory ram: sync_mem<u8, depth=16, read_latency=1, ports=1>;
+  reg rdata: u8 reset 0;
+  output y: u8;
+  seq on rising(clk) reset rst {
+    ram.read(addr);
+  }
+  drive y = rdata;
+}
+"#,
+            "bad_read_method.rvl",
+        );
+        assert!(result.is_err(), "read method without -> target should be rejected");
     }
 
     #[test]
