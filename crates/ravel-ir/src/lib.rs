@@ -29,6 +29,11 @@ pub enum IntentKind {
     Assertion,
     SeqWhen,
     SeqMatch,
+    CombAssign,
+    SeqAssign,
+    MemoryWrite,
+    MemoryRead,
+    MatchArm,
 }
 
 /// One entry in the source-to-RTL trace map.
@@ -202,6 +207,13 @@ pub fn canonicalize(module: Module) -> CanonicalModule {
             "comb_block".to_string(),
             comb.span.clone(),
         );
+        for assign in &comb.assigns {
+            alloc.allocate(
+                IntentKind::CombAssign,
+                format!("comb_assign_{}", assign.lhs),
+                assign.span.clone(),
+            );
+        }
     }
 
     for seq in &module.seqs {
@@ -211,6 +223,15 @@ pub fn canonicalize(module: Module) -> CanonicalModule {
             seq.span.clone(),
             format!("clock={} reset={}", seq.clock, seq.reset),
         );
+        trace_seq_assigns(&seq.assigns, &mut alloc);
+        trace_memory_writes(&seq.memory_writes, &mut alloc);
+        trace_memory_reads(&seq.memory_reads, &mut alloc);
+        for when in &seq.whens {
+            trace_seq_when(when, &mut alloc);
+        }
+        for seq_match in &seq.matches {
+            trace_seq_match(seq_match, &mut alloc);
+        }
     }
 
     for drive in &module.drives {
@@ -236,6 +257,87 @@ pub fn canonicalize(module: Module) -> CanonicalModule {
     }
 }
 
+fn trace_seq_assigns(assigns: &[ravel_ast::SeqAssign], alloc: &mut IdAllocator) {
+    for assign in assigns {
+        alloc.allocate(
+            IntentKind::SeqAssign,
+            format!("seq_assign_{}", assign.lhs),
+            assign.span.clone(),
+        );
+    }
+}
+
+fn trace_memory_writes(writes: &[ravel_ast::MemoryWrite], alloc: &mut IdAllocator) {
+    for write in writes {
+        alloc.allocate(
+            IntentKind::MemoryWrite,
+            format!("write_{}[{}]", write.memory, write.addr),
+            write.span.clone(),
+        );
+    }
+}
+
+fn trace_memory_reads(reads: &[ravel_ast::MemoryRead], alloc: &mut IdAllocator) {
+    for read in reads {
+        alloc.allocate(
+            IntentKind::MemoryRead,
+            format!("read_{}[{}]->{}", read.memory, read.addr, read.target_reg),
+            read.span.clone(),
+        );
+    }
+}
+
+fn trace_seq_when(when: &ravel_ast::SeqWhen, alloc: &mut IdAllocator) {
+    alloc.allocate(
+        IntentKind::SeqWhen,
+        format!("when_{}", when.condition),
+        when.span.clone(),
+    );
+    trace_seq_assigns(&when.assigns, alloc);
+    trace_memory_writes(&when.memory_writes, alloc);
+    trace_memory_reads(&when.memory_reads, alloc);
+    for nested in &when.whens {
+        trace_seq_when(nested, alloc);
+    }
+    if !when.else_assigns.is_empty()
+        || !when.else_memory_writes.is_empty()
+        || !when.else_memory_reads.is_empty()
+    {
+        alloc.allocate(
+            IntentKind::SeqWhen,
+            format!("else_{}", when.condition),
+            when.span.clone(),
+        );
+        trace_seq_assigns(&when.else_assigns, alloc);
+        trace_memory_writes(&when.else_memory_writes, alloc);
+        trace_memory_reads(&when.else_memory_reads, alloc);
+        for nested in &when.else_whens {
+            trace_seq_when(nested, alloc);
+        }
+    }
+}
+
+fn trace_seq_match(seq_match: &ravel_ast::SeqMatch, alloc: &mut IdAllocator) {
+    alloc.allocate(
+        IntentKind::SeqMatch,
+        format!("match_{}", seq_match.subject),
+        seq_match.span.clone(),
+    );
+    for arm in &seq_match.arms {
+        alloc.allocate(
+            IntentKind::MatchArm,
+            format!("arm_{}", arm.label),
+            arm.span.clone(),
+        );
+        trace_seq_assigns(&arm.assigns, alloc);
+        trace_memory_writes(&arm.memory_writes, alloc);
+        trace_memory_reads(&arm.memory_reads, alloc);
+        for when in &arm.whens {
+            trace_seq_when(when, alloc);
+        }
+    }
+}
+
 // ── Stream flattening pass ─────────────────────────────────────────────────
 
 /// Expansion of a single stream port into its constituent signal ports.
@@ -249,13 +351,13 @@ pub struct StreamExpansion {
 /// Expand a `stream name: direction ready_valid<T>` declaration into three
 /// individual port declarations:
 ///
-/// - `name_valid: bit` (output for input streams, input for output streams)
+/// - `name_valid: bit` (same direction as stream)
 /// - `name_ready: bit` (opposite direction)
-/// - `name_data: T`
+/// - `name_data: T` (same direction as stream)
 pub fn expand_stream(stream: &StreamPort, span: &Span) -> StreamExpansion {
     let (valid_dir, ready_dir) = match stream.direction {
-        Direction::Input => (Direction::Output, Direction::Input),
-        Direction::Output => (Direction::Input, Direction::Output),
+        Direction::Input => (Direction::Input, Direction::Output),
+        Direction::Output => (Direction::Output, Direction::Input),
     };
 
     StreamExpansion {
@@ -439,13 +541,12 @@ mod tests {
             span: mk_span(),
         };
         let exp = expand_stream(&stream, &mk_span());
-
         assert_eq!(exp.valid.name, "rx_valid");
-        assert_eq!(exp.valid.direction, Direction::Output); // driven by source
+        assert_eq!(exp.valid.direction, Direction::Input); // driven by source
         assert_eq!(exp.valid.ty, Type::Bit);
 
         assert_eq!(exp.ready.name, "rx_ready");
-        assert_eq!(exp.ready.direction, Direction::Input); // driven by sink
+        assert_eq!(exp.ready.direction, Direction::Output); // driven by sink
         assert_eq!(exp.ready.ty, Type::Bit);
 
         assert_eq!(exp.data.name, "rx_data");
@@ -463,8 +564,8 @@ mod tests {
         };
         let exp = expand_stream(&stream, &mk_span());
 
-        assert_eq!(exp.valid.direction, Direction::Input); // sink drives ready
-        assert_eq!(exp.ready.direction, Direction::Output); // source drives ready
+        assert_eq!(exp.valid.direction, Direction::Output);
+        assert_eq!(exp.ready.direction, Direction::Input);
     }
 
     #[test]

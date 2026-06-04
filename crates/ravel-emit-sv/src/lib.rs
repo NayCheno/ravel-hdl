@@ -3,8 +3,377 @@ use std::collections::HashMap;
 use ravel_ast::{BinaryOp, Direction, Expr, Module, Type, UnaryOp};
 use ravel_diagnostics::Diagnostic;
 
-pub fn check_emit_supported(_module: &Module) -> Vec<Diagnostic> {
-    Vec::new()
+/// Conservative backend support check: traverses the Module AST and flags
+/// expressions / constructs that the emitter cannot lower deterministically.
+/// Returns empty for all current-gate examples.
+pub fn check_emit_supported(module: &Module) -> Vec<Diagnostic> {
+    let mut diags = Vec::new();
+    check_module(module, &mut diags);
+    diags
+}
+
+fn check_module(module: &Module, diags: &mut Vec<Diagnostic>) {
+    for drive in &module.drives {
+        check_expr_opt(&drive.rhs_expr, &drive.rhs, &drive.span, "drive RHS", diags);
+        check_target_ref_opt(
+            &drive.lhs_target,
+            &drive.lhs,
+            &drive.span,
+            "drive LHS",
+            diags,
+        );
+    }
+    for comb in &module.combs {
+        for assign in &comb.assigns {
+            check_expr_opt(
+                &assign.rhs_expr,
+                &assign.rhs,
+                &assign.span,
+                "comb assign RHS",
+                diags,
+            );
+            check_target_ref_opt(
+                &assign.lhs_target,
+                &assign.lhs,
+                &assign.span,
+                "comb assign LHS",
+                diags,
+            );
+        }
+    }
+    for seq in &module.seqs {
+        check_seq_block(seq, diags);
+    }
+}
+
+fn check_seq_block(seq: &ravel_ast::SeqBlock, diags: &mut Vec<Diagnostic>) {
+    for assign in &seq.assigns {
+        check_expr_opt(
+            &assign.rhs_expr,
+            &assign.rhs,
+            &assign.span,
+            "seq assign RHS",
+            diags,
+        );
+        check_target_ref_opt(
+            &assign.lhs_target,
+            &assign.lhs,
+            &assign.span,
+            "seq assign LHS",
+            diags,
+        );
+    }
+    for mem_write in &seq.memory_writes {
+        check_expr_opt(
+            &mem_write.addr_expr,
+            &mem_write.addr,
+            &mem_write.span,
+            "memory write address",
+            diags,
+        );
+        check_expr_opt(
+            &mem_write.data_expr,
+            &mem_write.data,
+            &mem_write.span,
+            "memory write data",
+            diags,
+        );
+        if let Some(ref enable_expr) = mem_write.enable_expr {
+            check_expr(enable_expr, &mem_write.span, "memory write enable", diags);
+        }
+    }
+    for mem_read in &seq.memory_reads {
+        check_expr_opt(
+            &mem_read.addr_expr,
+            &mem_read.addr,
+            &mem_read.span,
+            "memory read address",
+            diags,
+        );
+    }
+    for when in &seq.whens {
+        check_seq_when(when, diags);
+    }
+    for seq_match in &seq.matches {
+        check_seq_match(seq_match, diags);
+    }
+}
+
+fn check_seq_when(when: &ravel_ast::SeqWhen, diags: &mut Vec<Diagnostic>) {
+    check_expr_opt(
+        &when.condition_expr,
+        &when.condition,
+        &when.span,
+        "when condition",
+        diags,
+    );
+    for assign in &when.assigns {
+        check_expr_opt(
+            &assign.rhs_expr,
+            &assign.rhs,
+            &assign.span,
+            "when assign RHS",
+            diags,
+        );
+        check_target_ref_opt(
+            &assign.lhs_target,
+            &assign.lhs,
+            &assign.span,
+            "when assign LHS",
+            diags,
+        );
+    }
+    for mem_write in &when.memory_writes {
+        check_expr_opt(
+            &mem_write.addr_expr,
+            &mem_write.addr,
+            &mem_write.span,
+            "when memory write address",
+            diags,
+        );
+        check_expr_opt(
+            &mem_write.data_expr,
+            &mem_write.data,
+            &mem_write.span,
+            "when memory write data",
+            diags,
+        );
+        if let Some(ref enable_expr) = mem_write.enable_expr {
+            check_expr(
+                enable_expr,
+                &mem_write.span,
+                "when memory write enable",
+                diags,
+            );
+        }
+    }
+    for mem_read in &when.memory_reads {
+        check_expr_opt(
+            &mem_read.addr_expr,
+            &mem_read.addr,
+            &mem_read.span,
+            "when memory read address",
+            diags,
+        );
+    }
+    for nested in &when.whens {
+        check_seq_when(nested, diags);
+    }
+    for assign in &when.else_assigns {
+        check_expr_opt(
+            &assign.rhs_expr,
+            &assign.rhs,
+            &assign.span,
+            "else assign RHS",
+            diags,
+        );
+        check_target_ref_opt(
+            &assign.lhs_target,
+            &assign.lhs,
+            &assign.span,
+            "else assign LHS",
+            diags,
+        );
+    }
+    for mem_write in &when.else_memory_writes {
+        check_expr_opt(
+            &mem_write.addr_expr,
+            &mem_write.addr,
+            &mem_write.span,
+            "else memory write address",
+            diags,
+        );
+        check_expr_opt(
+            &mem_write.data_expr,
+            &mem_write.data,
+            &mem_write.span,
+            "else memory write data",
+            diags,
+        );
+        if let Some(ref enable_expr) = mem_write.enable_expr {
+            check_expr(
+                enable_expr,
+                &mem_write.span,
+                "else memory write enable",
+                diags,
+            );
+        }
+    }
+    for mem_read in &when.else_memory_reads {
+        check_expr_opt(
+            &mem_read.addr_expr,
+            &mem_read.addr,
+            &mem_read.span,
+            "else memory read address",
+            diags,
+        );
+    }
+    for nested in &when.else_whens {
+        check_seq_when(nested, diags);
+    }
+}
+
+fn check_seq_match(seq_match: &ravel_ast::SeqMatch, diags: &mut Vec<Diagnostic>) {
+    for arm in &seq_match.arms {
+        for assign in &arm.assigns {
+            check_expr_opt(
+                &assign.rhs_expr,
+                &assign.rhs,
+                &assign.span,
+                "match arm RHS",
+                diags,
+            );
+            check_target_ref_opt(
+                &assign.lhs_target,
+                &assign.lhs,
+                &assign.span,
+                "match arm LHS",
+                diags,
+            );
+        }
+        for mem_write in &arm.memory_writes {
+            check_expr_opt(
+                &mem_write.addr_expr,
+                &mem_write.addr,
+                &mem_write.span,
+                "match arm memory write address",
+                diags,
+            );
+            check_expr_opt(
+                &mem_write.data_expr,
+                &mem_write.data,
+                &mem_write.span,
+                "match arm memory write data",
+                diags,
+            );
+            if let Some(ref enable_expr) = mem_write.enable_expr {
+                check_expr(
+                    enable_expr,
+                    &mem_write.span,
+                    "match arm memory write enable",
+                    diags,
+                );
+            }
+        }
+        for mem_read in &arm.memory_reads {
+            check_expr_opt(
+                &mem_read.addr_expr,
+                &mem_read.addr,
+                &mem_read.span,
+                "match arm memory read address",
+                diags,
+            );
+        }
+        for when in &arm.whens {
+            check_seq_when(when, diags);
+        }
+    }
+}
+
+fn check_expr_opt(
+    expr_opt: &Option<Expr>,
+    _raw: &str,
+    span: &ravel_span::Span,
+    context: &str,
+    diags: &mut Vec<Diagnostic>,
+) {
+    if let Some(ref expr) = expr_opt {
+        check_expr(expr, span, context, diags);
+    }
+    // If expr_opt is None, the emitter will use the raw string — that's acceptable
+    // as long as the checker has validated the identifiers.
+}
+
+fn check_target_ref_opt(
+    target_opt: &Option<ravel_ast::TargetRef>,
+    _raw: &str,
+    span: &ravel_span::Span,
+    context: &str,
+    diags: &mut Vec<Diagnostic>,
+) {
+    if let Some(ref target) = target_opt {
+        check_target_ref(target, span, context, diags);
+    }
+}
+
+fn check_target_ref(
+    target: &ravel_ast::TargetRef,
+    _span: &ravel_span::Span,
+    _context: &str,
+    _diags: &mut Vec<Diagnostic>,
+) {
+    match target {
+        ravel_ast::TargetRef::Ident(_) => {} // always supported
+        ravel_ast::TargetRef::FieldAccess { .. } => {} // stream field access, supported
+    }
+}
+
+fn check_expr(expr: &Expr, span: &ravel_span::Span, context: &str, diags: &mut Vec<Diagnostic>) {
+    match expr {
+        Expr::Ident(_) | Expr::IntLiteral(_) | Expr::BoolLiteral(_) => {}
+        Expr::Unary { expr: inner, .. } => check_expr(inner, span, context, diags),
+        Expr::Binary { op, lhs, rhs } => {
+            if !is_supported_binary_op(*op) {
+                diags.push(backend_diag(
+                    "RVL0902",
+                    format!("unsupported binary operator `{:?}` in {}: the emitter does not lower this operator to SystemVerilog", op, context),
+                    Some(span.clone()),
+                    Some("Use a supported operator (==, !=, <, <=, >, >=, +, -, *, &, |, ^) or emit the expression as raw text.".into()),
+                ));
+            }
+            check_expr(lhs, span, context, diags);
+            check_expr(rhs, span, context, diags);
+        }
+        Expr::Ternary {
+            cond,
+            when_true,
+            when_false,
+        } => {
+            check_expr(cond, span, context, diags);
+            check_expr(when_true, span, context, diags);
+            check_expr(when_false, span, context, diags);
+        }
+        Expr::FieldAccess { base, .. } => {
+            check_expr(base, span, context, diags);
+        }
+        Expr::Call { callee, args } => {
+            if !is_width_helper(callee) {
+                diags.push(backend_diag(
+                    "RVL0903",
+                    format!("unsupported call `{}` in {}: the emitter only lowers width helpers (zext, sext, trunc)", callee, context),
+                    Some(span.clone()),
+                    Some("Use a width helper (zext/sext/trunc) or emit the expression as raw text.".into()),
+                ));
+            }
+            for arg in args {
+                check_expr(arg, span, context, diags);
+            }
+        }
+        Expr::MethodCall {
+            receiver, method, ..
+        } => {
+            diags.push(backend_diag(
+                "RVL0904",
+                format!("unsupported method call `.{method}()` in {}: the emitter does not lower method-call expressions", context),
+                Some(span.clone()),
+                Some("Use a supported expression form or lower the method call manually.".into()),
+            ));
+            check_expr(receiver, span, context, diags);
+        }
+    }
+}
+
+fn backend_diag(
+    code: &str,
+    message: String,
+    span: Option<ravel_span::Span>,
+    hint: Option<String>,
+) -> Diagnostic {
+    let mut diag = Diagnostic::error(code, message, span);
+    if let Some(h) = hint {
+        diag = diag.with_hint(h).clone();
+    }
+    diag
 }
 
 #[derive(Clone, Debug)]
@@ -780,6 +1149,49 @@ fn lower_expr(expr: &str) -> String {
 mod tests {
     use super::*;
     use serde_json::Value;
+
+    #[test]
+    fn stream_expansion_matches_ready_valid_fields() {
+        // Verify that ravel-ir::expand_stream and ravel-emit-sv::ready_valid_fields
+        use ravel_ast::{Direction, StreamPort, Type};
+        use ravel_span::Span;
+        let span = Span::line("test.rvl", 1);
+
+        for (dir_name, direction, payload_ty) in [
+            ("input", Direction::Input, Type::UInt(8)),
+            ("output", Direction::Output, Type::UInt(16)),
+        ] {
+            let stream = StreamPort {
+                name: "s".into(),
+                direction,
+                payload_ty: payload_ty.clone(),
+                span: span.clone(),
+            };
+            let exp = ravel_ir::expand_stream(&stream, &span);
+            let fields = ready_valid_fields(direction, &payload_ty);
+
+            assert_eq!(fields.len(), 3, "{} stream should have 3 fields", dir_name);
+
+            // valid
+            assert_eq!(
+                exp.valid.direction, fields[0].1,
+                "{} stream valid direction mismatch: IR={:?} emitter={:?}",
+                dir_name, exp.valid.direction, fields[0].1
+            );
+            // ready
+            assert_eq!(
+                exp.ready.direction, fields[1].1,
+                "{} stream ready direction mismatch: IR={:?} emitter={:?}",
+                dir_name, exp.ready.direction, fields[1].1
+            );
+            // data
+            assert_eq!(
+                exp.data.direction, fields[2].1,
+                "{} stream data direction mismatch: IR={:?} emitter={:?}",
+                dir_name, exp.data.direction, fields[2].1
+            );
+        }
+    }
     use std::path::{Path, PathBuf};
 
     fn workspace_path(path: impl AsRef<Path>) -> PathBuf {
@@ -1342,5 +1754,111 @@ endmodule
             emit_systemverilog(&module),
             include_str!("../../../tests/golden/boolean_lowering.sv")
         );
+    }
+
+    // ── check_emit_supported ─────────────────────────────────────────
+
+    #[test]
+    fn backend_check_returns_empty_for_current_gate_counter() {
+        let module = ravel_parser::parse_module(
+            &std::fs::read_to_string(workspace_path("examples/counter.rvl"))
+                .expect("counter.rvl should be readable"),
+            "counter.rvl",
+        )
+        .expect("counter.rvl should parse");
+        let diags = check_emit_supported(&module);
+        assert!(
+            diags.is_empty(),
+            "check_emit_supported should return empty for counter, got {diags:#?}"
+        );
+    }
+
+    #[test]
+    fn backend_check_flags_unsupported_method_call_in_rhs() {
+        use ravel_ast::{Drive, Expr};
+        use ravel_span::Span;
+
+        let mut module = ravel_ast::Module::new("Test", Span::line("test.rvl", 1));
+        module.drives.push(Drive {
+            lhs: "x".into(),
+            lhs_target: Some(ravel_ast::TargetRef::Ident("x".into())),
+            rhs: "ram.read(addr)".into(),
+            rhs_expr: Some(Expr::MethodCall {
+                receiver: Box::new(Expr::Ident("ram".into())),
+                method: "read".into(),
+                args: vec![Expr::Ident("addr".into())],
+            }),
+            span: Span::line("test.rvl", 2),
+        });
+
+        let diags = check_emit_supported(&module);
+        assert!(!diags.is_empty(), "should flag unsupported method call");
+        assert_eq!(diags[0].code, "RVL0904");
+        assert!(diags[0].message.contains("read"));
+    }
+
+    #[test]
+    fn backend_check_flags_unsupported_call_in_rhs() {
+        use ravel_ast::{Drive, Expr};
+        use ravel_span::Span;
+
+        let mut module = ravel_ast::Module::new("Test", Span::line("test.rvl", 1));
+        module.drives.push(Drive {
+            lhs: "x".into(),
+            lhs_target: Some(ravel_ast::TargetRef::Ident("x".into())),
+            rhs: "foo(a)".into(),
+            rhs_expr: Some(Expr::Call {
+                callee: "foo".into(),
+                args: vec![Expr::Ident("a".into())],
+            }),
+            span: Span::line("test.rvl", 2),
+        });
+
+        let diags = check_emit_supported(&module);
+        assert!(!diags.is_empty(), "should flag unsupported call");
+        assert_eq!(diags[0].code, "RVL0903");
+        assert!(diags[0].message.contains("foo"));
+    }
+
+    #[test]
+    fn backend_check_accepts_width_helper_calls() {
+        use ravel_ast::{Drive, Expr};
+        use ravel_span::Span;
+
+        let mut module = ravel_ast::Module::new("Test", Span::line("test.rvl", 1));
+        module.drives.push(Drive {
+            lhs: "x".into(),
+            lhs_target: Some(ravel_ast::TargetRef::Ident("x".into())),
+            rhs: "zext(a, 8)".into(),
+            rhs_expr: Some(Expr::Call {
+                callee: "zext".into(),
+                args: vec![Expr::Ident("a".into()), Expr::IntLiteral("8".into())],
+            }),
+            span: Span::line("test.rvl", 2),
+        });
+
+        let diags = check_emit_supported(&module);
+        assert!(
+            diags.is_empty(),
+            "width helpers should be supported, got {diags:#?}"
+        );
+    }
+
+    #[test]
+    fn backend_check_empty_for_all_current_gates() {
+        for path in current_gate_examples() {
+            let full_path = workspace_path(&path);
+            let module = ravel_parser::parse_module(
+                &std::fs::read_to_string(&full_path)
+                    .unwrap_or_else(|e| panic!("{path} should be readable: {e}")),
+                &path,
+            )
+            .unwrap_or_else(|e| panic!("{path} should parse: {e:?}"));
+            let diags = check_emit_supported(&module);
+            assert!(
+                diags.is_empty(),
+                "check_emit_supported should return empty for current gate {path}, got {diags:#?}"
+            );
+        }
     }
 }
