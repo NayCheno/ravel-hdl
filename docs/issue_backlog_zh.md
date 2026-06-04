@@ -1,6 +1,6 @@
 # RavelHDL Issue Backlog
 
-更新时间：2026-06-03。
+更新时间：2026-06-04。
 
 本文件是 repo-local backlog，用于把 Phase 1-3 后续工作拆成 issue-sized tasks。它不是当前支持能力清单；当前已支持能力仍以 `docs/project_status_zh.md`、`PROJECT_MANIFEST.json` 和测试为准。
 
@@ -745,6 +745,31 @@ git diff --check
 
 ```bash
 cargo test -p ravel-cli --test cli
+git diff --check
+```
+
+### G-32 校验 issue backlog 条目结构（已完成）
+
+范围：
+
+- 新增 Python unittest，校验 `docs/issue_backlog_zh.md` 中每个 issue-sized
+  条目都有唯一 ID。
+- 校验每个条目保留 `范围`、`验收`、`验证` 三段结构。
+- 校验已完成条目包含 fenced bash validation command block。
+- 校验 backlog validation commands 不把 Verilator、Yosys、CIRCT/MLIR 等
+  future toolchain 写成当前 gate。
+- 不修改 compiler、examples、golden payload 或 backlog 条目语义。
+
+验收：
+
+- 新增或调整 backlog 条目时，如果缺少可执行验证说明，Python unittest 会失败。
+- 后续 issue 仍保持小 PR / 原子 commit 可 review 的文档结构。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_issue_backlog
+uv run python -m unittest tests.python.test_file_list
 git diff --check
 ```
 
