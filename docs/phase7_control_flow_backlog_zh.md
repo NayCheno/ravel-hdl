@@ -210,7 +210,7 @@ cargo test -p ravel-cli --test diagnostics_json
 make validate
 ```
 
-### P7C-03 定义更深 nested `when` graduation criteria
+### P7C-03 定义更深 nested `when` graduation criteria（已完成）
 
 范围：
 
@@ -218,11 +218,36 @@ make validate
 - 决定 nested branch 是否纳入 sync memory read/write owner tests。
 - 明确 `RVL0005` 在任意深度支持后是否保留给 malformed deeper forms，或从
   diagnostics taxonomy 中退休。
+- 在 `docs/seq_control_flow_semantics_zh.md` 记录 depth policy、branch statement
+  policy、ownership policy、diagnostic policy 和 formatting policy 的后续决策入口。
 
 验收：
 
 - 新增设计记录，不修改 parser/checker/emitter 行为。
 - 当前 `examples/nested_seq_when.rvl` pass gate 和 deeper unsupported fixture 均保持。
+
+验证：
+
+```bash
+git diff --check
+uv run python -m unittest tests.python.test_file_list
+```
+
+### P7C-04 实现更深 nested `when` 后续切片
+
+范围：
+
+- 只在 P7C-03 的 depth/diagnostic/ownership 决策确认后实施。
+- 如选择固定深度 N，继续保留 `RVL0005` 给超过 N 的 nested `when`。
+- 如选择自然递归，必须同步 retire 或重定义 `RVL0005`。
+- memory operations 只有在 checker/emitter/golden tests 同步落地时才可进入
+  deeper nested branch current support。
+
+验收：
+
+- parser/checker/emitter/formatter/CLI/golden tests 成套落地。
+- `make validate` 通过。
+- 不升级 `match`、FSM、pipeline 或 FIFO。
 
 ## Phase 7D：`match` / FSM 仍为后续研究目标
 

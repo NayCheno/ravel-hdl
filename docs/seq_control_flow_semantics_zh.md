@@ -181,6 +181,31 @@ end
 formatter、SystemVerilog emitter、CLI/golden tests、diagnostics matrix 和状态
 文档。实现前不得把任意深度 nested `when` 写成 current support。
 
+## Deeper Nested `when` Graduation Criteria
+
+更深 nested `when` 仍是后续目标。后续从当前一层 nested limit 升级时，必须先完成
+一个新的 issue-sized 决策切片，而不是直接修改 parser limit。
+
+必须决策：
+
+- depth policy：升级到固定深度 N，还是支持自然递归。
+- branch statement policy：是否允许 sync memory read/write 出现在更深 nested branch。
+- ownership policy：parent/child、sibling nested blocks、nested `when else` 和
+  memory read/write owner 是否继续使用当前保守策略。
+- diagnostic policy：`RVL0005` 是否继续用于超过固定深度，或在自然递归后从 parser
+  taxonomy 中退休并替换为 malformed-control diagnostic。
+- formatting policy：formatter 是否保持显式 block nesting，以及最大缩进/可读性约束。
+
+毕业验收：
+
+- 至少一个 accepted deeper nested example 进入 `examples/` current gate，并拥有
+  `check`、`ast-json`、`format` 和 `emit-sv` goldens。
+- 至少一个 invalid fixture 继续覆盖剩余 unsupported/malformed nested control form，
+  或明确记录 `RVL0005` 退休并同步 diagnostics matrix、prompt contract 和 tests。
+- checker unit tests 覆盖 path-local duplicate、parent/child conflict、sibling conflict、
+  nested condition type error，以及如启用 memory 的 memory owner conflict。
+- `make validate` 必须包含新 gate；advanced FSM、pipeline、FIFO examples 不得因此毕业。
+
 ## Diagnostic Policy
 
 实现 one-level `when else` 后，`RVL0006` 不再表示普通 else branch unsupported。
