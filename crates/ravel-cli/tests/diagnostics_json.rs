@@ -1927,10 +1927,10 @@ fn advanced_design_target_examples_report_unsupported_diagnostics() {
         (
             "examples/sync_fifo.rvl",
             "check",
-            "RVL0801",
-            11,
-            "memory `data` ports=2 is not supported",
-            "The first sync memory slice only supports `ports=1`.",
+            "RVL0605",
+            32,
+            "method call `data.read` is not supported in the current checker slice",
+            "Use a flat signal expression for now; memory method semantics will be enabled in a later sync-memory slice.",
         ),
         (
             "examples/memory_accumulator.rvl",

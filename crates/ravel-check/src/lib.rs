@@ -26,6 +26,7 @@ struct Symbol {
 struct MemoryInfo {
     elem_ty: Type,
     depth: u32,
+    ports: u32,
 }
 
 #[derive(Clone, Debug)]
@@ -190,6 +191,7 @@ impl Checker {
                 MemoryInfo {
                     elem_ty: memory.elem_ty.clone(),
                     depth: memory.depth,
+                    ports: memory.ports,
                 },
             );
         }
@@ -339,7 +341,7 @@ impl Checker {
             .with_hint("The first sync memory slice only supports `read_latency=1`.");
         }
 
-        if memory.ports != 1 {
+        if memory.ports > 2 {
             self.error(
                 "RVL0801",
                 format!(
@@ -348,7 +350,7 @@ impl Checker {
                 ),
                 Some(memory.span.clone()),
             )
-            .with_hint("The first sync memory slice only supports `ports=1`.");
+            .with_hint("The current sync memory slice supports `ports=1` or `ports=2`.");
         }
     }
 
@@ -1469,6 +1471,14 @@ impl Checker {
         operation: &str,
         span: &Span,
     ) {
+        // Multi-port memories (ports >= 2) allow multiple concurrent
+        // operations of the same kind.  Single-port memories still
+        // enforce at-most-one.
+        let max_ops = self.memories.get(name).map(|m| m.ports).unwrap_or(1);
+        if max_ops >= 2 {
+            owners.insert_if_absent(name.to_string(), span.clone());
+            return;
+        }
         if let Some(previous) = owners.insert(name.to_string(), span.clone()) {
             self.report_duplicate_memory_operation(name, operation, &previous, span);
         }
@@ -4401,6 +4411,42 @@ module ReadyValidFireTarget {
     }
 
     #[test]
+    fn accepts_two_port_sync_memory_declaration() {
+        let diagnostics = diagnostics_for(
+            r#"
+module TwoPortMemory {
+  input clk: clock;
+  input rst: reset;
+  input addr_a: u4;
+  input addr_b: u4;
+  input wdata: u8;
+  output y: u8;
+
+  memory ram: sync_mem<u8, depth=16, read_latency=1, ports=2>;
+  reg rdata_a: u8 reset 0;
+  reg rdata_b: u8 reset 0;
+
+  seq on rising(clk) reset rst {
+    read ram[addr_a] -> rdata_a;
+    read ram[addr_b] -> rdata_b;
+  }
+
+  wire result: u8;
+  comb {
+    result = rdata_a;
+  }
+  drive y = result;
+}
+"#,
+        );
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected two-port sync memory to pass, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
     fn accepts_memory_write_method_call_sugar() {
         let diagnostics = diagnostics_for(
             r#"
@@ -4511,7 +4557,7 @@ module BadSyncMemoryParams {
   output y: u32;
 
   reg rdata: u32 reset 0;
-  memory ram: sync_mem<u32, depth=0, read_latency=2, ports=2>;
+  memory ram: sync_mem<u32, depth=0, read_latency=2, ports=3>;
 
   seq on rising(clk) reset rst {
     read ram[0] -> rdata;

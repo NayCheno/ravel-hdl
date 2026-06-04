@@ -27,6 +27,15 @@
       "notes": "Naturally recursive nested sequential when gate for ordinary register assignment."
     },
     {
+      "path": "examples/dual_port_mem.rvl",
+      "status": "limited_current_gate",
+      "validation_commands": [
+        "check",
+        "emit-sv"
+      ],
+      "notes": "Limited two-port sync memory gate; allows independent reads/writes through both ports with a single shared array."
+    },
+    {
       "path": "examples/fsm_arbiter.rvl",
       "status": "advanced_design_target",
       "validation_commands": [],

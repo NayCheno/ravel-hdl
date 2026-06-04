@@ -1,19 +1,6 @@
 {
   "diagnostics": [
     {
-      "code": "RVL0801",
-      "hint": "The first sync memory slice only supports `ports=1`.",
-      "message": "memory `data` ports=2 is not supported",
-      "severity": "Error",
-      "span": {
-        "column": 1,
-        "end": 0,
-        "file": "examples/sync_fifo.rvl",
-        "line": 11,
-        "start": 0
-      }
-    },
-    {
       "code": "RVL0605",
       "hint": "Use a flat signal expression for now; memory method semantics will be enabled in a later sync-memory slice.",
       "message": "method call `data.read` is not supported in the current checker slice",

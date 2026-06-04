@@ -1,0 +1,263 @@
+{
+  "name": "DualPortMem",
+  "ports": [
+    {
+      "name": "clk",
+      "direction": "Input",
+      "ty": "Clock",
+      "span": {
+        "file": "examples/dual_port_mem.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 6,
+        "column": 1
+      }
+    },
+    {
+      "name": "rst",
+      "direction": "Input",
+      "ty": "Reset",
+      "span": {
+        "file": "examples/dual_port_mem.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 7,
+        "column": 1
+      }
+    },
+    {
+      "name": "addr_a",
+      "direction": "Input",
+      "ty": {
+        "UInt": 4
+      },
+      "span": {
+        "file": "examples/dual_port_mem.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 8,
+        "column": 1
+      }
+    },
+    {
+      "name": "addr_b",
+      "direction": "Input",
+      "ty": {
+        "UInt": 4
+      },
+      "span": {
+        "file": "examples/dual_port_mem.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 9,
+        "column": 1
+      }
+    },
+    {
+      "name": "wdata",
+      "direction": "Input",
+      "ty": {
+        "UInt": 8
+      },
+      "span": {
+        "file": "examples/dual_port_mem.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 10,
+        "column": 1
+      }
+    },
+    {
+      "name": "wen",
+      "direction": "Input",
+      "ty": "Bit",
+      "span": {
+        "file": "examples/dual_port_mem.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 11,
+        "column": 1
+      }
+    },
+    {
+      "name": "out_a",
+      "direction": "Output",
+      "ty": {
+        "UInt": 8
+      },
+      "span": {
+        "file": "examples/dual_port_mem.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 12,
+        "column": 1
+      }
+    },
+    {
+      "name": "out_b",
+      "direction": "Output",
+      "ty": {
+        "UInt": 8
+      },
+      "span": {
+        "file": "examples/dual_port_mem.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 13,
+        "column": 1
+      }
+    }
+  ],
+  "streams": [],
+  "regs": [
+    {
+      "name": "rdata_a",
+      "ty": {
+        "UInt": 8
+      },
+      "reset": "0",
+      "span": {
+        "file": "examples/dual_port_mem.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 16,
+        "column": 1
+      }
+    },
+    {
+      "name": "rdata_b",
+      "ty": {
+        "UInt": 8
+      },
+      "reset": "0",
+      "span": {
+        "file": "examples/dual_port_mem.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 17,
+        "column": 1
+      }
+    }
+  ],
+  "wires": [],
+  "memories": [
+    {
+      "name": "ram",
+      "elem_ty": {
+        "UInt": 8
+      },
+      "depth": 16,
+      "read_latency": 1,
+      "ports": 2,
+      "span": {
+        "file": "examples/dual_port_mem.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 15,
+        "column": 1
+      }
+    }
+  ],
+  "combs": [],
+  "seqs": [
+    {
+      "clock": "clk",
+      "reset": "rst",
+      "assigns": [],
+      "memory_writes": [],
+      "memory_reads": [
+        {
+          "memory": "ram",
+          "addr": "addr_a",
+          "target_reg": "rdata_a",
+          "span": {
+            "file": "examples/dual_port_mem.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 23,
+            "column": 1
+          }
+        },
+        {
+          "memory": "ram",
+          "addr": "addr_b",
+          "target_reg": "rdata_b",
+          "span": {
+            "file": "examples/dual_port_mem.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 24,
+            "column": 1
+          }
+        }
+      ],
+      "whens": [
+        {
+          "condition": "wen",
+          "assigns": [],
+          "memory_writes": [
+            {
+              "memory": "ram",
+              "addr": "addr_a",
+              "data": "wdata",
+              "span": {
+                "file": "examples/dual_port_mem.rvl",
+                "start": 0,
+                "end": 0,
+                "line": 21,
+                "column": 1
+              }
+            }
+          ],
+          "memory_reads": [],
+          "span": {
+            "file": "examples/dual_port_mem.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 20,
+            "column": 1
+          }
+        }
+      ],
+      "span": {
+        "file": "examples/dual_port_mem.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 19,
+        "column": 1
+      }
+    }
+  ],
+  "drives": [
+    {
+      "lhs": "out_a",
+      "rhs": "rdata_a",
+      "span": {
+        "file": "examples/dual_port_mem.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 27,
+        "column": 1
+      }
+    },
+    {
+      "lhs": "out_b",
+      "rhs": "rdata_b",
+      "span": {
+        "file": "examples/dual_port_mem.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 28,
+        "column": 1
+      }
+    }
+  ],
+  "assertions": [],
+  "span": {
+    "file": "examples/dual_port_mem.rvl",
+    "start": 0,
+    "end": 0,
+    "line": 5,
+    "column": 1
+  }
+}

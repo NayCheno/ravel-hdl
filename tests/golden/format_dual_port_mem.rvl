@@ -1,0 +1,26 @@
+module DualPortMem {
+  input clk: clock;
+  input rst: reset;
+  input addr_a: u4;
+  input addr_b: u4;
+  input wdata: u8;
+  input wen: bit;
+  output out_a: u8;
+  output out_b: u8;
+
+  reg rdata_a: u8 reset 0;
+  reg rdata_b: u8 reset 0;
+
+  memory ram: sync_mem<u8, depth=16, read_latency=1, ports=2>;
+
+  seq on rising(clk) reset rst {
+    read ram[addr_a] -> rdata_a;
+    read ram[addr_b] -> rdata_b;
+    when wen {
+      write ram[addr_a] := wdata;
+    }
+  }
+
+  drive out_a = rdata_a;
+  drive out_b = rdata_b;
+}

@@ -1,0 +1,29 @@
+// Limited two-port sync memory gate — the current compiler accepts ports=2
+// and allows independent reads/writes through both ports.  This is not a
+// full dual-port RAM with independent clocks; it uses a single shared array
+// with multiple read/write operations in the same always_ff block.
+module DualPortMem {
+  input clk: clock;
+  input rst: reset;
+  input addr_a: u4;
+  input addr_b: u4;
+  input wdata: u8;
+  input wen: bit;
+  output out_a: u8;
+  output out_b: u8;
+
+  memory ram: sync_mem<u8, depth=16, read_latency=1, ports=2>;
+  reg rdata_a: u8 reset 0;
+  reg rdata_b: u8 reset 0;
+
+  seq on rising(clk) reset rst {
+    when wen {
+      write ram[addr_a] := wdata;
+    }
+    read ram[addr_a] -> rdata_a;
+    read ram[addr_b] -> rdata_b;
+  }
+
+  drive out_a = rdata_a;
+  drive out_b = rdata_b;
+}
