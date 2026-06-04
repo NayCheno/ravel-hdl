@@ -172,6 +172,35 @@ register slice 多一个 occupancy/state transition 场景。后续实现必须�
 如果实现需要 guarded sibling assignments、array indexing、multi-port memory 或
 expression-level read，则说明该 fixture 超出 first gate，必须拆回 design issue。
 
+## Two-Port Memory Boundary
+
+`ports=2` 的 first gate 应该是 sync memory primitive 的小切片，而不是 FIFO
+小切片。推荐 first policy：
+
+- declaration 只接受 `ports=2` 和 `read_latency=1` 的 narrow case；
+- statement surface 仍使用 core-style `write memory[addr] := data when enable;`
+  和 `read memory[addr] -> reg;`；
+- 每个 memory 在同一个 sequential owner 下最多一个 write operation 和一个 read
+  operation；
+- collision policy 必须先显式选择，例如 same-address read/write 是 read-first、
+  write-first、undefined，还是 checker diagnostic；
+- SV lowering 必须只针对该 narrow policy 生成 deterministic golden；
+- diagnostics 必须区分 unsupported port count、duplicate read/write、bad address、
+  bad data 和 bad read target。
+
+该 gate 不支持：
+
+- expression-level `memory.read(addr)`；
+- statement-level `read` method call；
+- two write ports 或 two read ports；
+- arbitrary `ports=N`；
+- FIFO full/empty correctness；
+- vendor-specific RAM inference attributes。
+
+two-port memory gate 完成后，`examples/sync_fifo.rvl` 仍不能自动毕业：它还依赖
+read-side method surface、ready/valid FIFO state update 和 full FIFO graduation
+review。
+
 ## Non-Goals For The First Slice
 
 - 不实现 parameter expression evaluation。

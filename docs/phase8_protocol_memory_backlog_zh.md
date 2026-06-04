@@ -283,6 +283,36 @@ uv run python -m unittest tests.python.test_issue_backlog tests.python.test_file
 git diff --check
 ```
 
+### P8R-10 冻结 two-port sync memory first gate（已完成）
+
+范围：
+
+- 冻结 `ports=2` 的第一个 memory implementation candidate，作为 sync memory
+  checker/emitter slice，而不是 FIFO graduation。
+- 约束 first gate 继续使用 core-style sequential memory syntax：最多一个 write
+  operation 和一个 read operation；read latency 仍为 1；read target 仍必须是
+  register。
+- 明确 collision policy、operation ownership、SV lowering 和 diagnostics 必须先
+  文档化并测试；不支持 expression-level `read` method、dual-write、dual-read、
+  arbitrary port counts 或 vendor-specific RAM inference。
+- 不新增 compiler behavior，不修改 advanced examples 的 current status。
+
+验收：
+
+- `docs/ready_valid_fifo_slice_plan_zh.md` 有 two-port memory first gate 的
+  port-count、operation、collision、diagnostics 和 non-goals 边界。
+- 后续 implementation issue 可以独立覆盖 checker/emitter/golden tests，不需要
+  同时支持 `data.read(...)` 或 full FIFO。
+- `examples/sync_fifo.rvl` 仍首先作为 advanced target 留在 diagnostics/golden
+  contract 中，直到 memory read surface 和 FIFO semantics 也完成。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_issue_backlog tests.python.test_file_list
+git diff --check
+```
+
 ## Phase 8E：Implementation Candidates
 
 ### P8E-01 增加 module-scope `param` declaration skeleton（已完成）
