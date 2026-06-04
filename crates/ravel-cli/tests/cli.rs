@@ -830,3 +830,39 @@ fn sv_trace_json_entries_have_valid_line_ranges() {
         );
     }
 }
+
+// ── typed-ast-json ──────────────────────────────────────────────────
+
+fn typed_ast_json_golden_path_for(example_path: &str) -> PathBuf {
+    let stem = Path::new(example_path)
+        .file_stem()
+        .expect("example path should have a file stem")
+        .to_str()
+        .expect("example file stem should be UTF-8");
+    workspace_path(format!("tests/golden/typed_ast_{stem}.json"))
+}
+
+#[test]
+fn typed_ast_json_current_seed_examples_match_goldens() {
+    let refs: &[&str] = &[
+        "examples/counter.rvl",
+        "examples/saturating_add.rvl",
+        "examples/ready_valid_register_slice.rvl",
+        "examples/fsm_priority_arbiter_2.rvl",
+    ];
+    for path in refs {
+        let output = run_from_workspace("ravel", &["typed-ast-json", path]);
+        assert!(output.status.success(), "stderr:\n{}", stderr(&output));
+        let actual: Value =
+            serde_json::from_str(&stdout(&output)).expect("typed-ast-json should be valid JSON");
+        let expected: Value = serde_json::from_str(
+            &std::fs::read_to_string(typed_ast_json_golden_path_for(path))
+                .expect("golden file should be readable"),
+        )
+        .expect("golden should be valid JSON");
+        assert_eq!(
+            actual, expected,
+            "typed-ast-json golden mismatch for {path}"
+        );
+    }
+}

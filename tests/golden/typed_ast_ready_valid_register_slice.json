@@ -1,0 +1,59 @@
+{
+  "assertions": [
+    {
+      "property": "(out.valid == full) && (in.ready == (full ? out.ready : 1))",
+      "property_expr_kind": "Binary { op: And, lhs: Binary { op: Eq, lhs: FieldAccess { base: Ident"
+    },
+    {
+      "property": "out.data == data_q",
+      "property_expr_kind": "Binary { op: Eq, lhs: FieldAccess { base: Ident"
+    }
+  ],
+  "assignments": [
+    {
+      "lhs": "full",
+      "lhs_expr_kind": "Ident",
+      "rhs": "push ? 1 : (pop ? 0 : full)",
+      "rhs_expr_kind": "Ternary { cond: Ident"
+    },
+    {
+      "lhs": "data_q",
+      "lhs_expr_kind": "Ident",
+      "rhs": "push ? in.data : data_q",
+      "rhs_expr_kind": "Ternary { cond: Ident"
+    },
+    {
+      "lhs": "push",
+      "rhs": "in.valid ? in.ready : 0",
+      "rhs_expr_kind": "Ternary { cond: FieldAccess { base: Ident"
+    },
+    {
+      "lhs": "pop",
+      "rhs": "out.valid ? out.ready : 0",
+      "rhs_expr_kind": "Ternary { cond: FieldAccess { base: Ident"
+    }
+  ],
+  "drives": [
+    {
+      "lhs": "in.ready",
+      "lhs_expr_kind": "FieldAccess",
+      "rhs": "full ? out.ready : 1",
+      "rhs_expr_kind": "Ternary { cond: Ident"
+    },
+    {
+      "lhs": "out.valid",
+      "lhs_expr_kind": "FieldAccess",
+      "rhs": "full",
+      "rhs_expr_kind": "Ident"
+    },
+    {
+      "lhs": "out.data",
+      "lhs_expr_kind": "FieldAccess",
+      "rhs": "data_q",
+      "rhs_expr_kind": "Ident"
+    }
+  ],
+  "memory_reads": [],
+  "memory_writes": [],
+  "module": "ReadyValidRegisterSlice"
+}

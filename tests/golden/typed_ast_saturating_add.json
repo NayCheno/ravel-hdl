@@ -1,0 +1,26 @@
+{
+  "assertions": [],
+  "assignments": [
+    {
+      "lhs": "sum",
+      "rhs": "zext(a, 9) + zext(b, 9)",
+      "rhs_expr_kind": "Binary { op: Add, lhs: Call { callee: \"zext\", args: [Ident"
+    },
+    {
+      "lhs": "overflow",
+      "rhs": "sum > 255",
+      "rhs_expr_kind": "Binary { op: Gt, lhs: Ident"
+    }
+  ],
+  "drives": [
+    {
+      "lhs": "y",
+      "lhs_expr_kind": "Ident",
+      "rhs": "overflow ? 255 : trunc(sum, 8)",
+      "rhs_expr_kind": "Ternary { cond: Ident"
+    }
+  ],
+  "memory_reads": [],
+  "memory_writes": [],
+  "module": "SaturatingAdd"
+}

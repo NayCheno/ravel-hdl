@@ -1,0 +1,22 @@
+{
+  "assertions": [],
+  "assignments": [
+    {
+      "lhs": "count",
+      "lhs_expr_kind": "Ident",
+      "rhs": "en ? count + 1 : count",
+      "rhs_expr_kind": "Ternary { cond: Ident"
+    }
+  ],
+  "drives": [
+    {
+      "lhs": "value",
+      "lhs_expr_kind": "Ident",
+      "rhs": "count",
+      "rhs_expr_kind": "Ident"
+    }
+  ],
+  "memory_reads": [],
+  "memory_writes": [],
+  "module": "Counter"
+}
