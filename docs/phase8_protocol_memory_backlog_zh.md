@@ -1,0 +1,249 @@
+# RavelHDL Phase 8 Protocol / Memory / Advanced FSM Backlog
+
+更新时间：2026-06-04。
+
+本文把当前仍处于 `advanced_design_target` 的四个顶层 examples 拆成后续
+issue-sized tasks：
+
+- `examples/ready_valid_pipeline.rvl`
+- `examples/sync_fifo.rvl`
+- `examples/memory_accumulator.rvl`
+- `examples/fsm_arbiter.rvl`
+
+权威状态仍以 `docs/project_status_zh.md`、`PROJECT_MANIFEST.json`、
+`examples/status.json` 和实际 CLI/tests 为准。本文件只描述后续工作，不把
+advanced examples 提升为当前支持能力。
+
+## Entry Criteria
+
+进入本 backlog 前必须保持：
+
+- `make validate` 和 `make docker-validate` 在当前 baseline 通过；
+- `examples/status.json` 仍把 pipeline、FIFO、memory accumulator 和
+  arbiter-scale FSM 标为 `advanced_design_target`；
+- current limited gates 的 check / emit-sv / format / ast-json / diagnostics
+  goldens 继续从 `examples/status.json` 派生；
+- 不引入 CIRCT/MLIR、Verilator 或 Yosys 作为必需 gate；
+- 不把真实 LLM provider 接入和 protocol/memory/FSM 语义混在同一个提交中。
+
+## Non-Goals
+
+- 不直接把 `examples/ready_valid_pipeline.rvl` 整体毕业为 compiler gate。
+- 不直接把 `examples/sync_fifo.rvl` 整体毕业为 compiler gate。
+- 不直接把 `examples/memory_accumulator.rvl` 整体毕业为 compiler gate。
+- 不直接把 `examples/fsm_arbiter.rvl` 整体毕业为 compiler gate。
+- 不在第一批切片中实现 scheduling/liveness/QoR 分析。
+- 不把 memory method-call surface 和 core-style sync memory surface 混成同一变更。
+
+## Phase 8R：Graduation Planning
+
+### P8R-01 建立 Phase 8 advanced-target backlog（已完成）
+
+范围：
+
+- 新增本 backlog，显式列出剩余 advanced top-level examples。
+- 把 pipeline、FIFO、memory accumulator 和 arbiter-scale FSM 拆成后续
+  issue-sized tasks。
+- 同步 repo-local backlog 结构测试，使本文件也受 reviewable shape 约束。
+- 不修改 parser、checker、formatter、emitter、examples/status 或 golden payload。
+
+验收：
+
+- 后续 advanced-target 工作有可引用的 Phase 8 任务边界。
+- 本文件中的 issue entries 包含 `范围：`、`验收：` 和 `验证：`。
+- validation command blocks 不引入 CIRCT/MLIR、Verilator 或 Yosys 必需 gate。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_issue_backlog tests.python.test_file_list
+git diff --check
+```
+
+### P8R-02 冻结 ready/valid pipeline primitive 切片
+
+范围：
+
+- 只设计第一个 pipeline-related vertical slice，例如 parser-only `pipeline`
+  skeleton 或单一 stage metadata preservation。
+- 明确是否允许 stage-local temporaries、stage valid tracking、ready propagation 和
+  reset interaction。
+- 明确 `valid(s2)`、registered backpressure 和 initiation interval 不进入第一切片。
+- 不修改 compiler 行为；实现必须另开 P8E 条目。
+
+验收：
+
+- 有明确 grammar / AST / checker / emitter / formatter / CLI/golden checklist。
+- `examples/ready_valid_pipeline.rvl` 仍保持 advanced design target，直到全部 gate
+  和文档完成。
+- 第一实现切片小到一个 PR 可 review，且不会自动毕业 FIFO。
+
+验证：
+
+```bash
+git diff --check
+uv run python -m unittest tests.python.test_file_list
+```
+
+### P8R-03 冻结 FIFO / registered buffer 切片顺序
+
+范围：
+
+- 拆分 `examples/sync_fifo.rvl` 的阻塞点：`param` declaration、parameterized
+  memory depth、two-port memory、ready/valid buffering、method-call memory surface。
+- 决定第一个可交付切片是 `param` skeleton、single-entry buffer，还是
+  ready/valid register slice。
+- 明确 multi-port memory 和 full FIFO correctness 不进入第一切片。
+- 不修改 compiler 行为；实现必须另开 P8E 条目。
+
+验收：
+
+- FIFO 后续实现顺序不依赖一次性支持整个 example。
+- `examples/sync_fifo.rvl` 继续不作为 current pass gate。
+- 每个后续实现条目都能绑定单独 diagnostics/golden tests。
+
+验证：
+
+```bash
+git diff --check
+uv run python -m unittest tests.python.test_file_list
+```
+
+### P8R-04 冻结 memory method-call surface 切片
+
+范围：
+
+- 明确 `ram.read(addr)` / `ram.write(addr, data)` 是否作为 core-style
+  read/write syntax 的 frontend sugar。
+- 决定 read latency、read target、write enable、address width 和 data width 如何复用
+  `RVL0801`-`RVL0807`。
+- 明确 `examples/memory_accumulator.rvl` 中的 expression-level read 与 sequential
+  read target 不是同一小切片。
+- 不修改 compiler 行为；实现必须另开 P8E 条目。
+
+验收：
+
+- memory method-call 后续设计不会绕过当前 sync memory checker policy。
+- `examples/memory_accumulator.rvl` 继续不作为 current pass gate。
+- 第一实现切片不同时引入 memory accumulator control-flow。
+
+验证：
+
+```bash
+git diff --check
+uv run python -m unittest tests.python.test_file_list
+```
+
+### P8R-05 冻结 arbiter-scale FSM expression boundary
+
+范围：
+
+- 拆分 `examples/fsm_arbiter.rvl` 的阻塞点：enum declaration、compound enum
+  expression typing、multi-line ternary parsing、assert policy 和 grant mutual
+  exclusion semantics。
+- 决定是否先支持 enum-valued ternary expression，还是要求显式 `match` gate。
+- 明确 `assert never` 仍不是 formal lowering gate，除非有单独 diagnostics/emitter
+  policy。
+- 不修改 compiler 行为；实现必须另开 P8E 条目。
+
+验收：
+
+- arbiter-scale FSM 不会因为 minimal FSM gates 已存在而自动毕业。
+- 后续 enum-expression 支持有独立 parser/checker/emitter/golden tests。
+- assertion policy 不与 FSM expression work 混在同一提交。
+
+验证：
+
+```bash
+git diff --check
+uv run python -m unittest tests.python.test_file_list
+```
+
+## Phase 8E：Implementation Candidates
+
+### P8E-01 增加 module-scope `param` declaration skeleton
+
+范围：
+
+- 为 `param NAME: type = literal;` 增加 parser/AST/formatter skeleton。
+- checker 先明确 unsupported 或 constant-only policy，不解析任意 expression。
+- 不把 parameterized memory depth、FIFO 或 `examples/sync_fifo.rvl` 毕业为 gate。
+
+验收：
+
+- parser unit tests 覆盖 module-scope param declaration。
+- ast-json/formatter behavior 如有用户可见变化，必须有 golden tests。
+- `examples/sync_fifo.rvl` 仍可因后续未实现能力失败。
+
+验证：
+
+```bash
+cargo test -p ravel-parser
+cargo test -p ravel-format
+cargo test -p ravel-cli --test cli
+git diff --check
+```
+
+### P8E-02 增加 memory method-call statement unsupported diagnostics
+
+范围：
+
+- 对 `data.write(...)` 这类 statement-level method call 提供稳定 unsupported
+  diagnostics，而不是泛化 bad-line parse error。
+- 不实现 method-call memory semantics，不改变 core-style `write ram[addr]`
+  支持能力。
+- 不把 FIFO 或 memory accumulator 毕业为 gate。
+
+验收：
+
+- invalid fixture 和 JSON golden 锁定 statement-level method-call unsupported code。
+- diagnostics matrix 和 prompt contract 同步。
+- existing `RVL0605` RHS method-call diagnostic 边界保持清晰。
+
+验证：
+
+```bash
+cargo test -p ravel-parser
+cargo test -p ravel-cli --test diagnostics_json
+uv run python -m unittest tests.python.test_diagnostics_coverage_matrix
+git diff --check
+```
+
+### P8E-03 增加 enum-valued ternary expression typing slice
+
+范围：
+
+- 在 parsed expression checker 中支持同一 enum type 的 ternary branches。
+- 不支持 multi-line ternary parsing、不支持 arbitrary FSM transition analysis、不支持
+  `assert never` formal lowering。
+- 不把 `examples/fsm_arbiter.rvl` 毕业为 gate，除非后续 parser/emitter/golden
+  条件也满足。
+
+验收：
+
+- checker unit tests 覆盖 enum-valued ternary accepted 和 branch mismatch errors。
+- emitter 对 enum-valued ternary 有 explicit lowering contract 或明确 unsupported
+  diagnostic。
+- project status 仍区分 minimal FSM gates 和 arbiter-scale target。
+
+验证：
+
+```bash
+cargo test -p ravel-check
+cargo test -p ravel-emit-sv
+cargo test -p ravel-cli --test diagnostics_json
+git diff --check
+```
+
+## Parking Lot
+
+以下仍然不是 Phase 8 first slices：
+
+- full ready/valid pipeline scheduling；
+- full FIFO correctness/liveness proof；
+- multi-port memory and vendor-specific RAM inference;
+- memory accumulator with expression-level read latency modeling;
+- arbiter-scale FSM graduation as a single commit;
+- Verilator/Yosys simulation gates;
+- CIRCT/MLIR backend;
+- real model client integration.

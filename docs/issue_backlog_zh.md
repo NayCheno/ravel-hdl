@@ -2523,7 +2523,9 @@ git diff --check
 ## Parking Lot：Phase 4+
 
 Phase 4+ 和 Phase 6 readiness 的下一批 issue-sized tasks 已拆到
-`docs/phase4_backlog_zh.md`。`examples/ready_valid_pass.rvl`、
+`docs/phase4_backlog_zh.md`；剩余 advanced protocol / memory / arbiter-scale
+FSM targets 已拆到 `docs/phase8_protocol_memory_backlog_zh.md`。
+`examples/ready_valid_pass.rvl`、
 `examples/ready_valid_fire.rvl`、`examples/ready_valid_when.rvl`、
 `examples/seq_when_else.rvl`、`examples/seq_else_if.rvl`、`examples/nested_seq_when.rvl`、
 `examples/deep_nested_seq_when.rvl`、

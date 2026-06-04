@@ -10,11 +10,13 @@ BACKLOG_DOCS = [
     ROOT / "docs" / "phase4_backlog_zh.md",
     ROOT / "docs" / "phase6_entry_criteria_zh.md",
     ROOT / "docs" / "phase7_control_flow_backlog_zh.md",
+    ROOT / "docs" / "phase8_protocol_memory_backlog_zh.md",
 ]
 ISSUE_BACKLOG_DOCS = [
     BACKLOG,
     ROOT / "docs" / "phase4_backlog_zh.md",
     ROOT / "docs" / "phase7_control_flow_backlog_zh.md",
+    ROOT / "docs" / "phase8_protocol_memory_backlog_zh.md",
 ]
 ENTRY_HEADING = re.compile(r"^###\s+((?:G|P\d[A-Z]?)-\d{2})\s+(.+)$", re.MULTILINE)
 BASH_BLOCK = re.compile(r"```bash\n(.*?)\n```", re.DOTALL)
