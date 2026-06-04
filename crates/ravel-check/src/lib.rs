@@ -446,22 +446,6 @@ impl Checker {
                 if has_structural_error {
                     continue;
                 }
-
-                if !seq_match_has_memory_operations(seq_match) {
-                    continue;
-                }
-
-                self.error(
-                    "RVL0309",
-                    format!(
-                        "sequential `match` on `{}` uses memory operations that are not supported by current FSM lowering",
-                        seq_match.subject
-                    ),
-                    Some(seq_match.span.clone()),
-                )
-                .with_hint(
-                    "Keep memory operations outside `match` until match memory lowering has golden tests.",
-                );
             }
         }
     }
@@ -2925,28 +2909,6 @@ fn is_simple_ident(value: &str) -> bool {
     chars.all(|ch| ch.is_ascii_alphanumeric() || ch == '_')
 }
 
-fn seq_match_has_memory_operations(seq_match: &ravel_ast::SeqMatch) -> bool {
-    seq_match
-        .arms
-        .iter()
-        .any(seq_match_arm_has_memory_operations)
-}
-
-fn seq_match_arm_has_memory_operations(arm: &ravel_ast::SeqMatchArm) -> bool {
-    !arm.memory_writes.is_empty()
-        || !arm.memory_reads.is_empty()
-        || arm.whens.iter().any(seq_when_has_memory_operations)
-}
-
-fn seq_when_has_memory_operations(when: &ravel_ast::SeqWhen) -> bool {
-    !when.memory_writes.is_empty()
-        || !when.memory_reads.is_empty()
-        || !when.else_memory_writes.is_empty()
-        || !when.else_memory_reads.is_empty()
-        || when.whens.iter().any(seq_when_has_memory_operations)
-        || when.else_whens.iter().any(seq_when_has_memory_operations)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -3041,12 +3003,13 @@ module EnumStateAssign {
     }
 
     #[test]
-    fn reports_seq_match_memory_surface_as_unsupported_checker_surface() {
-        let diagnostics = diagnostics_for(include_str!(
-            "../../../examples/invalid/unsupported_seq_match_skeleton.rvl"
-        ));
+    fn accepts_seq_match_memory_surface_when_operations_are_valid() {
+        let diagnostics = diagnostics_for(include_str!("../../../examples/fsm_memory.rvl"));
 
-        assert!(codes(&diagnostics).contains(&"RVL0309"));
+        assert!(
+            diagnostics.is_empty(),
+            "expected match memory surface to check, got {diagnostics:#?}"
+        );
     }
 
     #[test]
@@ -3157,7 +3120,6 @@ module NonExhaustiveMatch {
 "#,
         );
         assert!(codes(&diagnostics).contains(&"RVL0314"));
-        assert!(!codes(&diagnostics).contains(&"RVL0309"));
     }
 
     #[test]
@@ -3190,7 +3152,6 @@ module BadMatchBranchTarget {
 "#,
         );
         assert!(codes(&bad_target).contains(&"RVL0303"));
-        assert!(!codes(&bad_target).contains(&"RVL0309"));
 
         let bad_enum_variant = diagnostics_for(
             r#"
@@ -3220,7 +3181,6 @@ module BadMatchBranchEnum {
 "#,
         );
         assert!(codes(&bad_enum_variant).contains(&"RVL0105"));
-        assert!(!codes(&bad_enum_variant).contains(&"RVL0309"));
     }
 
     #[test]
@@ -3254,7 +3214,6 @@ module DuplicateMatchBranchAssignment {
 "#,
         );
         assert!(codes(&duplicate_in_arm).contains(&"RVL0305"));
-        assert!(!codes(&duplicate_in_arm).contains(&"RVL0309"));
 
         let cross_arm_assignments = diagnostics_for(
             r#"
@@ -3284,7 +3243,6 @@ module CrossArmAssignments {
 "#,
         );
         assert!(!codes(&cross_arm_assignments).contains(&"RVL0305"));
-        assert!(!codes(&cross_arm_assignments).contains(&"RVL0309"));
     }
 
     #[test]
@@ -3322,7 +3280,6 @@ module MatchMemoryDataMismatch {
 "#,
         );
         assert!(codes(&data_mismatch).contains(&"RVL0804"));
-        assert!(!codes(&data_mismatch).contains(&"RVL0309"));
 
         let duplicate_write = diagnostics_for(
             r#"
@@ -3358,7 +3315,6 @@ module MatchMemoryDuplicateWrite {
 "#,
         );
         assert!(codes(&duplicate_write).contains(&"RVL0807"));
-        assert!(!codes(&duplicate_write).contains(&"RVL0309"));
 
         let cross_arm_writes = diagnostics_for(
             r#"
@@ -3394,7 +3350,6 @@ module MatchMemoryCrossArmWrites {
 "#,
         );
         assert!(!codes(&cross_arm_writes).contains(&"RVL0807"));
-        assert!(codes(&cross_arm_writes).contains(&"RVL0309"));
     }
 
     #[test]

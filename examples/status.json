@@ -33,6 +33,15 @@
       "notes": "Minimal enum-state sequential match/FSM slice; larger arbiter FSMs remain advanced targets."
     },
     {
+      "path": "examples/fsm_memory.rvl",
+      "status": "limited_current_gate",
+      "validation_commands": [
+        "check",
+        "emit-sv"
+      ],
+      "notes": "Match branch sync memory read/write slice; memory method-call surface and larger FSMs remain advanced targets."
+    },
+    {
       "path": "examples/guarded_sync_memory.rvl",
       "status": "limited_current_gate",
       "validation_commands": [

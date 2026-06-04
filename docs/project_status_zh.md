@@ -26,13 +26,13 @@ RavelHDL 是一门人类可读、LLM 易生成、编译器可严格检查的硬�
 
 - `wire` / `comb` 是 v0.1 limited seed surface：parser/AST 接收 `wire name: type;` 和 `comb { lhs = rhs; }`，checker 检查 LHS 是否为已声明 wire、是否重复赋值、是否错误赋给 output/reg/input，并对 RHS 做保守未声明标识符扫描和当前 parsed expression 小切片检查；SystemVerilog emitter 生成 wire declaration 和 `always_comb`。多数 RHS 语义仍是 raw string，没有完整表达式 parser、完整宽度/类型检查、latch 分析或综合 gate。
 - `assert` 目前只是 parser/AST skeleton；checker 不检查 property 语义，SystemVerilog emitter 仅保留为注释，不等价于 formal assertion 支持，也不是当前 validation gate。
-- module-scope `enum` declaration 和 minimal enum-state sequential `match` / FSM slice 已进入 parser/AST/checker/formatter/ast-json/SystemVerilog emission，当前 gate 是 `examples/fsm_minimal.rvl`；checker 检查 duplicate enum / duplicate variant、unknown enum reg type、enum reset variant、direct enum register assignment variant（`RVL0105`，含 parsed `match` branch 内的直接 enum assignment）、branch-local match assignment ownership（`RVL0305`）、parsed `match` branch sync-memory diagnostics（`RVL0802`-`RVL0807`）以及 parsed `match` subject/case-label/coverage 结构性错误（`RVL0311`-`RVL0314`）；parsed `match` branch memory operations 仍报告 `RVL0309`，直到 match memory lowering 有独立 golden tests；compound enum expression、arbiter-scale FSM semantics 和 match branch memory SV lowering 仍未实现。
+- module-scope `enum` declaration 和 minimal enum-state sequential `match` / FSM slice 已进入 parser/AST/checker/formatter/ast-json/SystemVerilog emission，当前 gates 是 `examples/fsm_minimal.rvl` 和 `examples/fsm_memory.rvl`；checker 检查 duplicate enum / duplicate variant、unknown enum reg type、enum reset variant、direct enum register assignment variant（`RVL0105`，含 parsed `match` branch 内的直接 enum assignment）、branch-local match assignment ownership（`RVL0305`）、parsed `match` branch sync-memory diagnostics（`RVL0802`-`RVL0807`）以及 parsed `match` subject/case-label/coverage 结构性错误（`RVL0311`-`RVL0314`）；`examples/fsm_memory.rvl` 覆盖 direct match branch sync memory read/write lowering；compound enum expression、arbiter-scale FSM semantics、memory method-call surface 和更复杂的 FSM/memory integration 仍未实现。
 - `tests/golden/counter.sv` 覆盖 counter-class subset；`tests/golden/limited_wire_comb_assert.sv` 只锁定 limited emitter contract，不代表 formal assertion lowering 或 advanced example 可综合。
 - `ravel-format` library crate 已能把 counter-class、current limited gate examples 和 limited `wire` / `comb` / `assert` AST 渲染为 canonical source；CLI `format` 目前只做 stdout preview，不写回文件。
 - `ravel-ast` / `ravel-parser` 已有 internal seed `Expr` AST、assignment target ref AST、identifier reference walker 和 `parse_expr` API；assignment AST nodes 会在可解析时携带 serde-skipped parsed RHS 和 target refs。`parse_expr` 已有 field access 和 method-call AST foundation；declared ready/valid stream fields 与 RHS `.fire` helper 已进入 minimal passthrough slice，其他 RHS field access 报告 `RVL0603`，其他 LHS field target 报告 `RVL0604`，RHS method call 报告 `RVL0605`。`ast-json` 仍只暴露 raw RHS 和 raw LHS，checker 已优先使用 parsed RHS refs、验证 `zext` / `sext` / `trunc` call shape、operand type 和 width direction、推导 direct helper-call result type 以检查 assignment compatibility、检查 direct integer literal 是否能放入 `bit` / `uN` assignment target、检查十进制 reset literal 是否能放入 `bit` / `uN` / `iN` register、检查 simple identifier assignment compatibility、推导 exact-match binary arithmetic result type、检查 comparison operands 和 unsigned contextual integer literals、检查 ternary condition / branch types 以及 ternary unsigned contextual integer literals、检查 boolean operator operands，并保留 raw fallback；emitter 已 lower direct `zext` / `sext` / `trunc(identifier, width)` RHS、supported `+` / `-` binary helper expressions、supported comparison expressions、supported ternary expressions、supported boolean expressions、declared ready/valid stream fields 和 RHS `.fire` helper，其余 RHS 仍保持 raw string 或被 checker 拒绝。`examples/saturating_add.rvl` 已有 checked SystemVerilog golden gate。
-- `seq` 内的一层 `when expr { ... }`、`when expr { ... } else { ... }` 和一层 nested `when` guard 已支持：条件必须是 `bool` 或 one-bit signal，错误使用 `RVL0310`；top-level `when` branch 内目前支持普通 seq assignment 和 sync memory read/write，nested branch 的当前 gate 只覆盖普通 seq assignment；同一个 `when/else` 的 true/else branch 可互斥赋值同一 register 或使用同一 sync memory read/write owner，但 top-level/sibling/parent-child owner 仍冲突；不支持更深 nested `when`、`else if` 或超过 `fsm_minimal` 的 full `match` / FSM surface。当前 gates 是 `examples/ready_valid_when.rvl`、`examples/seq_when_else.rvl`、`examples/nested_seq_when.rvl`、`examples/fsm_minimal.rvl` 和 `examples/guarded_sync_memory.rvl`。
+- `seq` 内的一层 `when expr { ... }`、`when expr { ... } else { ... }` 和一层 nested `when` guard 已支持：条件必须是 `bool` 或 one-bit signal，错误使用 `RVL0310`；top-level `when` branch 内目前支持普通 seq assignment 和 sync memory read/write，nested branch 的当前 gate 只覆盖普通 seq assignment；同一个 `when/else` 的 true/else branch 可互斥赋值同一 register 或使用同一 sync memory read/write owner，但 top-level/sibling/parent-child owner 仍冲突；不支持更深 nested `when`、`else if` 或超过 `fsm_minimal` / `fsm_memory` 的 full `match` / FSM surface。当前 gates 是 `examples/ready_valid_when.rvl`、`examples/seq_when_else.rvl`、`examples/nested_seq_when.rvl`、`examples/fsm_minimal.rvl`、`examples/fsm_memory.rvl` 和 `examples/guarded_sync_memory.rvl`。
 - `stream name: input|output ready_valid<T>;` 的 minimal register-free passthrough 已支持：checker 注册 `.valid` / `.ready` / `.data` field-level symbols，RHS `.fire` helper 推导为 `bit`，使用 `RVL0701`-`RVL0706` 报告 unknown field、wrong direction、missing module-owned field drive、bare stream RHS、duplicate field drive 和 `.fire` 非 RHS 用法；SystemVerilog emitter flatten 为 `stream_field` ports，并把 `stream.fire` RHS lower 为 `stream_valid && stream_ready`。当前 gates 是 `examples/ready_valid_pass.rvl`、`examples/ready_valid_fire.rvl` 和 `examples/ready_valid_when.rvl`，不是 pipeline/FIFO gate。
-- `memory name: sync_mem<T, depth=N, read_latency=1, ports=1>;` 的 first single-port read-first slice 已支持：`seq` 内可使用 `write ram[addr] := data when enable;` 和 `read ram[addr] -> reg;`，也可放在当前一层 `when` guard 内；checker 使用 `RVL0801`-`RVL0807` 覆盖参数、target、地址宽度、写数据、enable、read target 和单端口重复操作；SystemVerilog emitter 生成 module-local unpacked array 和 `always_ff` read/write pattern。当前 gates 是 `examples/single_port_mem.rvl` 和 `examples/guarded_sync_memory.rvl`，不是 `memory_accumulator` / FIFO / ready-valid memory gate。
+- `memory name: sync_mem<T, depth=N, read_latency=1, ports=1>;` 的 first single-port read-first slice 已支持：`seq` 内可使用 `write ram[addr] := data when enable;` 和 `read ram[addr] -> reg;`，也可放在当前一层 `when` guard 或 limited enum-state `match` branch 内；checker 使用 `RVL0801`-`RVL0807` 覆盖参数、target、地址宽度、写数据、enable、read target 和单端口重复操作；SystemVerilog emitter 生成 module-local unpacked array 和 `always_ff` read/write pattern。当前 gates 是 `examples/single_port_mem.rvl`、`examples/guarded_sync_memory.rvl` 和 `examples/fsm_memory.rvl`，不是 `memory_accumulator` / FIFO / ready-valid memory gate。
 
 ## 当前不支持能力
 
@@ -40,14 +40,14 @@ RavelHDL 是一门人类可读、LLM 易生成、编译器可严格检查的硬�
 
 - 多模块、层次化实例化、参数系统。
 - 用户可见的完整表达式语义、类型推导、位宽兼容检查、隐式/显式扩展规则。
-- full enum/state transition semantics、compound RHS enum expression、arbiter-scale FSM、match branch memory lowering、更深 nested `when` / `else if`。
+- full enum/state transition semantics、compound RHS enum expression、arbiter-scale FSM、memory method-call surface、更深 nested `when` / `else if`。
 - ready/valid pipeline stage、FIFO、memory accumulator、memory method-call surface、QoR hints。
 - 可执行 assertion / assume / cover lowering。
 - Verilator、Icarus、Yosys 仿真或综合 gate。
 - CIRCT/MLIR textual emitter、`firtool` / `circt-opt` 集成、MLIR binding。
 - 可调用真实模型 API 的 LLM repair loop。
 
-`examples/fsm_arbiter.rvl`、`examples/ready_valid_pipeline.rvl`、`examples/sync_fifo.rvl`、`examples/memory_accumulator.rvl` 等 advanced examples 是语言设计目标。它们存在的目的是约束路线图和论文叙事，不代表 seed compiler 已支持；当前 ready/valid 支持只覆盖 `examples/ready_valid_pass.rvl` 这种 passthrough slice、`examples/ready_valid_fire.rvl` 这种 RHS helper slice 和 `examples/ready_valid_when.rvl` 这种 one-level seq guard slice；当前 control-flow 支持覆盖 `examples/seq_when_else.rvl` 这种 one-level `when/else` slice、`examples/nested_seq_when.rvl` 这种一层 nested `when` 普通赋值 slice，以及 `examples/fsm_minimal.rvl` 这种 minimal enum-state FSM slice；当前 memory 支持只覆盖 `examples/single_port_mem.rvl` 和 `examples/guarded_sync_memory.rvl` 这种 single-port read-first slice。
+`examples/fsm_arbiter.rvl`、`examples/ready_valid_pipeline.rvl`、`examples/sync_fifo.rvl`、`examples/memory_accumulator.rvl` 等 advanced examples 是语言设计目标。它们存在的目的是约束路线图和论文叙事，不代表 seed compiler 已支持；当前 ready/valid 支持只覆盖 `examples/ready_valid_pass.rvl` 这种 passthrough slice、`examples/ready_valid_fire.rvl` 这种 RHS helper slice 和 `examples/ready_valid_when.rvl` 这种 one-level seq guard slice；当前 control-flow 支持覆盖 `examples/seq_when_else.rvl` 这种 one-level `when/else` slice、`examples/nested_seq_when.rvl` 这种一层 nested `when` 普通赋值 slice、`examples/fsm_minimal.rvl` 这种 minimal enum-state FSM slice，以及 `examples/fsm_memory.rvl` 这种 match branch sync memory slice；当前 memory 支持只覆盖 `examples/single_port_mem.rvl`、`examples/guarded_sync_memory.rvl` 和 `examples/fsm_memory.rvl` 这种 single-port read-first slice。
 
 顶层示例的机器可读状态索引见 `examples/status.json`；`examples/invalid/` 下的文件是 diagnostics fixtures，不是功能支持示例。
 
@@ -86,7 +86,7 @@ Phase 2：checker hardening。
 Phase 3：SystemVerilog emitter hardening。
 
 - 把 `examples/counter.rvl` 到 `tests/golden/counter.sv` 做成自动 golden test。
-- 明确 `saturating_add`、`ready_valid_pass`、`ready_valid_fire`、`ready_valid_when`、`seq_when_else`、`nested_seq_when`、`fsm_minimal`、`single_port_mem` 和 `guarded_sync_memory` 已是 limited gates，但不能带动 pipeline、FIFO、memory accumulator 或 arbiter-scale FSM 等 advanced examples 自动毕业。
+- 明确 `saturating_add`、`ready_valid_pass`、`ready_valid_fire`、`ready_valid_when`、`seq_when_else`、`nested_seq_when`、`fsm_minimal`、`fsm_memory`、`single_port_mem` 和 `guarded_sync_memory` 已是 limited gates，但不能带动 pipeline、FIFO、memory accumulator 或 arbiter-scale FSM 等 advanced examples 自动毕业。
 - `wire` / `comb` 已冻结为 limited seed surface；`assert` 保持 parser/comment skeleton。对应 emitter golden 已锁定当前输出契约，但不能暗示表达式宽度检查或 formal assertion lowering。
 
 ## Benchmark / Evaluation Scale
@@ -180,6 +180,8 @@ cargo run -p ravel-cli -- check examples/nested_seq_when.rvl
 cargo run -p ravel-cli -- emit-sv examples/nested_seq_when.rvl
 cargo run -p ravel-cli -- check examples/fsm_minimal.rvl
 cargo run -p ravel-cli -- emit-sv examples/fsm_minimal.rvl
+cargo run -p ravel-cli -- check examples/fsm_memory.rvl
+cargo run -p ravel-cli -- emit-sv examples/fsm_memory.rvl
 cargo run -p ravel-cli -- check examples/guarded_sync_memory.rvl
 cargo run -p ravel-cli -- emit-sv examples/guarded_sync_memory.rvl
 cargo run -p ravel-cli -- check examples/single_port_mem.rvl
@@ -217,7 +219,7 @@ circt-opt --version
 - [x] `wire` / `comb` / `assert` v0.1 状态已冻结：`wire` / `comb` 是 limited seed surface，`assert` 是 parser/comment skeleton。
 - [x] Diagnostics JSON contract tests / golden fixtures 覆盖 ok、parse-phase error、spanless、spanned payload 和当前 checker code taxonomy。
 - [x] Declaration/reset/enum diagnostics `RVL0101`-`RVL0105` 已有 invalid fixtures、CLI JSON goldens 和 span/hint tests。
-- [x] Minimal enum-state sequential `match` / FSM slice 已以 `examples/fsm_minimal.rvl` 作为 limited current gate；`RVL0309` 现在只锁定 parsed match branch memory surface，subject/case-label/coverage 结构性错误已用 `RVL0311`-`RVL0314` 覆盖。
+- [x] Minimal enum-state sequential `match` / FSM slice 已以 `examples/fsm_minimal.rvl` 和 `examples/fsm_memory.rvl` 作为 limited current gates；subject/case-label/coverage 结构性错误已用 `RVL0311`-`RVL0314` 覆盖，match branch sync memory diagnostics 复用 `RVL0802`-`RVL0807`。
 - [x] RHS undeclared symbol diagnostic `RVL0501` 已有 checker tests、drive/comb/seq invalid fixtures 和 CLI JSON goldens；checker 优先使用 parsed RHS refs，缺失时回退 raw scanner。
 - [x] Width helper diagnostics `RVL0601` / `RVL0602` / `RVL0611` 已有 checker unit tests、invalid fixtures 和 CLI JSON golden；当前仍不做完整 typed width checking 或 compound helper lowering。
 - [x] Binary arithmetic diagnostic `RVL0612` 已覆盖 `+` / `-` exact-match operand type inference 和 CLI JSON golden。
@@ -236,13 +238,13 @@ circt-opt --version
 - [x] Phase 4+ formatter/canonicalizer 与 no-model repair harness work items 已拆分到 repo-local backlog。
 - [x] Phase 6 protocol / memory readiness work items 已拆分，且不提升当前支持能力声明。
 - [x] Phase 6 entry criteria 已文档化，明确 protocol / memory 进入条件和非目标。
-- [x] Phase 7 control-flow follow-up backlog 已拆分，且不提升 `else if`、更深 nested `when`、match branch memory 或 arbiter-scale FSM 的当前支持能力声明。
-- [x] One-level `when else`、一层 nested `when` 和 minimal enum-state `match` / FSM 语义决策已文档化，并已作为 limited current gates 实现；更深 nested `when`、`else if`、match branch memory 和 arbiter-scale FSM 仍不支持。
+- [x] Phase 7 control-flow follow-up backlog 已拆分，且不提升 `else if`、更深 nested `when` 或 arbiter-scale FSM 的当前支持能力声明。
+- [x] One-level `when else`、一层 nested `when`、minimal enum-state `match` / FSM 和 match branch sync memory 语义决策已文档化，并已作为 limited current gates 实现；更深 nested `when`、`else if` 和 arbiter-scale FSM 仍不支持。
 - [x] Phase 4 canonical formatting contract 已文档化。
 - [x] Phase 4 formatter crate/API 边界已决策并新增 `ravel-format` crate。
 - [x] Counter-class canonical renderer 已有 crate-local test 和 `tests/golden/format_counter.rvl`。
 - [x] Limited `wire` / `comb` / `assert` canonical renderer 已有 crate-local test 和 `tests/golden/format_limited_wire_comb_assert.rvl`。
-- [x] Current limited gate examples canonical renderer 已有 crate-local tests、CLI stdout tests 和 `tests/golden/format_saturating_add.rvl`、`tests/golden/format_ready_valid_pass.rvl`、`tests/golden/format_ready_valid_fire.rvl`、`tests/golden/format_ready_valid_when.rvl`、`tests/golden/format_seq_when_else.rvl`、`tests/golden/format_nested_seq_when.rvl`、`tests/golden/format_fsm_minimal.rvl`、`tests/golden/format_guarded_sync_memory.rvl`、`tests/golden/format_single_port_mem.rvl`。
+- [x] Current limited gate examples canonical renderer 已有 crate-local tests、CLI stdout tests 和 `tests/golden/format_saturating_add.rvl`、`tests/golden/format_ready_valid_pass.rvl`、`tests/golden/format_ready_valid_fire.rvl`、`tests/golden/format_ready_valid_when.rvl`、`tests/golden/format_seq_when_else.rvl`、`tests/golden/format_nested_seq_when.rvl`、`tests/golden/format_fsm_minimal.rvl`、`tests/golden/format_fsm_memory.rvl`、`tests/golden/format_guarded_sync_memory.rvl`、`tests/golden/format_single_port_mem.rvl`。
 - [x] Counter-class 和 current limited gate examples canonical formatting 已有 `parse -> format -> parse` / idempotence round-trip tests。
 - [x] CLI `format` preview command 已覆盖 counter 和 current limited gate stdout goldens，以及 invalid-input failure。
 - [x] Benchmark JSONL seed schema 已文档化，覆盖 placeholder `todo` 和 no-model check rows。

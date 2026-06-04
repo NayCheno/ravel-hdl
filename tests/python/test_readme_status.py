@@ -14,6 +14,7 @@ LIMITED_GATE_EXAMPLES = {
     "examples/seq_when_else.rvl",
     "examples/nested_seq_when.rvl",
     "examples/fsm_minimal.rvl",
+    "examples/fsm_memory.rvl",
     "examples/guarded_sync_memory.rvl",
     "examples/single_port_mem.rvl",
 }
@@ -85,6 +86,7 @@ class ReadmeStatusTest(unittest.TestCase):
         self.assertIn(".fire` RHS helper only", doc)
         self.assertIn("limited single-port sync memory gate", doc)
         self.assertIn("minimal enum-state FSM gate", doc)
+        self.assertIn("operations inside match branches", doc)
         self.assertIn("language-design targets", doc)
         self.assertIn("not yet fully", doc)
 

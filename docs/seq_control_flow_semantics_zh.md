@@ -4,9 +4,9 @@
 以及 Phase 7C 的一层 nested sequential `when` 最小语义边界。
 当前 compiler 已支持 `seq` 内一层 `when expr { ... }` 和
 `when expr { ... } else { ... }` guard，也支持在该 branch 内再嵌套一层
-`when` guard，并支持 `examples/fsm_minimal.rvl` 这种 minimal enum-state
-sequential `match` / FSM slice。更深 nested `when`、`else if`、dangling `else`
-和 arbiter-scale FSM / match branch memory lowering 仍不是 current support。
+`when` guard，并支持 `examples/fsm_minimal.rvl` 和 `examples/fsm_memory.rvl`
+这种 minimal enum-state sequential `match` / FSM slice。更深 nested `when`、
+`else if`、dangling `else` 和 arbiter-scale FSM 仍不是 current support。
 
 ## Current Support
 
@@ -20,14 +20,15 @@ sequential `match` / FSM slice。更深 nested `when`、`else if`、dangling `el
 - 一层 `when expr { ... } else { ... }`，true/else branch 互斥执行；
 - 一层 nested `when expr { ... }`，nested branch 的 current gate 只覆盖 ordinary
   seq assignment；
-- module-scope `enum` declaration 和 minimal enum-state sequential `match` lowering；
+- module-scope `enum` declaration、minimal enum-state sequential `match` lowering，
+  以及 match branch sync memory read/write lowering；
 - `when` condition 必须能推导为 `bool` 或 one-bit signal，否则报告 `RVL0310`。
 
 当前不支持：
 
 - 更深 nested `when`；
-- arbiter-scale FSM dispatch、compound RHS enum expression 和 match branch memory
-  lowering；
+- arbiter-scale FSM dispatch、compound RHS enum expression 和 memory method-call
+  surface；
 - `else if`；
 - `comb` 或 module scope 中的 `when`；
 - ready/valid pipeline/FIFO scheduling 或 memory method-call control semantics。
@@ -212,13 +213,12 @@ formatter、SystemVerilog emitter、CLI/golden tests、diagnostics matrix 和状
 ## `match` / FSM Graduation Criteria
 
 Sequential `match` 和 FSM 专用语义当前只支持 `examples/fsm_minimal.rvl`
-这种 minimal enum-state slice。parser/AST/formatter 接受 well-formed skeleton；
+和 `examples/fsm_memory.rvl` 这种 minimal enum-state slice。parser/AST/formatter 接受 well-formed skeleton；
 checker 用 `RVL0311`-`RVL0314` 覆盖 subject 必须是已声明 enum register、case label
 必须属于该 enum、case/default 不得重复、无 `default` 时必须覆盖所有 enum variants
 等结构性错误，并复用既有 seq assignment / direct enum assignment / sync-memory
 diagnostics 检查 branch 内 statements；当前 SystemVerilog emitter 将普通 branch
-assignment 和 nested `when` lower 为 `case`。含 branch memory operations 的 parsed
-`match` 仍用 `RVL0309` 拒绝，直到有独立 golden tests。
+assignment、nested `when` 和 direct match branch sync memory read/write lower 为 `case`。
 malformed/unsupported match syntax 继续用 `RVL0007` 锁定
 `examples/invalid/unsupported_seq_match.rvl`。module-scope enum declaration 目前只是
 minimal FSM surface 的一部分；top-level enum declaration 继续用 `RVL0008` 拒绝，
@@ -229,8 +229,9 @@ advanced `examples/fsm_arbiter.rvl` 仍不是 pass gate。
 以下 syntax sketch 混合了当前 minimal enum-state `match` gate 和后续更完整 FSM
 实现目标。module-scope enum declaration 和 well-formed sequential `match` 已在
 `grammar/ravel_core.ebnf` 中进入 parser/AST/formatter；`examples/fsm_minimal.rvl`
-已经有 checker/emitter/golden gate。更大的 arbiter FSM、compound enum expression、
-match branch memory lowering 和 protocol scheduling 仍不是 current support。
+和 `examples/fsm_memory.rvl` 已经有 checker/emitter/golden gate。更大的 arbiter
+FSM、compound enum expression、memory method-call surface 和 protocol scheduling
+仍不是 current support。
 
 当前 enum declaration skeleton 与 future state declaration 候选：
 
@@ -320,13 +321,11 @@ seq on rising(clk) reset rst {
 branch 内普通赋值复用 `RVL0303`、`RVL0304`、`RVL0105` 等既有 seq/enum assignment
 diagnostics；branch-local duplicate assignment 复用 `RVL0305`，不同 match arms
 视为互斥 owner；branch 内 sync memory read/write 复用 `RVL0802`-`RVL0807`。
-`RVL0309` 当前只保留给 parsed `match` branch memory operations 尚未进入
-FSM lowering gate 的情况。
 
 `RVL0008` 当前保留给 unsupported top-level enum declaration；module-scope enum
 declaration skeleton 已进入 parser/AST/formatter；checker 只覆盖 enum declaration、
-reset variant 和 direct enum register assignment 的小切片，以及 `fsm_minimal`
-所需的 minimal enum-state lowering；不包含完整 enum/state semantics。
+reset variant 和 direct enum register assignment 的小切片，以及 `fsm_minimal` /
+`fsm_memory` 所需的 minimal enum-state lowering；不包含完整 enum/state semantics。
 
 `RVL0009` 当前保留给 unterminated enum declaration block。
 

@@ -140,6 +140,7 @@ fn current_limited_gate_check_json_ok_payloads_have_empty_diagnostics() {
         "examples/seq_when_else.rvl",
         "examples/nested_seq_when.rvl",
         "examples/fsm_minimal.rvl",
+        "examples/fsm_memory.rvl",
         "examples/guarded_sync_memory.rvl",
         "examples/single_port_mem.rvl",
     ];
@@ -190,6 +191,10 @@ fn check_json_matches_golden_payloads() {
         (
             "examples/fsm_minimal.rvl",
             include_str!("../../../tests/golden/check_fsm_minimal.json"),
+        ),
+        (
+            "examples/fsm_memory.rvl",
+            include_str!("../../../tests/golden/check_fsm_memory.json"),
         ),
         (
             "examples/guarded_sync_memory.rvl",
@@ -388,10 +393,6 @@ fn check_json_matches_golden_payloads() {
             include_str!(
                 "../../../tests/golden/check_unsupported_seq_match_missing_brace_parse_error.json"
             ),
-        ),
-        (
-            "examples/invalid/unsupported_seq_match_skeleton.rvl",
-            include_str!("../../../tests/golden/check_unsupported_seq_match_skeleton.json"),
         ),
         (
             "examples/invalid/unsupported_seq_match_bad_subject.rvl",
@@ -1884,30 +1885,6 @@ fn unterminated_seq_json_reports_parse_phase_diagnostic() {
 }
 
 #[test]
-fn seq_match_memory_skeleton_json_reports_check_phase_gate() {
-    let payload = payload_for_relative("examples/invalid/unsupported_seq_match_skeleton.rvl");
-
-    assert_check_payload_contract(&payload, false);
-    let diagnostic = &payload["diagnostics"][0];
-    assert_eq!(diagnostic["code"], "RVL0309");
-    assert_eq!(
-        diagnostic["message"],
-        "sequential `match` on `state` uses memory operations that are not supported by current FSM lowering"
-    );
-    assert_eq!(
-        diagnostic["hint"],
-        "Keep memory operations outside `match` until match memory lowering has golden tests."
-    );
-
-    let span = &diagnostic["span"];
-    assert!(span.is_object(), "RVL0309 should include a source span");
-    assert!(normalized_path(&span["file"])
-        .ends_with("examples/invalid/unsupported_seq_match_skeleton.rvl"));
-    assert_eq!(span["line"], 18);
-    assert_eq!(span["column"], 1);
-}
-
-#[test]
 fn seq_match_semantic_diagnostics_json_preserve_spans_and_hints() {
     let cases = [
         (
@@ -2100,10 +2077,6 @@ fn checker_json_covers_current_code_taxonomy() {
         ("examples/invalid/multi_seq_assignment.rvl", "RVL0306"),
         ("examples/invalid/bad_reset_type.rvl", "RVL0307"),
         ("examples/invalid/missing_reset.rvl", "RVL0308"),
-        (
-            "examples/invalid/unsupported_seq_match_skeleton.rvl",
-            "RVL0309",
-        ),
         ("examples/invalid/bad_seq_when_condition.rvl", "RVL0310"),
         (
             "examples/invalid/unsupported_seq_match_bad_subject.rvl",

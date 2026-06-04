@@ -387,6 +387,10 @@ mod tests {
                 "examples/fsm_minimal.rvl",
             ),
             (
+                include_str!("../../../examples/fsm_memory.rvl"),
+                "examples/fsm_memory.rvl",
+            ),
+            (
                 include_str!("../../../examples/guarded_sync_memory.rvl"),
                 "examples/guarded_sync_memory.rvl",
             ),
@@ -472,7 +476,7 @@ mod tests {
             include_str!("../../../examples/fsm_minimal.rvl"),
             "examples/fsm_minimal.rvl",
         )
-        .expect("fsm_minimal match skeleton should parse");
+        .expect("fsm_minimal example should parse");
         let formatted = format_module(&module);
 
         assert_eq!(
@@ -483,7 +487,21 @@ mod tests {
         assert!(formatted.contains("Idle => {"));
         assert!(formatted.contains("default => {"));
         ravel_parser::parse_module(&formatted, "formatted_fsm_minimal.rvl")
-            .expect("formatted match skeleton should parse");
+            .expect("formatted fsm_minimal should parse");
+    }
+
+    #[test]
+    fn formats_fsm_memory_source() {
+        let module = ravel_parser::parse_module(
+            include_str!("../../../examples/fsm_memory.rvl"),
+            "examples/fsm_memory.rvl",
+        )
+        .expect("fsm_memory example should parse");
+
+        assert_eq!(
+            format_module(&module),
+            include_str!("../../../tests/golden/format_fsm_memory.rvl")
+        );
     }
 
     #[test]

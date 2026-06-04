@@ -79,7 +79,9 @@ module Counter {
 `examples/nested_seq_when.rvl` covers one nested sequential `when` level for
 ordinary register assignment.
 `examples/fsm_minimal.rvl` is a minimal enum-state FSM gate with sequential
-`match` lowering; larger arbiter/control examples remain design targets.
+`match` lowering, and `examples/fsm_memory.rvl` covers sync memory read/write
+operations inside match branches; larger arbiter/control examples remain design
+targets.
 `examples/single_port_mem.rvl` is a limited single-port sync memory gate, and
 `examples/guarded_sync_memory.rvl` covers sync memory operations inside that
 one-level guard.

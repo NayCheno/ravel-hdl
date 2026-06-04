@@ -153,7 +153,6 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 | `RVL0005` | parser | sequential `when` nesting is deeper than the supported limit |
 | `RVL0006` | parser | unsupported sequential `else` form |
 | `RVL0007` | parser | malformed or unsupported sequential `match` syntax |
-| `RVL0309` | checker | parsed sequential `match` branch memory operations are not in the current FSM lowering gate |
 | `RVL0311`-`RVL0314` | checker | parsed sequential `match` subject, case-label, and coverage diagnostics before executable FSM semantics |
 | `RVL0008` | parser | top-level enum declarations are unsupported |
 | `RVL0009` | parser | unterminated enum block |

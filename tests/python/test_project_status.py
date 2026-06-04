@@ -17,6 +17,7 @@ CURRENT_GATE_EXAMPLES = {
     "examples/seq_when_else.rvl",
     "examples/nested_seq_when.rvl",
     "examples/fsm_minimal.rvl",
+    "examples/fsm_memory.rvl",
     "examples/guarded_sync_memory.rvl",
     "examples/single_port_mem.rvl",
 }
@@ -36,6 +37,7 @@ CURRENT_FORMAT_GOLDENS = {
     "tests/golden/format_seq_when_else.rvl",
     "tests/golden/format_nested_seq_when.rvl",
     "tests/golden/format_fsm_minimal.rvl",
+    "tests/golden/format_fsm_memory.rvl",
     "tests/golden/format_guarded_sync_memory.rvl",
     "tests/golden/format_single_port_mem.rvl",
     "tests/golden/format_limited_wire_comb_assert.rvl",

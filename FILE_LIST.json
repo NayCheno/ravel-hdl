@@ -74,6 +74,7 @@
     "docs/sync_memory_slice_plan_zh.md",
     "examples/counter.rvl",
     "examples/fsm_arbiter.rvl",
+    "examples/fsm_memory.rvl",
     "examples/fsm_minimal.rvl",
     "examples/guarded_sync_memory.rvl",
     "examples/invalid/bad_clock_type.rvl",
@@ -152,7 +153,6 @@
     "examples/invalid/unsupported_seq_match_memory_write_data_mismatch.rvl",
     "examples/invalid/unsupported_seq_match_missing_brace.rvl",
     "examples/invalid/unsupported_seq_match_non_exhaustive.rvl",
-    "examples/invalid/unsupported_seq_match_skeleton.rvl",
     "examples/invalid/unsupported_seq_match_unknown_label.rvl",
     "examples/invalid/unsupported_seq_when_else.rvl",
     "examples/invalid/unterminated_enum_decl.rvl",
@@ -187,6 +187,7 @@
     "tests/README.md",
     "tests/fixtures/repair_missing_drive_replay.json",
     "tests/golden/ast_counter.json",
+    "tests/golden/ast_fsm_memory.json",
     "tests/golden/ast_fsm_minimal.json",
     "tests/golden/ast_guarded_sync_memory.json",
     "tests/golden/ast_nested_seq_when.json",
@@ -233,6 +234,7 @@
     "tests/golden/check_empty_reset.json",
     "tests/golden/check_expected_module_parse_error.json",
     "tests/golden/check_fsm_arbiter_parse_error.json",
+    "tests/golden/check_fsm_memory.json",
     "tests/golden/check_fsm_minimal.json",
     "tests/golden/check_guarded_sync_memory.json",
     "tests/golden/check_helper_operand_type_mismatch.json",
@@ -288,7 +290,6 @@
     "tests/golden/check_unsupported_seq_match_missing_brace_parse_error.json",
     "tests/golden/check_unsupported_seq_match_non_exhaustive.json",
     "tests/golden/check_unsupported_seq_match_parse_error.json",
-    "tests/golden/check_unsupported_seq_match_skeleton.json",
     "tests/golden/check_unsupported_seq_match_unknown_label.json",
     "tests/golden/check_unsupported_seq_when_else_parse_error.json",
     "tests/golden/check_unterminated_enum_decl_parse_error.json",
@@ -298,6 +299,7 @@
     "tests/golden/counter.sv",
     "tests/golden/direct_helper_lowering.sv",
     "tests/golden/format_counter.rvl",
+    "tests/golden/format_fsm_memory.rvl",
     "tests/golden/format_fsm_minimal.rvl",
     "tests/golden/format_guarded_sync_memory.rvl",
     "tests/golden/format_limited_wire_comb_assert.rvl",
@@ -308,6 +310,7 @@
     "tests/golden/format_saturating_add.rvl",
     "tests/golden/format_seq_when_else.rvl",
     "tests/golden/format_single_port_mem.rvl",
+    "tests/golden/fsm_memory.sv",
     "tests/golden/fsm_minimal.sv",
     "tests/golden/guarded_sync_memory.sv",
     "tests/golden/limited_wire_comb_assert.sv",
@@ -334,5 +337,5 @@
     "tests/python/test_validation_doc.py",
     "uv.lock"
   ],
-  "count": 333
+  "count": 336
 }
