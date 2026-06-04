@@ -32,7 +32,7 @@ Current automated seed coverage:
 - Python unittest coverage for `PROJECT_MANIFEST.json` identity fields, scope lists, referenced paths, limited gates, limited-gate SV golden test registration, `make validate` gate registration, and advanced-target limitations;
 - Python unittest coverage for `docs/project_status_zh.md` Phase 0 scope authorities, current validation gates, unsupported advanced targets, Docker/Windows baseline, external-toolchain non-gates, and LLM provider placeholder schema;
 - Python unittest coverage for `README.md` project identity, Phase 0 quick-start entrypoints, Windows Docker baseline, limited-gate wording, advanced-target limitations, and links to authoritative status docs;
-- Python unittest coverage for `examples/status.json` top-level example classification, entry-doc discoverability, manifest limited-gate alignment, `make validate` command alignment, current-gate SV CLI/emitter-crate coverage, checked-in SV golden inventory, and format / AST JSON / check JSON golden coverage;
+- Python unittest coverage for `examples/status.json` top-level example classification, entry-doc discoverability, manifest limited-gate alignment, `make validate` command alignment, current-gate SV CLI/emitter-crate coverage, checked-in SV and format golden inventory, and format / AST JSON / check JSON golden coverage;
 - Python unittest coverage for `.github/workflows/ci.yml` Rust/uv setup, single `make validate` entrypoint, and absence of future-toolchain Phase 0 gates;
 - Python unittest coverage for `VALIDATION.md` container command alignment with expanded `make validate`, host Docker commands, and future-toolchain non-gate wording;
 - Python unittest coverage for `Dockerfile` Ubuntu 24.04/Rust stable/uv/package baseline, future-toolchain exclusion, and `.dockerignore` host-artifact/provider-secret exclusions;
@@ -40,6 +40,25 @@ Current automated seed coverage:
 - benchmark JSONL seed schema documented in `docs/benchmark_jsonl_schema.md`;
 - canonical source formatting golden and round-trip tests for counter-class, current limited gate examples, and limited `wire` / `comb` / `assert` source via `ravel-format`;
 - SystemVerilog golden tests for `examples/counter.rvl`, `examples/saturating_add.rvl`, `examples/ready_valid_pass.rvl`, `examples/ready_valid_fire.rvl`, `examples/ready_valid_when.rvl`, `examples/seq_when_else.rvl`, `examples/seq_when_else_memory.rvl`, `examples/seq_else_if.rvl`, `examples/nested_seq_when.rvl`, `examples/deep_nested_seq_when.rvl`, `examples/nested_sync_memory.rvl`, `examples/fsm_minimal.rvl`, `examples/fsm_memory.rvl`, `examples/fsm_memory_guarded.rvl`, `examples/guarded_sync_memory.rvl`, `examples/single_port_mem.rvl`, direct helper-call lowering, binary helper-call lowering, comparison lowering, ternary lowering, boolean lowering, and the limited `wire` / `comb` / `assert` emitter contract.
+
+Formatter golden inventory is checked path-by-path:
+`tests/golden/format_counter.rvl`,
+`tests/golden/format_saturating_add.rvl`,
+`tests/golden/format_ready_valid_pass.rvl`,
+`tests/golden/format_ready_valid_fire.rvl`,
+`tests/golden/format_ready_valid_when.rvl`,
+`tests/golden/format_seq_when_else.rvl`,
+`tests/golden/format_seq_when_else_memory.rvl`,
+`tests/golden/format_seq_else_if.rvl`,
+`tests/golden/format_nested_seq_when.rvl`,
+`tests/golden/format_deep_nested_seq_when.rvl`,
+`tests/golden/format_nested_sync_memory.rvl`,
+`tests/golden/format_fsm_minimal.rvl`,
+`tests/golden/format_fsm_memory.rvl`,
+`tests/golden/format_fsm_memory_guarded.rvl`,
+`tests/golden/format_guarded_sync_memory.rvl`,
+`tests/golden/format_single_port_mem.rvl`, and
+`tests/golden/format_limited_wire_comb_assert.rvl`.
 
 Current `wire` / `comb` coverage proves only the limited seed surface: declared
 wire targets, duplicate-LHS checks, and simple `always_comb` emission. Current

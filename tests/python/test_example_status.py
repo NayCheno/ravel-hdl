@@ -81,6 +81,14 @@ def checked_in_sv_golden_paths() -> set[str]:
     }
 
 
+def checked_in_format_golden_paths() -> set[str]:
+    return {
+        path.relative_to(ROOT).as_posix()
+        for path in (ROOT / "tests" / "golden").glob("format_*.rvl")
+        if path.is_file()
+    }
+
+
 class ExampleStatusTest(unittest.TestCase):
     def test_schema_and_status_vocabulary_are_stable(self) -> None:
         payload = status_payload()
@@ -172,6 +180,19 @@ class ExampleStatusTest(unittest.TestCase):
             elif status == "advanced_design_target":
                 self.assertFalse((ROOT / golden).exists(), golden)
                 self.assertNotIn(f'"format", "{path}"', cli_test)
+
+    def test_checked_in_format_goldens_are_referenced_and_documented(self) -> None:
+        format_lib = FORMAT_LIB.read_text(encoding="utf-8")
+        tests_readme = (ROOT / "tests" / "README.md").read_text(encoding="utf-8")
+
+        for golden in sorted(checked_in_format_golden_paths()):
+            include = f'include_str!("../../../{golden}")'
+            self.assertIn(
+                include,
+                format_lib,
+                f"{golden} must be referenced by a ravel-format golden test",
+            )
+            self.assertIn(golden, tests_readme, f"{golden} must be documented")
 
     def test_current_gates_have_sv_golden_coverage(self) -> None:
         cli_test = CLI_TEST.read_text(encoding="utf-8")

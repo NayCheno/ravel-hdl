@@ -474,6 +474,31 @@ uv run python -m unittest discover -s tests/python
 git diff --check
 ```
 
+### G-20 校验 checked-in formatter golden inventory（已完成）
+
+范围：
+
+- 扩展 `examples/status.json` Python unittest，扫描
+  `tests/golden/format_*.rvl`。
+- 校验每个 checked-in formatter golden 都被 `ravel-format` crate-local golden
+  test 引用。
+- 校验每个 checked-in formatter golden 在 `tests/README.md` 中有明确路径说明。
+- 不修改 formatter 行为、examples 或 golden payload。
+
+验收：
+
+- 新增 formatter golden 后，如果没有对应 `ravel-format` test 引用或测试文档
+  说明，Python unittest 会失败。
+- current gate formatter coverage 和 limited `wire` / `comb` / `assert` formatter
+  contract 都进入库存检查。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_example_status
+git diff --check
+```
+
 ## Phase 1：Parser / AST Hardening
 
 ### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态（已完成）
