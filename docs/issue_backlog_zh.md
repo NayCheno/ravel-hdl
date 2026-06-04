@@ -898,6 +898,32 @@ uv run python -m unittest tests.python.test_issue_backlog
 git diff --check
 ```
 
+### G-38 更新 validation 记录格式并防止 stale commit hash（已完成）
+
+范围：
+
+- 更新 `VALIDATION.md` 的 latest Docker / host validation 记录，移除过期 commit
+  hash 和旧 Python unittest 数量。
+- 将记录格式改为由 validation-status commit 自身记录，避免文档试图引用尚未
+  创建的最终 commit hash。
+- 扩展 validation doc Python unittest，校验 latest validation record 不再使用
+  `after commit` hash 口径，并记录 `make docker-validate`。
+- 不修改 Makefile、Dockerfile、compiler、examples 或 validation gate 命令。
+
+验收：
+
+- `VALIDATION.md` 不再声明旧 commit 的 Docker/host validation 是最新结果。
+- 后续如果重新引入 self-referential `after commit` validation 口径，Python
+  unittest 会失败。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_validation_doc
+uv run python -m unittest tests.python.test_issue_backlog
+git diff --check
+```
+
 ## Phase 1：Parser / AST Hardening
 
 ### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态（已完成）

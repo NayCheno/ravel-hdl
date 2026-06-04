@@ -2,9 +2,13 @@
 
 Generated package date: 2026-06-03.
 
-Last Docker validation: 2026-06-04 after commit `20b9352`.
+Last Docker validation: 2026-06-04, recorded by the validation-status commit.
 
-Last host validation: 2026-06-04 after commit `0522d3c`.
+Last host validation: 2026-06-04, recorded by the validation-status commit.
+
+The record intentionally avoids naming the commit hash that updates this file:
+a commit cannot know its final hash before it is created. Use the git history of
+this file to identify the validation-status commit.
 
 Environment:
 
@@ -77,16 +81,15 @@ Latest result: passed in Docker Ubuntu 24.04.
 
 Observed latest run:
 
+- `make docker-validate`: passed.
 - `docker build -t ravel-hdl-dev:ubuntu24.04 .`: passed.
-- `docker run --rm -v "${PWD}:/workspace" -w /workspace ravel-hdl-dev:ubuntu24.04 make validate`: passed.
-- `uv run python -m unittest discover -s tests/python`: 59 tests passed inside the container.
+- `docker run --rm --mount type=bind,source="<repo>",target=//workspace -w //workspace ravel-hdl-dev:ubuntu24.04 make validate`: passed.
+- `uv run python -m unittest discover -s tests/python`: 75 tests passed inside the container.
 
 Observed latest host run:
 
-- `make validate`: passed on the Windows host for the staged `seq_else_if` slice.
-- `uv run python -m unittest discover -s tests/python`: 62 tests passed on the host.
-- Docker was not rerun for commit `0522d3c`; the latest Docker validation remains
-  the `20b9352` Ubuntu 24.04 container run above.
+- `make validate`: passed on the Windows host.
+- `uv run python -m unittest discover -s tests/python`: 75 tests passed on the host.
 
 Known validation gaps:
 

@@ -98,6 +98,25 @@ class ValidationDocTest(unittest.TestCase):
         self.assertIn("Verilator, Icarus, Yosys, CIRCT, and MLIR", doc)
         self.assertIn("are not required gates", doc)
 
+    def test_latest_validation_record_avoids_self_referential_commit_hash(self) -> None:
+        doc = VALIDATION.read_text(encoding="utf-8")
+
+        self.assertIn("Last Docker validation: 2026-06-04", doc)
+        self.assertIn("Last host validation: 2026-06-04", doc)
+        self.assertIn("recorded by the validation-status commit", doc)
+        self.assertIn("a commit cannot know its final hash before it is created", doc)
+        self.assertNotRegex(doc, r"Last Docker validation: .*after commit `")
+        self.assertNotRegex(doc, r"Last host validation: .*after commit `")
+
+    def test_observed_latest_run_records_make_docker_validate(self) -> None:
+        doc = VALIDATION.read_text(encoding="utf-8")
+
+        self.assertIn("Observed latest run:", doc)
+        self.assertIn("`make docker-validate`: passed.", doc)
+        self.assertIn("tests passed inside the container", doc)
+        self.assertIn("Observed latest host run:", doc)
+        self.assertIn("tests passed on the host", doc)
+
 
 if __name__ == "__main__":
     unittest.main()
