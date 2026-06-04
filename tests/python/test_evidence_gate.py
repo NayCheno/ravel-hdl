@@ -41,6 +41,8 @@ class EvidenceGateTest(unittest.TestCase):
             self.skipTest("evidence not yet generated")
         summary = json.loads(summary_path.read_text(encoding="utf-8"))
         iver_rows = [json.loads(l) for l in iver_path.read_text(encoding="utf-8").splitlines() if l.strip()]
+        self.assertEqual(summary.get("schema"), "ravel.evidence.summary.v1",
+            "summary.json must have schema field")
         self.assertEqual(summary["total_gates"], len(iver_rows))
         self.assertIsInstance(summary["all_ok"], bool)
         self.assertGreaterEqual(summary["iverilog_ok"], 0)
