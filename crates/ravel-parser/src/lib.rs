@@ -553,23 +553,20 @@ pub fn parse_module(src: &str, file: &str) -> Result<Module, ParseError> {
             if let Some(error) = unsupported_seq_control_error(&line, line_no) {
                 return Err(error);
             }
-            let allow_memory = when_stack.len() == 1;
             let frame = when_stack.last_mut().expect("when_stack checked above");
             match frame.branch {
-                SeqWhenBranch::Then => parse_seq_branch_statement_into(
+                SeqWhenBranch::Then => parse_seq_statement_into(
                     &line,
                     file,
                     line_no,
-                    allow_memory,
                     &mut frame.when.assigns,
                     &mut frame.when.memory_writes,
                     &mut frame.when.memory_reads,
                 )?,
-                SeqWhenBranch::Else => parse_seq_branch_statement_into(
+                SeqWhenBranch::Else => parse_seq_statement_into(
                     &line,
                     file,
                     line_no,
-                    allow_memory,
                     &mut frame.when.else_assigns,
                     &mut frame.when.else_memory_writes,
                     &mut frame.when.else_memory_reads,
@@ -604,11 +601,10 @@ pub fn parse_module(src: &str, file: &str) -> Result<Module, ParseError> {
             let arm = current_match_arm
                 .as_mut()
                 .expect("current_match_arm checked above");
-            parse_seq_branch_statement_into(
+            parse_seq_statement_into(
                 &line,
                 file,
                 line_no,
-                true,
                 &mut arm.assigns,
                 &mut arm.memory_writes,
                 &mut arm.memory_reads,
@@ -1150,24 +1146,6 @@ fn parse_seq_statement_into(
     Ok(())
 }
 
-fn parse_seq_branch_statement_into(
-    line: &str,
-    file: &str,
-    line_no: usize,
-    allow_memory: bool,
-    assigns: &mut Vec<SeqAssign>,
-    memory_writes: &mut Vec<MemoryWrite>,
-    memory_reads: &mut Vec<MemoryRead>,
-) -> Result<(), ParseError> {
-    if allow_memory {
-        parse_seq_statement_into(line, file, line_no, assigns, memory_writes, memory_reads)
-    } else {
-        let assign = parse_seq_assign(line, file, line_no)?;
-        assigns.push(assign);
-        Ok(())
-    }
-}
-
 fn parse_seq_assign(line: &str, file: &str, line_no: usize) -> Result<SeqAssign, ParseError> {
     let rest = line.strip_suffix(';').ok_or_else(|| ParseError::BadLine {
         line: line_no,
@@ -1674,6 +1652,28 @@ module MatchMemory {
         assert_eq!(inner.assigns.len(), 1);
         assert_eq!(inner.assigns[0].lhs, "r");
         assert_eq!(inner.assigns[0].rhs, "1");
+    }
+
+    #[test]
+    fn parses_nested_seq_when_memory_operations() {
+        let module = parse_module(
+            include_str!("../../../examples/nested_sync_memory.rvl"),
+            "examples/nested_sync_memory.rvl",
+        )
+        .expect("nested sync memory example should parse");
+
+        let seq = &module.seqs[0];
+        let nested = &seq.whens[0].whens[0];
+        assert_eq!(nested.condition, "gate");
+        assert_eq!(nested.memory_writes.len(), 1);
+        assert_eq!(nested.memory_writes[0].memory, "ram");
+        assert_eq!(nested.memory_writes[0].addr, "addr");
+        assert_eq!(nested.memory_writes[0].data, "wdata");
+        assert_eq!(nested.memory_writes[0].enable.as_deref(), Some("wen"));
+        assert_eq!(nested.memory_reads.len(), 1);
+        assert_eq!(nested.memory_reads[0].memory, "ram");
+        assert_eq!(nested.memory_reads[0].addr, "addr");
+        assert_eq!(nested.memory_reads[0].target_reg, "rdata");
     }
 
     #[test]

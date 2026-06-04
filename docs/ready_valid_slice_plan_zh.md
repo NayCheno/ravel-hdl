@@ -15,9 +15,9 @@ pipeline/FIFO examples 仍应作为 unsupported diagnostics 测试，而不是 p
 - `examples/ready_valid_pass.rvl` 当前作为 minimal ready/valid passthrough
   compiler gate；`examples/ready_valid_fire.rvl` 当前作为 RHS `.fire` helper
   gate；`examples/ready_valid_when.rvl` 当前作为 one-level seq `when` guard gate。
-  `examples/seq_when_else.rvl`、`examples/nested_seq_when.rvl` 和
-  `examples/deep_nested_seq_when.rvl` 是独立 control-flow gates，不升级
-  pipeline/FIFO。
+  `examples/seq_when_else.rvl`、`examples/nested_seq_when.rvl`、
+  `examples/deep_nested_seq_when.rvl` 和 `examples/nested_sync_memory.rvl` 是独立
+  control-flow / memory gates，不升级 pipeline/FIFO。
 - `examples/ready_valid_pipeline.rvl` 当前在 `pipeline latency ...` 行返回
   parse-phase `RVL0002`；`examples/sync_fifo.rvl` 当前在 `param DEPTH ...` 行返回
   parse-phase `RVL0002`。
@@ -122,7 +122,7 @@ foundation 之上接入 field-level symbols、checker 和 lowering 测试。
 
 ## Non-Goals
 
-- nested-branch memory operations / `else if` / advanced `match` guards；
+- `else if` / advanced `match` guards；
 - pipeline stage insertion；
 - skid buffer / FIFO generation；
 - memory coupling；

@@ -79,7 +79,7 @@ Current Phase 0 code taxonomy:
 | `RVL0804` | checker | sync memory write data type does not match element type |
 | `RVL0805` | checker | sync memory write enable is not bool or one-bit |
 | `RVL0806` | checker | sync memory read target is not a matching register |
-| `RVL0807` | checker | sync memory has duplicate read or write operation in one seq block |
+| `RVL0807` | checker | sync memory has duplicate read or write operation in one seq block, including guarded or nested branches |
 Code stability policy:
 
 - Treat existing codes in this table as append-only Phase 0 repair contracts.

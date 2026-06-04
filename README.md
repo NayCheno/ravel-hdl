@@ -77,15 +77,16 @@ module Counter {
 `examples/ready_valid_when.rvl` covers a one-level sequential `when` guard, and
 `examples/seq_when_else.rvl` covers the one-level sequential `when/else` slice.
 `examples/nested_seq_when.rvl` and `examples/deep_nested_seq_when.rvl` cover
-nested sequential `when` ordinary register assignment; nested-branch memory
-operations remain outside the current gate.
+nested sequential `when` ordinary register assignment, and
+`examples/nested_sync_memory.rvl` covers core-style sync memory read/write
+inside nested guards.
 `examples/fsm_minimal.rvl` is a minimal enum-state FSM gate with sequential
 `match` lowering, and `examples/fsm_memory.rvl` covers sync memory read/write
 operations inside match branches; larger arbiter/control examples remain design
 targets.
 `examples/single_port_mem.rvl` is a limited single-port sync memory gate, and
 `examples/guarded_sync_memory.rvl` covers sync memory operations inside that
-one-level guard.
+one-level guard. Memory method-call syntax remains outside the current gate.
 Advanced examples such as `fsm_arbiter.rvl`, `ready_valid_pipeline.rvl`,
 `sync_fifo.rvl`, and `memory_accumulator.rvl` are language-design targets and
 are not yet fully implemented in the seed compiler.

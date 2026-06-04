@@ -55,8 +55,9 @@ counter-class subset: `module`, ports, `reg reset`, `seq`, and `drive`.
   A one-level `when expr { ... } else { ... }` form is allowed for mutually
   exclusive branch assignments. Nested sequential `when` guards are accepted
   recursively for ordinary register assignments, but should only be generated
-  when the task naturally needs nested guards; do not put memory operations
-  inside nested branches. Do not generate `drive stream.fire = ...;`, `else if`,
+  when the task naturally needs nested guards. Core-style sync memory read/write
+  operations are also accepted in nested guards when a nested enable is required.
+  Do not generate `drive stream.fire = ...;`, `else if`, memory method calls,
   arbiter-scale `match`, pipeline stages, or FIFO control by default.
 
 ## Required layout

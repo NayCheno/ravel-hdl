@@ -117,6 +117,15 @@
       "notes": "One nested sequential when level with ordinary register assignment."
     },
     {
+      "path": "examples/nested_sync_memory.rvl",
+      "status": "limited_current_gate",
+      "validation_commands": [
+        "check",
+        "emit-sv"
+      ],
+      "notes": "Nested sequential when guard with single-port sync memory read/write operations."
+    },
+    {
       "path": "examples/saturating_add.rvl",
       "status": "limited_current_gate",
       "validation_commands": [

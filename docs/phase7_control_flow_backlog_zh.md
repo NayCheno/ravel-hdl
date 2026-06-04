@@ -3,10 +3,11 @@
 本文把 Phase 6+ parking lot 中的 sequential control-flow 目标拆成可独立提交的
 issue-sized tasks。当前 RavelHDL 已支持 `seq` 内一层
 `when expr { ... }` guard、一层 `when expr { ... } else { ... }` guard，以及
-自然递归 nested `when` ordinary assignment guard，以及 `examples/fsm_minimal.rvl` /
-`examples/fsm_memory.rvl` 这种 minimal enum-state sequential `match` gates；
-nested-branch memory operations、`else if`、dangling `else` 和 arbiter-scale FSM
-仍是 unsupported design targets，并由当前 parser/checker diagnostics 锁定。
+自然递归 nested `when` ordinary assignment guard、nested sync memory read/write
+guard，以及 `examples/fsm_minimal.rvl` / `examples/fsm_memory.rvl` 这种 minimal
+enum-state sequential `match` gates；`else if`、dangling `else`、memory
+method-call surface 和 arbiter-scale FSM 仍是 unsupported design targets，并由
+当前 parser/checker diagnostics 锁定。
 
 权威状态仍以 `docs/project_status_zh.md`、`PROJECT_MANIFEST.json` 和实际
 CLI/tests 为准。任何条目只有在 grammar、AST/parser、checker、formatter、
@@ -18,8 +19,8 @@ current support。
 进入本 backlog 前必须保持：
 
 - `examples/ready_valid_when.rvl` 继续作为当前 one-level seq `when` gate；
-- `examples/nested_seq_when.rvl` 和 `examples/deep_nested_seq_when.rvl` 继续作为
-  当前 nested seq `when` gates；
+- `examples/nested_seq_when.rvl`、`examples/deep_nested_seq_when.rvl` 和
+  `examples/nested_sync_memory.rvl` 继续作为当前 nested seq `when` gates；
 - `examples/invalid/unsupported_seq_when_else.rvl` 和
   `examples/invalid/unsupported_seq_match.rvl` / `examples/invalid/unsupported_enum_decl.rvl`
   继续锁定剩余 unsupported behavior；
@@ -140,8 +141,8 @@ make validate
 
 验收：
 
-- 文档不再把 one-level `when else` 写成 unsupported，但仍明确 nested-branch
-  memory operations、`else if` 和 advanced `match` unsupported。
+- 文档不再把 one-level `when else` 写成 unsupported，但仍明确 `else if`、
+  memory method-call surface 和 advanced `match` unsupported。
 - `FILE_LIST.json` 与新增示例/golden 同步。
 
 验证：
@@ -242,14 +243,33 @@ uv run python -m unittest tests.python.test_file_list
 - P7C-03 决策选择自然递归 ordinary assignment 子集。
 - depth-limit parser fixture 已退休；current parser taxonomy 不再登记 nested
   `when` 深度限制 diagnostic。
-- memory operations 只有在 checker/emitter/golden tests 同步落地时才可进入
-  nested branch current support。
+- core-style sync memory read/write 已在 P7C-05 通过 checker/emitter/golden tests
+  进入 nested branch current support。
 
 验收：
 
 - parser/checker/emitter/formatter/CLI/golden tests 成套落地。
 - `make validate` 通过。
 - 不升级 `match`、FSM、pipeline 或 FIFO。
+
+### P7C-05 实现 nested sync memory 后续切片（已完成）
+
+范围：
+
+- 在自然递归 nested `when` branch 内接受 core-style
+  `write ram[addr] := data when en;` 和 `read ram[addr] -> reg;`。
+- 复用现有 `RVL0801`-`RVL0807` sync memory diagnostics 和 conservative owner
+  rules。
+- 不实现 memory method-call surface、ready/valid memory integration、FIFO 或
+  pipeline scheduling。
+
+验收：
+
+- `examples/nested_sync_memory.rvl` 拥有 `check`、`ast-json`、`format` 和
+  `emit-sv` goldens。
+- checker unit tests 覆盖 accepted nested memory operations 和 parent/child
+  duplicate memory owner conflict。
+- `make validate` 通过。
 
 ## Phase 7D：`match` / FSM 仍为后续研究目标
 

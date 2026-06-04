@@ -19,8 +19,9 @@ Phase 6 开始前，当前支持能力仍以 `docs/project_status_zh.md` 为准�
 - ready/valid pipeline/FIFO、memory accumulator 等 advanced examples 仍是 design
   targets；`examples/ready_valid_pass.rvl`、`examples/ready_valid_fire.rvl` 和
   `examples/ready_valid_when.rvl` 是当前 limited ready/valid / seq-guard gates；
-  `examples/seq_when_else.rvl`、`examples/nested_seq_when.rvl` 和
-  `examples/deep_nested_seq_when.rvl` 是当前 limited control-flow gates；
+  `examples/seq_when_else.rvl`、`examples/nested_seq_when.rvl`、
+  `examples/deep_nested_seq_when.rvl` 和 `examples/nested_sync_memory.rvl` 是当前
+  limited control-flow / memory gates；
   `examples/single_port_mem.rvl` 和 `examples/guarded_sync_memory.rvl` 是当前
   limited sync memory gates。
 
@@ -69,13 +70,13 @@ docs 同步完成后，才能进入 current support 声明。
   expressions, supported comparison expressions, and supported ternary
   expressions, plus supported boolean expressions, declared ready/valid
   stream fields, RHS `.fire` helper, one-level seq `when` / `when else` guard,
-  recursive nested seq `when` ordinary assignments, and single-port sync memory
-  read/write;
+  recursive nested seq `when` ordinary assignments, nested sync memory
+  read/write, and single-port sync memory read/write;
   `examples/saturating_add.rvl`,
   `examples/ready_valid_pass.rvl`, `examples/ready_valid_fire.rvl`,
   `examples/ready_valid_when.rvl`, `examples/seq_when_else.rvl`,
   `examples/nested_seq_when.rvl`, `examples/deep_nested_seq_when.rvl`,
-  `examples/single_port_mem.rvl`, and
+  `examples/nested_sync_memory.rvl`, `examples/single_port_mem.rvl`, and
   `examples/guarded_sync_memory.rvl` now
   have full-example SV goldens; `ast-json` still keeps raw-RHS behavior.
 - Minimal ready/valid passthrough is implemented and gated by
@@ -92,11 +93,12 @@ docs 同步完成后，才能进入 current support 声明。
   `examples/seq_when_else.rvl`, `tests/golden/seq_when_else.sv`,
   formatter/AST goldens, checker tests, CLI tests, and an else-branch
   duplicate-assignment diagnostic fixture.
-- Recursive nested sequential `when` ordinary assignment guard is implemented and gated by
+- Recursive nested sequential `when` ordinary assignment and sync memory guard is implemented and gated by
   `examples/nested_seq_when.rvl`, `examples/deep_nested_seq_when.rvl`,
-  `tests/golden/nested_seq_when.sv`, `tests/golden/deep_nested_seq_when.sv`,
-  formatter/AST goldens, checker tests, CLI tests, and a parent/child
-  duplicate-assignment diagnostic fixture.
+  `examples/nested_sync_memory.rvl`, `tests/golden/nested_seq_when.sv`,
+  `tests/golden/deep_nested_seq_when.sv`, `tests/golden/nested_sync_memory.sv`,
+  formatter/AST goldens, checker tests, CLI tests, and parent/child duplicate
+  assignment / memory-owner diagnostics.
 
 ## 不作为进入条件
 
@@ -134,8 +136,9 @@ implementation slice。
 3. Minimal ready/valid passthrough、RHS `.fire` helper 和 one-level seq `when`
    guard（已由 ready/valid examples 覆盖）。
 4. One-level seq `when else` guard（已由 `examples/seq_when_else.rvl` 覆盖）。
-5. Recursive nested seq `when` ordinary assignment guard（已由
-   `examples/nested_seq_when.rvl` 和 `examples/deep_nested_seq_when.rvl` 覆盖）。
+5. Recursive nested seq `when` ordinary assignment / sync memory guard（已由
+   `examples/nested_seq_when.rvl`、`examples/deep_nested_seq_when.rvl` 和
+   `examples/nested_sync_memory.rvl` 覆盖）。
 6. Single-port sync memory primitive（已由 `examples/single_port_mem.rvl` 和
    `examples/guarded_sync_memory.rvl` 覆盖）。
 7. Pipeline、FIFO、memory accumulator 等组合 feature。

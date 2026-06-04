@@ -50,6 +50,8 @@ cargo run -p ravel-cli -- check examples/nested_seq_when.rvl
 cargo run -p ravel-cli -- emit-sv examples/nested_seq_when.rvl
 cargo run -p ravel-cli -- check examples/deep_nested_seq_when.rvl
 cargo run -p ravel-cli -- emit-sv examples/deep_nested_seq_when.rvl
+cargo run -p ravel-cli -- check examples/nested_sync_memory.rvl
+cargo run -p ravel-cli -- emit-sv examples/nested_sync_memory.rvl
 cargo run -p ravel-cli -- check examples/fsm_minimal.rvl
 cargo run -p ravel-cli -- emit-sv examples/fsm_minimal.rvl
 cargo run -p ravel-cli -- check examples/fsm_memory.rvl
@@ -94,7 +96,8 @@ Current compiler skeleton supports the small MVP subset in
 `examples/ready_valid_when.rvl`, a limited seq `when/else` guard gate in
 `examples/seq_when_else.rvl`, a one-level nested seq `when` gate in
 `examples/nested_seq_when.rvl`, a recursive nested seq `when` gate in
-`examples/deep_nested_seq_when.rvl`, a minimal enum-state FSM gate in
+`examples/deep_nested_seq_when.rvl`, a nested sync-memory guard gate in
+`examples/nested_sync_memory.rvl`, a minimal enum-state FSM gate in
 `examples/fsm_minimal.rvl`, a match branch sync-memory gate in
 `examples/fsm_memory.rvl`, plus single-port sync memory gates in
 `examples/single_port_mem.rvl` and `examples/guarded_sync_memory.rvl`. More advanced pipeline, FIFO,

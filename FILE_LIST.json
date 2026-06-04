@@ -160,6 +160,7 @@
     "examples/invalid/unterminated_seq.rvl",
     "examples/memory_accumulator.rvl",
     "examples/nested_seq_when.rvl",
+    "examples/nested_sync_memory.rvl",
     "examples/ready_valid_fire.rvl",
     "examples/ready_valid_pass.rvl",
     "examples/ready_valid_pipeline.rvl",
@@ -192,6 +193,7 @@
     "tests/golden/ast_fsm_minimal.json",
     "tests/golden/ast_guarded_sync_memory.json",
     "tests/golden/ast_nested_seq_when.json",
+    "tests/golden/ast_nested_sync_memory.json",
     "tests/golden/ast_ready_valid_fire.json",
     "tests/golden/ast_ready_valid_pass.json",
     "tests/golden/ast_ready_valid_when.json",
@@ -252,6 +254,7 @@
     "tests/golden/check_multi_seq_assignment.json",
     "tests/golden/check_nested_seq_when.json",
     "tests/golden/check_nested_seq_when_duplicate_assignment.json",
+    "tests/golden/check_nested_sync_memory.json",
     "tests/golden/check_ready_valid_fire.json",
     "tests/golden/check_ready_valid_parse_error.json",
     "tests/golden/check_ready_valid_pass.json",
@@ -307,6 +310,7 @@
     "tests/golden/format_guarded_sync_memory.rvl",
     "tests/golden/format_limited_wire_comb_assert.rvl",
     "tests/golden/format_nested_seq_when.rvl",
+    "tests/golden/format_nested_sync_memory.rvl",
     "tests/golden/format_ready_valid_fire.rvl",
     "tests/golden/format_ready_valid_pass.rvl",
     "tests/golden/format_ready_valid_when.rvl",
@@ -318,6 +322,7 @@
     "tests/golden/guarded_sync_memory.sv",
     "tests/golden/limited_wire_comb_assert.sv",
     "tests/golden/nested_seq_when.sv",
+    "tests/golden/nested_sync_memory.sv",
     "tests/golden/ready_valid_fire.sv",
     "tests/golden/ready_valid_pass.sv",
     "tests/golden/ready_valid_when.sv",
@@ -340,5 +345,5 @@
     "tests/python/test_validation_doc.py",
     "uv.lock"
   ],
-  "count": 339
+  "count": 344
 }

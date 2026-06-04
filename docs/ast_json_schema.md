@@ -14,6 +14,7 @@ tests/golden/ast_ready_valid_when.json
 tests/golden/ast_seq_when_else.json
 tests/golden/ast_nested_seq_when.json
 tests/golden/ast_deep_nested_seq_when.json
+tests/golden/ast_nested_sync_memory.json
 tests/golden/ast_fsm_minimal.json
 tests/golden/ast_fsm_memory.json
 tests/golden/ast_guarded_sync_memory.json
@@ -280,6 +281,7 @@ across Windows hosts and Ubuntu containers.
   `tests/golden/ast_seq_when_else.json`,
   `tests/golden/ast_nested_seq_when.json`,
   `tests/golden/ast_deep_nested_seq_when.json`,
+  `tests/golden/ast_nested_sync_memory.json`,
   `tests/golden/ast_fsm_minimal.json`,
   `tests/golden/ast_fsm_memory.json`,
   `tests/golden/ast_guarded_sync_memory.json`,

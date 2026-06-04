@@ -73,16 +73,16 @@
 - sequential `when` / `when else` condition 复用当前 inferable expression type
   边界：条件必须是 `bool` 或 one-bit signal，错误使用 `RVL0310`。当前只支持
   `seq` 内 one-level guard、`when else` guard 和自然递归 nested `when` 的
-  ordinary assignment 子集；nested-branch memory operations、`else if` 和
-  advanced `match` / FSM control-flow 仍不支持。
+  ordinary assignment / sync memory read-write 子集；`else if` 和 advanced
+  `match` / FSM control-flow 仍不支持。
 - `ravel-emit-sv` 已 lower direct `zext` / `sext` / `trunc(identifier, width)`
   RHS、supported `+` / `-` binary arithmetic tree 中的 helper calls、
   supported comparison expressions、supported ternary expressions、supported
   boolean expressions、declared ready/valid stream fields、RHS `.fire` helper，
   one-level seq `when` / `when else` guard、自然递归 nested seq `when`
-  ordinary assignments，以及 single-port sync memory read/write；enum constant、
-  typed literal、非 stream field access、method access、nested-branch memory
-  operations 和复杂位宽转换仍保持 raw RHS 或被 checker 拒绝。
+  ordinary assignments、nested sync memory read/write，以及 single-port sync
+  memory read/write；enum constant、typed literal、非 stream field access、method
+  access 和复杂位宽转换仍保持 raw RHS 或被 checker 拒绝。
 - `examples/saturating_add.rvl` 能通过当前 check，且其中 `zext + zext`
   binary sum、`sum > 255` comparison 与 ternary drive RHS 已进入当前
   checker/emitter 小切片；该 example 已有 full-example SystemVerilog golden，
@@ -120,7 +120,7 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 - non-stream field access checker / lowering；
 - method call semantics / lowering，例如 `data.read(addr)`、`data.write(addr, data)`；
 - enum declaration / enum literal resolution；
-- nested-branch memory operations、`else if` / advanced `match` guard semantics；
+- `else if` / advanced `match` guard semantics；
 - protocol scheduling beyond a single guarded seq block；
 - memory method-call surface、memory accumulator 或 FIFO integration；
 - constant folding 和 algebraic rewrite；
@@ -202,8 +202,9 @@ examples 升级为当前支持能力。ready/valid 当前只支持
 `examples/seq_when_else.rvl` 这类 one-level `when/else` guard 和
 `examples/nested_seq_when.rvl` / `examples/deep_nested_seq_when.rvl` 这类
 nested `when` ordinary assignment guard；memory 当前只支持
-`examples/single_port_mem.rvl`、`examples/guarded_sync_memory.rvl` 和
-`examples/fsm_memory.rvl` 这类 single-port read-first core syntax。
+`examples/single_port_mem.rvl`、`examples/guarded_sync_memory.rvl`、
+`examples/nested_sync_memory.rvl` 和 `examples/fsm_memory.rvl` 这类 single-port
+read-first core syntax。
 
 Ready/valid 的第一垂直切片计划见 `docs/ready_valid_slice_plan_zh.md`。该计划
 已有 field access / target AST foundation、`RVL0603` RHS diagnostic 和 `RVL0604`

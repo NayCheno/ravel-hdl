@@ -4,10 +4,10 @@
 Phase 7C 的 nested sequential `when` 语义边界，以及 Phase 7D 的 minimal
 enum-state sequential `match` / FSM slice。当前 compiler 已支持 `seq` 内
 `when expr { ... }`、`when expr { ... } else { ... }`、自然递归 nested
-`when` ordinary assignments，并支持 `examples/fsm_minimal.rvl` 和
-`examples/fsm_memory.rvl` 这种 minimal enum-state sequential `match` / FSM
-slice。nested-branch memory operations、`else if`、dangling `else` 和
-arbiter-scale FSM 仍不是 current support。
+`when` ordinary assignments 和 nested sync memory read/write operations，并支持
+`examples/fsm_minimal.rvl` 和 `examples/fsm_memory.rvl` 这种 minimal enum-state
+sequential `match` / FSM slice。`else if`、dangling `else`、memory method-call
+surface 和 arbiter-scale FSM 仍不是 current support。
 
 ## Current Support
 
@@ -19,15 +19,14 @@ arbiter-scale FSM 仍不是 current support。
 - 一层 `when expr { ... }`，branch 内允许 ordinary seq assignment 和当前
   sync memory read/write slice；
 - 一层 `when expr { ... } else { ... }`，true/else branch 互斥执行；
-- 自然递归 nested `when expr { ... }`，nested branch 的 current gate 只覆盖
-  ordinary seq assignment；
+- 自然递归 nested `when expr { ... }`，nested branch 的 current gate 覆盖
+  ordinary seq assignment 和 core-style sync memory read/write；
 - module-scope `enum` declaration、minimal enum-state sequential `match` lowering，
   以及 match branch sync memory read/write lowering；
 - `when` condition 必须能推导为 `bool` 或 one-bit signal，否则报告 `RVL0310`。
 
 当前不支持：
 
-- nested-branch memory operations；
 - arbiter-scale FSM dispatch、compound RHS enum expression 和 memory method-call
   surface；
 - `else if`；
@@ -54,7 +53,8 @@ seq on rising(clk) reset rst {
 - condition 复用现有 `when` expression inference：必须是 `bool` 或 one-bit signal。
 - true branch 和 else branch 的 statement set 与当前 one-level `when` branch 一致：
   ordinary seq assignment、`write mem[addr] := data when en;`、`read mem[addr] -> reg;`。
-- nested branch 不支持 memory operations、`match`、`else if` 或 dangling `else`。
+- nested branch 不支持 `match`、`else if`、dangling `else` 或 memory method-call
+  surface。
 - 空 true branch 或 empty else branch 可作为 parser/formatter 形态保留；checker 不因
   branch 为空额外报错。
 
@@ -128,8 +128,9 @@ end
 
 ## Nested `when` Policy
 
-当前 compiler 支持自然递归 nested `when` 的 ordinary assignment 子集，并用
-`examples/nested_seq_when.rvl` 与 `examples/deep_nested_seq_when.rvl` 作为
+当前 compiler 支持自然递归 nested `when` 的 ordinary assignment 和 core-style
+sync memory read/write 子集，并用 `examples/nested_seq_when.rvl`、
+`examples/deep_nested_seq_when.rvl` 与 `examples/nested_sync_memory.rvl` 作为
 current gates。parser 不再因为 nesting depth alone 拒绝 sequential `when`。
 当前支持面冻结为：
 
@@ -138,7 +139,8 @@ seq on rising(clk) reset rst {
   when outer {
     when inner {
       when gate {
-        state := next;
+        write ram[addr] := data when wen;
+        read ram[addr] -> next;
       }
     }
   }
@@ -150,9 +152,8 @@ seq on rising(clk) reset rst {
 - nested `when` 仍只允许出现在 `seq` reset-else 分支内。
 - condition 检查逐层复用当前 `when` 规则：每层 condition 必须是 `bool` 或 one-bit
   signal，否则报告 `RVL0310`。
-- nested branch 的 current gate 只覆盖 ordinary seq assignment；sync memory
-  operation 继续保持 top-level `when` / `when else` 和 direct match branch 能力，
-  直到补齐 nested memory ownership tests。
+- nested branch 的 current gate 覆盖 ordinary seq assignment 和 core-style sync
+  memory read/write；memory method-call surface 仍不支持。
 - nested `when` 不引入 `else if`、`match`、FSM dispatch、enum exhaustiveness 或
   full control-flow dataflow analysis。
 - formatter 必须输出显式 block nesting；不把 nested `when` 重写为 `&&` condition。
@@ -178,7 +179,10 @@ always_ff @(posedge clk) begin
     if (outer) begin
       if (inner) begin
         if (gate) begin
-          state <= next;
+          if (wen) begin
+            ram[addr] <= data;
+          end
+          next <= ram[addr];
         end
       end
     end
@@ -190,10 +194,13 @@ end
 
 - `examples/deep_nested_seq_when.rvl` 进入 `examples/` current gate，并拥有
   `check`、`ast-json`、`format` 和 `emit-sv` goldens。
+- `examples/nested_sync_memory.rvl` 进入 `examples/` current gate，并拥有
+  `check`、`ast-json`、`format` 和 `emit-sv` goldens。
 - current parser taxonomy、diagnostics matrix、prompt contract 和 CLI tests 不再登记
   depth-limit fixture。
-- checker unit tests 覆盖 nested assignment owner；现有 invalid fixture 继续覆盖
-  nested parent/child duplicate assignment 和 nested condition type error。
+- checker unit tests 覆盖 nested assignment owner 和 nested memory owner；现有
+  invalid fixture 继续覆盖 nested parent/child duplicate assignment 和 nested
+  condition type error。
 - `make validate` 包含新 gate；advanced FSM、pipeline、FIFO examples 不得因此毕业。
 
 ## `match` / FSM Graduation Criteria
@@ -260,8 +267,7 @@ seq on rising(clk) reset rst {
 - case label 第一版只允许 enum variant 或 `default`。
 - case body 第一版复用当前 supported seq statements：ordinary seq assignment、
   one-level `when` / `when else`、自然递归 nested `when` ordinary assignments
-  和 direct sync-memory read/write operations；nested-branch memory operations
-  必须由独立 owner tests 决定。
+  和 sync-memory read/write operations。
 - `else if`、fallthrough、pattern guard、range pattern、tuple pattern 和 implicit
   default 都不是第一版目标。
 - formatter 必须输出显式 `match` block，不把 `match` 重写为 nested `when`。
@@ -321,7 +327,6 @@ reset variant 和 direct enum register assignment 的小切片，以及 `fsm_min
 
 当前 one-level `when else` slice 不实现：
 
-- nested-branch memory operations；
 - arbiter-scale `match` / FSM；
 - enum/state-machine exhaustiveness；
 - complete expression language；
@@ -343,12 +348,14 @@ one-level `when else` 已因以下内容全部完成而写入 current support：
 - diagnostics coverage 和 LLM generation contract 同步；
 - `docs/project_status_zh.md`、`PROJECT_MANIFEST.json` 和 benchmark graduation matrix 同步。
 
-自然递归 nested `when` ordinary assignment 已因以下内容全部完成而写入 current support：
+自然递归 nested `when` ordinary assignment 和 sync memory read/write 已因以下内容全部完成而写入 current support：
 
-- grammar 更新，明确 nested `when` 自然递归但 nested branch 只支持 ordinary assignment；
+- grammar 更新，明确 nested `when` 自然递归并支持 ordinary assignment 与 core-style
+  sync memory read/write；
 - `SeqWhen` AST 增加 nested branch 表示；
 - parser tests 覆盖 accepted one-level nested form 和 deep nested form；
-- checker tests 覆盖 nested assignment owner、parent/child conflict 和 nested bad condition；
+- checker tests 覆盖 nested assignment owner、nested memory owner、parent/child conflict
+  和 nested bad condition；
 - formatter golden；
 - SystemVerilog golden；
 - CLI `check`、`ast-json`、`format`、`emit-sv` tests；

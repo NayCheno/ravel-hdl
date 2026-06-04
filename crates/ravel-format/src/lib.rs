@@ -387,6 +387,10 @@ mod tests {
                 "examples/deep_nested_seq_when.rvl",
             ),
             (
+                include_str!("../../../examples/nested_sync_memory.rvl"),
+                "examples/nested_sync_memory.rvl",
+            ),
+            (
                 include_str!("../../../examples/fsm_minimal.rvl"),
                 "examples/fsm_minimal.rvl",
             ),
@@ -589,6 +593,20 @@ mod tests {
         assert_eq!(
             format_module(&module),
             include_str!("../../../tests/golden/format_deep_nested_seq_when.rvl")
+        );
+    }
+
+    #[test]
+    fn formats_nested_sync_memory_source() {
+        let module = ravel_parser::parse_module(
+            include_str!("../../../examples/nested_sync_memory.rvl"),
+            "examples/nested_sync_memory.rvl",
+        )
+        .expect("nested_sync_memory example should parse");
+
+        assert_eq!(
+            format_module(&module),
+            include_str!("../../../tests/golden/format_nested_sync_memory.rvl")
         );
     }
 

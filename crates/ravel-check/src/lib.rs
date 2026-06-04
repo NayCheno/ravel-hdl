@@ -3614,6 +3614,54 @@ module WhenElseMemoryOwners {
     }
 
     #[test]
+    fn accepts_nested_seq_when_memory_operations() {
+        let diagnostics = diagnostics_for(include_str!("../../../examples/nested_sync_memory.rvl"));
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected no diagnostics, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_nested_seq_when_memory_parent_child_conflict() {
+        let diagnostics = diagnostics_for(
+            r#"
+module NestedMemoryConflict {
+  input clk: clock;
+  input rst: reset;
+  input fire: bit;
+  input gate: bit;
+  input wen: bit;
+  input addr: u4;
+  input wdata: u8;
+  output y: u8;
+
+  reg rdata: u8 reset 0;
+  memory ram: sync_mem<u8, depth=16, read_latency=1, ports=1>;
+
+  seq on rising(clk) reset rst {
+    when fire {
+      write ram[addr] := wdata when wen;
+      when gate {
+        write ram[addr] := wdata when wen;
+      }
+      read ram[addr] -> rdata;
+    }
+  }
+
+  drive y = rdata;
+}
+"#,
+        );
+
+        assert!(
+            codes(&diagnostics).contains(&"RVL0807"),
+            "expected duplicate nested memory owner diagnostic, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
     fn reports_nested_seq_when_parent_child_assignment_conflict() {
         let diagnostics = diagnostics_for(include_str!(
             "../../../examples/invalid/nested_seq_when_duplicate_assignment.rvl"

@@ -140,6 +140,7 @@ fn current_limited_gate_check_json_ok_payloads_have_empty_diagnostics() {
         "examples/seq_when_else.rvl",
         "examples/nested_seq_when.rvl",
         "examples/deep_nested_seq_when.rvl",
+        "examples/nested_sync_memory.rvl",
         "examples/fsm_minimal.rvl",
         "examples/fsm_memory.rvl",
         "examples/guarded_sync_memory.rvl",
@@ -192,6 +193,10 @@ fn check_json_matches_golden_payloads() {
         (
             "examples/deep_nested_seq_when.rvl",
             include_str!("../../../tests/golden/check_deep_nested_seq_when.json"),
+        ),
+        (
+            "examples/nested_sync_memory.rvl",
+            include_str!("../../../tests/golden/check_nested_sync_memory.json"),
         ),
         (
             "examples/fsm_minimal.rvl",
