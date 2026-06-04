@@ -1,0 +1,19 @@
+module UnsupportedSeqElseIfMissingCondition {
+  input clk: clock;
+  input rst: reset;
+  input cond: bit;
+  output y: bit;
+
+  reg r: bit reset 0;
+
+  seq on rising(clk) reset rst {
+    when cond {
+      r := 1;
+    }
+    else if {
+      r := 0;
+    }
+  }
+
+  drive y = r;
+}

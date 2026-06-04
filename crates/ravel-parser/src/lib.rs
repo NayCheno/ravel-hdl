@@ -1827,6 +1827,23 @@ module MatchMemory {
     }
 
     #[test]
+    fn reports_unsupported_seq_else_if_missing_condition() {
+        let err = parse_module(
+            include_str!("../../../examples/invalid/unsupported_seq_else_if_missing_condition.rvl"),
+            "examples/invalid/unsupported_seq_else_if_missing_condition.rvl",
+        )
+        .expect_err("malformed seq else-if form should remain unsupported");
+
+        match err {
+            ParseError::UnsupportedSeqWhenElse { line, text } => {
+                assert_eq!(line, 13);
+                assert_eq!(text, "else if {");
+            }
+            other => panic!("expected UnsupportedSeqWhenElse, got {other:?}"),
+        }
+    }
+
+    #[test]
     fn reports_malformed_seq_match_arm_as_unsupported_match() {
         let err = parse_module(
             include_str!("../../../examples/invalid/unsupported_seq_match.rvl"),

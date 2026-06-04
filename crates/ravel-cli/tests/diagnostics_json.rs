@@ -402,6 +402,12 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_unsupported_seq_match_parse_error.json"),
         ),
         (
+            "examples/invalid/unsupported_seq_else_if_missing_condition.rvl",
+            include_str!(
+                "../../../tests/golden/check_unsupported_seq_else_if_missing_condition_parse_error.json"
+            ),
+        ),
+        (
             "examples/invalid/unsupported_seq_match_missing_brace.rvl",
             include_str!(
                 "../../../tests/golden/check_unsupported_seq_match_missing_brace_parse_error.json"
@@ -1969,6 +1975,13 @@ fn unsupported_seq_control_blocks_report_parse_diagnostics() {
             "RVL0006",
             9,
             "unsupported sequential `else` form at line 9: else {",
+            "Place `else { ... }` or `else if ... { ... }` immediately after a supported sequential `when` block.",
+        ),
+        (
+            "examples/invalid/unsupported_seq_else_if_missing_condition.rvl",
+            "RVL0006",
+            13,
+            "unsupported sequential `else` form at line 13: else if {",
             "Place `else { ... }` or `else if ... { ... }` immediately after a supported sequential `when` block.",
         ),
         (
