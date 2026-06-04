@@ -194,7 +194,9 @@ dependencies = [
  "ravel-ast",
  "ravel-check",
  "ravel-diagnostics",
+ "ravel-ir",
  "ravel-parser",
+ "ravel-span",
  "serde_json",
 ]
 
