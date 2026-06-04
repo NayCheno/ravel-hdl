@@ -1,6 +1,6 @@
 {
   "schema": "ravel.file_list.v1",
-  "count": 483,
+  "count": 484,
   "files": [
     ".codex/skills/git-commit/SKILL.md",
     ".codex/skills/git-commit/agents/openai.yaml",
@@ -62,6 +62,7 @@
     "docs/arbiter_fsm_slice_plan_zh.md",
     "docs/arbiter_seed_boundary_zh.md",
     "docs/architecture.mmd",
+    "docs/ast-json-v2-golden-counter.json",
     "docs/ast_json_schema.md",
     "docs/ast_json_v2_design_zh.md",
     "docs/benchmark_graduation_criteria_zh.md",
