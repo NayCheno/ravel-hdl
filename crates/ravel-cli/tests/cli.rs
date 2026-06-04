@@ -55,6 +55,14 @@ fn assert_succeeded_with_empty_stderr(output: &Output) {
     assert_eq!(output_stderr, "");
 }
 
+fn assert_unsupported_pipeline_stderr(stderr: &str) {
+    assert!(stderr.contains("UnsupportedPipeline"), "stderr:\n{stderr}");
+    assert!(
+        stderr.contains("pipeline latency 2 initiation 1 {"),
+        "stderr:\n{stderr}"
+    );
+}
+
 fn temp_dir(stem: &str) -> PathBuf {
     let suffix = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -174,11 +182,7 @@ fn ravelc_check_advanced_example_without_json_returns_parse_error() {
 
     assert_failed_with_empty_stdout(&output);
     let stderr = stderr(&output);
-    assert!(stderr.contains("BadLine"), "stderr:\n{stderr}");
-    assert!(
-        stderr.contains("pipeline latency 2 initiation 1 {"),
-        "stderr:\n{stderr}"
-    );
+    assert_unsupported_pipeline_stderr(&stderr);
 }
 
 #[test]
@@ -206,7 +210,7 @@ fn ravelc_check_json_advanced_example_writes_parse_json_to_stdout_only() {
     let payload: Value = serde_json::from_slice(&output.stdout).expect("stdout should be JSON");
     assert_eq!(payload["ok"], false);
     assert_eq!(payload["phase"], "parse");
-    assert_eq!(payload["diagnostics"][0]["code"], "RVL0002");
+    assert_eq!(payload["diagnostics"][0]["code"], "RVL0005");
 }
 
 #[test]
@@ -256,11 +260,7 @@ fn check_advanced_example_without_json_returns_parse_error() {
 
     assert_failed_with_empty_stdout(&output);
     let stderr = stderr(&output);
-    assert!(stderr.contains("BadLine"), "stderr:\n{stderr}");
-    assert!(
-        stderr.contains("pipeline latency 2 initiation 1 {"),
-        "stderr:\n{stderr}"
-    );
+    assert_unsupported_pipeline_stderr(&stderr);
 }
 
 #[test]
@@ -506,11 +506,7 @@ fn emit_sv_parse_error_fails_without_writing_output_file() {
 
     assert_failed_with_empty_stdout(&output);
     let stderr = stderr(&output);
-    assert!(stderr.contains("BadLine"), "stderr:\n{stderr}");
-    assert!(
-        stderr.contains("pipeline latency 2 initiation 1 {"),
-        "stderr:\n{stderr}"
-    );
+    assert_unsupported_pipeline_stderr(&stderr);
     assert!(
         !output_path.exists(),
         "emit-sv should not write output when parsing fails"
@@ -606,11 +602,7 @@ fn ast_json_parse_error_fails_without_output() {
 
     assert_failed_with_empty_stdout(&output);
     let stderr = stderr(&output);
-    assert!(stderr.contains("BadLine"), "stderr:\n{stderr}");
-    assert!(
-        stderr.contains("pipeline latency 2 initiation 1 {"),
-        "stderr:\n{stderr}"
-    );
+    assert_unsupported_pipeline_stderr(&stderr);
 }
 
 #[test]
@@ -640,9 +632,5 @@ fn format_parse_error_fails_without_output() {
 
     assert_failed_with_empty_stdout(&output);
     let stderr = stderr(&output);
-    assert!(stderr.contains("BadLine"), "stderr:\n{stderr}");
-    assert!(
-        stderr.contains("pipeline latency 2 initiation 1 {"),
-        "stderr:\n{stderr}"
-    );
+    assert_unsupported_pipeline_stderr(&stderr);
 }
