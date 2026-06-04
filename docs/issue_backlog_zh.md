@@ -1619,6 +1619,30 @@ cargo test -p ravel-cli --test diagnostics_json
 make validate
 ```
 
+### P3-06 校验 emitter crate current-gate golden 覆盖（已完成）
+
+范围：
+
+- 扩展 `examples/status.json` Python unittest，从 current gate 状态派生
+  `ravel-emit-sv` crate golden 覆盖检查。
+- 校验每个 `phase0_mvp_gate` / `limited_current_gate` example 都被
+  `crates/ravel-emit-sv/src/lib.rs` 的 crate-local golden test 引用。
+- 校验 advanced design targets 不被 emitter crate 当作 pass-gate fixture。
+- 不修改 emitter 行为、examples 或 golden payload。
+
+验收：
+
+- 新增 current gate 时，如果只补 CLI `emit-sv` golden test、但漏掉
+  `ravel-emit-sv` crate-local golden test，Python unittest 会失败。
+- advanced examples 仍不能进入 emitter pass gate。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_example_status
+git diff --check
+```
+
 ## Parking Lot：Phase 4+
 
 Phase 4+ 和 Phase 6 readiness 的下一批 issue-sized tasks 已拆到

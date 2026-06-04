@@ -14,6 +14,7 @@ CLI_TEST = ROOT / "crates" / "ravel-cli" / "tests" / "cli.rs"
 DIAGNOSTICS_JSON_TEST = ROOT / "crates" / "ravel-cli" / "tests" / "diagnostics_json.rs"
 DIAGNOSTICS_MATRIX = ROOT / "docs" / "diagnostics_coverage_zh.md"
 FORMAT_LIB = ROOT / "crates" / "ravel-format" / "src" / "lib.rs"
+EMIT_SV_LIB = ROOT / "crates" / "ravel-emit-sv" / "src" / "lib.rs"
 
 ALLOWED_STATUSES = {
     "phase0_mvp_gate",
@@ -181,6 +182,22 @@ class ExampleStatusTest(unittest.TestCase):
             elif status == "advanced_design_target":
                 self.assertFalse((ROOT / golden).exists(), golden)
                 self.assertNotIn(f'include_str!("../../../{golden}")', cli_test)
+
+    def test_current_gates_have_emit_sv_crate_golden_coverage(self) -> None:
+        emit_sv_lib = EMIT_SV_LIB.read_text(encoding="utf-8")
+
+        for entry in example_entries():
+            path = entry["path"]
+            status = entry["status"]
+            assert isinstance(path, str)
+            golden = sv_golden_for(path)
+
+            if status in {"phase0_mvp_gate", "limited_current_gate"}:
+                self.assertIn(f'include_str!("../../../{path}")', emit_sv_lib)
+                self.assertIn(f'include_str!("../../../{golden}")', emit_sv_lib)
+            elif status == "advanced_design_target":
+                self.assertNotIn(f'include_str!("../../../{path}")', emit_sv_lib)
+                self.assertNotIn(f'include_str!("../../../{golden}")', emit_sv_lib)
 
     def test_current_gates_have_ast_json_golden_coverage(self) -> None:
         cli_test = CLI_TEST.read_text(encoding="utf-8")
