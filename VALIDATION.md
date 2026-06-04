@@ -111,6 +111,23 @@ Observed latest run:
 
 Observed latest host run:
 
+
+Optional evidence gate (not required for `make validate`):
+
+```bash
+# Collect external SV tool evidence for all current gates
+make evidence
+
+# Generate Docker-based evidence (iverilog + verilator lint)
+make docker-evidence
+
+# Evidence output: build/evidence/summary.json
+```
+
+Latest evidence run results are in `build/evidence/`. The summary
+JSON includes `total_gates`, tool-ok counts, and `all_ok` boolean.
+Evidence is collected but not a CI gate; it is an optional protocol
+artifact for papers and reviews.
 - `make validate`: passed on the Windows host after status-derived golden coverage updates.
 - `uv run python -m unittest discover -s tests/python`: Python unittest discovery passed on the host.
 
