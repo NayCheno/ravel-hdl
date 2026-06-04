@@ -1,4 +1,6 @@
 {
+  "schema": "ravel.file_list.v1",
+  "count": 472,
   "files": [
     ".codex/skills/git-commit/SKILL.md",
     ".codex/skills/git-commit/agents/openai.yaml",
@@ -444,6 +446,7 @@
     "tests/golden/single_port_read.sv",
     "tests/golden/sv_trace_counter.json",
     "tests/golden/sv_trace_fsm_memory_guarded.json",
+    "tests/golden/sv_trace_fsm_priority_arbiter_2.json",
     "tests/golden/sv_trace_ready_valid_register_slice.json",
     "tests/golden/sv_trace_single_port_read.json",
     "tests/golden/ternary_lowering.sv",
@@ -471,6 +474,5 @@
     "tests/python/test_toolchain_doc.py",
     "tests/python/test_validation_doc.py",
     "uv.lock"
-  ],
-  "count": 471
+  ]
 }

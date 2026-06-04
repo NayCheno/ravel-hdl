@@ -55,7 +55,7 @@ The goal is not to create another cosmetic HDL. The goal is to design a hardware
 - repairable diagnostics;
 - SystemVerilog emission first;
 - SVA immediate assertion lowering for parseable properties; comment fallback for unsupported syntax;
-- trace-map construction (in-memory via `trace-json` CLI as seed-level trace map; not yet generated RTL line-level, not yet covering every seq/comb assignment, memory operation, or match arm);
+- trace-map construction (`trace-json` for intent-level trace, `sv-trace-json` for SV line-range sidecar with `sv_line_start`/`sv_line_end`/`sv_text_hash` per intent);
 - MLIR/CIRCT lowering later;
 - evaluation on correctness, repair iterations, readability, area, timing, and throughput.
 

@@ -9,6 +9,7 @@ ravel-ast = { path = "../ravel-ast" }
 ravel-diagnostics = { path = "../ravel-diagnostics" }
 ravel-ir = { path = "../ravel-ir" }
 ravel-span = { path = "../ravel-span" }
+serde = { workspace = true }
 
 [dev-dependencies]
 ravel-check = { path = "../ravel-check" }

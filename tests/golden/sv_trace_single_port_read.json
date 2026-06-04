@@ -5,72 +5,102 @@
       "kind": "Module",
       "name": "SinglePortRead",
       "source_file": "examples/single_port_read.rvl",
-      "source_line": 1
+      "source_line": 1,
+      "sv_line_end": 20,
+      "sv_line_start": 1,
+      "sv_text_hash": "bdc2949162211832"
     },
     {
       "intent_id": 1,
       "kind": "Port",
       "name": "clk",
       "source_file": "examples/single_port_read.rvl",
-      "source_line": 2
+      "source_line": 2,
+      "sv_line_end": 2,
+      "sv_line_start": 2,
+      "sv_text_hash": "e2992162dcbc9527"
     },
     {
       "intent_id": 2,
       "kind": "Port",
       "name": "rst",
       "source_file": "examples/single_port_read.rvl",
-      "source_line": 3
+      "source_line": 3,
+      "sv_line_end": 3,
+      "sv_line_start": 3,
+      "sv_text_hash": "77074f6025247e44"
     },
     {
       "intent_id": 3,
       "kind": "Port",
       "name": "addr",
       "source_file": "examples/single_port_read.rvl",
-      "source_line": 4
+      "source_line": 4,
+      "sv_line_end": 4,
+      "sv_line_start": 4,
+      "sv_text_hash": "187f1e4bf44cca41"
     },
     {
       "intent_id": 4,
       "kind": "Port",
       "name": "data",
       "source_file": "examples/single_port_read.rvl",
-      "source_line": 5
+      "source_line": 5,
+      "sv_line_end": 5,
+      "sv_line_start": 5,
+      "sv_text_hash": "5b1049d3682096f1"
     },
     {
       "intent_id": 5,
       "kind": "Reg",
       "name": "rdata",
       "source_file": "examples/single_port_read.rvl",
-      "source_line": 9
+      "source_line": 9,
+      "sv_line_end": 8,
+      "sv_line_start": 8,
+      "sv_text_hash": "3e64bae283b3e35f"
     },
     {
       "intent_id": 6,
       "kind": "Memory",
       "name": "ram",
       "source_file": "examples/single_port_read.rvl",
-      "source_line": 7
+      "source_line": 7,
+      "sv_line_end": 9,
+      "sv_line_start": 9,
+      "sv_text_hash": "5c41716dff4b84af"
     },
     {
       "intent_id": 7,
       "kind": "SeqBlock",
       "name": "seq_block",
       "source_file": "examples/single_port_read.rvl",
-      "source_line": 11
+      "source_line": 11,
+      "sv_line_end": 17,
+      "sv_line_start": 11,
+      "sv_text_hash": "8514709db6241fb3"
     },
     {
       "intent_id": 8,
       "kind": "MemoryRead",
       "name": "read_ram[addr]->rdata",
       "source_file": "examples/single_port_read.rvl",
-      "source_line": 12
+      "source_line": 12,
+      "sv_line_end": 13,
+      "sv_line_start": 13,
+      "sv_text_hash": "837a0c91018e184a"
     },
     {
       "intent_id": 9,
       "kind": "Drive",
       "name": "drive_data",
       "source_file": "examples/single_port_read.rvl",
-      "source_line": 15
+      "source_line": 15,
+      "sv_line_end": 19,
+      "sv_line_start": 19,
+      "sv_text_hash": "8d68a60bb70760a8"
     }
   ],
-  "schema": "ravel.sv_trace.v1-alpha",
+  "schema": "ravel.sv_trace.v1",
   "source": "examples/single_port_read.rvl"
 }

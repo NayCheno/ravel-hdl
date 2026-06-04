@@ -5,21 +5,30 @@
       "kind": "Module",
       "name": "ReadyValidRegisterSlice",
       "source_file": "examples/ready_valid_register_slice.rvl",
-      "source_line": 1
+      "source_line": 1,
+      "sv_line_end": 38,
+      "sv_line_start": 1,
+      "sv_text_hash": "5d2d5f0ab8f0e74e"
     },
     {
       "intent_id": 1,
       "kind": "Port",
       "name": "clk",
       "source_file": "examples/ready_valid_register_slice.rvl",
-      "source_line": 2
+      "source_line": 2,
+      "sv_line_end": 2,
+      "sv_line_start": 2,
+      "sv_text_hash": "e2992162dcbc9527"
     },
     {
       "intent_id": 2,
       "kind": "Port",
       "name": "rst",
       "source_file": "examples/ready_valid_register_slice.rvl",
-      "source_line": 3
+      "source_line": 3,
+      "sv_line_end": 3,
+      "sv_line_start": 3,
+      "sv_text_hash": "77074f6025247e44"
     },
     {
       "intent_id": 3,
@@ -40,70 +49,100 @@
       "kind": "Reg",
       "name": "full",
       "source_file": "examples/ready_valid_register_slice.rvl",
-      "source_line": 7
+      "source_line": 7,
+      "sv_line_end": 14,
+      "sv_line_start": 14,
+      "sv_text_hash": "719c7f6a311d2fe5"
     },
     {
       "intent_id": 6,
       "kind": "Reg",
       "name": "data_q",
       "source_file": "examples/ready_valid_register_slice.rvl",
-      "source_line": 8
+      "source_line": 8,
+      "sv_line_end": 15,
+      "sv_line_start": 15,
+      "sv_text_hash": "79986381b5e56a10"
     },
     {
       "intent_id": 7,
       "kind": "Wire",
       "name": "push",
       "source_file": "examples/ready_valid_register_slice.rvl",
-      "source_line": 10
+      "source_line": 10,
+      "sv_line_end": 12,
+      "sv_line_start": 12,
+      "sv_text_hash": "b080595439a00b57"
     },
     {
       "intent_id": 8,
       "kind": "Wire",
       "name": "pop",
       "source_file": "examples/ready_valid_register_slice.rvl",
-      "source_line": 11
+      "source_line": 11,
+      "sv_line_end": 13,
+      "sv_line_start": 13,
+      "sv_text_hash": "2a5993096df46357"
     },
     {
       "intent_id": 9,
       "kind": "CombBlock",
       "name": "comb_block",
       "source_file": "examples/ready_valid_register_slice.rvl",
-      "source_line": 13
+      "source_line": 13,
+      "sv_line_end": 20,
+      "sv_line_start": 17,
+      "sv_text_hash": "48bbd7f56012164d"
     },
     {
       "intent_id": 10,
       "kind": "CombAssign",
       "name": "comb_assign_push",
       "source_file": "examples/ready_valid_register_slice.rvl",
-      "source_line": 14
+      "source_line": 14,
+      "sv_line_end": 18,
+      "sv_line_start": 18,
+      "sv_text_hash": "6e271ab214343abe"
     },
     {
       "intent_id": 11,
       "kind": "CombAssign",
       "name": "comb_assign_pop",
       "source_file": "examples/ready_valid_register_slice.rvl",
-      "source_line": 15
+      "source_line": 15,
+      "sv_line_end": 19,
+      "sv_line_start": 19,
+      "sv_text_hash": "6b4ddf98235c35bc"
     },
     {
       "intent_id": 12,
       "kind": "SeqBlock",
       "name": "seq_block",
       "source_file": "examples/ready_valid_register_slice.rvl",
-      "source_line": 18
+      "source_line": 18,
+      "sv_line_end": 30,
+      "sv_line_start": 22,
+      "sv_text_hash": "e27eb29b9ea43044"
     },
     {
       "intent_id": 13,
       "kind": "SeqAssign",
       "name": "seq_assign_full",
       "source_file": "examples/ready_valid_register_slice.rvl",
-      "source_line": 19
+      "source_line": 19,
+      "sv_line_end": 27,
+      "sv_line_start": 27,
+      "sv_text_hash": "cd416757babe529a"
     },
     {
       "intent_id": 14,
       "kind": "SeqAssign",
       "name": "seq_assign_data_q",
       "source_file": "examples/ready_valid_register_slice.rvl",
-      "source_line": 20
+      "source_line": 20,
+      "sv_line_end": 28,
+      "sv_line_start": 28,
+      "sv_text_hash": "88ca687d1942ccdd"
     },
     {
       "intent_id": 15,
@@ -131,16 +170,22 @@
       "kind": "Assertion",
       "name": "assert",
       "source_file": "examples/ready_valid_register_slice.rvl",
-      "source_line": 29
+      "source_line": 29,
+      "sv_line_end": 36,
+      "sv_line_start": 36,
+      "sv_text_hash": "f178ef086fc1142b"
     },
     {
       "intent_id": 19,
       "kind": "Assertion",
       "name": "assert",
       "source_file": "examples/ready_valid_register_slice.rvl",
-      "source_line": 30
+      "source_line": 30,
+      "sv_line_end": 36,
+      "sv_line_start": 36,
+      "sv_text_hash": "f178ef086fc1142b"
     }
   ],
-  "schema": "ravel.sv_trace.v1-alpha",
+  "schema": "ravel.sv_trace.v1",
   "source": "examples/ready_valid_register_slice.rvl"
 }

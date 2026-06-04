@@ -738,3 +738,72 @@ fn trace_json_fsm_memory_guarded_matches_golden() {
     let golden_path = trace_json_golden_path_for("examples/fsm_memory_guarded.rvl");
     assert_trace_json_matches_golden_file("examples/fsm_memory_guarded.rvl", golden_path);
 }
+
+// ── sv-trace-json ──────────────────────────────────────────────────────
+
+fn sv_trace_json_golden_path_for(example_path: &str) -> PathBuf {
+    let stem = Path::new(example_path)
+        .file_stem()
+        .expect("example path should have a file stem")
+        .to_str()
+        .expect("example file stem should be UTF-8");
+    workspace_path(format!("tests/golden/sv_trace_{stem}.json"))
+}
+
+fn assert_sv_trace_json_matches_golden_file(path: &str, golden_path: impl AsRef<Path>) {
+    let output = run_from_workspace("ravel", &["sv-trace-json", path]);
+    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
+    let expected = std::fs::read_to_string(golden_path.as_ref())
+        .expect("sv-trace-json golden file should be readable");
+    let actual_value: Value =
+        serde_json::from_str(&stdout(&output)).expect("sv-trace-json output should be valid JSON");
+    let expected_value: Value =
+        serde_json::from_str(&expected).expect("sv-trace-json golden should be valid JSON");
+    assert_eq!(
+        actual_value, expected_value,
+        "sv-trace-json golden mismatch for {path}"
+    );
+}
+
+#[test]
+fn sv_trace_json_current_gate_examples_match_goldens() {
+    let refs: &[&str] = &[
+        "examples/counter.rvl",
+        "examples/ready_valid_register_slice.rvl",
+        "examples/single_port_read.rvl",
+        "examples/fsm_memory_guarded.rvl",
+        "examples/fsm_priority_arbiter_2.rvl",
+    ];
+    for path in refs {
+        let golden_path = sv_trace_json_golden_path_for(path);
+        assert_sv_trace_json_matches_golden_file(path, golden_path);
+    }
+}
+
+#[test]
+fn sv_trace_json_entries_have_valid_line_ranges() {
+    let output = run_from_workspace("ravel", &["sv-trace-json", "examples/fsm_memory_guarded.rvl"]);
+    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
+    let value: Value =
+        serde_json::from_str(&stdout(&output)).expect("sv-trace-json should be valid JSON");
+    assert_eq!(value["schema"], "ravel.sv_trace.v1");
+    let entries = value["entries"].as_array().expect("entries should be an array");
+    let mut kinds_seen = std::collections::HashSet::new();
+    for entry in entries {
+        let start = entry["sv_line_start"].as_u64();
+        let end = entry["sv_line_end"].as_u64();
+        if let (Some(s), Some(e)) = (start, end) {
+            assert!(s <= e, "sv_line_start ({s}) <= sv_line_end ({e}) for entry {:?}", entry["intent_id"]);
+            assert!(s >= 1, "sv_line_start should be >= 1");
+            let hash = entry["sv_text_hash"].as_str().expect("sv_text_hash should be a string");
+            assert!(!hash.is_empty(), "sv_text_hash should not be empty");
+        }
+        if let Some(kind) = entry["kind"].as_str() {
+            kinds_seen.insert(kind.to_string());
+        }
+    }
+    // Verify required intent kinds are covered
+    for required in &["Module", "Port", "Reg", "Drive", "SeqAssign", "MemoryWrite", "MemoryRead", "MatchArm"] {
+        assert!(kinds_seen.contains(*required), "should contain {required} entry");
+    }
+}

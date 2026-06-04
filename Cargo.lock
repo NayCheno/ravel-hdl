@@ -197,6 +197,7 @@ dependencies = [
  "ravel-ir",
  "ravel-parser",
  "ravel-span",
+ "serde",
  "serde_json",
 ]
 

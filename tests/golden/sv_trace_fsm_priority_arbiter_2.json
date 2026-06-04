@@ -1,0 +1,346 @@
+{
+  "entries": [
+    {
+      "intent_id": 0,
+      "kind": "Module",
+      "name": "FsmPriorityArbiter2",
+      "source_file": "examples/fsm_priority_arbiter_2.rvl",
+      "source_line": 1,
+      "sv_line_end": 61,
+      "sv_line_start": 1,
+      "sv_text_hash": "b1624ba04d5b69ba"
+    },
+    {
+      "intent_id": 1,
+      "kind": "Port",
+      "name": "clk",
+      "source_file": "examples/fsm_priority_arbiter_2.rvl",
+      "source_line": 2,
+      "sv_line_end": 2,
+      "sv_line_start": 2,
+      "sv_text_hash": "e2992162dcbc9527"
+    },
+    {
+      "intent_id": 2,
+      "kind": "Port",
+      "name": "rst",
+      "source_file": "examples/fsm_priority_arbiter_2.rvl",
+      "source_line": 3,
+      "sv_line_end": 3,
+      "sv_line_start": 3,
+      "sv_text_hash": "77074f6025247e44"
+    },
+    {
+      "intent_id": 3,
+      "kind": "Port",
+      "name": "req0",
+      "source_file": "examples/fsm_priority_arbiter_2.rvl",
+      "source_line": 4,
+      "sv_line_end": 4,
+      "sv_line_start": 4,
+      "sv_text_hash": "cc3aa54589a0112b"
+    },
+    {
+      "intent_id": 4,
+      "kind": "Port",
+      "name": "req1",
+      "source_file": "examples/fsm_priority_arbiter_2.rvl",
+      "source_line": 5,
+      "sv_line_end": 5,
+      "sv_line_start": 5,
+      "sv_text_hash": "082d53d175888383"
+    },
+    {
+      "intent_id": 5,
+      "kind": "Port",
+      "name": "gnt0",
+      "source_file": "examples/fsm_priority_arbiter_2.rvl",
+      "source_line": 6,
+      "sv_line_end": 6,
+      "sv_line_start": 6,
+      "sv_text_hash": "6d323afedf4fedd2"
+    },
+    {
+      "intent_id": 6,
+      "kind": "Port",
+      "name": "gnt1",
+      "source_file": "examples/fsm_priority_arbiter_2.rvl",
+      "source_line": 7,
+      "sv_line_end": 7,
+      "sv_line_start": 7,
+      "sv_text_hash": "56a3ab7fbbdbb990"
+    },
+    {
+      "intent_id": 7,
+      "kind": "Enum",
+      "name": "ArbState",
+      "source_file": "examples/fsm_priority_arbiter_2.rvl",
+      "source_line": 9,
+      "sv_line_end": 13,
+      "sv_line_start": 10,
+      "sv_text_hash": "42d62e784a99cd59"
+    },
+    {
+      "intent_id": 8,
+      "kind": "Reg",
+      "name": "state",
+      "source_file": "examples/fsm_priority_arbiter_2.rvl",
+      "source_line": 15,
+      "sv_line_end": 14,
+      "sv_line_start": 14,
+      "sv_text_hash": "055bae01d71958a3"
+    },
+    {
+      "intent_id": 9,
+      "kind": "Reg",
+      "name": "g0",
+      "source_file": "examples/fsm_priority_arbiter_2.rvl",
+      "source_line": 16,
+      "sv_line_end": 15,
+      "sv_line_start": 15,
+      "sv_text_hash": "778a0bcb5c9dfa95"
+    },
+    {
+      "intent_id": 10,
+      "kind": "Reg",
+      "name": "g1",
+      "source_file": "examples/fsm_priority_arbiter_2.rvl",
+      "source_line": 17,
+      "sv_line_end": 16,
+      "sv_line_start": 16,
+      "sv_text_hash": "1112998fef0a7915"
+    },
+    {
+      "intent_id": 11,
+      "kind": "SeqBlock",
+      "name": "seq_block",
+      "source_file": "examples/fsm_priority_arbiter_2.rvl",
+      "source_line": 19,
+      "sv_line_end": 57,
+      "sv_line_start": 18,
+      "sv_text_hash": "c94062298fdbacd1"
+    },
+    {
+      "intent_id": 12,
+      "kind": "SeqMatch",
+      "name": "match_state",
+      "source_file": "examples/fsm_priority_arbiter_2.rvl",
+      "source_line": 20,
+      "sv_line_end": 55,
+      "sv_line_start": 24,
+      "sv_text_hash": "7fc3a08efdee060f"
+    },
+    {
+      "intent_id": 13,
+      "kind": "MatchArm",
+      "name": "arm_Idle",
+      "source_file": "examples/fsm_priority_arbiter_2.rvl",
+      "source_line": 21,
+      "sv_line_end": 32,
+      "sv_line_start": 25,
+      "sv_text_hash": "4166fba82d46183a"
+    },
+    {
+      "intent_id": 14,
+      "kind": "SeqAssign",
+      "name": "seq_assign_g0",
+      "source_file": "examples/fsm_priority_arbiter_2.rvl",
+      "source_line": 22,
+      "sv_line_end": 26,
+      "sv_line_start": 26,
+      "sv_text_hash": "559d87ca0450573d"
+    },
+    {
+      "intent_id": 15,
+      "kind": "SeqAssign",
+      "name": "seq_assign_g1",
+      "source_file": "examples/fsm_priority_arbiter_2.rvl",
+      "source_line": 23,
+      "sv_line_end": 27,
+      "sv_line_start": 27,
+      "sv_text_hash": "082c9fa7aacf223b"
+    },
+    {
+      "intent_id": 16,
+      "kind": "SeqWhen",
+      "name": "when_req0 == 1",
+      "source_file": "examples/fsm_priority_arbiter_2.rvl",
+      "source_line": 24,
+      "sv_line_end": 30,
+      "sv_line_start": 28,
+      "sv_text_hash": "cded76b535a8dd79"
+    },
+    {
+      "intent_id": 17,
+      "kind": "SeqAssign",
+      "name": "seq_assign_state",
+      "source_file": "examples/fsm_priority_arbiter_2.rvl",
+      "source_line": 25,
+      "sv_line_end": 29,
+      "sv_line_start": 29,
+      "sv_text_hash": "d807997a1666daac"
+    },
+    {
+      "intent_id": 18,
+      "kind": "MatchArm",
+      "name": "arm_Grant0",
+      "source_file": "examples/fsm_priority_arbiter_2.rvl",
+      "source_line": 32,
+      "sv_line_end": 40,
+      "sv_line_start": 36,
+      "sv_text_hash": "922ae56ce4f71838"
+    },
+    {
+      "intent_id": 19,
+      "kind": "SeqAssign",
+      "name": "seq_assign_g0",
+      "source_file": "examples/fsm_priority_arbiter_2.rvl",
+      "source_line": 33,
+      "sv_line_end": 26,
+      "sv_line_start": 26,
+      "sv_text_hash": "559d87ca0450573d"
+    },
+    {
+      "intent_id": 20,
+      "kind": "SeqAssign",
+      "name": "seq_assign_g1",
+      "source_file": "examples/fsm_priority_arbiter_2.rvl",
+      "source_line": 34,
+      "sv_line_end": 27,
+      "sv_line_start": 27,
+      "sv_text_hash": "082c9fa7aacf223b"
+    },
+    {
+      "intent_id": 21,
+      "kind": "SeqWhen",
+      "name": "when_req0 == 0",
+      "source_file": "examples/fsm_priority_arbiter_2.rvl",
+      "source_line": 35,
+      "sv_line_end": 41,
+      "sv_line_start": 39,
+      "sv_text_hash": "66de783cb4bf2ba1"
+    },
+    {
+      "intent_id": 22,
+      "kind": "SeqAssign",
+      "name": "seq_assign_state",
+      "source_file": "examples/fsm_priority_arbiter_2.rvl",
+      "source_line": 36,
+      "sv_line_end": 29,
+      "sv_line_start": 29,
+      "sv_text_hash": "d807997a1666daac"
+    },
+    {
+      "intent_id": 23,
+      "kind": "MatchArm",
+      "name": "arm_Grant1",
+      "source_file": "examples/fsm_priority_arbiter_2.rvl",
+      "source_line": 39,
+      "sv_line_end": 47,
+      "sv_line_start": 43,
+      "sv_text_hash": "4975192856b82d40"
+    },
+    {
+      "intent_id": 24,
+      "kind": "SeqAssign",
+      "name": "seq_assign_g0",
+      "source_file": "examples/fsm_priority_arbiter_2.rvl",
+      "source_line": 40,
+      "sv_line_end": 26,
+      "sv_line_start": 26,
+      "sv_text_hash": "559d87ca0450573d"
+    },
+    {
+      "intent_id": 25,
+      "kind": "SeqAssign",
+      "name": "seq_assign_g1",
+      "source_file": "examples/fsm_priority_arbiter_2.rvl",
+      "source_line": 41,
+      "sv_line_end": 27,
+      "sv_line_start": 27,
+      "sv_text_hash": "082c9fa7aacf223b"
+    },
+    {
+      "intent_id": 26,
+      "kind": "SeqWhen",
+      "name": "when_req1 == 0",
+      "source_file": "examples/fsm_priority_arbiter_2.rvl",
+      "source_line": 42,
+      "sv_line_end": 48,
+      "sv_line_start": 46,
+      "sv_text_hash": "c3a1988bfa8c8927"
+    },
+    {
+      "intent_id": 27,
+      "kind": "SeqAssign",
+      "name": "seq_assign_state",
+      "source_file": "examples/fsm_priority_arbiter_2.rvl",
+      "source_line": 43,
+      "sv_line_end": 29,
+      "sv_line_start": 29,
+      "sv_text_hash": "d807997a1666daac"
+    },
+    {
+      "intent_id": 28,
+      "kind": "MatchArm",
+      "name": "arm_default",
+      "source_file": "examples/fsm_priority_arbiter_2.rvl",
+      "source_line": 46,
+      "sv_line_end": 53,
+      "sv_line_start": 50,
+      "sv_text_hash": "2d408a2cc090bb05"
+    },
+    {
+      "intent_id": 29,
+      "kind": "SeqAssign",
+      "name": "seq_assign_state",
+      "source_file": "examples/fsm_priority_arbiter_2.rvl",
+      "source_line": 47,
+      "sv_line_end": 29,
+      "sv_line_start": 29,
+      "sv_text_hash": "d807997a1666daac"
+    },
+    {
+      "intent_id": 30,
+      "kind": "SeqAssign",
+      "name": "seq_assign_g0",
+      "source_file": "examples/fsm_priority_arbiter_2.rvl",
+      "source_line": 48,
+      "sv_line_end": 26,
+      "sv_line_start": 26,
+      "sv_text_hash": "559d87ca0450573d"
+    },
+    {
+      "intent_id": 31,
+      "kind": "SeqAssign",
+      "name": "seq_assign_g1",
+      "source_file": "examples/fsm_priority_arbiter_2.rvl",
+      "source_line": 49,
+      "sv_line_end": 27,
+      "sv_line_start": 27,
+      "sv_text_hash": "082c9fa7aacf223b"
+    },
+    {
+      "intent_id": 32,
+      "kind": "Drive",
+      "name": "drive_gnt0",
+      "source_file": "examples/fsm_priority_arbiter_2.rvl",
+      "source_line": 54,
+      "sv_line_end": 59,
+      "sv_line_start": 59,
+      "sv_text_hash": "5987186fcaf96bae"
+    },
+    {
+      "intent_id": 33,
+      "kind": "Drive",
+      "name": "drive_gnt1",
+      "source_file": "examples/fsm_priority_arbiter_2.rvl",
+      "source_line": 55,
+      "sv_line_end": 60,
+      "sv_line_start": 60,
+      "sv_text_hash": "4ccb8f23e0bc7013"
+    }
+  ],
+  "schema": "ravel.sv_trace.v1",
+  "source": "examples/fsm_priority_arbiter_2.rvl"
+}

@@ -5,65 +5,92 @@
       "kind": "Module",
       "name": "Counter",
       "source_file": "examples/counter.rvl",
-      "source_line": 1
+      "source_line": 1,
+      "sv_line_end": 19,
+      "sv_line_start": 1,
+      "sv_text_hash": "3dc4ff9a86556fb3"
     },
     {
       "intent_id": 1,
       "kind": "Port",
       "name": "clk",
       "source_file": "examples/counter.rvl",
-      "source_line": 2
+      "source_line": 2,
+      "sv_line_end": 2,
+      "sv_line_start": 2,
+      "sv_text_hash": "e2992162dcbc9527"
     },
     {
       "intent_id": 2,
       "kind": "Port",
       "name": "rst",
       "source_file": "examples/counter.rvl",
-      "source_line": 3
+      "source_line": 3,
+      "sv_line_end": 3,
+      "sv_line_start": 3,
+      "sv_text_hash": "77074f6025247e44"
     },
     {
       "intent_id": 3,
       "kind": "Port",
       "name": "en",
       "source_file": "examples/counter.rvl",
-      "source_line": 4
+      "source_line": 4,
+      "sv_line_end": 4,
+      "sv_line_start": 4,
+      "sv_text_hash": "efe82ccb1451d92a"
     },
     {
       "intent_id": 4,
       "kind": "Port",
       "name": "value",
       "source_file": "examples/counter.rvl",
-      "source_line": 5
+      "source_line": 5,
+      "sv_line_end": 5,
+      "sv_line_start": 5,
+      "sv_text_hash": "4f37ce665ae087fc"
     },
     {
       "intent_id": 5,
       "kind": "Reg",
       "name": "count",
       "source_file": "examples/counter.rvl",
-      "source_line": 7
+      "source_line": 7,
+      "sv_line_end": 8,
+      "sv_line_start": 8,
+      "sv_text_hash": "5e14f242f562ac98"
     },
     {
       "intent_id": 6,
       "kind": "SeqBlock",
       "name": "seq_block",
       "source_file": "examples/counter.rvl",
-      "source_line": 9
+      "source_line": 9,
+      "sv_line_end": 16,
+      "sv_line_start": 10,
+      "sv_text_hash": "7b374bc774ff37bb"
     },
     {
       "intent_id": 7,
       "kind": "SeqAssign",
       "name": "seq_assign_count",
       "source_file": "examples/counter.rvl",
-      "source_line": 10
+      "source_line": 10,
+      "sv_line_end": 14,
+      "sv_line_start": 14,
+      "sv_text_hash": "420c464e80e8fdff"
     },
     {
       "intent_id": 8,
       "kind": "Drive",
       "name": "drive_value",
       "source_file": "examples/counter.rvl",
-      "source_line": 13
+      "source_line": 13,
+      "sv_line_end": 18,
+      "sv_line_start": 18,
+      "sv_text_hash": "f01fb1f9572e5c4b"
     }
   ],
-  "schema": "ravel.sv_trace.v1-alpha",
+  "schema": "ravel.sv_trace.v1",
   "source": "examples/counter.rvl"
 }
