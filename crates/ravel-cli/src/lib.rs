@@ -144,7 +144,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             let sidecar = serde_json::json!({
                 "schema": "ravel.sv_trace.v1-alpha",
                 "source": file.display().to_string(),
-                "entries": canonical.trace_map.entries.iter().map(|(_, e)| {
+                "entries": canonical.trace_map.entries.values().map(|e| {
                     serde_json::json!({
                         "intent_id": e.id.0,
                         "kind": format!("{:?}", e.kind),

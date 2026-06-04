@@ -127,6 +127,10 @@ operations inside match branches. `examples/fsm_memory_guarded.rvl` covers
 `examples/fsm_arbiter_match_seed.rvl` is a minimal 2-request arbiter FSM gate
 covering match/when/default state transitions with per-state grant assertion;
 larger arbiter/control examples remain design targets.
+`examples/fsm_priority_arbiter_2.rvl` is a 2-request priority arbiter FSM gate
+with explicit match/when/default state transitions and ternary-based priority
+grant assignment; req0 has priority over req1 using conditional grant logic in
+the Idle state; larger arbiter/control examples remain design targets.
 `examples/single_port_mem.rvl` is a limited single-port sync memory gate,
 `examples/dual_port_mem.rvl` is a limited two-port sync memory gate,
 `examples/guarded_sync_memory.rvl` covers sync memory operations inside a

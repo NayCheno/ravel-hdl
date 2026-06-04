@@ -71,6 +71,8 @@ validate: fmt test lint
 	cargo run -p ravel-cli -- emit-sv examples/fsm_arbiter_match_seed.rvl
 	cargo run -p ravel-cli -- check examples/read_method_sugar.rvl
 	cargo run -p ravel-cli -- emit-sv examples/read_method_sugar.rvl
+	cargo run -p ravel-cli -- check examples/fsm_priority_arbiter_2.rvl
+	cargo run -p ravel-cli -- emit-sv examples/fsm_priority_arbiter_2.rvl
 	uv lock --check
 	uv run python -m unittest discover -s tests/python
 	uv run python scripts/run_benchmarks.py --help

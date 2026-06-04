@@ -65,6 +65,7 @@ Formatter golden inventory is checked path-by-path:
 `tests/golden/format_fsm_memory.rvl`,
 `tests/golden/format_fsm_memory_guarded.rvl`,
 `tests/golden/format_fsm_arbiter_match_seed.rvl`,
+`tests/golden/format_fsm_priority_arbiter_2.rvl`,
 `tests/golden/format_guarded_sync_memory.rvl`,
 `tests/golden/format_dual_port_mem.rvl`,
 `tests/golden/format_single_port_mem.rvl`,
@@ -84,6 +85,7 @@ SV golden inventory is checked path-by-path:
 `tests/golden/simple_adder.sv`,
 `tests/golden/single_port_read.sv`,
 `tests/golden/fsm_3state.sv`, and
+`tests/golden/fsm_priority_arbiter_2.sv`,
 `tests/golden/fsm_arbiter_match_seed.sv`,
 `tests/golden/fsm_traffic.sv`.
 
