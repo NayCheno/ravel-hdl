@@ -48,7 +48,7 @@ Current Phase 0 code taxonomy:
 | `RVL0007` | parser | malformed or unsupported sequential `match` syntax |
 | `RVL0008` | parser | top-level enum declarations are unsupported; module-scope enums are only supported inside the current limited compiler surface |
 | `RVL0009` | parser | unterminated enum block |
-| `RVL0010` | parser | statement-level memory method-call syntax is unsupported until memory method-call sugar is implemented |
+| `RVL0010` | parser | statement-level memory method-call syntax outside supported `.write(addr, data)` sugar is unsupported |
 | `RVL0101`-`RVL0105` | checker | declaration, reset declaration, and enum/state declaration or assignment errors |
 | `RVL0201`-`RVL0205` | checker | module-scope `drive` and output-drive errors |
 | `RVL0301`-`RVL0308` | checker | sequential block clock/reset and `:=` assignment errors |
@@ -60,7 +60,7 @@ Current Phase 0 code taxonomy:
 | `RVL0602` | checker | parsed width helper operand type errors |
 | `RVL0603` | checker | parsed non-stream field access is unsupported until field-level symbols and lowering exist |
 | `RVL0604` | checker | parsed non-stream field assignment targets are unsupported until field-level symbols and ownership checks exist |
-| `RVL0605` | checker | parsed method calls are unsupported until memory semantics and lowering exist |
+| `RVL0605` | checker | parsed RHS method calls are unsupported until expression-level memory semantics and lowering exist |
 | `RVL0610` | checker | integer literal does not fit assignment/comparison/ternary `bit` / `uN` context width, or decimal reset `bit` / `uN` / `iN` context width |
 | `RVL0611` | checker | width helper direction does not match widening/narrowing semantics |
 | `RVL0612` | checker | binary arithmetic operands do not have matching integer types |

@@ -21,9 +21,10 @@ pipeline/FIFO examples 仍应作为 unsupported diagnostics 测试，而不是 p
 - `examples/ready_valid_pipeline.rvl` 当前在 `pipeline latency ...` 行返回
   parse-phase `RVL0005`；`examples/sync_fifo.rvl` 当前已越过
   module-scope `param DEPTH: u32 = 16;` skeleton 和 constant-only
-  `depth=DEPTH` memory-depth reference，但仍在 `data.write(...)` statement
-  行返回 parse-phase `RVL0010`。two-port memory 仍未支持；隔离到可完整
-  parse 的输入后应继续由 checker `RVL0801` 报告。
+  `depth=DEPTH` memory-depth reference，也已越过 `data.write(...)` statement
+  sugar；当前进入 checker phase，并首先在 `ports=2` 返回 `RVL0801`。
+  `DEPTH` 的 RHS signal use、`data.read(...)` expression-level read 和 FIFO
+  buffering 仍未支持。
 - AST 已有 `StreamPort`，但只覆盖 `ready_valid<T>` stream port declaration。
 - checker 已注册 field-level symbols，并用 `RVL0701`-`RVL0706` 检查 unknown
   field、wrong direction/misplaced assignment、missing module-owned field drive、
@@ -31,9 +32,10 @@ pipeline/FIFO examples 仍应作为 unsupported diagnostics 测试，而不是 p
 - emitter 已把 declared stream fields flatten 为 `stream_field` SystemVerilog
   ports/signals，lower RHS/LHS field access，并把 RHS `stream.fire` lower 为
   `stream_valid && stream_ready`。
-- method-call AST foundation 仍只有 RHS `RVL0605` unsupported diagnostic，statement-level
-  memory method call 已有 parser `RVL0010` unsupported diagnostic；二者都属于后续
-  memory slice 前置工作。
+- RHS method-call AST foundation 仍只有 `RVL0605` unsupported diagnostic；
+  statement-level `.write(addr, data)` 已 desugar 到 core memory write，其他
+  statement-level memory method call 仍有 parser `RVL0010` unsupported diagnostic。
+  expression-level read 属于后续 memory slice。
 
 ## 第一垂直切片决策
 

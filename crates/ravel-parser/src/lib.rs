@@ -1305,6 +1305,8 @@ fn parse_seq_statement_into(
 ) -> Result<(), ParseError> {
     if let Some(write) = parse_memory_write(line, file, line_no)? {
         memory_writes.push(write);
+    } else if let Some(write) = parse_memory_write_method_call(line, file, line_no)? {
+        memory_writes.push(write);
     } else if let Some(read) = parse_memory_read(line, file, line_no)? {
         memory_reads.push(read);
     } else if is_memory_method_call_statement(line) {
@@ -1378,6 +1380,76 @@ fn parse_memory_write(
         enable,
         span: Span::line(file, line_no),
     }))
+}
+
+fn parse_memory_write_method_call(
+    line: &str,
+    file: &str,
+    line_no: usize,
+) -> Result<Option<MemoryWrite>, ParseError> {
+    let Some(expr_src) = line.strip_suffix(';') else {
+        return Ok(None);
+    };
+    let expr_src = expr_src.trim();
+    let Some((memory, addr, data)) = parse_memory_write_method_call_source(expr_src) else {
+        return Ok(None);
+    };
+    let Some(Expr::MethodCall {
+        receiver,
+        method,
+        args,
+    }) = parse_module_rhs_expr(expr_src)
+    else {
+        return Ok(None);
+    };
+    if method != "write"
+        || args.len() != 2
+        || !matches!(*receiver, Expr::Ident(ref name) if name == memory)
+    {
+        return Ok(None);
+    }
+
+    Ok(Some(MemoryWrite {
+        memory: memory.to_string(),
+        addr: addr.to_string(),
+        addr_expr: parse_module_rhs_expr(addr),
+        data: data.to_string(),
+        data_expr: parse_module_rhs_expr(data),
+        enable: None,
+        enable_expr: None,
+        span: Span::line(file, line_no),
+    }))
+}
+
+fn parse_memory_write_method_call_source(expr_src: &str) -> Option<(&str, &str, &str)> {
+    let (memory, rest) = expr_src.split_once(".write(")?;
+    let memory = memory.trim();
+    if !is_ident(memory) {
+        return None;
+    }
+    let args = rest.strip_suffix(')')?;
+    let (addr, data) = split_top_level_comma(args)?;
+    let addr = addr.trim();
+    let data = data.trim();
+    if addr.is_empty() || data.is_empty() {
+        return None;
+    }
+    Some((memory, addr, data))
+}
+
+fn split_top_level_comma(input: &str) -> Option<(&str, &str)> {
+    let mut depth = 0usize;
+    for (index, ch) in input.char_indices() {
+        match ch {
+            '(' | '[' | '{' => depth += 1,
+            ')' | ']' | '}' => {
+                depth = depth.checked_sub(1)?;
+            }
+            ',' if depth == 0 => return Some((&input[..index], &input[index + 1..])),
+            _ => {}
+        }
+    }
+    None
 }
 
 fn parse_memory_read(
@@ -1980,15 +2052,51 @@ module MatchMemory {
             include_str!("../../../examples/invalid/unsupported_memory_method_statement.rvl"),
             "examples/invalid/unsupported_memory_method_statement.rvl",
         )
-        .expect_err("memory method-call statements should remain unsupported");
+        .expect_err("memory read method-call statements should remain unsupported");
 
         match err {
             ParseError::UnsupportedMemoryMethodCallStatement { line, text } => {
                 assert_eq!(line, 12);
-                assert_eq!(text, "ram.write(addr, wdata);");
+                assert_eq!(text, "ram.read(addr);");
             }
             other => panic!("expected UnsupportedMemoryMethodCallStatement, got {other:?}"),
         }
+    }
+
+    #[test]
+    fn parses_memory_write_method_call_statement_as_core_write() {
+        let module = parse_module(
+            r#"module MemoryWriteMethodSugar {
+  input clk: clock;
+  input rst: reset;
+  input addr: u4;
+  input wdata: u8;
+  output y: u8;
+
+  memory ram: sync_mem<u8, depth=16, read_latency=1, ports=1>;
+  reg out: u8 reset 0;
+
+  seq on rising(clk) reset rst {
+    ram.write(addr, wdata);
+    read ram[addr] -> out;
+  }
+
+  drive y = out;
+}
+"#,
+            "memory_write_method_sugar.rvl",
+        )
+        .expect("statement-level memory write method should parse as core write");
+
+        let seq = &module.seqs[0];
+        assert_eq!(seq.memory_writes.len(), 1);
+        assert_eq!(seq.memory_writes[0].memory, "ram");
+        assert_eq!(seq.memory_writes[0].addr, "addr");
+        assert_eq!(seq.memory_writes[0].data, "wdata");
+        assert_eq!(seq.memory_writes[0].enable, None);
+        assert!(seq.memory_writes[0].addr_expr.is_some());
+        assert!(seq.memory_writes[0].data_expr.is_some());
+        assert_eq!(seq.memory_reads.len(), 1);
     }
 
     #[test]
@@ -2596,10 +2704,10 @@ module BadMatchSubject {
             (
                 ParseError::UnsupportedMemoryMethodCallStatement {
                     line: 12,
-                    text: "ram.write(addr, wdata);".to_string(),
+                    text: "ram.read(addr);".to_string(),
                 },
                 "RVL0010",
-                "memory method-call statements are not supported at line 12: ram.write(addr, wdata);",
+                "memory method-call statements are not supported at line 12: ram.read(addr);",
                 Some(12),
             ),
             (

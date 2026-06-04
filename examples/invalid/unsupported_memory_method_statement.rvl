@@ -9,7 +9,7 @@ module UnsupportedMemoryMethodStatement {
   reg out: u8 reset 0;
 
   seq on rising(clk) reset rst {
-    ram.write(addr, wdata);
+    ram.read(addr);
     read ram[addr] -> out;
   }
 

@@ -8,8 +8,9 @@ enum-state sequential `match` / FSM slice。当前 compiler 已支持 `seq` 内
 和 nested sync memory read/write operations，并支持
 `examples/fsm_minimal.rvl`、`examples/fsm_memory.rvl` 和
 `examples/fsm_memory_guarded.rvl` 这种 minimal enum-state
-sequential `match` / FSM slice。dangling `else`、memory method-call
-surface 和 arbiter-scale FSM 仍不是 current support。
+sequential `match` / FSM slice。dangling `else`、除 statement-level `.write`
+sugar 外的 full/read-side memory method-call surface 和 arbiter-scale FSM
+仍不是 current support。
 
 ## Current Support
 
@@ -31,10 +32,10 @@ surface 和 arbiter-scale FSM 仍不是 current support。
 
 当前不支持：
 
-- arbiter-scale FSM dispatch、compound RHS enum expression 和 memory method-call
-  surface；
+- arbiter-scale FSM dispatch、compound RHS enum expression 和 full/read-side
+  memory method-call surface；
 - `comb` 或 module scope 中的 `when`；
-- ready/valid pipeline/FIFO scheduling 或 memory method-call control semantics。
+- ready/valid pipeline/FIFO scheduling 或 read-side memory method-call control semantics。
 
 ## One-Level `when else`
 
@@ -56,8 +57,9 @@ seq on rising(clk) reset rst {
 - condition 复用现有 `when` expression inference：必须是 `bool` 或 one-bit signal。
 - true branch 和 else branch 的 statement set 与当前 one-level `when` branch 一致：
   ordinary seq assignment、`write mem[addr] := data when en;`、`read mem[addr] -> reg;`。
-- nested branch 不支持 `match`、dangling `else` 或 memory method-call
-  surface。
+- nested branch 不支持 `match`、dangling `else` 或 full/read-side memory
+  method-call surface；statement-level `.write` sugar 继续 desugar 到当前
+  core-style write。
 - 空 true branch 或 empty else branch 可作为 parser/formatter 形态保留；checker 不因
   branch 为空额外报错。
 
@@ -155,8 +157,9 @@ seq on rising(clk) reset rst {
 - nested `when` 仍只允许出现在 `seq` reset-else 分支内。
 - condition 检查逐层复用当前 `when` 规则：每层 condition 必须是 `bool` 或 one-bit
   signal，否则报告 `RVL0310`。
-- nested branch 的 current gate 覆盖 ordinary seq assignment 和 core-style sync
-  memory read/write；memory method-call surface 仍不支持。
+- nested branch 的 current gate 覆盖 ordinary seq assignment、core-style sync
+  memory read/write 和 statement-level `.write` sugar；full/read-side memory
+  method-call surface 仍不支持。
 - nested `when` 不引入 `match`、FSM dispatch、enum exhaustiveness 或
   full control-flow dataflow analysis。
 - formatter 必须输出显式 block nesting；不把 nested `when` 重写为 `&&` condition。
@@ -229,7 +232,7 @@ advanced `examples/fsm_arbiter.rvl` 仍不是 pass gate。
 `grammar/ravel_core.ebnf` 中进入 parser/AST/formatter；`examples/fsm_minimal.rvl`、
 `examples/fsm_memory.rvl` 和 `examples/fsm_memory_guarded.rvl` 已经有
 checker/emitter/golden gate。更大的 arbiter
-FSM、compound enum expression、memory method-call surface 和 protocol scheduling
+FSM、compound enum expression、full/read-side memory method-call surface 和 protocol scheduling
 仍不是 current support。
 
 当前 enum declaration skeleton 与 future state declaration 候选：
@@ -337,7 +340,7 @@ reset variant 和 direct enum register assignment 的小切片，以及 `fsm_min
 - enum/state-machine exhaustiveness；
 - complete expression language；
 - ready/valid scheduling、FIFO 或 registered backpressure；
-- memory method-call surface 或 memory accumulator；
+- full/read-side memory method-call surface 或 memory accumulator；
 - CIRCT/MLIR backend lowering。
 
 ## Graduation Checklist

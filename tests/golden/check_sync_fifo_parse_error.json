@@ -1,19 +1,45 @@
 {
   "diagnostics": [
     {
-      "code": "RVL0010",
-      "hint": "Use core-style `write memory[addr] := data when enable;` or `read memory[addr] -> reg;` inside `seq`.",
-      "message": "memory method-call statements are not supported at line 21: data.write(wptr, in.data);",
+      "code": "RVL0801",
+      "hint": "The first sync memory slice only supports `ports=1`.",
+      "message": "memory `data` ports=2 is not supported",
       "severity": "Error",
       "span": {
         "column": 1,
         "end": 0,
         "file": "examples/sync_fifo.rvl",
-        "line": 21,
+        "line": 11,
+        "start": 0
+      }
+    },
+    {
+      "code": "RVL0501",
+      "hint": "Declare `DEPTH` or replace it with a declared signal.",
+      "message": "expression references undeclared symbol `DEPTH`",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/sync_fifo.rvl",
+        "line": 16,
+        "start": 0
+      }
+    },
+    {
+      "code": "RVL0605",
+      "hint": "Use a flat signal expression for now; memory method semantics will be enabled in a later sync-memory slice.",
+      "message": "method call `data.read` is not supported in the current checker slice",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/sync_fifo.rvl",
+        "line": 32,
         "start": 0
       }
     }
   ],
   "ok": false,
-  "phase": "parse"
+  "phase": "check"
 }

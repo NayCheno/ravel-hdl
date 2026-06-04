@@ -4339,6 +4339,36 @@ module ReadyValidFireTarget {
     }
 
     #[test]
+    fn accepts_memory_write_method_call_sugar() {
+        let diagnostics = diagnostics_for(
+            r#"
+module MemoryWriteMethodSugar {
+  input clk: clock;
+  input rst: reset;
+  input addr: u4;
+  input wdata: u8;
+  output y: u8;
+
+  memory ram: sync_mem<u8, depth=16, read_latency=1, ports=1>;
+  reg out: u8 reset 0;
+
+  seq on rising(clk) reset rst {
+    ram.write(addr, wdata);
+    read ram[addr] -> out;
+  }
+
+  drive y = out;
+}
+"#,
+        );
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected memory write method sugar to pass, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
     fn accepts_constant_param_sync_memory_depth() {
         let diagnostics = diagnostics_for(
             r#"

@@ -3,14 +3,16 @@
 更新时间：2026-06-04。
 
 本文冻结 `ram.read(addr)` / `ram.write(...)` 后续切片边界。当前 RavelHDL
-只支持 core-style sync memory syntax：
+主要支持 core-style sync memory syntax：
 
 ```ravel
 write ram[addr] := data when enable;
 read ram[addr] -> reg;
 ```
 
-method-call surface 仍是 advanced target，不是 current support。
+statement-level `ram.write(addr, data);` 已作为 frontend sugar desugar 到现有
+core write。expression-level `ram.read(addr)` 和 full method-call memory surface
+仍是 advanced target，不是 current support。
 
 ## Current Status
 
@@ -19,17 +21,19 @@ method-call surface 仍是 advanced target，不是 current support。
 - memory declaration：`memory ram: sync_mem<T, depth=N, read_latency=1, ports=1>;`
 - core-style sequential write：`write ram[addr] := data when enable;`
 - core-style sequential read：`read ram[addr] -> reg;`
+- statement-level write sugar：`ram.write(addr, data);`，formatter canonicalizes
+  it back to `write ram[addr] := data;`
 - checker diagnostics `RVL0801`-`RVL0807`；
 - RHS method-call expression AST preservation；
 - RHS method-call unsupported checker diagnostic `RVL0605`；
-- statement-level memory method-call unsupported parser diagnostic `RVL0010`。
+- statement-level non-write memory method-call unsupported parser diagnostic `RVL0010`。
 
 当前未实现：
 
-- statement-level `ram.write(addr, data);` semantics；
 - expression-level `ram.read(addr)` semantics；
+- statement-level `ram.read(addr);` semantics；
 - expression-level read latency modeling；
-- memory method-call SystemVerilog lowering；
+- memory method-call SystemVerilog lowering beyond existing `.write` desugar；
 - ready/valid memory coupling。
 
 ## Surface Decision
@@ -48,7 +52,7 @@ memory model：
 - `drive out = ram.read(addr)` 和 `acc + ram.read(addr)` 仍必须保持 unsupported，
   直到有明确 latency/dataflow lowering。
 
-## First Implementation Slice
+## Completed Slices
 
 第一实现切片已完成 dedicated unsupported diagnostics：
 
@@ -58,19 +62,31 @@ memory model：
 - diagnostics matrix 和 LLM contract 同步；
 - 不修改 AST、checker、formatter、emitter 或 examples status。
 
-这个切片让 `examples/sync_fifo.rvl` 在已越过 `param` skeleton 和
-constant-only `depth=DEPTH` reference 后，后续仍能对 `data.write(...)` 给出
-可修复诊断，而不是误导为普通语法错误。
+第二实现切片已完成 statement-level `.write` sugar：
+
+- parser 只接受 `memory_ident.write(addr, data);` statement；
+- AST 直接 desugar 到现有 `MemoryWrite`，不新增 parallel memory op model；
+- checker 复用现有 `RVL0802`-`RVL0807` target/address/data/owner policy；
+- formatter canonicalizes 为 `write memory[addr] := data;`；
+- emitter 继续使用 existing memory write lowering；
+- statement-level `ram.read(addr);` 继续返回 `RVL0010`，RHS/expression-level
+  `ram.read(addr)` 继续返回 `RVL0605`。
+
+这个切片让 `examples/sync_fifo.rvl` 在已越过 `param` skeleton、constant-only
+`depth=DEPTH` reference 和 `data.write(...)` 后，进入 checker 阶段；当前首先
+报告 two-port memory `RVL0801`，后续仍有 `DEPTH` RHS 和 `data.read(...)` 等
+未实现项。
 
 ## Later Support Checklist
 
-真正支持 method-call write sugar 前，必须同时覆盖：
+继续扩展 method-call surface 前，必须同时覆盖：
 
-- grammar/parser：只接受 `memory_ident.write(addr, data);` statement；
-- AST：可选择 desugar 到现有 `MemoryWrite`，避免新增 parallel memory op model；
-- checker：复用现有 memory diagnostics 和 duplicate-owner rules；
-- formatter：决定输出 method-call source 还是 canonical core-style syntax；
-- emitter：不新增 lowering path，继续由 existing memory op lowering 处理；
+- grammar/parser：定义 `read` method 是 expression、statement 还是二者皆可；
+- AST：避免同时存在 parallel memory op model 和 latency-ambiguous expression op；
+- checker：复用现有 memory diagnostics 和 duplicate-owner rules，并显式处理
+  read latency / read target；
+- formatter：决定是否继续 canonicalize 到 core-style syntax；
+- emitter：只有在 latency/target 语义明确后才新增 read lowering；
 - CLI/goldens：check、format、emit-sv 和 diagnostics owner tests；
 - docs/status：明确只支持 write sugar，不支持 expression-level read。
 

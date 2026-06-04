@@ -20,11 +20,12 @@ memory data: sync_mem<u32, depth=DEPTH, read_latency=1, ports=2>;
 ```
 
 `depth=DEPTH` 会解析为 `DEPTH` 的 decimal literal 值；这不代表完整参数系统。
-完整 FIFO 当前仍在 statement-level method-call memory surface 处返回
-parse-phase `RVL0010`，且后续至少还依赖以下未实现能力：
+`data.write(...)` statement sugar 也已 desugar 到现有 core write。完整 FIFO
+当前进入 checker phase，并首先在 `ports=2` 返回 `RVL0801`；后续至少还依赖
+以下未实现能力：
 
 - two-port sync memory；
-- method-call memory surface，例如 `data.write(...)` / `data.read(...)`；
+- expression-level / read-side memory method surface，例如 `data.read(...)`；
 - ready/valid registered buffering policy；
 - count update 中的 protocol arithmetic；
 - full/empty correctness and liveness reasoning。
@@ -47,8 +48,20 @@ parse-phase `RVL0010`，且后续至少还依赖以下未实现能力：
   现有 single-port sync memory policy；
 - 不支持 arbitrary parameter expression、param 前向引用、参数作为 RHS signal、
   SystemVerilog parameter/localparam emission 或 FIFO-specific lowering；
-- `sync_fifo` 不因此毕业，因为 two-port memory、method-call memory surface 和
-  ready/valid buffering 仍未实现。
+- `sync_fifo` 不因此毕业，因为 two-port memory、expression-level read method
+  surface 和 ready/valid buffering 仍未实现。
+
+第三个 frontend slice 已完成 statement-level write method sugar：
+
+- `memory_ident.write(addr, data);` 可出现在 `seq`、supported `when` / `match`
+  branch statement context；
+- parser 直接 desugar 到现有 `MemoryWrite`，checker/emitter 复用 single-port
+  sync memory policy；
+- formatter canonicalizes 为 `write memory[addr] := data;`；
+- 不支持 write enable argument、expression-level `data.read(...)`、two-port
+  memory 或 FIFO-specific lowering；
+- `sync_fifo` 不因此毕业，因为 `ports=2`、`DEPTH` RHS use、`data.read(...)`
+  和 ready/valid buffering 仍未实现。
 
 这个顺序优于直接实现 FIFO：`param` / constant depth reference 是独立 frontend
 surface，可以用小型 fixture 验证，不需要同时设计 memory ports、ready/valid
@@ -62,10 +75,11 @@ liveness 或 scheduling。
 2. Constant-only parameter reference：只允许 memory depth 读取 prior literal param
    （已完成）。
 3. Dedicated unsupported diagnostics for statement-level memory method calls（已完成）。
-4. Single-entry ready/valid register slice gate，不使用 memory。
-5. Single-port FIFO-like buffer gate，只支持 depth 1 或 fixed depth without two-port RAM。
-6. Two-port memory design decision and checker/emitter slice。
-7. Full `examples/sync_fifo.rvl` graduation review。
+4. Statement-level `.write(addr, data)` sugar desugar（已完成）。
+5. Single-entry ready/valid register slice gate，不使用 memory。
+6. Single-port FIFO-like buffer gate，只支持 depth 1 或 fixed depth without two-port RAM。
+7. Two-port memory design decision and checker/emitter slice。
+8. Full `examples/sync_fifo.rvl` graduation review。
 
 每一步都必须独立更新 grammar/AST/parser/checker/emitter/formatter/CLI/golden/tests/docs；
 不能因为某个前置 slice 通过就把 `examples/sync_fifo.rvl` 加入 validation gate。
@@ -75,7 +89,7 @@ liveness 或 scheduling。
 - 不实现 parameter expression evaluation。
 - 不支持 param 前向引用或非 memory-depth 参数使用。
 - 不支持 multi-port memory。
-- 不支持 memory method calls。
+- 不支持 expression-level memory read 或 method-call read surface。
 - 不实现 full/empty correctness checks。
 - 不生成 FIFO-specific SystemVerilog。
 - 不引入 Verilator/Yosys/CIRCT/MLIR gate。

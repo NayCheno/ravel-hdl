@@ -8,25 +8,28 @@ read-first core syntax，并已用 `examples/single_port_mem.rvl` 和
 `examples/guarded_sync_memory.rvl`、`examples/seq_when_else_memory.rvl` 和
 `examples/nested_sync_memory.rvl`、`examples/fsm_memory_guarded.rvl` 锁定 flat seq、
 one-level guarded seq、one-level `when/else` branch、nested guarded seq 与
-guarded match branch 五种 gate。
+guarded match branch 五种 gate；statement-level `ram.write(addr, data);`
+sugar 已作为 existing core write 的 frontend desugar 支持。
 `examples/memory_accumulator.rvl` 当前仍是 design target，并已作为 unsupported
 diagnostics 测试锁定。
 
 ## 当前状态
 
-- 当前 parser / AST 接受 memory declaration、`write ram[addr] := data when en;`
-  和 `read ram[addr] -> reg;`，并允许这些 core memory statements 出现在当前
-  一层 seq `when`、`when/else` guard 或 nested `when` guard 内。
+- 当前 parser / AST 接受 memory declaration、`write ram[addr] := data when en;`、
+  statement sugar `ram.write(addr, data);` 和 `read ram[addr] -> reg;`，并允许
+  这些 memory statements 出现在当前一层 seq `when`、`when/else` guard 或 nested
+  `when` guard 内。
 - 当前 checker 使用 `RVL0801`-`RVL0807` 检查 depth/latency/ports、operation
   target、address width、write data、write enable、read target 和单端口重复
   operation。
 - 当前 emitter 生成 module-local unpacked array 和 `always_ff` read/write pattern。
-- 当前 formatter 支持 canonical rendering。
+- 当前 formatter 支持 canonical rendering，并把 `.write` sugar 输出为 core-style
+  `write ram[addr] := data;`。
 - 当前 expression policy 已能把 `data.read(rptr)` 这类 RHS method call 保存为
-  internal Expr AST，并用 `RVL0605` 报告 unsupported；statement-level
-  `data.write(...)` 使用 parser diagnostic `RVL0010`，不再落回 generic
-  bad-line parse error；memory semantics 和 lowering 对 method-call surface
-  仍未实现。
+  internal Expr AST，并用 `RVL0605` 报告 unsupported；除 `.write(addr, data)`
+  statement sugar 外，其他 statement-level memory method call 继续使用 parser
+  diagnostic `RVL0010`；expression-level read latency semantics 和 lowering 仍未
+  实现。
 
 ## 第一垂直切片决策
 
@@ -58,9 +61,10 @@ module SinglePortMem {
 ```
 
 该 syntax 已作为 grammar / AST / parser / checker / emitter / formatter / CLI
-tests / docs 的完整垂直切片实现。`ram.read(addr)` / `ram.write(...)`
-method-call semantics 和 lowering 仍未实现；当前只有 RHS `RVL0605` 和
-statement-level `RVL0010` unsupported diagnostics。
+tests / docs 的完整垂直切片实现。`ram.write(addr, data);` 已作为 core write
+frontend sugar 支持，并 canonicalize 为 `write ram[addr] := data;`。
+`ram.read(addr)` expression/statement semantics 和 lowering 仍未实现；当前分别
+使用 RHS `RVL0605` 和 statement-level `RVL0010` unsupported diagnostics。
 
 ## Semantics
 
@@ -135,7 +139,8 @@ logic [31:0] ram [0:15];
 
 当前第一切片已覆盖：
 
-- parser unit test：memory declaration、read statement、write statement；
+- parser unit test：memory declaration、read statement、core write statement 和
+  `.write` method-call statement sugar；
 - checker tests：bad depth、unsupported latency/ports、addr width too small、wrong
   data width、write enable mismatch、read target not reg、duplicate memory
   operation；
@@ -146,12 +151,14 @@ logic [31:0] ram [0:15];
   `examples/nested_sync_memory.rvl` / `examples/fsm_memory_guarded.rvl`；
 - formatter golden for `examples/single_port_mem.rvl` and
   `examples/guarded_sync_memory.rvl` / `examples/seq_when_else_memory.rvl` /
-  `examples/nested_sync_memory.rvl` / `examples/fsm_memory_guarded.rvl`；
+  `examples/nested_sync_memory.rvl` / `examples/fsm_memory_guarded.rvl`，plus
+  crate-local `.write` sugar canonicalization test；
 - status docs update that only the single-port read-first slice is supported。
 
 ## Non-Goals
 
-- method-call surface `ram.read(addr)` / `ram.write(addr, data)`；
+- expression-level `ram.read(addr)` and full method-call memory surface beyond
+  statement-level `.write(addr, data)` sugar；
 - `memory_accumulator` as a pass gate；
 - ready/valid memory request/response ports；
 - multiple ports；

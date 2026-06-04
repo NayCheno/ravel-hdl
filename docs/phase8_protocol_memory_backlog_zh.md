@@ -202,8 +202,9 @@ git diff --check
 
 范围：
 
-- 对 `data.write(...)` 这类 statement-level method call 提供稳定 unsupported
-  diagnostics，而不是泛化 bad-line parse error。
+- 对 statement-level memory method call 提供稳定 unsupported diagnostics，而不是
+  泛化 bad-line parse error。后续 P8E-07 已把 `.write(addr, data)` 升级为
+  supported sugar；当前 unsupported fixture 保留在 statement-level `.read(...)`。
 - 不实现 method-call memory semantics，不改变 core-style `write ram[addr]`
   支持能力。
 - 不把 FIFO 或 memory accumulator 毕业为 gate。
@@ -211,7 +212,7 @@ git diff --check
 验收：
 
 - invalid fixture 和 JSON golden 锁定 statement-level method-call unsupported code
-  `RVL0010`。
+  `RVL0010`，当前使用 `.read(...)` statement 形态。
 - diagnostics matrix 和 prompt contract 同步。
 - existing `RVL0605` RHS method-call diagnostic 边界保持清晰。
 
@@ -290,8 +291,8 @@ git diff --check
   parameter/localparam emission、two-port memory、FIFO 或 method-call memory
   semantics。
 - `examples/sync_fifo.rvl` 继续是 `advanced_design_target`；它现在会越过
-  `depth=DEPTH`，并在 `data.write(...)` statement-level memory method call
-  处返回 `RVL0010`。
+  `depth=DEPTH`，后续 P8E-07 也会越过 `data.write(...)`，并在 checker
+  phase 首先报告 two-port memory `RVL0801`。
 
 验收：
 
@@ -342,6 +343,43 @@ git diff --check
 cargo test -p ravel-check accepts_enum_equality_comparison_operands
 cargo test -p ravel-check reports_enum_equality_unknown_variant
 cargo test -p ravel-emit-sv emits_enum_comparison_lowering_contract
+git diff --check
+```
+
+### P8E-07 增加 statement-level memory write method sugar（已完成）
+
+范围：
+
+- 支持 `memory_ident.write(addr, data);` statement 出现在 `seq`、supported
+  `when` / `match` branch statement context。
+- parser 直接 desugar 到现有 `MemoryWrite` AST，不新增 parallel memory op model。
+- checker 复用 `RVL0802`-`RVL0807` memory target/address/data/owner policy。
+- formatter canonicalizes 为 `write memory[addr] := data;`，emitter 继续使用
+  existing memory write lowering。
+- 不支持 write enable argument、statement-level read method、expression-level
+  `ram.read(addr)`、two-port memory、FIFO 或 memory accumulator。
+
+验收：
+
+- parser unit tests 覆盖 `.write` desugar 和 `.read` unsupported boundary。
+- checker unit test 覆盖 `.write` sugar no-diagnostics。
+- formatter unit test 覆盖 `.write` sugar canonicalizes to core-style write。
+- emitter snapshot-like test 覆盖 `.write` sugar lowers to existing memory write SV。
+- `examples/sync_fifo.rvl` 仍是 advanced target；其 JSON payload 进入 checker
+  phase 并首先报告 `ports=2` 的 `RVL0801`。
+
+验证：
+
+```bash
+cargo test -p ravel-parser parses_memory_write_method_call_statement_as_core_write
+cargo test -p ravel-parser reports_unsupported_memory_method_call_statement
+cargo test -p ravel-check accepts_memory_write_method_call_sugar
+cargo test -p ravel-format formats_memory_write_method_call_as_core_write
+cargo test -p ravel-emit-sv emits_memory_write_method_call_sugar_contract
+cargo test -p ravel-cli --test diagnostics_json unsupported_memory_method_statement_reports_parse_diagnostic
+cargo test -p ravel-cli --test diagnostics_json advanced_design_target_examples_report_unsupported_diagnostics
+cargo test -p ravel-cli --test diagnostics_json check_json_matches_golden_payloads
+uv run python -m unittest tests.python.test_diagnostics_coverage_matrix
 git diff --check
 ```
 

@@ -507,4 +507,53 @@ mod tests {
 "#
         );
     }
+
+    #[test]
+    fn formats_memory_write_method_call_as_core_write() {
+        let module = ravel_parser::parse_module(
+            r#"module MemoryWriteMethodSugar {
+  input clk: clock;
+  input rst: reset;
+  input addr: u4;
+  input wdata: u8;
+  output y: u8;
+
+  memory ram: sync_mem<u8, depth=16, read_latency=1, ports=1>;
+  reg out: u8 reset 0;
+
+  seq on rising(clk) reset rst {
+    ram.write(addr, wdata);
+    read ram[addr] -> out;
+  }
+
+  drive y = out;
+}
+"#,
+            "memory_write_method_sugar.rvl",
+        )
+        .expect("memory write method sugar source should parse");
+
+        assert_eq!(
+            format_module(&module),
+            r#"module MemoryWriteMethodSugar {
+  input clk: clock;
+  input rst: reset;
+  input addr: u4;
+  input wdata: u8;
+  output y: u8;
+
+  reg out: u8 reset 0;
+
+  memory ram: sync_mem<u8, depth=16, read_latency=1, ports=1>;
+
+  seq on rising(clk) reset rst {
+    write ram[addr] := wdata;
+    read ram[addr] -> out;
+  }
+
+  drive y = out;
+}
+"#
+        );
+    }
 }

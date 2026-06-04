@@ -1881,11 +1881,11 @@ fn advanced_design_target_examples_report_unsupported_diagnostics() {
         ),
         (
             "examples/sync_fifo.rvl",
-            "parse",
-            "RVL0010",
-            21,
-            "memory method-call statements are not supported at line 21: data.write(wptr, in.data);",
-            "Use core-style `write memory[addr] := data when enable;` or `read memory[addr] -> reg;` inside `seq`.",
+            "check",
+            "RVL0801",
+            11,
+            "memory `data` ports=2 is not supported",
+            "The first sync memory slice only supports `ports=1`.",
         ),
         (
             "examples/memory_accumulator.rvl",
@@ -2104,7 +2104,7 @@ fn unsupported_memory_method_statement_reports_parse_diagnostic() {
     assert_eq!(diagnostic["severity"], "Error");
     assert_eq!(
         diagnostic["message"],
-        "memory method-call statements are not supported at line 12: ram.write(addr, wdata);"
+        "memory method-call statements are not supported at line 12: ram.read(addr);"
     );
     assert_eq!(
         diagnostic["hint"],

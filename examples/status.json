@@ -48,7 +48,7 @@
         "check",
         "emit-sv"
       ],
-      "notes": "Match branch sync memory read/write slice; memory method-call surface and larger FSMs remain advanced targets."
+      "notes": "Match branch sync memory read/write slice; full/read-side memory method-call surface and larger FSMs remain advanced targets."
     },
     {
       "path": "examples/fsm_memory_guarded.rvl",

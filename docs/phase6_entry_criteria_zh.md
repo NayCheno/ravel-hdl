@@ -37,7 +37,7 @@ docs 同步完成后，才能进入 current support 声明。
 开始后续 ready/valid 扩展（pipeline/FIFO）或 sync memory 前，至少需要：
 
 - `make validate` 在当前基线通过；
-- advanced examples 的 unsupported diagnostics 已有测试锁定；
+- advanced examples 的 unsupported parse/check diagnostics 已有测试锁定；
 - expression AST / width policy 已有决策文档；
 - diagnostics code range 已为新 feature 预留，且不会复用既有 code；
 - benchmark graduation criteria 已明确 JSONL run result 不等于支持声明；
@@ -57,9 +57,10 @@ docs 同步完成后，才能进入 current support 声明。
   assignment AST nodes carry serde-skipped parsed RHS/target refs when
   available, and checker reports unsupported non-stream RHS field access with
   `RVL0603`, unsupported non-stream LHS field targets with `RVL0604`,
-  unsupported RHS method calls with `RVL0605`, and unsupported statement-level
+  unsupported RHS method calls with `RVL0605`, statement-level `.write(addr, data)`
+  memory sugar desugared to core writes, and unsupported non-write statement-level
   memory method calls with parser diagnostic `RVL0010` while broader field
-  semantics, memory method-call semantics and non-stream field lowering are still pending;
+  semantics, read-side memory method-call semantics and non-stream field lowering are still pending;
   checker uses parsed RHS references with raw fallback, validates
   width helper call shape, operand types, and width direction, infers direct
   helper-call result types for assignment compatibility, and checks direct

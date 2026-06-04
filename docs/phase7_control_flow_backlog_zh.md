@@ -7,8 +7,8 @@ issue-sized tasks。当前 RavelHDL 已支持 `seq` 内一层
 guard、`else if` parser sugar，以及 `examples/fsm_minimal.rvl` /
 `examples/fsm_memory.rvl` / `examples/fsm_memory_guarded.rvl` 这种 minimal
 enum-state sequential `match` gates；
-dangling `else`、memory method-call surface 和 arbiter-scale FSM 仍是 unsupported
-design targets，并由
+dangling `else`、除 statement-level `.write` sugar 外的 full/read-side memory
+method-call surface 和 arbiter-scale FSM 仍是 unsupported design targets，并由
 当前 parser/checker diagnostics 锁定。
 
 权威状态仍以 `docs/project_status_zh.md`、`PROJECT_MANIFEST.json` 和实际
@@ -144,7 +144,7 @@ make validate
 验收：
 
 - 文档不再把 one-level `when else` 写成 unsupported，但仍明确 memory
-  method-call surface 和 advanced `match` unsupported。
+  full/read-side memory method-call surface 和 advanced `match` unsupported。
 - `FILE_LIST.json` 与新增示例/golden 同步。
 
 验证：
@@ -271,7 +271,7 @@ make validate
   `write ram[addr] := data when en;` 和 `read ram[addr] -> reg;`。
 - 复用现有 `RVL0801`-`RVL0807` sync memory diagnostics 和 conservative owner
   rules。
-- 不实现 memory method-call surface、ready/valid memory integration、FIFO 或
+- 不实现 full/read-side memory method-call surface、ready/valid memory integration、FIFO 或
   pipeline scheduling。
 
 验收：
@@ -362,7 +362,7 @@ uv run python -m unittest tests.python.test_file_list
   current gate；
   更大的 `examples/fsm_arbiter.rvl` 仍是 advanced target。
 - 本条目只覆盖 seed-scale executable gates；compound enum expression、完整
-  transition model、arbiter-scale FSM、memory method-call surface 和更复杂的
+  transition model、arbiter-scale FSM、full/read-side memory method-call surface 和更复杂的
   FSM/memory integration 必须作为后续独立设计和实现切片。
 
 验收：

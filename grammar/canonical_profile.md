@@ -20,7 +20,7 @@ counter-class subset: `module`, ports, `reg reset`, `seq`, and `drive`.
   now have minimal `examples/fsm_minimal.rvl`, `examples/fsm_memory.rvl`, and
   `examples/fsm_memory_guarded.rvl` gates with checker, formatter, `ast-json`,
   and SystemVerilog lowering. This
-  does not make arbiter-scale FSMs, memory method-call operations, or protocol
+  does not make arbiter-scale FSMs, full/read-side memory method-call operations, or protocol
   scheduling part of the default canonical profile. Do not generate enum/state
   declarations or `match` by default unless the task explicitly targets the
   current minimal FSM or match-memory slice.
@@ -54,15 +54,17 @@ counter-class subset: `module`, ports, `reg reset`, `seq`, and `drive`.
   a variant or same-typed enum signal are also supported. Multi-line chained
   ternaries and arbiter-scale FSM expressions are still outside the default
   profile.
-  Non-stream field access and method calls have parser/unsupported diagnostic
-  foundations, but memory method-call surface and arbitrary helper nesting are
+  Non-stream field access and expression-level/read-side method calls have parser/unsupported diagnostic
+  foundations, but full memory method-call surface and arbitrary helper nesting are
   still outside the emitter gate.
 - `memory ... sync_mem<T, depth=N|PARAM, read_latency=1, ports=1>` is a limited
   single-port read-first memory slice. `PARAM` must name a prior module-scope
   decimal-literal param; arbitrary parameter expressions are not supported. Use
   core-style `write ram[addr] := data when en;` and `read ram[addr] -> reg;`
-  inside `seq`; do not generate `ram.read(...)`, `ram.write(...)`, FIFO, or
-  ready/valid memory integration by default.
+  inside `seq` by default. Statement-level `ram.write(addr, data);` is accepted
+  as frontend sugar and formats back to core-style write, but do not generate it
+  by default unless explicitly targeting method-call sugar. Do not generate
+  `ram.read(...)`, FIFO, or ready/valid memory integration by default.
 - `stream.fire` may be used only as an RHS expression on declared ready/valid
   streams. A one-level sequential `when expr { ... }` guard may be used inside
   `seq` when the condition is `bool` or one-bit, including `when stream.fire`.
@@ -74,8 +76,9 @@ counter-class subset: `module`, ports, `reg reset`, `seq`, and `drive`.
   guards when the control shape naturally requires them.
   Sequential `else if` is accepted as parser sugar, but canonical formatting
   expands it to `else { when ... { ... } }`; prefer the expanded form when stable
-  formatting matters. Do not generate `drive stream.fire = ...;`, memory method
-  calls, arbiter-scale `match`, pipeline stages, or FIFO control by default.
+  formatting matters. Do not generate `drive stream.fire = ...;`, memory
+  method-call reads, arbiter-scale `match`, pipeline stages, or FIFO control by
+  default.
 
 ## Required layout
 
@@ -128,7 +131,7 @@ y = a + b;
 
 when width behavior matters.
 
-Do not use non-stream field access, method-call semantics, or arbitrary helper
+Do not use non-stream field access, method-call read semantics, or arbitrary helper
 nesting in current `emit-sv` validation gates until expression lowering covers
 those forms.
 

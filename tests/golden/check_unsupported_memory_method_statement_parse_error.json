@@ -3,7 +3,7 @@
     {
       "code": "RVL0010",
       "hint": "Use core-style `write memory[addr] := data when enable;` or `read memory[addr] -> reg;` inside `seq`.",
-      "message": "memory method-call statements are not supported at line 12: ram.write(addr, wdata);",
+      "message": "memory method-call statements are not supported at line 12: ram.read(addr);",
       "severity": "Error",
       "span": {
         "column": 1,

@@ -1159,6 +1159,64 @@ endmodule
     }
 
     #[test]
+    fn emits_memory_write_method_call_sugar_contract() {
+        let module = ravel_parser::parse_module(
+            r#"module MemoryWriteMethodSugar {
+  input clk: clock;
+  input rst: reset;
+  input addr: u4;
+  input wdata: u8;
+  output y: u8;
+
+  memory ram: sync_mem<u8, depth=16, read_latency=1, ports=1>;
+  reg out: u8 reset 0;
+
+  seq on rising(clk) reset rst {
+    ram.write(addr, wdata);
+    read ram[addr] -> out;
+  }
+
+  drive y = out;
+}
+"#,
+            "memory_write_method_sugar.rvl",
+        )
+        .expect("memory write method sugar source should parse");
+        let diagnostics = ravel_check::check_module(&module);
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected checked memory write method sugar before emission, got {diagnostics:#?}"
+        );
+        assert_eq!(
+            emit_systemverilog(&module),
+            r#"module MemoryWriteMethodSugar (
+    input logic clk,
+    input logic rst,
+    input logic [3:0] addr,
+    input logic [7:0] wdata,
+    output logic [7:0] y
+);
+
+  logic [7:0] out;
+  logic [7:0] ram [0:15];
+
+  always_ff @(posedge clk) begin
+    if (rst) begin
+      out <= 0;
+    end else begin
+      ram[addr] <= wdata;
+      out <= ram[addr];
+    end
+  end
+
+  assign y = out;
+endmodule
+"#
+        );
+    }
+
+    #[test]
     fn emits_boolean_lowering_contract() {
         let module = ravel_parser::parse_module(
             r#"module BooleanLowering {
