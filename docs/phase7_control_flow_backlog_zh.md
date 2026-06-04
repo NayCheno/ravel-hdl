@@ -5,7 +5,8 @@ issue-sized tasks。当前 RavelHDL 已支持 `seq` 内一层
 `when expr { ... }` guard、一层 `when expr { ... } else { ... }` guard，以及
 自然递归 nested `when` ordinary assignment guard、nested sync memory read/write
 guard、`else if` parser sugar，以及 `examples/fsm_minimal.rvl` /
-`examples/fsm_memory.rvl` 这种 minimal enum-state sequential `match` gates；
+`examples/fsm_memory.rvl` / `examples/fsm_memory_guarded.rvl` 这种 minimal
+enum-state sequential `match` gates；
 dangling `else`、memory method-call surface 和 arbiter-scale FSM 仍是 unsupported
 design targets，并由
 当前 parser/checker diagnostics 锁定。
@@ -288,9 +289,11 @@ uv run python -m unittest tests.python.test_file_list
 
 - `RVL0007` 在 parser skeleton 前保持 unsupported diagnostic；parser skeleton
   落地后保留给 malformed/unsupported match syntax。历史上的 well-formed
-  skeleton check-phase 拒绝已被 `fsm_minimal` / `fsm_memory` limited gates 取代。
+  skeleton check-phase 拒绝已被 `fsm_minimal` / `fsm_memory` /
+  `fsm_memory_guarded` limited gates 取代。
 - FSM examples 只有在 parser/checker/emitter/golden tests 全部落地后才能作为
-  limited pass gate；`fsm_minimal` / `fsm_memory` 已满足该要求，arbiter-scale
+  limited pass gate；`fsm_minimal` / `fsm_memory` / `fsm_memory_guarded`
+  已满足该要求，arbiter-scale
   FSM 仍不满足。
 - 不修改 parser/checker/emitter 行为。
 
@@ -337,6 +340,8 @@ uv run python -m unittest tests.python.test_file_list
 - 不升级 pipeline/FIFO/ready-valid scheduling。
 - `examples/fsm_minimal.rvl` 是首个 small FSM limited current gate；
   `examples/fsm_memory.rvl` 是 match branch sync-memory limited current gate；
+  `examples/fsm_memory_guarded.rvl` 是 guarded match branch sync-memory limited
+  current gate；
   更大的 `examples/fsm_arbiter.rvl` 仍是 advanced target。
 - 本条目只覆盖 seed-scale executable gates；compound enum expression、完整
   transition model、arbiter-scale FSM、memory method-call surface 和更复杂的
@@ -369,10 +374,12 @@ uv run python -m unittest tests.python.test_file_list
    - direct state register assignment compatibility、direct RHS enum literal typing
      和 variant reference suppression 已完成，覆盖 `RVL0105`。
    - compound enum expression 和 full FSM transition semantics 明确留作后续
-     advanced FSM work，不阻塞 `fsm_minimal` / `fsm_memory` limited gates。
+     advanced FSM work，不阻塞 `fsm_minimal` / `fsm_memory` /
+     `fsm_memory_guarded` limited gates。
    - parsed `match` skeleton 已进入 P7D-03c；`examples/fsm_minimal.rvl` 已在
      P7D-03e 最小版本中毕业为 limited gate，`examples/fsm_memory.rvl` 已作为
-     match branch sync-memory limited gate。
+     match branch sync-memory limited gate，`examples/fsm_memory_guarded.rvl`
+     已作为 guarded match branch sync-memory limited gate。
    - 新增 checker code 前必须同步 diagnostics matrix、prompt contract、
      invalid fixtures 和 CLI JSON goldens。
    - 验证：`cargo test -p ravel-check`、
@@ -396,7 +403,9 @@ uv run python -m unittest tests.python.test_file_list
      并把不同 match arms 视作互斥 owner；branch 内 direct / guarded sync-memory
       diagnostics 已复用 `RVL0802`-`RVL0807`；普通 branch assignment 和 direct
       sync-memory branch operation 的结构合法 `match` 已进入 executable minimal
-      FSM gates。完整 state transition model 留作后续 advanced FSM work。
+      FSM gates；guarded match branch sync-memory operation 已由
+      `examples/fsm_memory_guarded.rvl` 锁定。完整 state transition model 留作
+      后续 advanced FSM work。
    - 不引入 full control-flow dataflow、pipeline/FIFO scheduling 或 memory method
      surface。
    - 验证：`cargo test -p ravel-check`、
@@ -408,10 +417,12 @@ uv run python -m unittest tests.python.test_file_list
      不依赖 CIRCT/MLIR、Verilator 或 Yosys。
    - enum-skeleton `RVL0901` 拒绝路径已删除；`RVL0309` 已在 match branch
      sync-memory lowering gate 完成后退休。
-   - 已新增 `tests/golden/fsm_minimal.sv` / `format_fsm_minimal.rvl` 和
-     `tests/golden/fsm_memory.sv` / `format_fsm_memory.rvl`，并把
-     `examples/fsm_minimal.rvl`、`examples/fsm_memory.rvl` 从 advanced target 升为
-     limited current gates。
+   - 已新增 `tests/golden/fsm_minimal.sv` / `format_fsm_minimal.rvl`、
+     `tests/golden/fsm_memory.sv` / `format_fsm_memory.rvl` 和
+     `tests/golden/fsm_memory_guarded.sv` / `format_fsm_memory_guarded.rvl`，并把
+     `examples/fsm_minimal.rvl`、`examples/fsm_memory.rvl`、
+     `examples/fsm_memory_guarded.rvl` 从 advanced target 升为 limited current
+     gates。
    - 验证：`cargo test -p ravel-format`、
      `cargo test -p ravel-emit-sv`、
      `cargo test -p ravel-cli --test cli`。
@@ -420,7 +431,7 @@ uv run python -m unittest tests.python.test_file_list
    - 已更新 `examples/status.json`、`PROJECT_MANIFEST.json`、`README.md`、
      `docs/project_status_zh.md`、`tests/README.md` 和 `FILE_LIST.json`。
    - `examples/fsm_arbiter.rvl` 继续保持 advanced target，不能随
-     `fsm_minimal` / `fsm_memory` 自动毕业。
+     `fsm_minimal` / `fsm_memory` / `fsm_memory_guarded` 自动毕业。
    - 最终验证必须运行 `make validate`；如记录到 `VALIDATION.md`，需写明 host
      或 container 环境。
 

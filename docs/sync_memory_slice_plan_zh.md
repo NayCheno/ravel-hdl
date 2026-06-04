@@ -6,8 +6,9 @@
 `memory ... sync_mem<..., depth=N, read_latency=1, ports=1>` 的 single-port
 read-first core syntax，并已用 `examples/single_port_mem.rvl` 和
 `examples/guarded_sync_memory.rvl`、`examples/seq_when_else_memory.rvl` 和
-`examples/nested_sync_memory.rvl` 锁定 flat seq、one-level guarded seq、
-one-level `when/else` branch 与 nested guarded seq 四种 gate。
+`examples/nested_sync_memory.rvl`、`examples/fsm_memory_guarded.rvl` 锁定 flat seq、
+one-level guarded seq、one-level `when/else` branch、nested guarded seq 与
+guarded match branch 五种 gate。
 `examples/memory_accumulator.rvl` 当前仍是 design target，并已作为 unsupported
 diagnostics 测试锁定。
 
@@ -139,10 +140,10 @@ logic [31:0] ram [0:15];
   per-code `RVL0802`-`RVL0807` invalid fixtures；
 - emitter golden for `examples/single_port_mem.rvl` and
   `examples/guarded_sync_memory.rvl` / `examples/seq_when_else_memory.rvl` /
-  `examples/nested_sync_memory.rvl`；
+  `examples/nested_sync_memory.rvl` / `examples/fsm_memory_guarded.rvl`；
 - formatter golden for `examples/single_port_mem.rvl` and
   `examples/guarded_sync_memory.rvl` / `examples/seq_when_else_memory.rvl` /
-  `examples/nested_sync_memory.rvl`；
+  `examples/nested_sync_memory.rvl` / `examples/fsm_memory_guarded.rvl`；
 - status docs update that only the single-port read-first slice is supported。
 
 ## Non-Goals

@@ -22,6 +22,7 @@ EXPECTED_LIMITED_GATE_EXAMPLES = {
     "examples/nested_sync_memory.rvl",
     "examples/fsm_minimal.rvl",
     "examples/fsm_memory.rvl",
+    "examples/fsm_memory_guarded.rvl",
     "examples/guarded_sync_memory.rvl",
     "examples/single_port_mem.rvl",
 }

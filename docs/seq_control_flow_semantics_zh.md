@@ -6,7 +6,8 @@ enum-state sequential `match` / FSM slice。当前 compiler 已支持 `seq` 内
 `when expr { ... }`、`when expr { ... } else { ... }`、`else if` parser sugar、
 自然递归 nested `when` ordinary assignments、`when/else` sync memory branch operations
 和 nested sync memory read/write operations，并支持
-`examples/fsm_minimal.rvl` 和 `examples/fsm_memory.rvl` 这种 minimal enum-state
+`examples/fsm_minimal.rvl`、`examples/fsm_memory.rvl` 和
+`examples/fsm_memory_guarded.rvl` 这种 minimal enum-state
 sequential `match` / FSM slice。dangling `else`、memory method-call
 surface 和 arbiter-scale FSM 仍不是 current support。
 
@@ -25,7 +26,7 @@ surface 和 arbiter-scale FSM 仍不是 current support。
 - 自然递归 nested `when expr { ... }`，nested branch 的 current gate 覆盖
   ordinary seq assignment 和 core-style sync memory read/write；
 - module-scope `enum` declaration、minimal enum-state sequential `match` lowering，
-  以及 match branch sync memory read/write lowering；
+  以及 direct / guarded match branch sync memory read/write lowering；
 - `when` condition 必须能推导为 `bool` 或 one-bit signal，否则报告 `RVL0310`。
 
 当前不支持：
@@ -207,13 +208,15 @@ end
 
 ## `match` / FSM Graduation Criteria
 
-Sequential `match` 和 FSM 专用语义当前只支持 `examples/fsm_minimal.rvl`
-和 `examples/fsm_memory.rvl` 这种 minimal enum-state slice。parser/AST/formatter 接受 well-formed skeleton；
+Sequential `match` 和 FSM 专用语义当前只支持 `examples/fsm_minimal.rvl`、
+`examples/fsm_memory.rvl` 和 `examples/fsm_memory_guarded.rvl` 这种 minimal
+enum-state slice。parser/AST/formatter 接受 well-formed skeleton；
 checker 用 `RVL0311`-`RVL0314` 覆盖 subject 必须是已声明 enum register、case label
 必须属于该 enum、case/default 不得重复、无 `default` 时必须覆盖所有 enum variants
 等结构性错误，并复用既有 seq assignment / direct enum assignment / sync-memory
 diagnostics 检查 branch 内 statements；当前 SystemVerilog emitter 将普通 branch
-assignment、nested `when` 和 direct match branch sync memory read/write lower 为 `case`。
+assignment、nested `when` 和 direct / guarded match branch sync memory read/write
+lower 为 `case`。
 malformed/unsupported match syntax 继续用 `RVL0007` 锁定
 `examples/invalid/unsupported_seq_match.rvl`。module-scope enum declaration 目前只是
 minimal FSM surface 的一部分；top-level enum declaration 继续用 `RVL0008` 拒绝，
@@ -223,8 +226,9 @@ advanced `examples/fsm_arbiter.rvl` 仍不是 pass gate。
 
 以下 syntax sketch 混合了当前 minimal enum-state `match` gate 和后续更完整 FSM
 实现目标。module-scope enum declaration 和 well-formed sequential `match` 已在
-`grammar/ravel_core.ebnf` 中进入 parser/AST/formatter；`examples/fsm_minimal.rvl`
-和 `examples/fsm_memory.rvl` 已经有 checker/emitter/golden gate。更大的 arbiter
+`grammar/ravel_core.ebnf` 中进入 parser/AST/formatter；`examples/fsm_minimal.rvl`、
+`examples/fsm_memory.rvl` 和 `examples/fsm_memory_guarded.rvl` 已经有
+checker/emitter/golden gate。更大的 arbiter
 FSM、compound enum expression、memory method-call surface 和 protocol scheduling
 仍不是 current support。
 

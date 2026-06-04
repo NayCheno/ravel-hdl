@@ -1484,6 +1484,39 @@ uv run python -m unittest tests.python.test_example_status tests.python.test_pro
 make validate
 ```
 
+### P6E-38 Add guarded match branch sync memory gate（已完成）
+
+范围：
+
+- 新增 `examples/fsm_memory_guarded.rvl`，覆盖 minimal enum-state `match`
+  branch 内的 `when` guarded core-style single-port sync memory write/read。
+- 不新增语法或 FSM semantics，只把已有 `match` branch、nested `when` 和 sync
+  memory read/write slice 的交集变成 parser/checker/emitter/formatter/CLI gate。
+- 不实现 arbiter-scale FSM、memory method-call surface、memory accumulator、
+  ready/valid memory integration、FIFO 或 scheduling semantics。
+
+验收：
+
+- `examples/fsm_memory_guarded.rvl` 通过 `check`、`ast-json`、`format` 和
+  `emit-sv`。
+- `tests/golden/fsm_memory_guarded.sv`、
+  `tests/golden/format_fsm_memory_guarded.rvl`、
+  `tests/golden/ast_fsm_memory_guarded.json` 和
+  `tests/golden/check_fsm_memory_guarded.json` 锁定输出。
+- `examples/status.json`、`PROJECT_MANIFEST.json`、status docs、diagnostics
+  matrix 和 validation docs 同步当前 gate。
+
+验证：
+
+```bash
+cargo test -p ravel-emit-sv fsm_memory_guarded
+cargo test -p ravel-format fsm_memory_guarded
+cargo test -p ravel-cli --test cli fsm_memory_guarded
+cargo test -p ravel-cli --test diagnostics_json current_limited_gate_check_json_ok_payloads_have_empty_diagnostics
+uv run python -m unittest tests.python.test_example_status tests.python.test_project_manifest tests.python.test_project_status tests.python.test_readme_status tests.python.test_validation_doc tests.python.test_diagnostics_coverage_matrix
+make validate
+```
+
 ## Phase 6+ Parking Lot
 
 以下仍是设计目标，不是下一批实现 gate：

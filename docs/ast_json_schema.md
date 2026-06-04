@@ -19,6 +19,7 @@ tests/golden/ast_deep_nested_seq_when.json
 tests/golden/ast_nested_sync_memory.json
 tests/golden/ast_fsm_minimal.json
 tests/golden/ast_fsm_memory.json
+tests/golden/ast_fsm_memory_guarded.json
 tests/golden/ast_guarded_sync_memory.json
 tests/golden/ast_saturating_add.json
 tests/golden/ast_single_port_mem.json
@@ -288,6 +289,7 @@ across Windows hosts and Ubuntu containers.
   `tests/golden/ast_nested_sync_memory.json`,
   `tests/golden/ast_fsm_minimal.json`,
   `tests/golden/ast_fsm_memory.json`,
+  `tests/golden/ast_fsm_memory_guarded.json`,
   `tests/golden/ast_guarded_sync_memory.json`,
   `tests/golden/ast_saturating_add.json`, and
   `tests/golden/ast_single_port_mem.json`.

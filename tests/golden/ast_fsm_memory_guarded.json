@@ -1,0 +1,339 @@
+{
+  "name": "FsmMemoryGuarded",
+  "ports": [
+    {
+      "name": "clk",
+      "direction": "Input",
+      "ty": "Clock",
+      "span": {
+        "file": "examples/fsm_memory_guarded.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 2,
+        "column": 1
+      }
+    },
+    {
+      "name": "rst",
+      "direction": "Input",
+      "ty": "Reset",
+      "span": {
+        "file": "examples/fsm_memory_guarded.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 3,
+        "column": 1
+      }
+    },
+    {
+      "name": "fire",
+      "direction": "Input",
+      "ty": "Bit",
+      "span": {
+        "file": "examples/fsm_memory_guarded.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 4,
+        "column": 1
+      }
+    },
+    {
+      "name": "wen",
+      "direction": "Input",
+      "ty": "Bit",
+      "span": {
+        "file": "examples/fsm_memory_guarded.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 5,
+        "column": 1
+      }
+    },
+    {
+      "name": "addr",
+      "direction": "Input",
+      "ty": {
+        "UInt": 4
+      },
+      "span": {
+        "file": "examples/fsm_memory_guarded.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 6,
+        "column": 1
+      }
+    },
+    {
+      "name": "wdata",
+      "direction": "Input",
+      "ty": {
+        "UInt": 8
+      },
+      "span": {
+        "file": "examples/fsm_memory_guarded.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 7,
+        "column": 1
+      }
+    },
+    {
+      "name": "y",
+      "direction": "Output",
+      "ty": {
+        "UInt": 8
+      },
+      "span": {
+        "file": "examples/fsm_memory_guarded.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 8,
+        "column": 1
+      }
+    }
+  ],
+  "streams": [],
+  "enums": [
+    {
+      "name": "State",
+      "variants": [
+        {
+          "name": "Idle",
+          "span": {
+            "file": "examples/fsm_memory_guarded.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 11,
+            "column": 1
+          }
+        },
+        {
+          "name": "Busy",
+          "span": {
+            "file": "examples/fsm_memory_guarded.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 12,
+            "column": 1
+          }
+        }
+      ],
+      "span": {
+        "file": "examples/fsm_memory_guarded.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 10,
+        "column": 1
+      }
+    }
+  ],
+  "regs": [
+    {
+      "name": "state",
+      "ty": {
+        "Custom": "State"
+      },
+      "reset": "Idle",
+      "span": {
+        "file": "examples/fsm_memory_guarded.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 15,
+        "column": 1
+      }
+    },
+    {
+      "name": "rdata",
+      "ty": {
+        "UInt": 8
+      },
+      "reset": "0",
+      "span": {
+        "file": "examples/fsm_memory_guarded.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 16,
+        "column": 1
+      }
+    }
+  ],
+  "wires": [],
+  "memories": [
+    {
+      "name": "ram",
+      "elem_ty": {
+        "UInt": 8
+      },
+      "depth": 16,
+      "read_latency": 1,
+      "ports": 1,
+      "span": {
+        "file": "examples/fsm_memory_guarded.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 17,
+        "column": 1
+      }
+    }
+  ],
+  "combs": [],
+  "seqs": [
+    {
+      "clock": "clk",
+      "reset": "rst",
+      "assigns": [],
+      "memory_writes": [],
+      "memory_reads": [],
+      "whens": [],
+      "matches": [
+        {
+          "subject": "state",
+          "arms": [
+            {
+              "label": "Idle",
+              "assigns": [
+                {
+                  "lhs": "state",
+                  "rhs": "Busy",
+                  "span": {
+                    "file": "examples/fsm_memory_guarded.rvl",
+                    "start": 0,
+                    "end": 0,
+                    "line": 22,
+                    "column": 1
+                  }
+                }
+              ],
+              "memory_writes": [],
+              "memory_reads": [],
+              "whens": [
+                {
+                  "condition": "fire",
+                  "assigns": [],
+                  "memory_writes": [
+                    {
+                      "memory": "ram",
+                      "addr": "addr",
+                      "data": "wdata",
+                      "enable": "wen",
+                      "span": {
+                        "file": "examples/fsm_memory_guarded.rvl",
+                        "start": 0,
+                        "end": 0,
+                        "line": 24,
+                        "column": 1
+                      }
+                    }
+                  ],
+                  "memory_reads": [],
+                  "span": {
+                    "file": "examples/fsm_memory_guarded.rvl",
+                    "start": 0,
+                    "end": 0,
+                    "line": 23,
+                    "column": 1
+                  }
+                }
+              ],
+              "span": {
+                "file": "examples/fsm_memory_guarded.rvl",
+                "start": 0,
+                "end": 0,
+                "line": 21,
+                "column": 1
+              }
+            },
+            {
+              "label": "Busy",
+              "assigns": [
+                {
+                  "lhs": "state",
+                  "rhs": "Idle",
+                  "span": {
+                    "file": "examples/fsm_memory_guarded.rvl",
+                    "start": 0,
+                    "end": 0,
+                    "line": 28,
+                    "column": 1
+                  }
+                }
+              ],
+              "memory_writes": [],
+              "memory_reads": [],
+              "whens": [
+                {
+                  "condition": "fire",
+                  "assigns": [],
+                  "memory_writes": [],
+                  "memory_reads": [
+                    {
+                      "memory": "ram",
+                      "addr": "addr",
+                      "target_reg": "rdata",
+                      "span": {
+                        "file": "examples/fsm_memory_guarded.rvl",
+                        "start": 0,
+                        "end": 0,
+                        "line": 30,
+                        "column": 1
+                      }
+                    }
+                  ],
+                  "span": {
+                    "file": "examples/fsm_memory_guarded.rvl",
+                    "start": 0,
+                    "end": 0,
+                    "line": 29,
+                    "column": 1
+                  }
+                }
+              ],
+              "span": {
+                "file": "examples/fsm_memory_guarded.rvl",
+                "start": 0,
+                "end": 0,
+                "line": 27,
+                "column": 1
+              }
+            }
+          ],
+          "span": {
+            "file": "examples/fsm_memory_guarded.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 20,
+            "column": 1
+          }
+        }
+      ],
+      "span": {
+        "file": "examples/fsm_memory_guarded.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 19,
+        "column": 1
+      }
+    }
+  ],
+  "drives": [
+    {
+      "lhs": "y",
+      "rhs": "rdata",
+      "span": {
+        "file": "examples/fsm_memory_guarded.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 36,
+        "column": 1
+      }
+    }
+  ],
+  "assertions": [],
+  "span": {
+    "file": "examples/fsm_memory_guarded.rvl",
+    "start": 0,
+    "end": 0,
+    "line": 1,
+    "column": 1
+  }
+}

@@ -1413,6 +1413,7 @@ Phase 4+ 和 Phase 6 readiness 的下一批 issue-sized tasks 已拆到
 `examples/deep_nested_seq_when.rvl`、
 `examples/seq_when_else_memory.rvl`、
 `examples/nested_sync_memory.rvl`、
+`examples/fsm_memory_guarded.rvl`、
 `examples/single_port_mem.rvl` 和
 `examples/guarded_sync_memory.rvl`
 已经是 limited gates；以下仍是后续 advanced targets：

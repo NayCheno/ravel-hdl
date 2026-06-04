@@ -132,6 +132,7 @@ Checker taxonomy smoke test 也会被检查为覆盖本矩阵的 checker code �
 | nested sync-memory ok check payload | `examples/nested_sync_memory.rvl` | `tests/golden/check_nested_sync_memory.json` | `current_limited_gate_check_json_ok_payloads_have_empty_diagnostics`; golden table |
 | minimal enum-state FSM ok check payload | `examples/fsm_minimal.rvl` | `tests/golden/check_fsm_minimal.json` | `current_limited_gate_check_json_ok_payloads_have_empty_diagnostics`; golden table |
 | match branch sync-memory ok check payload | `examples/fsm_memory.rvl` | `tests/golden/check_fsm_memory.json` | `current_limited_gate_check_json_ok_payloads_have_empty_diagnostics`; golden table |
+| guarded match branch sync-memory ok check payload | `examples/fsm_memory_guarded.rvl` | `tests/golden/check_fsm_memory_guarded.json` | `current_limited_gate_check_json_ok_payloads_have_empty_diagnostics`; golden table |
 | guarded sync-memory ok check payload | `examples/guarded_sync_memory.rvl` | `tests/golden/check_guarded_sync_memory.json` | `current_limited_gate_check_json_ok_payloads_have_empty_diagnostics`; golden table |
 | single-port memory ok check payload | `examples/single_port_mem.rvl` | `tests/golden/check_single_port_mem.json` | `current_limited_gate_check_json_ok_payloads_have_empty_diagnostics`; golden table |
 

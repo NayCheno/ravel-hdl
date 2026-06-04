@@ -145,6 +145,7 @@ fn current_limited_gate_check_json_ok_payloads_have_empty_diagnostics() {
         "examples/nested_sync_memory.rvl",
         "examples/fsm_minimal.rvl",
         "examples/fsm_memory.rvl",
+        "examples/fsm_memory_guarded.rvl",
         "examples/guarded_sync_memory.rvl",
         "examples/single_port_mem.rvl",
     ];
@@ -215,6 +216,10 @@ fn check_json_matches_golden_payloads() {
         (
             "examples/fsm_memory.rvl",
             include_str!("../../../tests/golden/check_fsm_memory.json"),
+        ),
+        (
+            "examples/fsm_memory_guarded.rvl",
+            include_str!("../../../tests/golden/check_fsm_memory_guarded.json"),
         ),
         (
             "examples/guarded_sync_memory.rvl",

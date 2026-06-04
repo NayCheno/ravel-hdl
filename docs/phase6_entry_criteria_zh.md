@@ -77,8 +77,8 @@ docs 同步完成后，才能进入 current support 声明。
   `examples/ready_valid_pass.rvl`, `examples/ready_valid_fire.rvl`,
   `examples/ready_valid_when.rvl`, `examples/seq_when_else.rvl`,
   `examples/seq_when_else_memory.rvl`, `examples/nested_seq_when.rvl`, `examples/deep_nested_seq_when.rvl`,
-  `examples/nested_sync_memory.rvl`, `examples/single_port_mem.rvl`, and
-  `examples/guarded_sync_memory.rvl` now
+  `examples/nested_sync_memory.rvl`, `examples/single_port_mem.rvl`,
+  `examples/guarded_sync_memory.rvl`, and `examples/fsm_memory_guarded.rvl` now
   have full-example SV goldens; `ast-json` still keeps raw-RHS behavior.
 - Minimal ready/valid passthrough is implemented and gated by
   `examples/ready_valid_pass.rvl`, `tests/golden/ready_valid_pass.sv`, formatter
@@ -104,6 +104,10 @@ docs 同步完成后，才能进入 current support 声明。
   `tests/golden/deep_nested_seq_when.sv`, `tests/golden/nested_sync_memory.sv`,
   formatter/AST goldens, checker tests, CLI tests, and parent/child duplicate
   assignment / memory-owner diagnostics.
+- Minimal match branch sync memory is implemented and gated by
+  `examples/fsm_memory.rvl` and `examples/fsm_memory_guarded.rvl`, with direct
+  and branch-local guarded read/write lowering covered by SV, formatter, AST,
+  and check JSON goldens.
 
 ## 不作为进入条件
 
@@ -145,8 +149,8 @@ implementation slice。
    `examples/nested_seq_when.rvl`、`examples/deep_nested_seq_when.rvl` 和
    `examples/nested_sync_memory.rvl` 覆盖）。
 6. Single-port sync memory primitive（已由 `examples/single_port_mem.rvl`、
-   `examples/guarded_sync_memory.rvl` 和
-   `examples/seq_when_else_memory.rvl` 覆盖）。
+   `examples/guarded_sync_memory.rvl`、`examples/seq_when_else_memory.rvl` 和
+   `examples/fsm_memory_guarded.rvl` 覆盖）。
 7. Pipeline、FIFO、memory accumulator 等组合 feature。
 
 这个顺序比直接实现 advanced examples 更可审查，也能保持每个 commit

@@ -1029,6 +1029,29 @@ mod tests {
     }
 
     #[test]
+    fn emits_fsm_memory_guarded_golden_systemverilog() {
+        let module = ravel_parser::parse_module(
+            include_str!("../../../examples/fsm_memory_guarded.rvl"),
+            "examples/fsm_memory_guarded.rvl",
+        )
+        .expect("fsm_memory_guarded example should parse");
+        let diagnostics = ravel_check::check_module(&module);
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected checked fsm_memory_guarded before emission, got {diagnostics:#?}"
+        );
+        assert!(
+            check_emit_supported(&module).is_empty(),
+            "expected fsm_memory_guarded emit support"
+        );
+        assert_eq!(
+            emit_systemverilog(&module),
+            include_str!("../../../tests/golden/fsm_memory_guarded.sv")
+        );
+    }
+
+    #[test]
     fn emits_direct_width_helper_lowering_contract() {
         let module = ravel_parser::parse_module(
             r#"module HelperLowering {

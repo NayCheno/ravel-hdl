@@ -88,8 +88,9 @@ nested sequential `when` ordinary register assignment, and
 inside nested guards.
 `examples/fsm_minimal.rvl` is a minimal enum-state FSM gate with sequential
 `match` lowering, and `examples/fsm_memory.rvl` covers sync memory read/write
-operations inside match branches; larger arbiter/control examples remain design
-targets.
+operations inside match branches. `examples/fsm_memory_guarded.rvl` covers
+branch-local `when` guards around those memory operations; larger
+arbiter/control examples remain design targets.
 `examples/single_port_mem.rvl` is a limited single-port sync memory gate,
 `examples/guarded_sync_memory.rvl` covers sync memory operations inside a
 one-level guard, and `examples/seq_when_else_memory.rvl` covers the

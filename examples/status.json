@@ -51,6 +51,15 @@
       "notes": "Match branch sync memory read/write slice; memory method-call surface and larger FSMs remain advanced targets."
     },
     {
+      "path": "examples/fsm_memory_guarded.rvl",
+      "status": "limited_current_gate",
+      "validation_commands": [
+        "check",
+        "emit-sv"
+      ],
+      "notes": "Minimal enum-state match with guarded sync memory operations inside branch-local when blocks."
+    },
+    {
       "path": "examples/guarded_sync_memory.rvl",
       "status": "limited_current_gate",
       "validation_commands": [

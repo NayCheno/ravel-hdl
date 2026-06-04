@@ -1,0 +1,38 @@
+module FsmMemoryGuarded {
+  input clk: clock;
+  input rst: reset;
+  input fire: bit;
+  input wen: bit;
+  input addr: u4;
+  input wdata: u8;
+  output y: u8;
+
+  enum State {
+    Idle,
+    Busy,
+  }
+
+  reg state: State reset Idle;
+  reg rdata: u8 reset 0;
+
+  memory ram: sync_mem<u8, depth=16, read_latency=1, ports=1>;
+
+  seq on rising(clk) reset rst {
+    match state {
+      Idle => {
+        state := Busy;
+        when fire {
+          write ram[addr] := wdata when wen;
+        }
+      }
+      Busy => {
+        state := Idle;
+        when fire {
+          read ram[addr] -> rdata;
+        }
+      }
+    }
+  }
+
+  drive y = rdata;
+}

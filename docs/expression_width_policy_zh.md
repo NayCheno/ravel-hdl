@@ -204,8 +204,8 @@ examples 升级为当前支持能力。ready/valid 当前只支持
 `examples/nested_seq_when.rvl` / `examples/deep_nested_seq_when.rvl` 这类
 nested `when` ordinary assignment guard；memory 当前只支持
 `examples/single_port_mem.rvl`、`examples/guarded_sync_memory.rvl`、
-`examples/seq_when_else_memory.rvl`、`examples/nested_sync_memory.rvl` 和
-`examples/fsm_memory.rvl` 这类 single-port
+`examples/seq_when_else_memory.rvl`、`examples/nested_sync_memory.rvl`、
+`examples/fsm_memory.rvl` 和 `examples/fsm_memory_guarded.rvl` 这类 single-port
 read-first core syntax。
 
 Ready/valid 的第一垂直切片计划见 `docs/ready_valid_slice_plan_zh.md`。该计划

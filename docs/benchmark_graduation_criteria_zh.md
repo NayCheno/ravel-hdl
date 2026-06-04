@@ -46,12 +46,13 @@
    `pipe_001` 仍需 pipeline semantics。
 2. `examples/seq_when_else.rvl`、`examples/seq_when_else_memory.rvl`、`examples/seq_else_if.rvl`、`examples/nested_seq_when.rvl`、
    `examples/deep_nested_seq_when.rvl`、`examples/nested_sync_memory.rvl`、
-   `examples/fsm_minimal.rvl` 和 `examples/fsm_memory.rvl` 已作为 small
+   `examples/fsm_minimal.rvl`、`examples/fsm_memory.rvl` 和
+   `examples/fsm_memory_guarded.rvl` 已作为 small
    control-flow / minimal FSM gates；arbiter-scale FSM 仍需单独 graduation
    criteria。
 3. `examples/single_port_mem.rvl`、`examples/guarded_sync_memory.rvl`、
-   `examples/seq_when_else_memory.rvl` 和 `examples/fsm_memory.rvl` 已作为
-   small single-port memory gates；`memacc_001`
+   `examples/seq_when_else_memory.rvl`、`examples/fsm_memory.rvl` 和
+   `examples/fsm_memory_guarded.rvl` 已作为 small single-port memory gates；`memacc_001`
    仍需 memory accumulator semantics。
 4. FIFO only after ready/valid and memory slices both have gates.
 5. Arbiter-scale FSM after full enum/state modeling and assertion policy are explicit.

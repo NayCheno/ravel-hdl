@@ -407,6 +407,10 @@ mod tests {
                 "examples/fsm_memory.rvl",
             ),
             (
+                include_str!("../../../examples/fsm_memory_guarded.rvl"),
+                "examples/fsm_memory_guarded.rvl",
+            ),
+            (
                 include_str!("../../../examples/guarded_sync_memory.rvl"),
                 "examples/guarded_sync_memory.rvl",
             ),
@@ -517,6 +521,20 @@ mod tests {
         assert_eq!(
             format_module(&module),
             include_str!("../../../tests/golden/format_fsm_memory.rvl")
+        );
+    }
+
+    #[test]
+    fn formats_fsm_memory_guarded_source() {
+        let module = ravel_parser::parse_module(
+            include_str!("../../../examples/fsm_memory_guarded.rvl"),
+            "examples/fsm_memory_guarded.rvl",
+        )
+        .expect("fsm_memory_guarded example should parse");
+
+        assert_eq!(
+            format_module(&module),
+            include_str!("../../../tests/golden/format_fsm_memory_guarded.rvl")
         );
     }
 
