@@ -86,6 +86,7 @@
     "examples/edge_detect.rvl",
     "examples/fsm_3state.rvl",
     "examples/fsm_arbiter.rvl",
+    "examples/fsm_arbiter_match_seed.rvl",
     "examples/fsm_memory.rvl",
     "examples/fsm_memory_guarded.rvl",
     "examples/fsm_minimal.rvl",
@@ -228,6 +229,7 @@
     "tests/golden/ast_dual_port_mem.json",
     "tests/golden/ast_edge_detect.json",
     "tests/golden/ast_fsm_3state.json",
+    "tests/golden/ast_fsm_arbiter_match_seed.json",
     "tests/golden/ast_fsm_memory.json",
     "tests/golden/ast_fsm_memory_guarded.json",
     "tests/golden/ast_fsm_minimal.json",
@@ -299,6 +301,7 @@
     "tests/golden/check_empty_reset.json",
     "tests/golden/check_expected_module_parse_error.json",
     "tests/golden/check_fsm_3state.json",
+    "tests/golden/check_fsm_arbiter_match_seed.json",
     "tests/golden/check_fsm_arbiter_parse_error.json",
     "tests/golden/check_fsm_memory.json",
     "tests/golden/check_fsm_memory_guarded.json",
@@ -387,6 +390,7 @@
     "tests/golden/format_dual_port_mem.rvl",
     "tests/golden/format_edge_detect.rvl",
     "tests/golden/format_fsm_3state.rvl",
+    "tests/golden/format_fsm_arbiter_match_seed.rvl",
     "tests/golden/format_fsm_memory.rvl",
     "tests/golden/format_fsm_memory_guarded.rvl",
     "tests/golden/format_fsm_minimal.rvl",
@@ -410,6 +414,7 @@
     "tests/golden/format_single_port_mem.rvl",
     "tests/golden/format_single_port_read.rvl",
     "tests/golden/fsm_3state.sv",
+    "tests/golden/fsm_arbiter_match_seed.sv",
     "tests/golden/fsm_memory.sv",
     "tests/golden/fsm_memory_guarded.sv",
     "tests/golden/fsm_minimal.sv",
@@ -457,5 +462,5 @@
     "tests/python/test_validation_doc.py",
     "uv.lock"
   ],
-  "count": 456
+  "count": 461
 }
