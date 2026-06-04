@@ -108,6 +108,10 @@ Latest result: passed in Docker Ubuntu 24.04.
 Observed latest run:
 
 - `make docker-validate`: passed.
+- `make docker-evidence`: evidence collected. 29 gates linted:
+  - Icarus Verilog: 28/29 pass (ready_valid_register_slice.rvl emits clocked SVA; pre-existing)
+  - Verilator: 28/29 pass (fsm_3state.rvl case-default lint; pre-existing)
+  - fsm_round_robin_arbiter_2.rvl passes both Icarus and Verilator
 - Latest Docker rerun covered the status-derived golden coverage baseline.
 - `docker build -t ravel-hdl-dev:ubuntu24.04 .`: passed.
 - `docker run --rm --mount type=bind,source="<repo>",target=//workspace -w //workspace ravel-hdl-dev:ubuntu24.04 make validate`: passed.
@@ -115,6 +119,8 @@ Observed latest run:
 
 Observed latest host run:
 
+- `make validate`: passed on the Windows host after status-derived golden coverage updates.
+- `uv run python -m unittest discover -s tests/python`: Python unittest discovery passed on the host.
 
 Optional evidence gate (not required for `make validate`):
 
@@ -128,8 +134,7 @@ make docker-evidence
 # Evidence output: build/evidence/summary.json
 ```
 
-Latest evidence run results are in `build/evidence/`. The summary
-JSON includes `total_gates`, tool-ok counts, and `all_ok` boolean.
+Latest evidence run (2026-06-04): 29 gates, Icarus 28/29, Verilator 28/29.
 Evidence is collected but not a CI gate; it is an optional protocol
 artifact for papers and reviews.
 - `make validate`: passed on the Windows host after status-derived golden coverage updates.
@@ -140,6 +145,8 @@ Known validation gaps:
 - Rust tests are seed-scale only; parser/checker/emitter coverage is focused on Phase 0 behavior and is not exhaustive.
 - CLI integration tests cover the Phase 0 happy path, JSON diagnostics, AST JSON, and SV emission, but not every failure mode yet.
 - Verilator and Icarus are installed in the Docker image for optional SV lint (`make docker-sv-lint`). They are optional debugging gates, not required for `make validate`. Yosys, CIRCT, and MLIR tools are not installed and are not required gates.
+- `ready_valid_register_slice.rvl` emits clocked SVA assertions that iverilog does not accept (`--lint-only`); the generated SV passes Verilator lint. This is a protocol-level syntax gap, not a compiler bug.
+- `fsm_3state.rvl` emits a case-default construct that verilator warns about; the generated SV passes Icarus Verilog lint. Re-evaluate when assertion SVA policy is finalized.
 - `ready_valid_register_slice.rvl` includes protocol invariants emitted as clocked SVA `assert property` assertions. The generated SV passes Verilator `--lint-only`. This is protocol verification smoke, not formal proof coverage.
 
 Optional SV lint validation:
@@ -180,6 +187,9 @@ gate in `examples/ready_valid_two_slot_buffer.rvl`, a limited seq `when/else` gu
 `examples/fsm_minimal.rvl`, a match branch sync-memory gate in
 `examples/fsm_memory.rvl`, a guarded match branch sync-memory gate in
 `examples/fsm_memory_guarded.rvl`, plus single-port sync memory gates in
-`examples/single_port_mem.rvl` and `examples/guarded_sync_memory.rvl`, and a limited two-port sync memory gate in
-`examples/dual_port_mem.rvl`. More advanced pipeline, FIFO,
+`examples/single_port_mem.rvl` and `examples/guarded_sync_memory.rvl`, a limited two-port sync memory gate in
+`examples/dual_port_mem.rvl`, a 2-request match-seed arbiter gate in
+`examples/fsm_arbiter_match_seed.rvl`, a 2-request priority arbiter gate in
+`examples/fsm_priority_arbiter_2.rvl`, and a 2-request round-robin arbiter gate in
+`examples/fsm_round_robin_arbiter_2.rvl`. More advanced pipeline, FIFO,
 memory accumulator, and arbiter-scale FSM examples are included as language-design targets.
