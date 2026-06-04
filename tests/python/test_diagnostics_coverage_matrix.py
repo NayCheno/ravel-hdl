@@ -397,6 +397,26 @@ class DiagnosticsCoverageMatrixTest(unittest.TestCase):
 
         self.assertEqual(mismatches, [])
 
+    def test_check_golden_error_suffix_matches_payload_phase(self) -> None:
+        mismatches: list[str] = []
+
+        for path in sorted(checked_in_check_golden_paths()):
+            payload = golden_payload(path)
+            name = Path(path).name
+
+            if name.endswith("_parse_error.json"):
+                if payload.get("phase") != "parse":
+                    mismatches.append(f"{path}: parse-error filename has non-parse phase")
+                if payload.get("ok") is not False:
+                    mismatches.append(f"{path}: parse-error filename is not an error payload")
+            elif name.endswith("_check_error.json"):
+                if payload.get("phase") != "check":
+                    mismatches.append(f"{path}: check-error filename has non-check phase")
+                if payload.get("ok") is not False:
+                    mismatches.append(f"{path}: check-error filename is not an error payload")
+
+        self.assertEqual(mismatches, [])
+
     def test_check_golden_payloads_are_registered_in_only_one_matrix_group(self) -> None:
         duplicates = {
             path: sections

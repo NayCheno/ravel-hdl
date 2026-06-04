@@ -1308,6 +1308,31 @@ uv run python -m unittest tests.python.test_issue_backlog
 git diff --check
 ```
 
+### G-52 校验 check golden error 文件名与 payload phase 一致（已完成）
+
+范围：
+
+- 扩展 diagnostics coverage matrix Python unittest，扫描所有 checked-in
+  `tests/golden/check_*.json`。
+- 校验 `*_parse_error.json` 文件必须是 `phase: parse` 且不是 ok payload。
+- 校验 `*_check_error.json` 文件必须是 `phase: check` 且是 error payload。
+- 同步 tests README 的 diagnostics coverage consistency 说明。
+- 不修改 parser、checker、CLI 行为或 golden payload 内容。
+
+验收：
+
+- 后续如果 checker-phase advanced target golden 被误命名为 parse-error，Python
+  consistency test 会失败。
+- parser/checker error payload 的文件名继续反映真实 diagnostics phase。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_diagnostics_coverage_matrix
+uv run python -m unittest tests.python.test_issue_backlog
+git diff --check
+```
+
 ## Phase 1：Parser / AST Hardening
 
 ### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态（已完成）
