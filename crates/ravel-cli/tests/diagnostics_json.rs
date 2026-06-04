@@ -331,6 +331,10 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_bad_seq_when_condition.json"),
         ),
         (
+            "examples/invalid/unsupported_enum_decl.rvl",
+            include_str!("../../../tests/golden/check_unsupported_enum_decl_parse_error.json"),
+        ),
+        (
             "examples/invalid/unsupported_field_access.rvl",
             include_str!("../../../tests/golden/check_unsupported_field_access.json"),
         ),
@@ -1788,6 +1792,31 @@ fn unsupported_seq_control_blocks_report_parse_diagnostics() {
         assert_eq!(span["line"], expected_line);
         assert_eq!(span["column"], 1);
     }
+}
+
+#[test]
+fn unsupported_future_state_syntax_reports_parse_diagnostics() {
+    let path = "examples/invalid/unsupported_enum_decl.rvl";
+    let payload = payload_for_relative(path);
+
+    assert_parse_payload_contract(&payload);
+    let diagnostic = &payload["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "RVL0008");
+    assert_eq!(diagnostic["severity"], "Error");
+    assert_eq!(
+        diagnostic["message"],
+        "enum declarations are not supported at line 2: enum State {"
+    );
+    assert_eq!(
+        diagnostic["hint"],
+        "Keep enum/state declarations as match/FSM design targets until parser/checker/emitter support exists."
+    );
+
+    let span = &diagnostic["span"];
+    assert!(span.is_object(), "RVL0008 should include a source span");
+    assert!(normalized_path(&span["file"]).ends_with(path));
+    assert_eq!(span["line"], 2);
+    assert_eq!(span["column"], 1);
 }
 
 #[test]

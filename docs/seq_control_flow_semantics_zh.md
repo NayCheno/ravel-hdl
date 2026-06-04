@@ -209,8 +209,8 @@ formatter、SystemVerilog emitter、CLI/golden tests、diagnostics matrix 和状
 ## `match` / FSM Graduation Criteria
 
 Sequential `match` 和 FSM 专用语义仍是后续研究目标。当前 parser 用 `RVL0007`
-锁定 `examples/invalid/unsupported_seq_match.rvl`，advanced
-`examples/fsm_arbiter.rvl` 仍不是 pass gate。
+锁定 `examples/invalid/unsupported_seq_match.rvl`，用 `RVL0008` 锁定 future
+enum/state declaration surface，advanced `examples/fsm_arbiter.rvl` 仍不是 pass gate。
 
 ### Future Concrete Syntax Sketch
 
@@ -302,6 +302,9 @@ seq on rising(clk) reset rst {
 
 `RVL0007` 当前保留给 unsupported sequential `match` block，直到 `match` / FSM
 slice 的 parser/checker/emitter/golden tests 全部落地。
+
+`RVL0008` 当前保留给 unsupported enum declaration，直到 enum/state declaration
+进入 parser/AST/checker/emitter/formatter/golden tests 的完整 vertical slice。
 
 当前 `examples/invalid/unsupported_seq_when_else.rvl` 已改写为 `else if` fixture，
 用于继续覆盖 `RVL0006`。

@@ -15,6 +15,8 @@ pub enum ParseError {
     UnsupportedSeqWhenElse { line: usize, text: String },
     #[error("sequential `match` block is not supported at line {line}: {text}")]
     UnsupportedSeqMatch { line: usize, text: String },
+    #[error("enum declarations are not supported at line {line}: {text}")]
+    UnsupportedEnumDecl { line: usize, text: String },
     #[error("unterminated seq block")]
     UnterminatedSeq,
     #[error("unterminated module")]
@@ -393,6 +395,15 @@ impl ParseError {
                 Some(Span::line(file, *line)),
                 "Keep FSM and match-style control flow as design targets until parser/checker/emitter support exists.",
             ),
+            ParseError::UnsupportedEnumDecl { line, text } => diagnostic_with_hint(
+                "RVL0008",
+                format!(
+                    "enum declarations are not supported at line {}: {}",
+                    line, text
+                ),
+                Some(Span::line(file, *line)),
+                "Keep enum/state declarations as match/FSM design targets until parser/checker/emitter support exists.",
+            ),
             ParseError::UnterminatedSeq => diagnostic_with_hint(
                 "RVL0003",
                 "unterminated seq block",
@@ -452,6 +463,9 @@ pub fn parse_module(src: &str, file: &str) -> Result<Module, ParseError> {
             if let Some(name) = parse_module_header(&line) {
                 module = Some(Module::new(name, Span::line(file, line_no)));
                 continue;
+            }
+            if let Some(error) = unsupported_enum_decl_error(&line, line_no) {
+                return Err(error);
             }
             return Err(ParseError::ExpectedModule { line: line_no });
         }
@@ -590,7 +604,9 @@ pub fn parse_module(src: &str, file: &str) -> Result<Module, ParseError> {
         }
 
         let m = module.as_mut().unwrap();
-        if let Some(port) = parse_port(&line, file, line_no)? {
+        if let Some(error) = unsupported_enum_decl_error(&line, line_no) {
+            return Err(error);
+        } else if let Some(port) = parse_port(&line, file, line_no)? {
             m.ports.push(port);
         } else if let Some(stream) = parse_stream(&line, file, line_no)? {
             m.streams.push(stream);
@@ -948,6 +964,14 @@ fn unsupported_seq_control_error(line: &str, line_no: usize) -> Option<ParseErro
         });
     }
     None
+}
+
+fn unsupported_enum_decl_error(line: &str, line_no: usize) -> Option<ParseError> {
+    line.starts_with("enum ")
+        .then(|| ParseError::UnsupportedEnumDecl {
+            line: line_no,
+            text: line.to_string(),
+        })
 }
 
 fn parse_seq_statement_into(
@@ -1476,6 +1500,23 @@ module SameLineElse {
     }
 
     #[test]
+    fn reports_unsupported_enum_decl() {
+        let err = parse_module(
+            include_str!("../../../examples/invalid/unsupported_enum_decl.rvl"),
+            "examples/invalid/unsupported_enum_decl.rvl",
+        )
+        .expect_err("enum declarations should remain unsupported");
+
+        match err {
+            ParseError::UnsupportedEnumDecl { line, text } => {
+                assert_eq!(line, 2);
+                assert_eq!(text, "enum State {");
+            }
+            other => panic!("expected UnsupportedEnumDecl, got {other:?}"),
+        }
+    }
+
+    #[test]
     fn parses_limited_wire_comb_seq_and_assert_skeleton() {
         let module = parse_module(
             "module Skeleton {\n  input clk: clock;\n  input rst: reset;\n  input a: u8;\n  output y: u8;\n\n  wire tmp: u8;\n  reg acc: i9 reset -1;\n\n  comb {\n    tmp = a;\n  }\n\n  seq on rising(clk) reset rst {\n    acc := tmp;\n  }\n\n  assert never tmp == 9'h1ff;\n  drive y = tmp;\n}\n",
@@ -1806,6 +1847,15 @@ module SameLineElse {
                 "RVL0004",
                 "unterminated module",
                 None,
+            ),
+            (
+                ParseError::UnsupportedEnumDecl {
+                    line: 7,
+                    text: "enum State {".to_string(),
+                },
+                "RVL0008",
+                "enum declarations are not supported at line 7: enum State {",
+                Some(7),
             ),
         ];
 

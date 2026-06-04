@@ -4,7 +4,7 @@
 issue-sized tasks。当前 RavelHDL 已支持 `seq` 内一层
 `when expr { ... }` guard、一层 `when expr { ... } else { ... }` guard，以及
 一层 nested `when` guard；更深 nested `when`、`else if`、dangling `else` 和
-`match` 仍是 unsupported design targets，并由 `RVL0005`-`RVL0007`
+`match` / enum/state declaration 仍是 unsupported design targets，并由 `RVL0005`-`RVL0008`
 diagnostics 锁定。
 
 权威状态仍以 `docs/project_status_zh.md`、`PROJECT_MANIFEST.json` 和实际
@@ -20,7 +20,8 @@ current support。
 - `examples/nested_seq_when.rvl` 继续作为当前 one nested seq `when` gate；
 - `examples/invalid/unsupported_nested_seq_when.rvl`、
   `examples/invalid/unsupported_seq_when_else.rvl` 和
-  `examples/invalid/unsupported_seq_match.rvl` 继续锁定剩余 unsupported behavior；
+  `examples/invalid/unsupported_seq_match.rvl` / `examples/invalid/unsupported_enum_decl.rvl`
+  继续锁定剩余 unsupported behavior；
 - 不引入 CIRCT/MLIR、Verilator 或 Yosys 作为当前 validation gate；
 - 不把 ready/valid pipeline、FIFO、FSM 或 memory accumulator 绑定到本阶段；
 - 每个功能切片提交前运行对应 owner tests，必要时再运行 `make validate`。

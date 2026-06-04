@@ -1,0 +1,9 @@
+module UnsupportedEnumDecl {
+  enum State {
+    Idle,
+    Busy,
+  }
+
+  input clk: clock;
+  input rst: reset;
+}

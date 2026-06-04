@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0008",
+      "hint": "Keep enum/state declarations as match/FSM design targets until parser/checker/emitter support exists.",
+      "message": "enum declarations are not supported at line 2: enum State {",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/unsupported_enum_decl.rvl",
+        "line": 2,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "parse"
+}
