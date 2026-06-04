@@ -431,6 +431,7 @@ impl Checker {
                 let mut has_structural_error = false;
                 if let Some(enum_name) = self.check_seq_match_subject(seq_match) {
                     has_structural_error |= self.check_seq_match_arms(seq_match, &enum_name);
+                    has_structural_error |= self.check_seq_match_branch_statements(seq_match);
                 } else {
                     has_structural_error = true;
                 }
@@ -587,6 +588,43 @@ impl Checker {
         }
 
         has_error
+    }
+
+    fn check_seq_match_branch_statements(&mut self, seq_match: &ravel_ast::SeqMatch) -> bool {
+        let before = self.diagnostics.len();
+        for arm in &seq_match.arms {
+            self.check_seq_match_branch_assignments(&arm.assigns);
+            self.check_seq_match_branch_whens(&arm.whens);
+        }
+        self.diagnostics.len() > before
+    }
+
+    fn check_seq_match_branch_whens(&mut self, whens: &[ravel_ast::SeqWhen]) {
+        for when in whens {
+            self.check_seq_when_condition(when);
+            self.check_seq_match_branch_assignments(&when.assigns);
+            self.check_seq_match_branch_assignments(&when.else_assigns);
+            self.check_seq_match_branch_whens(&when.whens);
+            self.check_seq_match_branch_whens(&when.else_whens);
+        }
+    }
+
+    fn check_seq_match_branch_assignments(&mut self, assigns: &[ravel_ast::SeqAssign]) {
+        for assign in assigns {
+            self.check_seq_assign_target_kind(assign);
+            self.check_assignment_rhs_symbols(
+                &assign.lhs,
+                assign.rhs_expr.as_ref(),
+                &assign.rhs,
+                &assign.span,
+            );
+            self.check_assignment_expr_constraints(
+                &assign.lhs,
+                assign.rhs_expr.as_ref(),
+                &assign.rhs,
+                &assign.span,
+            );
+        }
     }
 
     fn collect_seq_when_owners(&mut self, when: &ravel_ast::SeqWhen) -> OwnerSet {
@@ -2853,6 +2891,69 @@ module NonExhaustiveMatch {
         );
         assert!(codes(&diagnostics).contains(&"RVL0314"));
         assert!(!codes(&diagnostics).contains(&"RVL0309"));
+    }
+
+    #[test]
+    fn reports_seq_match_branch_assignment_errors() {
+        let bad_target = diagnostics_for(
+            r#"
+module BadMatchBranchTarget {
+  input clk: clock;
+  input rst: reset;
+  output y: bit;
+  enum State {
+    Idle,
+    Busy,
+  }
+  reg state: State reset Idle;
+
+  seq on rising(clk) reset rst {
+    match state {
+      Idle => {
+        y := 0;
+      }
+      default => {
+        state := Idle;
+      }
+    }
+  }
+
+  drive y = 0;
+}
+"#,
+        );
+        assert!(codes(&bad_target).contains(&"RVL0303"));
+        assert!(!codes(&bad_target).contains(&"RVL0309"));
+
+        let bad_enum_variant = diagnostics_for(
+            r#"
+module BadMatchBranchEnum {
+  input clk: clock;
+  input rst: reset;
+  output y: bit;
+  enum State {
+    Idle,
+    Busy,
+  }
+  reg state: State reset Idle;
+
+  seq on rising(clk) reset rst {
+    match state {
+      Idle => {
+        state := Done;
+      }
+      default => {
+        state := Idle;
+      }
+    }
+  }
+
+  drive y = 0;
+}
+"#,
+        );
+        assert!(codes(&bad_enum_variant).contains(&"RVL0105"));
+        assert!(!codes(&bad_enum_variant).contains(&"RVL0309"));
     }
 
     #[test]

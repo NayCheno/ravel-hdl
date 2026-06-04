@@ -362,7 +362,9 @@ uv run python -m unittest tests.python.test_file_list
    - subject 必须是 enum/state register、case label 必须存在且不重复、duplicate
      `default` diagnostics、无 `default` 时覆盖所有 enum variants 已作为 P7D-03d
      前两小步完成，覆盖 `RVL0311`-`RVL0314`。
-   - branch-local assignment ownership、state transition target compatibility 仍未完成；
+   - branch 内普通 assignment target / RHS / direct enum assignment compatibility 已复用
+     现有 seq 和 enum diagnostics；branch-local assignment ownership、完整 state
+     transition model 仍未完成；
      结构合法的 `match` 继续停在 `RVL0309`，不进入 executable FSM。
    - 不引入 full control-flow dataflow、pipeline/FIFO scheduling 或 memory method
      surface。
