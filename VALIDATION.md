@@ -84,12 +84,12 @@ Observed latest run:
 - `make docker-validate`: passed.
 - `docker build -t ravel-hdl-dev:ubuntu24.04 .`: passed.
 - `docker run --rm --mount type=bind,source="<repo>",target=//workspace -w //workspace ravel-hdl-dev:ubuntu24.04 make validate`: passed.
-- `uv run python -m unittest discover -s tests/python`: 75 tests passed inside the container.
+- `uv run python -m unittest discover -s tests/python`: Python unittest discovery passed inside the container.
 
 Observed latest host run:
 
 - `make validate`: passed on the Windows host.
-- `uv run python -m unittest discover -s tests/python`: 75 tests passed on the host.
+- `uv run python -m unittest discover -s tests/python`: Python unittest discovery passed on the host.
 
 Known validation gaps:
 

@@ -924,6 +924,29 @@ uv run python -m unittest tests.python.test_issue_backlog
 git diff --check
 ```
 
+### G-39 避免 validation 记录依赖精确 unittest 数量（已完成）
+
+范围：
+
+- 更新 `VALIDATION.md` 的 observed latest run 记录，把 Python unittest 结果描述为
+  discovery passed，而不是写入会随测试增长变旧的精确数量。
+- 扩展 validation doc Python unittest，禁止重新引入 `N tests passed` 这类脆弱
+  计数字段。
+- 不修改 Makefile、Dockerfile、compiler、examples 或 validation gate 命令。
+
+验收：
+
+- `VALIDATION.md` 不再因为新增 Python 文档治理测试而出现过期测试数量。
+- 后续如果重新写入精确 unittest pass count，Python unittest 会失败。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_validation_doc
+uv run python -m unittest tests.python.test_issue_backlog
+git diff --check
+```
+
 ## Phase 1：Parser / AST Hardening
 
 ### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态（已完成）

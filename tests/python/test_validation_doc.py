@@ -113,9 +113,14 @@ class ValidationDocTest(unittest.TestCase):
 
         self.assertIn("Observed latest run:", doc)
         self.assertIn("`make docker-validate`: passed.", doc)
-        self.assertIn("tests passed inside the container", doc)
+        self.assertIn("unittest discovery passed inside the container", doc)
         self.assertIn("Observed latest host run:", doc)
-        self.assertIn("tests passed on the host", doc)
+        self.assertIn("unittest discovery passed on the host", doc)
+
+    def test_observed_latest_run_avoids_brittle_test_counts(self) -> None:
+        doc = VALIDATION.read_text(encoding="utf-8")
+
+        self.assertNotRegex(doc, r"\b\d+\s+tests passed")
 
 
 if __name__ == "__main__":
