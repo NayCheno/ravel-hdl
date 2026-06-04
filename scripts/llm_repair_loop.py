@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Skeleton for RavelHDL LLM repair-loop experiments.
+"""RavelHDL LLM repair-loop experiment harness.
 
-This file intentionally does not call any vendor API. Plug in your preferred model
-client where `call_model` is defined. The replay mode is deterministic and uses
-fixture data instead of a live model.
+Replay mode does not call any vendor API.
+Live repair mode can call an OpenAI-compatible chat completions endpoint
+when --repair plus config/env is provided.
 """
 
 from __future__ import annotations

@@ -58,14 +58,19 @@ uv run python scripts/llm_repair_loop.py --help
 ```
 
 The Python harness is tracked by `pyproject.toml` and `uv.lock`. It currently
-has no third-party dependencies; future benchmark or model-client dependencies
-should be added through uv and committed with an updated lockfile.
+has no third-party package dependencies; future benchmark or model-client
+dependencies should be added through uv and committed with an updated lockfile.
 
-The repair harness reserves an optional provider config shape for future model
-integration. Copy `config/llm_provider.example.toml` to
-`config/llm_provider.toml` and fill `base_url`, `model`, and `api_key` when a
-real model-client slice exists. The real config file is gitignored and
-dockerignored; current validation can only parse and print redacted metadata:
+The repair harness supports two modes:
+
+- **Replay mode** (`--replay`) is deterministic and uses fixture data; it does
+  not call any vendor API.
+- **Live repair mode** (`--repair`) can call an OpenAI-compatible chat
+  completions endpoint when config/env is provided.
+
+Copy `config/llm_provider.example.toml` to `config/llm_provider.toml` and fill
+`base_url`, `model`, and `api_key` for live repair. The real config file is
+gitignored and dockerignored; real API calls are not a CI gate.
 
 ```bash
 uv run python scripts/llm_repair_loop.py --config config/llm_provider.example.toml --print-config
