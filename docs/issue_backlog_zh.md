@@ -1147,6 +1147,38 @@ uv run python -m unittest tests.python.test_issue_backlog
 git diff --check
 ```
 
+### G-47 从 examples 状态索引派生 current-gate AST JSON golden 比对（已完成）
+
+范围：
+
+- 将 `crates/ravel-cli/tests/cli.rs` 中 current-gate `ast-json` golden 比对收敛为
+  `ast_json_current_gate_examples_match_goldens`，由
+  `examples/status.json` 的 current-gate status 派生覆盖。
+- 保留 `ast_json_counter_is_valid_json` 和
+  `ast_json_ready_valid_pass_includes_stream_ports` 这类结构性 smoke tests。
+- 更新 `tests/python/test_example_status.py`，允许 AST JSON golden 通过动态
+  current-gate helper 证明，同时继续要求 schema docs 列出 checked-in
+  `ast_*.json` golden。
+- 不修改 AST JSON payload、goldens、examples、parser/AST 行为或 CLI
+  validation commands。
+
+验收：
+
+- 新增 current gate 和 `ast_<stem>.json` 后，CLI golden payload 比对自动覆盖
+  该 gate；`validation_commands` 仍只表示 `make validate` gate。
+- checked-in AST JSON golden 仍必须被 CLI ast-json golden test 覆盖，并在
+  `docs/ast_json_schema.md` 中记录。
+
+验证：
+
+```bash
+cargo fmt --all --check
+cargo test -p ravel-cli --test cli ast_json_current_gate_examples_match_goldens
+uv run python -m unittest tests.python.test_example_status
+uv run python -m unittest tests.python.test_issue_backlog
+git diff --check
+```
+
 ## Phase 1：Parser / AST Hardening
 
 ### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态（已完成）

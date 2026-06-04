@@ -99,6 +99,19 @@ def ast_json_golden_for(example_path: str) -> str:
     return f"tests/golden/ast_{stem}.json"
 
 
+def current_gate_ast_json_golden_paths() -> set[str]:
+    goldens: set[str] = set()
+    for entry in example_entries():
+        status = entry.get("status")
+        path = entry.get("path")
+        if (
+            status in {"phase0_mvp_gate", "limited_current_gate"}
+            and isinstance(path, str)
+        ):
+            goldens.add(ast_json_golden_for(path))
+    return goldens
+
+
 def check_json_golden_for(example_path: str) -> str:
     stem = Path(example_path).stem
     return f"tests/golden/check_{stem}.json"
@@ -289,6 +302,9 @@ class ExampleStatusTest(unittest.TestCase):
     def test_current_gates_have_ast_json_golden_coverage(self) -> None:
         cli_test = CLI_TEST.read_text(encoding="utf-8")
 
+        self.assertIn("current_gate_examples()", cli_test)
+        self.assertIn("ast_json_golden_path_for", cli_test)
+
         for entry in example_entries():
             path = entry["path"]
             status = entry["status"]
@@ -297,9 +313,6 @@ class ExampleStatusTest(unittest.TestCase):
 
             if status in {"phase0_mvp_gate", "limited_current_gate"}:
                 self.assertTrue((ROOT / golden).is_file(), golden)
-                self.assertIn(f'"ast-json", "{path}"', cli_test)
-                include_path = re.escape(f"../../../{golden}")
-                self.assertRegex(cli_test, rf'include_str!\(\s*"{include_path}"\s*\)')
             elif status == "advanced_design_target":
                 self.assertFalse((ROOT / golden).exists(), golden)
                 self.assertNotIn(f'include_str!("../../../{golden}")', cli_test)
@@ -307,12 +320,22 @@ class ExampleStatusTest(unittest.TestCase):
     def test_checked_in_ast_json_goldens_are_referenced_and_documented(self) -> None:
         cli_test = CLI_TEST.read_text(encoding="utf-8")
         schema_doc = AST_JSON_SCHEMA.read_text(encoding="utf-8")
+        dynamic_goldens = current_gate_ast_json_golden_paths()
+        has_dynamic_ast_json_test = (
+            "current_gate_examples()" in cli_test
+            and "ast_json_golden_path_for" in cli_test
+        )
 
         for golden in sorted(checked_in_ast_json_golden_paths()):
             include_path = re.escape(f"../../../{golden}")
-            self.assertRegex(
-                cli_test,
-                rf'include_str!\(\s*"{include_path}"\s*\)',
+            is_dynamic_current_gate_golden = (
+                golden in dynamic_goldens and has_dynamic_ast_json_test
+            )
+            is_explicitly_included = re.search(
+                rf'include_str!\(\s*"{include_path}"\s*\)', cli_test
+            )
+            self.assertTrue(
+                is_dynamic_current_gate_golden or is_explicitly_included,
                 f"{golden} must be referenced by a CLI ast-json golden test",
             )
             self.assertIn(golden, schema_doc, f"{golden} must be documented")

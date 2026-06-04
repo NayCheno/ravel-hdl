@@ -12,7 +12,7 @@ pub fn workspace_root() -> PathBuf {
     workspace_path("")
 }
 
-pub fn current_gate_examples_with_command(command: &str) -> Vec<String> {
+fn current_gate_examples_matching(command: Option<&str>) -> Vec<String> {
     let status_path = workspace_path("examples/status.json");
     let payload: Value = serde_json::from_str(
         &std::fs::read_to_string(status_path).expect("examples/status.json should be readable"),
@@ -34,13 +34,32 @@ pub fn current_gate_examples_with_command(command: &str) -> Vec<String> {
             .as_array()
             .expect("validation_commands should be an array");
         let is_current_gate = matches!(status, "phase0_mvp_gate" | "limited_current_gate");
-        let has_command = commands.iter().any(|value| value.as_str() == Some(command));
+        let has_command = match command {
+            Some(expected) => commands
+                .iter()
+                .any(|value| value.as_str() == Some(expected)),
+            None => true,
+        };
 
         if is_current_gate && has_command {
             examples.push(path.to_owned());
         }
     }
 
+    examples
+}
+
+pub fn current_gate_examples() -> Vec<String> {
+    let examples = current_gate_examples_matching(None);
+    assert!(
+        !examples.is_empty(),
+        "examples/status.json should list at least one current gate"
+    );
+    examples
+}
+
+pub fn current_gate_examples_with_command(command: &str) -> Vec<String> {
+    let examples = current_gate_examples_matching(Some(command));
     assert!(
         !examples.is_empty(),
         "examples/status.json should list at least one current gate for `{command}`"

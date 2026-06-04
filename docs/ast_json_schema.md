@@ -31,6 +31,9 @@ The validating CLI test is:
 cargo test -p ravel-cli --test cli
 ```
 
+Current-gate AST JSON golden coverage is derived from
+`examples/status.json` by `ast_json_current_gate_examples_match_goldens`.
+
 ## Top-Level Module
 
 The top-level payload is a module object:

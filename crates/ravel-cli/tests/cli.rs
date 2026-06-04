@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -6,7 +6,9 @@ use serde_json::Value;
 
 mod support;
 
-use support::{current_gate_examples_with_command, workspace_path, workspace_root};
+use support::{
+    current_gate_examples, current_gate_examples_with_command, workspace_path, workspace_root,
+};
 
 fn run(bin: &str, args: &[&str]) -> Output {
     let exe = match bin {
@@ -61,6 +63,29 @@ fn temp_dir(stem: &str) -> PathBuf {
     let path = std::env::temp_dir().join(format!("ravel-cli-{stem}-{suffix}"));
     std::fs::create_dir_all(&path).expect("temporary directory should be created");
     path
+}
+
+fn ast_json_golden_path_for(example_path: &str) -> PathBuf {
+    let stem = Path::new(example_path)
+        .file_stem()
+        .expect("example path should have a file stem")
+        .to_str()
+        .expect("example file stem should be UTF-8");
+    workspace_path(format!("tests/golden/ast_{stem}.json"))
+}
+
+fn assert_ast_json_matches_golden_file(path: &str, golden_path: impl AsRef<Path>) {
+    let output = run_from_workspace("ravel", &["ast-json", path]);
+
+    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
+    let actual: Value = serde_json::from_slice(&output.stdout).expect("stdout should be JSON");
+    let expected: Value = serde_json::from_str(
+        &std::fs::read_to_string(golden_path.as_ref())
+            .expect("AST JSON golden file should be readable"),
+    )
+    .expect("golden JSON should parse");
+
+    assert_eq!(actual, expected, "AST JSON golden mismatch for {path}");
 }
 
 #[test]
@@ -710,222 +735,11 @@ fn ast_json_ready_valid_pass_includes_stream_ports() {
 }
 
 #[test]
-fn ast_json_counter_matches_golden() {
-    let output = run_from_workspace("ravel", &["ast-json", "examples/counter.rvl"]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    let actual: Value = serde_json::from_slice(&output.stdout).expect("stdout should be JSON");
-    let expected: Value =
-        serde_json::from_str(include_str!("../../../tests/golden/ast_counter.json"))
-            .expect("golden JSON should parse");
-
-    assert_eq!(actual, expected);
-}
-
-#[test]
-fn ast_json_ready_valid_pass_matches_golden() {
-    let output = run_from_workspace("ravel", &["ast-json", "examples/ready_valid_pass.rvl"]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    let actual: Value = serde_json::from_slice(&output.stdout).expect("stdout should be JSON");
-    let expected: Value = serde_json::from_str(include_str!(
-        "../../../tests/golden/ast_ready_valid_pass.json"
-    ))
-    .expect("golden JSON should parse");
-
-    assert_eq!(actual, expected);
-}
-
-#[test]
-fn ast_json_saturating_add_matches_golden() {
-    let output = run_from_workspace("ravel", &["ast-json", "examples/saturating_add.rvl"]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    let actual: Value = serde_json::from_slice(&output.stdout).expect("stdout should be JSON");
-    let expected: Value = serde_json::from_str(include_str!(
-        "../../../tests/golden/ast_saturating_add.json"
-    ))
-    .expect("golden JSON should parse");
-
-    assert_eq!(actual, expected);
-}
-
-#[test]
-fn ast_json_ready_valid_fire_matches_golden() {
-    let output = run_from_workspace("ravel", &["ast-json", "examples/ready_valid_fire.rvl"]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    let actual: Value = serde_json::from_slice(&output.stdout).expect("stdout should be JSON");
-    let expected: Value = serde_json::from_str(include_str!(
-        "../../../tests/golden/ast_ready_valid_fire.json"
-    ))
-    .expect("golden JSON should parse");
-
-    assert_eq!(actual, expected);
-}
-
-#[test]
-fn ast_json_ready_valid_when_matches_golden() {
-    let output = run_from_workspace("ravel", &["ast-json", "examples/ready_valid_when.rvl"]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    let actual: Value = serde_json::from_slice(&output.stdout).expect("stdout should be JSON");
-    let expected: Value = serde_json::from_str(include_str!(
-        "../../../tests/golden/ast_ready_valid_when.json"
-    ))
-    .expect("golden JSON should parse");
-
-    assert_eq!(actual, expected);
-}
-
-#[test]
-fn ast_json_seq_when_else_matches_golden() {
-    let output = run_from_workspace("ravel", &["ast-json", "examples/seq_when_else.rvl"]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    let actual: Value = serde_json::from_slice(&output.stdout).expect("stdout should be JSON");
-    let expected: Value =
-        serde_json::from_str(include_str!("../../../tests/golden/ast_seq_when_else.json"))
-            .expect("golden JSON should parse");
-
-    assert_eq!(actual, expected);
-}
-
-#[test]
-fn ast_json_seq_when_else_memory_matches_golden() {
-    let output = run_from_workspace("ravel", &["ast-json", "examples/seq_when_else_memory.rvl"]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    let actual: Value = serde_json::from_slice(&output.stdout).expect("stdout should be JSON");
-    let expected: Value = serde_json::from_str(include_str!(
-        "../../../tests/golden/ast_seq_when_else_memory.json"
-    ))
-    .expect("golden JSON should parse");
-
-    assert_eq!(actual, expected);
-}
-
-#[test]
-fn ast_json_seq_else_if_matches_golden() {
-    let output = run_from_workspace("ravel", &["ast-json", "examples/seq_else_if.rvl"]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    let actual: Value = serde_json::from_slice(&output.stdout).expect("stdout should be JSON");
-    let expected: Value =
-        serde_json::from_str(include_str!("../../../tests/golden/ast_seq_else_if.json"))
-            .expect("golden JSON should parse");
-
-    assert_eq!(actual, expected);
-}
-
-#[test]
-fn ast_json_nested_seq_when_matches_golden() {
-    let output = run_from_workspace("ravel", &["ast-json", "examples/nested_seq_when.rvl"]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    let actual: Value = serde_json::from_slice(&output.stdout).expect("stdout should be JSON");
-    let expected: Value = serde_json::from_str(include_str!(
-        "../../../tests/golden/ast_nested_seq_when.json"
-    ))
-    .expect("golden JSON should parse");
-
-    assert_eq!(actual, expected);
-}
-
-#[test]
-fn ast_json_deep_nested_seq_when_matches_golden() {
-    let output = run_from_workspace("ravel", &["ast-json", "examples/deep_nested_seq_when.rvl"]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    let actual: Value = serde_json::from_slice(&output.stdout).expect("stdout should be JSON");
-    let expected: Value = serde_json::from_str(include_str!(
-        "../../../tests/golden/ast_deep_nested_seq_when.json"
-    ))
-    .expect("golden JSON should parse");
-
-    assert_eq!(actual, expected);
-}
-
-#[test]
-fn ast_json_nested_sync_memory_matches_golden() {
-    let output = run_from_workspace("ravel", &["ast-json", "examples/nested_sync_memory.rvl"]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    let actual: Value = serde_json::from_slice(&output.stdout).expect("stdout should be JSON");
-    let expected: Value = serde_json::from_str(include_str!(
-        "../../../tests/golden/ast_nested_sync_memory.json"
-    ))
-    .expect("golden JSON should parse");
-
-    assert_eq!(actual, expected);
-}
-
-#[test]
-fn ast_json_guarded_sync_memory_matches_golden() {
-    let output = run_from_workspace("ravel", &["ast-json", "examples/guarded_sync_memory.rvl"]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    let actual: Value = serde_json::from_slice(&output.stdout).expect("stdout should be JSON");
-    let expected: Value = serde_json::from_str(include_str!(
-        "../../../tests/golden/ast_guarded_sync_memory.json"
-    ))
-    .expect("golden JSON should parse");
-
-    assert_eq!(actual, expected);
-}
-
-#[test]
-fn ast_json_single_port_mem_matches_golden() {
-    let output = run_from_workspace("ravel", &["ast-json", "examples/single_port_mem.rvl"]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    let actual: Value = serde_json::from_slice(&output.stdout).expect("stdout should be JSON");
-    let expected: Value = serde_json::from_str(include_str!(
-        "../../../tests/golden/ast_single_port_mem.json"
-    ))
-    .expect("golden JSON should parse");
-
-    assert_eq!(actual, expected);
-}
-
-#[test]
-fn ast_json_fsm_minimal_matches_golden() {
-    let output = run_from_workspace("ravel", &["ast-json", "examples/fsm_minimal.rvl"]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    let actual: Value = serde_json::from_slice(&output.stdout).expect("stdout should be JSON");
-    let expected: Value =
-        serde_json::from_str(include_str!("../../../tests/golden/ast_fsm_minimal.json"))
-            .expect("golden JSON should parse");
-
-    assert_eq!(actual, expected);
-}
-
-#[test]
-fn ast_json_fsm_memory_matches_golden() {
-    let output = run_from_workspace("ravel", &["ast-json", "examples/fsm_memory.rvl"]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    let actual: Value = serde_json::from_slice(&output.stdout).expect("stdout should be JSON");
-    let expected: Value =
-        serde_json::from_str(include_str!("../../../tests/golden/ast_fsm_memory.json"))
-            .expect("golden JSON should parse");
-
-    assert_eq!(actual, expected);
-}
-
-#[test]
-fn ast_json_fsm_memory_guarded_matches_golden() {
-    let output = run_from_workspace("ravel", &["ast-json", "examples/fsm_memory_guarded.rvl"]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    let actual: Value = serde_json::from_slice(&output.stdout).expect("stdout should be JSON");
-    let expected: Value = serde_json::from_str(include_str!(
-        "../../../tests/golden/ast_fsm_memory_guarded.json"
-    ))
-    .expect("golden JSON should parse");
-
-    assert_eq!(actual, expected);
+fn ast_json_current_gate_examples_match_goldens() {
+    for path in current_gate_examples() {
+        let golden_path = ast_json_golden_path_for(&path);
+        assert_ast_json_matches_golden_file(&path, golden_path);
+    }
 }
 
 #[test]
