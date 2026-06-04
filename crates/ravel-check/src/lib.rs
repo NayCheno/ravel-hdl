@@ -4177,6 +4177,35 @@ module ReadyValidFireTarget {
     }
 
     #[test]
+    fn accepts_constant_param_sync_memory_depth() {
+        let diagnostics = diagnostics_for(
+            r#"
+module ParamDepthMemory {
+  input clk: clock;
+  input rst: reset;
+  input addr: u4;
+  output y: u8;
+
+  param DEPTH: u32 = 16;
+  reg rdata: u8 reset 0;
+  memory ram: sync_mem<u8, depth=DEPTH, read_latency=1, ports=1>;
+
+  seq on rising(clk) reset rst {
+    read ram[addr] -> rdata;
+  }
+
+  drive y = rdata;
+}
+"#,
+        );
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected constant param sync memory depth to pass, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
     fn reports_bad_sync_memory_parameters() {
         let diagnostics = diagnostics_for(
             r#"

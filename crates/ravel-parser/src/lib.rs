@@ -774,7 +774,7 @@ pub fn parse_module(src: &str, file: &str) -> Result<Module, ParseError> {
             m.regs.push(reg);
         } else if let Some(wire) = parse_wire(&line, file, line_no)? {
             m.wires.push(wire);
-        } else if let Some(memory) = parse_memory(&line, file, line_no)? {
+        } else if let Some(memory) = parse_memory(&line, file, line_no, &m.params)? {
             m.memories.push(memory);
         } else if let Some(drive) = parse_drive(&line, file, line_no)? {
             m.drives.push(drive);
@@ -1090,7 +1090,12 @@ fn parse_wire(line: &str, file: &str, line_no: usize) -> Result<Option<Wire>, Pa
     }))
 }
 
-fn parse_memory(line: &str, file: &str, line_no: usize) -> Result<Option<MemoryDecl>, ParseError> {
+fn parse_memory(
+    line: &str,
+    file: &str,
+    line_no: usize,
+    params: &[ParamDecl],
+) -> Result<Option<MemoryDecl>, ParseError> {
     let Some(rest) = line.strip_prefix("memory ") else {
         return Ok(None);
     };
@@ -1111,7 +1116,7 @@ fn parse_memory(line: &str, file: &str, line_no: usize) -> Result<Option<MemoryD
     }
 
     let (elem_ty, depth, read_latency, ports) =
-        parse_sync_mem_type(ty).ok_or_else(|| ParseError::BadLine {
+        parse_sync_mem_type(ty, params).ok_or_else(|| ParseError::BadLine {
             line: line_no,
             text: line.to_string(),
         })?;
@@ -1126,7 +1131,7 @@ fn parse_memory(line: &str, file: &str, line_no: usize) -> Result<Option<MemoryD
     }))
 }
 
-fn parse_sync_mem_type(ty: &str) -> Option<(Type, u32, u32, u32)> {
+fn parse_sync_mem_type(ty: &str, params: &[ParamDecl]) -> Option<(Type, u32, u32, u32)> {
     let body = ty.trim().strip_prefix("sync_mem<")?.strip_suffix('>')?;
     let mut parts = body.split(',').map(str::trim);
     let elem_ty = Type::parse(parts.next()?);
@@ -1136,16 +1141,30 @@ fn parse_sync_mem_type(ty: &str) -> Option<(Type, u32, u32, u32)> {
 
     for part in parts {
         let (key, value) = part.split_once('=')?;
-        let value = value.trim().parse::<u32>().ok()?;
-        match key.trim() {
-            "depth" => depth = Some(value),
-            "read_latency" => read_latency = Some(value),
-            "ports" => ports = Some(value),
+        let key = key.trim();
+        let value = value.trim();
+        match key {
+            "depth" => depth = Some(parse_sync_mem_depth_value(value, params)?),
+            "read_latency" => read_latency = Some(value.parse::<u32>().ok()?),
+            "ports" => ports = Some(value.parse::<u32>().ok()?),
             _ => return None,
         }
     }
 
     Some((elem_ty, depth?, read_latency?, ports?))
+}
+
+fn parse_sync_mem_depth_value(value: &str, params: &[ParamDecl]) -> Option<u32> {
+    if let Ok(depth) = value.parse::<u32>() {
+        return Some(depth);
+    }
+    if !is_ident(value) {
+        return None;
+    }
+    params
+        .iter()
+        .find(|param| param.name == value)
+        .and_then(|param| param.value.parse::<u32>().ok())
 }
 
 fn parse_drive(line: &str, file: &str, line_no: usize) -> Result<Option<Drive>, ParseError> {
@@ -1588,6 +1607,72 @@ mod tests {
         assert_eq!(seq.memory_reads[0].addr, "addr");
         assert_eq!(seq.memory_reads[0].target_reg, "rdata");
         assert!(seq.memory_reads[0].addr_expr.is_some());
+    }
+
+    #[test]
+    fn parses_constant_param_sync_memory_depth() {
+        let module = parse_module(
+            r#"module ParamDepthMemory {
+  input clk: clock;
+  input rst: reset;
+  input addr: u4;
+  output y: u8;
+
+  param DEPTH: u32 = 16;
+  reg rdata: u8 reset 0;
+  memory ram: sync_mem<u8, depth=DEPTH, read_latency=1, ports=1>;
+
+  seq on rising(clk) reset rst {
+    read ram[addr] -> rdata;
+  }
+
+  drive y = rdata;
+}
+"#,
+            "param_depth_memory.rvl",
+        )
+        .expect("constant param memory depth should parse");
+
+        assert_eq!(module.params.len(), 1);
+        assert_eq!(module.params[0].name, "DEPTH");
+        assert_eq!(module.memories.len(), 1);
+        assert_eq!(module.memories[0].depth, 16);
+        assert_eq!(module.memories[0].read_latency, 1);
+        assert_eq!(module.memories[0].ports, 1);
+    }
+
+    #[test]
+    fn rejects_unknown_param_sync_memory_depth() {
+        let err = parse_module(
+            r#"module UnknownParamDepth {
+  input clk: clock;
+  input rst: reset;
+  output y: u8;
+
+  reg rdata: u8 reset 0;
+  memory ram: sync_mem<u8, depth=DEPTH, read_latency=1, ports=1>;
+
+  seq on rising(clk) reset rst {
+    read ram[0] -> rdata;
+  }
+
+  drive y = rdata;
+}
+"#,
+            "unknown_param_depth.rvl",
+        )
+        .expect_err("unknown param memory depth should remain unsupported");
+
+        match err {
+            ParseError::BadLine { line, text } => {
+                assert_eq!(line, 7);
+                assert_eq!(
+                    text,
+                    "memory ram: sync_mem<u8, depth=DEPTH, read_latency=1, ports=1>;"
+                );
+            }
+            other => panic!("expected BadLine for unknown param depth, got {other:?}"),
+        }
     }
 
     #[test]

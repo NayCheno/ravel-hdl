@@ -24,11 +24,13 @@ counter-class subset: `module`, ports, `reg reset`, `seq`, and `drive`.
   scheduling part of the default canonical profile. Do not generate enum/state
   declarations or `match` by default unless the task explicitly targets the
   current minimal FSM or match-memory slice.
-- Module-scope `param NAME: type = literal;` is a parser/AST/formatter
-  skeleton only. The compiler does not constant-fold params, does not treat
-  params as signal symbols, and does not support `depth=DEPTH` memory
-  parameter references. Do not generate params by default unless the task
-  explicitly targets the param skeleton.
+- Module-scope `param NAME: type = literal;` is still a narrow metadata
+  skeleton. The compiler does not constant-fold params, does not treat params
+  as signal symbols, and does not emit SystemVerilog parameter/localparam
+  declarations. The only supported reference is a prior decimal-literal param
+  used as `sync_mem` `depth=PARAM`, which the parser resolves into the numeric
+  memory depth. Do not generate params by default unless the task explicitly
+  targets this param-depth slice.
 - Function-style expressions such as `zext(...)`, `sext(...)`, and `trunc(...)`
   are the current limited expression style, not a full expression language. The
   current checker validates their call shape, operand types, and
@@ -53,11 +55,12 @@ counter-class subset: `module`, ports, `reg reset`, `seq`, and `drive`.
   Non-stream field access and method calls have parser/unsupported diagnostic
   foundations, but memory method-call surface and arbitrary helper nesting are
   still outside the emitter gate.
-- `memory ... sync_mem<T, depth=N, read_latency=1, ports=1>` is a limited
-  single-port read-first memory slice. Use core-style `write ram[addr] := data
-  when en;` and `read ram[addr] -> reg;` inside `seq`; do not generate
-  `ram.read(...)`, `ram.write(...)`, FIFO, or ready/valid memory integration by
-  default.
+- `memory ... sync_mem<T, depth=N|PARAM, read_latency=1, ports=1>` is a limited
+  single-port read-first memory slice. `PARAM` must name a prior module-scope
+  decimal-literal param; arbitrary parameter expressions are not supported. Use
+  core-style `write ram[addr] := data when en;` and `read ram[addr] -> reg;`
+  inside `seq`; do not generate `ram.read(...)`, `ram.write(...)`, FIFO, or
+  ready/valid memory integration by default.
 - `stream.fire` may be used only as an RHS expression on declared ready/valid
   streams. A one-level sequential `when expr { ... }` guard may be used inside
   `seq` when the condition is `bool` or one-bit, including `when stream.fire`.

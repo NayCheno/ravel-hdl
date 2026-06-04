@@ -56,7 +56,7 @@ Non-Error Payloads。同一个 `tests/golden/check_*.json` 只能登记在一个
 | Code | Meaning | Representative fixture | Golden payload | Additional owning tests |
 | --- | --- | --- | --- | --- |
 | `RVL0001` | source does not start with `module Name {` | `examples/invalid/expected_module.rvl` | `tests/golden/check_expected_module_parse_error.json` | `expected_module_json_reports_parse_phase_diagnostic` |
-| `RVL0002` | unrecognized or malformed source line | `examples/fsm_arbiter.rvl`; `examples/sync_fifo.rvl` | `tests/golden/check_fsm_arbiter_parse_error.json`; `tests/golden/check_sync_fifo_parse_error.json` | `advanced_design_target_examples_report_unsupported_diagnostics` |
+| `RVL0002` | unrecognized or malformed source line | `examples/fsm_arbiter.rvl` | `tests/golden/check_fsm_arbiter_parse_error.json` | `advanced_design_target_examples_report_unsupported_diagnostics` |
 | `RVL0003` | unterminated `seq` block | `examples/invalid/unterminated_seq.rvl` | `tests/golden/check_unterminated_seq_parse_error.json` | `unterminated_seq_json_reports_parse_phase_diagnostic` |
 | `RVL0004` | unterminated `module` block | `examples/invalid/unterminated_module.rvl` | `tests/golden/check_unterminated_module_parse_error.json` | `unterminated_module_json_reports_parse_phase_diagnostic` |
 | `RVL0005` | pipeline/stage scheduling block is unsupported | `examples/ready_valid_pipeline.rvl` | `tests/golden/check_ready_valid_parse_error.json` | `advanced_design_target_examples_report_unsupported_diagnostics` |
@@ -64,7 +64,7 @@ Non-Error Payloads。同一个 `tests/golden/check_*.json` 只能登记在一个
 | `RVL0007` | malformed or unsupported sequential `match` syntax | `examples/invalid/unsupported_seq_match.rvl`; `examples/invalid/unsupported_seq_match_missing_brace.rvl` | `tests/golden/check_unsupported_seq_match_parse_error.json`; `tests/golden/check_unsupported_seq_match_missing_brace_parse_error.json` | `unsupported_seq_control_blocks_report_parse_diagnostics` |
 | `RVL0008` | top-level enum declarations are unsupported | `examples/invalid/unsupported_enum_decl.rvl` | `tests/golden/check_unsupported_enum_decl_parse_error.json` | `unsupported_future_state_syntax_reports_parse_diagnostics` |
 | `RVL0009` | unterminated enum block | `examples/invalid/unterminated_enum_decl.rvl` | `tests/golden/check_unterminated_enum_decl_parse_error.json` | `unterminated_enum_json_reports_parse_phase_diagnostic` |
-| `RVL0010` | statement-level memory method-call syntax is unsupported | `examples/invalid/unsupported_memory_method_statement.rvl` | `tests/golden/check_unsupported_memory_method_statement_parse_error.json` | `unsupported_memory_method_statement_reports_parse_diagnostic` |
+| `RVL0010` | statement-level memory method-call syntax is unsupported | `examples/invalid/unsupported_memory_method_statement.rvl`; `examples/sync_fifo.rvl` | `tests/golden/check_unsupported_memory_method_statement_parse_error.json`; `tests/golden/check_sync_fifo_parse_error.json` | `unsupported_memory_method_statement_reports_parse_diagnostic`; `advanced_design_target_examples_report_unsupported_diagnostics` |
 
 ## Checker Diagnostics
 

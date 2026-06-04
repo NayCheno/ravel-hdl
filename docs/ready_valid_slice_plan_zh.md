@@ -20,9 +20,10 @@ pipeline/FIFO examples 仍应作为 unsupported diagnostics 测试，而不是 p
   control-flow / memory gates，不升级 pipeline/FIFO。
 - `examples/ready_valid_pipeline.rvl` 当前在 `pipeline latency ...` 行返回
   parse-phase `RVL0005`；`examples/sync_fifo.rvl` 当前已越过
-  module-scope `param DEPTH: u32 = 16;` skeleton，但仍在
-  `memory ... depth=DEPTH ... ports=2` declaration 行返回 parse-phase
-  `RVL0002`。
+  module-scope `param DEPTH: u32 = 16;` skeleton 和 constant-only
+  `depth=DEPTH` memory-depth reference，但仍在 `data.write(...)` statement
+  行返回 parse-phase `RVL0010`。two-port memory 仍未支持；隔离到可完整
+  parse 的输入后应继续由 checker `RVL0801` 报告。
 - AST 已有 `StreamPort`，但只覆盖 `ready_valid<T>` stream port declaration。
 - checker 已注册 field-level symbols，并用 `RVL0701`-`RVL0706` 检查 unknown
   field、wrong direction/misplaced assignment、missing module-owned field drive、

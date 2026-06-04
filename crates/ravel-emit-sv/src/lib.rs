@@ -1004,6 +1004,61 @@ mod tests {
     }
 
     #[test]
+    fn emits_constant_param_sync_memory_depth_contract() {
+        let module = ravel_parser::parse_module(
+            r#"module ParamDepthMemory {
+  input clk: clock;
+  input rst: reset;
+  input addr: u4;
+  output y: u8;
+
+  param DEPTH: u32 = 16;
+  reg rdata: u8 reset 0;
+  memory ram: sync_mem<u8, depth=DEPTH, read_latency=1, ports=1>;
+
+  seq on rising(clk) reset rst {
+    read ram[addr] -> rdata;
+  }
+
+  drive y = rdata;
+}
+"#,
+            "param_depth_memory.rvl",
+        )
+        .expect("param depth memory source should parse");
+        let diagnostics = ravel_check::check_module(&module);
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected checked param depth memory before emission, got {diagnostics:#?}"
+        );
+        assert_eq!(
+            emit_systemverilog(&module),
+            r#"module ParamDepthMemory (
+    input logic clk,
+    input logic rst,
+    input logic [3:0] addr,
+    output logic [7:0] y
+);
+
+  logic [7:0] rdata;
+  logic [7:0] ram [0:15];
+
+  always_ff @(posedge clk) begin
+    if (rst) begin
+      rdata <= 0;
+    end else begin
+      rdata <= ram[addr];
+    end
+  end
+
+  assign y = rdata;
+endmodule
+"#
+        );
+    }
+
+    #[test]
     fn emits_boolean_lowering_contract() {
         let module = ravel_parser::parse_module(
             r#"module BooleanLowering {

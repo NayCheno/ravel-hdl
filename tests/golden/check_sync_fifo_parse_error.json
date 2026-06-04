@@ -1,15 +1,15 @@
 {
   "diagnostics": [
     {
-      "code": "RVL0002",
-      "hint": "Use the current module/port/stream/reg/seq/drive subset.",
-      "message": "could not parse line 11: memory data: sync_mem<u32, depth=DEPTH, read_latency=1, ports=2>;",
+      "code": "RVL0010",
+      "hint": "Use core-style `write memory[addr] := data when enable;` or `read memory[addr] -> reg;` inside `seq`.",
+      "message": "memory method-call statements are not supported at line 21: data.write(wptr, in.data);",
       "severity": "Error",
       "span": {
         "column": 1,
         "end": 0,
         "file": "examples/sync_fifo.rvl",
-        "line": 11,
+        "line": 21,
         "start": 0
       }
     }

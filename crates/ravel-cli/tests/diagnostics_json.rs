@@ -1882,10 +1882,10 @@ fn advanced_design_target_examples_report_unsupported_diagnostics() {
         (
             "examples/sync_fifo.rvl",
             "parse",
-            "RVL0002",
-            11,
-            "could not parse line 11: memory data: sync_mem<u32, depth=DEPTH, read_latency=1, ports=2>;",
-            "Use the current module/port/stream/reg/seq/drive subset.",
+            "RVL0010",
+            21,
+            "memory method-call statements are not supported at line 21: data.write(wptr, in.data);",
+            "Use core-style `write memory[addr] := data when enable;` or `read memory[addr] -> reg;` inside `seq`.",
         ),
         (
             "examples/memory_accumulator.rvl",

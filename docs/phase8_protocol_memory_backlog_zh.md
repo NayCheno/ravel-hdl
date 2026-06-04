@@ -278,6 +278,42 @@ uv run python -m unittest tests.python.test_diagnostics_coverage_matrix tests.py
 git diff --check
 ```
 
+### P8E-05 增加 constant-only memory depth param reference（已完成）
+
+范围：
+
+- 允许 `sync_mem` declaration 的 `depth=PARAM` 引用同一 module 内此前声明的
+  decimal-literal `param`。
+- parser 将该引用解析为 `MemoryDecl.depth` 的 numeric value；checker/emitter
+  继续使用现有 single-port sync memory contract。
+- 不支持 parameter expression、前向引用、params as signal symbols、SV
+  parameter/localparam emission、two-port memory、FIFO 或 method-call memory
+  semantics。
+- `examples/sync_fifo.rvl` 继续是 `advanced_design_target`；它现在会越过
+  `depth=DEPTH`，并在 `data.write(...)` statement-level memory method call
+  处返回 `RVL0010`。
+
+验收：
+
+- parser unit tests 覆盖 supported `depth=PARAM` 和 unknown param rejection。
+- checker unit test 覆盖 constant-param single-port sync memory no-diagnostics。
+- emitter snapshot-like test 覆盖 resolved depth 进入 SystemVerilog array range。
+- diagnostics coverage matrix 和 advanced-target golden 同步到新的
+  `examples/sync_fifo.rvl` unsupported payload。
+
+验证：
+
+```bash
+cargo test -p ravel-parser parses_constant_param_sync_memory_depth
+cargo test -p ravel-parser rejects_unknown_param_sync_memory_depth
+cargo test -p ravel-check accepts_constant_param_sync_memory_depth
+cargo test -p ravel-emit-sv emits_constant_param_sync_memory_depth_contract
+cargo test -p ravel-cli --test diagnostics_json advanced_design_target_examples_report_unsupported_diagnostics
+cargo test -p ravel-cli --test diagnostics_json check_json_matches_golden_payloads
+uv run python -m unittest tests.python.test_diagnostics_coverage_matrix
+git diff --check
+```
+
 ## Parking Lot
 
 以下仍然不是 Phase 8 first slices：
