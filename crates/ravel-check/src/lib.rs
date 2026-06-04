@@ -3013,6 +3013,16 @@ module EnumStateAssign {
     }
 
     #[test]
+    fn accepts_seq_match_guarded_memory_surface_when_operations_are_valid() {
+        let diagnostics = diagnostics_for(include_str!("../../../examples/fsm_memory_guarded.rvl"));
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected guarded match memory surface to check, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
     fn reports_seq_match_subject_and_case_label_errors() {
         let bad_subject = diagnostics_for(
             r#"
