@@ -780,8 +780,9 @@ git diff --check
 - 扩展 backlog Python unittest，校验 repo-local backlog 文档中显式引用的
   `docs/`、`examples/` 和 `tests/golden/` 路径存在。
 - 覆盖 `docs/issue_backlog_zh.md`、`docs/phase4_backlog_zh.md`、
-  `docs/phase6_entry_criteria_zh.md` 和
-  `docs/phase7_control_flow_backlog_zh.md`。
+  `docs/phase6_entry_criteria_zh.md`、
+  `docs/phase7_control_flow_backlog_zh.md` 和
+  `docs/phase8_protocol_memory_backlog_zh.md`。
 - 忽略通配符和省略号形式的模板路径。
 - 修正 Phase 4 formatter backlog 中已过期的 counter format golden 路径。
 - 不修改 compiler、examples、golden payload 或 backlog 条目语义。
@@ -849,20 +850,21 @@ uv run python -m unittest tests.python.test_issue_backlog
 git diff --check
 ```
 
-### G-36 校验 Phase 4/7 backlog 条目结构（已完成）
+### G-36 校验 Phase 4/7/8 backlog 条目结构（已完成）
 
 范围：
 
-- 扩展 backlog Python unittest，把 `docs/phase4_backlog_zh.md` 和
-  `docs/phase7_control_flow_backlog_zh.md` 纳入 issue-style 条目结构检查。
-- 校验 Phase 4/7 条目 ID 唯一、保留 `范围` / `验收` / `验证` 段落，且已完成
+- 扩展 backlog Python unittest，把 `docs/phase4_backlog_zh.md`、
+  `docs/phase7_control_flow_backlog_zh.md` 和
+  `docs/phase8_protocol_memory_backlog_zh.md` 纳入 issue-style 条目结构检查。
+- 校验 Phase 4/7/8 条目 ID 唯一、保留 `范围` / `验收` / `验证` 段落，且已完成
   条目包含 fenced bash validation command block。
 - 补齐 Phase 7 nested `when` 后续切片中缺失的 validation command blocks。
 - 不修改 compiler、examples、golden payload 或 current support 声明。
 
 验收：
 
-- 后续 Phase 4/7 backlog 条目如果缺少验证块，Python unittest 会失败。
+- 后续 Phase 4/7/8 backlog 条目如果缺少验证块，Python unittest 会失败。
 - Phase 7 P7C-04 / P7C-05 已完成条目拥有可复制的验证命令记录。
 
 验证：
