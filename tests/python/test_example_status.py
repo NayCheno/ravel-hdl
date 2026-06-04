@@ -223,6 +223,9 @@ class ExampleStatusTest(unittest.TestCase):
         cli_test = CLI_TEST.read_text(encoding="utf-8")
         format_lib = FORMAT_LIB.read_text(encoding="utf-8")
 
+        self.assertIn("format_current_gate_examples_match_goldens", cli_test)
+        self.assertIn("format_golden_path_for", cli_test)
+
         for entry in example_entries():
             path = entry["path"]
             status = entry["status"]
@@ -231,8 +234,6 @@ class ExampleStatusTest(unittest.TestCase):
 
             if status in {"phase0_mvp_gate", "limited_current_gate"}:
                 self.assertTrue((ROOT / golden).is_file(), golden)
-                self.assertIn(f'"format", "{path}"', cli_test)
-                self.assertIn(f'include_str!("../../../{golden}")', cli_test)
                 self.assertIn(f'include_str!("../../../{path}")', format_lib)
                 self.assertIn(f'include_str!("../../../{golden}")', format_lib)
             elif status == "advanced_design_target":

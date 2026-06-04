@@ -1211,6 +1211,37 @@ uv run python -m unittest tests.python.test_issue_backlog
 git diff --check
 ```
 
+### G-49 从 examples 状态索引派生 CLI format current-gate golden 比对（已完成）
+
+范围：
+
+- 将 `crates/ravel-cli/tests/cli.rs` 中 current-gate `format` stdout golden
+  比对收敛为 `format_current_gate_examples_match_goldens`，由
+  `examples/status.json` 的 current-gate status 派生覆盖。
+- 保留 `format` checker-error / parse-error failure-path tests。
+- 保留 `ravel-format` crate-local 显式 source/golden round-trip tests；本切片只
+  收敛 CLI integration test 层的 current-gate 枚举。
+- 不修改 formatter output、goldens、examples、parser/checker/formatter 行为或
+  validation commands。
+
+验收：
+
+- 新增 current gate 和 `format_<stem>.rvl` 后，CLI `format` stdout golden 比对
+  自动覆盖该 gate。
+- checked-in format golden 仍必须被 `ravel-format` crate golden test 引用，并在
+  `tests/README.md` 中记录。
+
+验证：
+
+```bash
+cargo fmt --all --check
+cargo test -p ravel-cli --test cli format_current_gate_examples_match_goldens
+cargo test -p ravel-cli --test cli
+uv run python -m unittest tests.python.test_example_status
+uv run python -m unittest tests.python.test_issue_backlog
+git diff --check
+```
+
 ## Phase 1：Parser / AST Hardening
 
 ### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态（已完成）

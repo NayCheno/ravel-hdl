@@ -107,6 +107,29 @@ fn assert_emit_sv_matches_golden_file(path: &str, golden_path: impl AsRef<Path>)
     assert_eq!(stdout(&output), expected, "SV golden mismatch for {path}");
 }
 
+fn format_golden_path_for(example_path: &str) -> PathBuf {
+    let stem = Path::new(example_path)
+        .file_stem()
+        .expect("example path should have a file stem")
+        .to_str()
+        .expect("example file stem should be UTF-8");
+    workspace_path(format!("tests/golden/format_{stem}.rvl"))
+}
+
+fn assert_format_matches_golden_file(path: &str, golden_path: impl AsRef<Path>) {
+    let output = run_from_workspace("ravel", &["format", path]);
+
+    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
+    let expected = std::fs::read_to_string(golden_path.as_ref())
+        .expect("format golden file should be readable");
+
+    assert_eq!(
+        stdout(&output),
+        expected,
+        "format golden mismatch for {path}"
+    );
+}
+
 #[test]
 fn ravel_check_current_gate_examples_return_ok() {
     for example in current_gate_examples_with_command("check") {
@@ -591,179 +614,11 @@ fn ast_json_parse_error_fails_without_output() {
 }
 
 #[test]
-fn format_counter_matches_golden() {
-    let output = run_from_workspace("ravel", &["format", "examples/counter.rvl"]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    assert_eq!(
-        stdout(&output),
-        include_str!("../../../tests/golden/format_counter.rvl")
-    );
-}
-
-#[test]
-fn format_ready_valid_pass_matches_golden() {
-    let output = run_from_workspace("ravel", &["format", "examples/ready_valid_pass.rvl"]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    assert_eq!(
-        stdout(&output),
-        include_str!("../../../tests/golden/format_ready_valid_pass.rvl")
-    );
-}
-
-#[test]
-fn format_ready_valid_fire_matches_golden() {
-    let output = run_from_workspace("ravel", &["format", "examples/ready_valid_fire.rvl"]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    assert_eq!(
-        stdout(&output),
-        include_str!("../../../tests/golden/format_ready_valid_fire.rvl")
-    );
-}
-
-#[test]
-fn format_ready_valid_when_matches_golden() {
-    let output = run_from_workspace("ravel", &["format", "examples/ready_valid_when.rvl"]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    assert_eq!(
-        stdout(&output),
-        include_str!("../../../tests/golden/format_ready_valid_when.rvl")
-    );
-}
-
-#[test]
-fn format_seq_when_else_matches_golden() {
-    let output = run_from_workspace("ravel", &["format", "examples/seq_when_else.rvl"]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    assert_eq!(
-        stdout(&output),
-        include_str!("../../../tests/golden/format_seq_when_else.rvl")
-    );
-}
-
-#[test]
-fn format_seq_when_else_memory_matches_golden() {
-    let output = run_from_workspace("ravel", &["format", "examples/seq_when_else_memory.rvl"]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    assert_eq!(
-        stdout(&output),
-        include_str!("../../../tests/golden/format_seq_when_else_memory.rvl")
-    );
-}
-
-#[test]
-fn format_seq_else_if_matches_golden() {
-    let output = run_from_workspace("ravel", &["format", "examples/seq_else_if.rvl"]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    assert_eq!(
-        stdout(&output),
-        include_str!("../../../tests/golden/format_seq_else_if.rvl")
-    );
-}
-
-#[test]
-fn format_nested_seq_when_matches_golden() {
-    let output = run_from_workspace("ravel", &["format", "examples/nested_seq_when.rvl"]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    assert_eq!(
-        stdout(&output),
-        include_str!("../../../tests/golden/format_nested_seq_when.rvl")
-    );
-}
-
-#[test]
-fn format_deep_nested_seq_when_matches_golden() {
-    let output = run_from_workspace("ravel", &["format", "examples/deep_nested_seq_when.rvl"]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    assert_eq!(
-        stdout(&output),
-        include_str!("../../../tests/golden/format_deep_nested_seq_when.rvl")
-    );
-}
-
-#[test]
-fn format_nested_sync_memory_matches_golden() {
-    let output = run_from_workspace("ravel", &["format", "examples/nested_sync_memory.rvl"]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    assert_eq!(
-        stdout(&output),
-        include_str!("../../../tests/golden/format_nested_sync_memory.rvl")
-    );
-}
-
-#[test]
-fn format_fsm_minimal_matches_golden() {
-    let output = run_from_workspace("ravel", &["format", "examples/fsm_minimal.rvl"]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    assert_eq!(
-        stdout(&output),
-        include_str!("../../../tests/golden/format_fsm_minimal.rvl")
-    );
-}
-
-#[test]
-fn format_fsm_memory_matches_golden() {
-    let output = run_from_workspace("ravel", &["format", "examples/fsm_memory.rvl"]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    assert_eq!(
-        stdout(&output),
-        include_str!("../../../tests/golden/format_fsm_memory.rvl")
-    );
-}
-
-#[test]
-fn format_fsm_memory_guarded_matches_golden() {
-    let output = run_from_workspace("ravel", &["format", "examples/fsm_memory_guarded.rvl"]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    assert_eq!(
-        stdout(&output),
-        include_str!("../../../tests/golden/format_fsm_memory_guarded.rvl")
-    );
-}
-
-#[test]
-fn format_guarded_sync_memory_matches_golden() {
-    let output = run_from_workspace("ravel", &["format", "examples/guarded_sync_memory.rvl"]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    assert_eq!(
-        stdout(&output),
-        include_str!("../../../tests/golden/format_guarded_sync_memory.rvl")
-    );
-}
-
-#[test]
-fn format_saturating_add_matches_golden() {
-    let output = run_from_workspace("ravel", &["format", "examples/saturating_add.rvl"]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    assert_eq!(
-        stdout(&output),
-        include_str!("../../../tests/golden/format_saturating_add.rvl")
-    );
-}
-
-#[test]
-fn format_single_port_mem_matches_golden() {
-    let output = run_from_workspace("ravel", &["format", "examples/single_port_mem.rvl"]);
-
-    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
-    assert_eq!(
-        stdout(&output),
-        include_str!("../../../tests/golden/format_single_port_mem.rvl")
-    );
+fn format_current_gate_examples_match_goldens() {
+    for path in current_gate_examples() {
+        let golden_path = format_golden_path_for(&path);
+        assert_format_matches_golden_file(&path, golden_path);
+    }
 }
 
 #[test]
