@@ -1666,6 +1666,28 @@ uv run python -m unittest tests.python.test_example_status
 git diff --check
 ```
 
+### P3-08 覆盖 `emit-sv --output` parse-error 不写文件（已完成）
+
+范围：
+
+- 为 advanced target parse error 增加 CLI integration test：
+  `emit-sv examples/ready_valid_pipeline.rvl --output <tmp>`。
+- 验证命令失败、stdout 为空、stderr 保留 parse diagnostic 关键字段，且目标
+  `.sv` 文件没有被创建。
+- 不修改 parser、checker、emitter 或 advanced example 状态。
+
+验收：
+
+- `emit-sv --output` 的 checker-error 和 parse-error 文件安全路径均有测试。
+- advanced target 仍作为 unsupported parse diagnostic 覆盖，不进入 emit pass gate。
+
+验证：
+
+```bash
+cargo test -p ravel-cli --test cli emit_sv_parse_error_fails_without_writing_output_file
+git diff --check
+```
+
 ## Parking Lot：Phase 4+
 
 Phase 4+ 和 Phase 6 readiness 的下一批 issue-sized tasks 已拆到

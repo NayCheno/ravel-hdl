@@ -654,6 +654,36 @@ fn emit_sv_invalid_input_fails_without_writing_output_file() {
 }
 
 #[test]
+fn emit_sv_parse_error_fails_without_writing_output_file() {
+    let temp_dir = temp_dir("emit-sv-parse-error");
+    let output_path = temp_dir.join("ready_valid_pipeline.sv");
+    let output = run_from_workspace(
+        "ravel",
+        &[
+            "emit-sv",
+            "examples/ready_valid_pipeline.rvl",
+            "--output",
+            output_path.to_str().unwrap(),
+        ],
+    );
+
+    assert!(!output.status.success(), "stdout:\n{}", stdout(&output));
+    assert_eq!(stdout(&output), "");
+    let stderr = stderr(&output);
+    assert!(stderr.contains("BadLine"), "stderr:\n{stderr}");
+    assert!(
+        stderr.contains("pipeline latency 2 initiation 1 {"),
+        "stderr:\n{stderr}"
+    );
+    assert!(
+        !output_path.exists(),
+        "emit-sv should not write output when parsing fails"
+    );
+
+    let _ = std::fs::remove_dir_all(temp_dir);
+}
+
+#[test]
 fn ast_json_counter_is_valid_json() {
     let counter = workspace_path("examples/counter.rvl");
     let output = run("ravel", &["ast-json", counter.to_str().unwrap()]);
