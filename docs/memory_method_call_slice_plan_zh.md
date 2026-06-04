@@ -89,6 +89,32 @@ memory model：
 - CLI/goldens：check、format、emit-sv 和 diagnostics owner tests；
 - docs/project_status_zh.md：明确只支持 write sugar，不支持 expression-level read。
 
+## Expression-Level Read Boundary
+
+`ram.read(addr)` 不能按普通 RHS expression 直接 lower。当前 memory primitive 是
+`read_latency=1` 的 sequential read-first model，必须有显式 read target register。
+因此 first acceptable route 只能是下面两类之一：
+
+- 继续保持 unsupported，但把 diagnostics / hint 精细化到 read-side method；
+- 或者设计新的 explicit-latency surface，使 source 明确指定 read result register
+  和可观察周期，再复用 core-style memory checker/emitter policy。
+
+在完成 latency design 前，不应支持以下形态：
+
+- `drive out = ram.read(addr);`
+- `comb { tmp = ram.read(addr); }`
+- `seq { acc := acc + ram.read(addr); }`
+- ready/valid response data 直接来自 method-call expression。
+
+如果后续实现 read method，必须在同一提交覆盖：
+
+- parser / AST 对 read method 的具体 source shape；
+- checker 对 memory target、address width、read target type 和 duplicate-owner 的
+  diagnostics；
+- formatter 是否 canonicalize 回 `read memory[addr] -> reg;`；
+- SystemVerilog read latency lowering golden；
+- `examples/status.json` 和 project status 的 supported / unsupported 边界。
+
 ## Non-Goals For The First Slice
 
 - 不支持 `ram.read(addr)` expression。

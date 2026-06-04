@@ -313,6 +313,36 @@ uv run python -m unittest tests.python.test_issue_backlog tests.python.test_file
 git diff --check
 ```
 
+### P8R-11 冻结 expression-level memory read latency boundary（已完成）
+
+范围：
+
+- 冻结 expression-level `memory.read(addr)` 的后续边界：它不是 statement-level
+  `.write` sugar 的对称小改动，而是 read latency / target register / dataflow
+  语义问题。
+- 明确 current supported surface 仍是 core-style `read memory[addr] -> reg;`；
+  RHS method-call expression 继续由 checker unsupported diagnostic 保护。
+- 要求任何 future read-method implementation 先定义 latency model、目标寄存器、
+  formatter canonicalization、SV lowering 和 invalid-input diagnostics。
+- 不新增 compiler behavior，不修改 `examples/memory_accumulator.rvl` 或
+  `examples/sync_fifo.rvl` 的 current status。
+
+验收：
+
+- `docs/memory_method_call_slice_plan_zh.md` 明确 expression-level read 的
+  latency/target boundary、first acceptable route 和 non-goals。
+- memory accumulator 仍是 advanced design target；`ram.read(...)` 不能被写成
+  current expression support。
+- 后续 implementation issue 可以先做 diagnostics refinement 或 explicit-latency
+  design，不需要同时支持 accumulator/FIFO。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_issue_backlog tests.python.test_file_list
+git diff --check
+```
+
 ## Phase 8E：Implementation Candidates
 
 ### P8E-01 增加 module-scope `param` declaration skeleton（已完成）
