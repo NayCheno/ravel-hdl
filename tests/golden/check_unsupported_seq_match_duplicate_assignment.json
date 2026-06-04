@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0305",
+      "hint": "Keep one assignment per register in a single match branch.",
+      "message": "register `state` is assigned more than once in the same seq block",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/unsupported_seq_match_duplicate_assignment.rvl",
+        "line": 17,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}

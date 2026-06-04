@@ -409,6 +409,11 @@ impl Checker {
                 self.merge_seq_owners(&mut seq_assigned, &control_assigned);
             }
 
+            for seq_match in &seq.matches {
+                let match_assigned = self.collect_seq_match_owners(seq_match, false);
+                self.merge_seq_owners(&mut seq_assigned, &match_assigned);
+            }
+
             for (name, span) in seq_assigned.iter() {
                 if let Some(previous) = globally_assigned.insert(name.to_string(), span.clone()) {
                     self.error(
@@ -432,6 +437,7 @@ impl Checker {
                 if let Some(enum_name) = self.check_seq_match_subject(seq_match) {
                     has_structural_error |= self.check_seq_match_arms(seq_match, &enum_name);
                     has_structural_error |= self.check_seq_match_branch_statements(seq_match);
+                    has_structural_error |= self.check_seq_match_branch_ownership(seq_match);
                 } else {
                     has_structural_error = true;
                 }
@@ -627,6 +633,12 @@ impl Checker {
         }
     }
 
+    fn check_seq_match_branch_ownership(&mut self, seq_match: &ravel_ast::SeqMatch) -> bool {
+        let before = self.diagnostics.len();
+        self.collect_seq_match_owners(seq_match, true);
+        self.diagnostics.len() > before
+    }
+
     fn collect_seq_when_owners(&mut self, when: &ravel_ast::SeqWhen) -> OwnerSet {
         let then_assigned =
             self.collect_seq_branch_owners(&when.assigns, &when.memory_reads, &when.whens);
@@ -670,6 +682,82 @@ impl Checker {
         for when in whens {
             let nested_assigned = self.collect_seq_when_owners(when);
             self.merge_seq_owners(&mut branch_assigned, &nested_assigned);
+        }
+        branch_assigned
+    }
+
+    fn collect_seq_match_owners(
+        &mut self,
+        seq_match: &ravel_ast::SeqMatch,
+        report_internal_duplicates: bool,
+    ) -> OwnerSet {
+        let mut match_assigned = OwnerSet::default();
+        for arm in &seq_match.arms {
+            let arm_assigned = self.collect_seq_match_branch_owners(
+                &arm.assigns,
+                &arm.whens,
+                report_internal_duplicates,
+            );
+            match_assigned = mutually_exclusive_union(&match_assigned, &arm_assigned);
+        }
+        match_assigned
+    }
+
+    fn collect_seq_match_when_owners(
+        &mut self,
+        when: &ravel_ast::SeqWhen,
+        report_internal_duplicates: bool,
+    ) -> OwnerSet {
+        let then_assigned = self.collect_seq_match_branch_owners(
+            &when.assigns,
+            &when.whens,
+            report_internal_duplicates,
+        );
+        if !when.has_else {
+            return then_assigned;
+        }
+        let else_assigned = self.collect_seq_match_branch_owners(
+            &when.else_assigns,
+            &when.else_whens,
+            report_internal_duplicates,
+        );
+        mutually_exclusive_union(&then_assigned, &else_assigned)
+    }
+
+    fn collect_seq_match_branch_owners(
+        &mut self,
+        assigns: &[ravel_ast::SeqAssign],
+        whens: &[ravel_ast::SeqWhen],
+        report_internal_duplicates: bool,
+    ) -> OwnerSet {
+        let mut branch_assigned = OwnerSet::default();
+        for assign in assigns {
+            if assign
+                .lhs_target
+                .as_ref()
+                .is_some_and(TargetRef::has_field_access)
+            {
+                continue;
+            }
+            if report_internal_duplicates {
+                self.record_seq_owner(
+                    &mut branch_assigned,
+                    &assign.lhs,
+                    &assign.span,
+                    "Keep one assignment per register in a single match branch.",
+                );
+            } else {
+                branch_assigned.insert(assign.lhs.clone(), assign.span.clone());
+            }
+        }
+        for when in whens {
+            let nested_assigned =
+                self.collect_seq_match_when_owners(when, report_internal_duplicates);
+            if report_internal_duplicates {
+                self.merge_seq_owners(&mut branch_assigned, &nested_assigned);
+            } else {
+                merge_owner_sets_silently(&mut branch_assigned, &nested_assigned);
+            }
         }
         branch_assigned
     }
@@ -2403,6 +2491,12 @@ fn mutually_exclusive_union(then_owners: &OwnerSet, else_owners: &OwnerSet) -> O
     owners
 }
 
+fn merge_owner_sets_silently(owners: &mut OwnerSet, additions: &OwnerSet) {
+    for (name, span) in additions.iter() {
+        owners.insert_if_absent(name.to_string(), span.clone());
+    }
+}
+
 fn module_owned_stream_fields(stream: &ravel_ast::StreamPort) -> Vec<String> {
     ready_valid_fields(stream.direction.clone(), &stream.payload_ty)
         .into_iter()
@@ -2954,6 +3048,70 @@ module BadMatchBranchEnum {
         );
         assert!(codes(&bad_enum_variant).contains(&"RVL0105"));
         assert!(!codes(&bad_enum_variant).contains(&"RVL0309"));
+    }
+
+    #[test]
+    fn reports_seq_match_branch_assignment_owner_errors() {
+        let duplicate_in_arm = diagnostics_for(
+            r#"
+module DuplicateMatchBranchAssignment {
+  input clk: clock;
+  input rst: reset;
+  output y: bit;
+  enum State {
+    Idle,
+    Busy,
+  }
+  reg state: State reset Idle;
+
+  seq on rising(clk) reset rst {
+    match state {
+      Idle => {
+        state := Busy;
+        state := Idle;
+      }
+      default => {
+        state := Idle;
+      }
+    }
+  }
+
+  drive y = 0;
+}
+"#,
+        );
+        assert!(codes(&duplicate_in_arm).contains(&"RVL0305"));
+        assert!(!codes(&duplicate_in_arm).contains(&"RVL0309"));
+
+        let cross_arm_assignments = diagnostics_for(
+            r#"
+module CrossArmAssignments {
+  input clk: clock;
+  input rst: reset;
+  output y: bit;
+  enum State {
+    Idle,
+    Busy,
+  }
+  reg state: State reset Idle;
+
+  seq on rising(clk) reset rst {
+    match state {
+      Idle => {
+        state := Busy;
+      }
+      Busy => {
+        state := Idle;
+      }
+    }
+  }
+
+  drive y = 0;
+}
+"#,
+        );
+        assert!(!codes(&cross_arm_assignments).contains(&"RVL0305"));
+        assert!(codes(&cross_arm_assignments).contains(&"RVL0309"));
     }
 
     #[test]

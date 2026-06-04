@@ -319,7 +319,8 @@ seq on rising(clk) reset rst {
 `RVL0007` 当前保留给 malformed/unsupported sequential `match` syntax。
 `RVL0311`-`RVL0314` 覆盖 parsed `match` subject、case-label 和 coverage 结构性错误；
 branch 内普通赋值复用 `RVL0303`、`RVL0304`、`RVL0105` 等既有 seq/enum assignment
-diagnostics。well-formed parsed match skeleton 仍用 `RVL0309` 在 checker 阶段拒绝，
+diagnostics；branch-local duplicate assignment 复用 `RVL0305`，不同 match arms
+视为互斥 owner。well-formed parsed match skeleton 仍用 `RVL0309` 在 checker 阶段拒绝，
 直到 executable `match` / FSM checker/emitter/golden tests 全部落地。
 
 `RVL0008` 当前保留给 unsupported top-level enum declaration；module-scope enum

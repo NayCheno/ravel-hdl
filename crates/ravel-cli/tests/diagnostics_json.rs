@@ -401,6 +401,12 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_unsupported_seq_match_duplicate_label.json"),
         ),
         (
+            "examples/invalid/unsupported_seq_match_duplicate_assignment.rvl",
+            include_str!(
+                "../../../tests/golden/check_unsupported_seq_match_duplicate_assignment.json"
+            ),
+        ),
+        (
             "examples/invalid/unsupported_seq_match_non_exhaustive.rvl",
             include_str!("../../../tests/golden/check_unsupported_seq_match_non_exhaustive.json"),
         ),
@@ -1912,6 +1918,13 @@ fn seq_match_semantic_diagnostics_json_preserve_spans_and_hints() {
             14,
             "sequential `match` on `state` is not exhaustive; missing case: Busy",
             "Add the missing case labels or a `default` branch.",
+        ),
+        (
+            "examples/invalid/unsupported_seq_match_duplicate_assignment.rvl",
+            "RVL0305",
+            17,
+            "register `state` is assigned more than once in the same seq block",
+            "Keep one assignment per register in a single match branch.",
         ),
     ];
 
