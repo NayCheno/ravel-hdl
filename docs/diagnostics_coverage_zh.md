@@ -155,6 +155,8 @@ Non-Error Payloads。同一个 `tests/golden/check_*.json` 只能登记在一个
 | pulse-stretch ok check payload | `examples/pulse_stretch.rvl` | `tests/golden/check_pulse_stretch.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
 | simple adder ok check payload | `examples/simple_adder.rvl` | `tests/golden/check_simple_adder.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
 | single-port sync-memory read ok check payload | `examples/single_port_read.rvl` | `tests/golden/check_single_port_read.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
+| FSM arbiter match-seed ok check payload | `examples/fsm_arbiter_match_seed.rvl` | `tests/golden/check_fsm_arbiter_match_seed.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
+| read method sugar ok check payload | `examples/read_method_sugar.rvl` | `tests/golden/check_read_method_sugar.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
 
 ## Known Coverage Notes
 

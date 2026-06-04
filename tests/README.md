@@ -64,6 +64,7 @@ Formatter golden inventory is checked path-by-path:
 `tests/golden/format_fsm_minimal.rvl`,
 `tests/golden/format_fsm_memory.rvl`,
 `tests/golden/format_fsm_memory_guarded.rvl`,
+`tests/golden/format_fsm_arbiter_match_seed.rvl`,
 `tests/golden/format_guarded_sync_memory.rvl`,
 `tests/golden/format_dual_port_mem.rvl`,
 `tests/golden/format_single_port_mem.rvl`,
@@ -71,6 +72,7 @@ Formatter golden inventory is checked path-by-path:
 `tests/golden/format_fsm_3state.rvl`,
 `tests/golden/format_fsm_traffic.rvl`,
 `tests/golden/format_pulse_stretch.rvl`,
+`tests/golden/format_read_method_sugar.rvl`,
 `tests/golden/format_simple_adder.rvl`,
 `tests/golden/format_single_port_read.rvl`, and
 `tests/golden/format_limited_wire_comb_assert.rvl`.
@@ -78,9 +80,11 @@ Formatter golden inventory is checked path-by-path:
 SV golden inventory is checked path-by-path:
 `tests/golden/edge_detect.sv`,
 `tests/golden/pulse_stretch.sv`,
+`tests/golden/read_method_sugar.sv`,
 `tests/golden/simple_adder.sv`,
 `tests/golden/single_port_read.sv`,
 `tests/golden/fsm_3state.sv`, and
+`tests/golden/fsm_arbiter_match_seed.sv`,
 `tests/golden/fsm_traffic.sv`.
 
 Trace SV goldens (--trace-comments) are at:

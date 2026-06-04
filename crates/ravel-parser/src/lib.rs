@@ -2156,7 +2156,10 @@ module MatchMemory {
 "#,
             "bad_read_method.rvl",
         );
-        assert!(result.is_err(), "read method without -> target should be rejected");
+        assert!(
+            result.is_err(),
+            "read method without -> target should be rejected"
+        );
     }
 
     #[test]

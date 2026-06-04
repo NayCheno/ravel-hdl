@@ -1,0 +1,56 @@
+module FsmArbiterMatchSeed {
+  input clk: clock;
+  input rst: reset;
+  input req0: bit;
+  input req1: bit;
+  output gnt0: bit;
+  output gnt1: bit;
+
+  enum ArbState {
+    Idle,
+    Grant0,
+    Grant1,
+  }
+
+  reg state: ArbState reset Idle;
+  reg grant0: bit reset 0;
+  reg grant1: bit reset 0;
+
+  seq on rising(clk) reset rst {
+    match state {
+      Idle => {
+        grant0 := 0;
+        grant1 := 0;
+        when req0 == 1 {
+          state := Grant0;
+        } else {
+          when req1 == 1 {
+            state := Grant1;
+          }
+        }
+      }
+      Grant0 => {
+        grant0 := 1;
+        grant1 := 0;
+        when req0 == 0 {
+          state := Idle;
+        }
+      }
+      Grant1 => {
+        grant0 := 0;
+        grant1 := 1;
+        when req1 == 0 {
+          state := Idle;
+        }
+      }
+      default => {
+        state := Idle;
+        grant0 := 0;
+        grant1 := 0;
+      }
+    }
+  }
+
+  drive gnt0 = grant0;
+  drive gnt1 = grant1;
+}

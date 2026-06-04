@@ -189,6 +189,7 @@
     "examples/nested_seq_when.rvl",
     "examples/nested_sync_memory.rvl",
     "examples/pulse_stretch.rvl",
+    "examples/read_method_sugar.rvl",
     "examples/ready_valid_fire.rvl",
     "examples/ready_valid_pass.rvl",
     "examples/ready_valid_pipeline.rvl",
@@ -235,6 +236,7 @@
     "tests/golden/ast_nested_seq_when.json",
     "tests/golden/ast_nested_sync_memory.json",
     "tests/golden/ast_pulse_stretch.json",
+    "tests/golden/ast_read_method_sugar.json",
     "tests/golden/ast_ready_valid_fire.json",
     "tests/golden/ast_ready_valid_pass.json",
     "tests/golden/ast_ready_valid_register_slice.json",
@@ -318,6 +320,7 @@
     "tests/golden/check_nested_seq_when_duplicate_assignment.json",
     "tests/golden/check_nested_sync_memory.json",
     "tests/golden/check_pulse_stretch.json",
+    "tests/golden/check_read_method_sugar.json",
     "tests/golden/check_ready_valid_fire.json",
     "tests/golden/check_ready_valid_parse_error.json",
     "tests/golden/check_ready_valid_pass.json",
@@ -393,6 +396,7 @@
     "tests/golden/format_nested_seq_when.rvl",
     "tests/golden/format_nested_sync_memory.rvl",
     "tests/golden/format_pulse_stretch.rvl",
+    "tests/golden/format_read_method_sugar.rvl",
     "tests/golden/format_ready_valid_fire.rvl",
     "tests/golden/format_ready_valid_pass.rvl",
     "tests/golden/format_ready_valid_register_slice.rvl",
@@ -415,6 +419,7 @@
     "tests/golden/nested_seq_when.sv",
     "tests/golden/nested_sync_memory.sv",
     "tests/golden/pulse_stretch.sv",
+    "tests/golden/read_method_sugar.sv",
     "tests/golden/ready_valid_fire.sv",
     "tests/golden/ready_valid_pass.sv",
     "tests/golden/ready_valid_register_slice.sv",
@@ -452,5 +457,5 @@
     "tests/python/test_validation_doc.py",
     "uv.lock"
   ],
-  "count": 451
+  "count": 456
 }

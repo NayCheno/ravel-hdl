@@ -124,14 +124,19 @@ inside nested guards.
 `examples/fsm_minimal.rvl` is a minimal enum-state FSM gate with sequential
 `match` lowering, and `examples/fsm_memory.rvl` covers sync memory read/write
 operations inside match branches. `examples/fsm_memory_guarded.rvl` covers
-branch-local `when` guards around those memory operations; larger
-arbiter/control examples remain design targets.
+`examples/fsm_arbiter_match_seed.rvl` is a minimal 2-request arbiter FSM gate
+covering match/when/default state transitions with per-state grant assertion;
+larger arbiter/control examples remain design targets.
 `examples/single_port_mem.rvl` is a limited single-port sync memory gate,
 `examples/dual_port_mem.rvl` is a limited two-port sync memory gate,
 `examples/guarded_sync_memory.rvl` covers sync memory operations inside a
 one-level guard, and `examples/seq_when_else_memory.rvl` covers the
 corresponding `when/else` branch form. Memory method-call syntax remains
 outside the current gate.
+`examples/read_method_sugar.rvl` covers statement-level memory read method-call
+syntax (`ram.read(addr) -> rdata`) canonicalizing to core-style sync memory
+read; expression-level/read-side memory method-call surface remains outside the
+current gate.
 `examples/edge_detect.rvl` covers sequential edge detection on a single-bit
 signal.
 `examples/pulse_stretch.rvl` covers sequential pulse stretching to a

@@ -88,6 +88,10 @@ cargo run -p ravel-cli -- check examples/fsm_3state.rvl
 cargo run -p ravel-cli -- emit-sv examples/fsm_3state.rvl
 cargo run -p ravel-cli -- check examples/fsm_traffic.rvl
 cargo run -p ravel-cli -- emit-sv examples/fsm_traffic.rvl
+cargo run -p ravel-cli -- check examples/fsm_arbiter_match_seed.rvl
+cargo run -p ravel-cli -- emit-sv examples/fsm_arbiter_match_seed.rvl
+cargo run -p ravel-cli -- check examples/read_method_sugar.rvl
+cargo run -p ravel-cli -- emit-sv examples/read_method_sugar.rvl
 uv lock --check
 uv run python -m unittest discover -s tests/python
 uv run python scripts/run_benchmarks.py --help

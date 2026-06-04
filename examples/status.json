@@ -238,6 +238,18 @@
       "status": "limited_current_gate",
       "validation_commands": ["check", "emit-sv"],
       "notes": "2-state traffic light controller."
+    },
+    {
+      "path": "examples/read_method_sugar.rvl",
+      "status": "limited_current_gate",
+      "validation_commands": ["check", "emit-sv"],
+      "notes": "Statement-level memory read method sugar for accessing memory arrays."
+    },
+    {
+      "path": "examples/fsm_arbiter_match_seed.rvl",
+      "status": "limited_current_gate",
+      "validation_commands": ["check", "emit-sv"],
+      "notes": "Minimal 2-request arbiter FSM using match/when/default."
     }
   ]
 }
