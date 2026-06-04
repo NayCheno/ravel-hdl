@@ -422,7 +422,38 @@
       }
     }
   ],
-  "assertions": [],
+  "assertions": [
+    {
+      "property": "never count > 4",
+      "span": {
+        "file": "examples/ready_valid_fifo4_register_seed.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 49,
+        "column": 1
+      }
+    },
+    {
+      "property": "never (out.valid == 1) && (count == 0)",
+      "span": {
+        "file": "examples/ready_valid_fifo4_register_seed.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 50,
+        "column": 1
+      }
+    },
+    {
+      "property": "never (in.ready == 1) && (count == 4)",
+      "span": {
+        "file": "examples/ready_valid_fifo4_register_seed.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 51,
+        "column": 1
+      }
+    }
+  ],
   "span": {
     "file": "examples/ready_valid_fifo4_register_seed.rvl",
     "start": 0,

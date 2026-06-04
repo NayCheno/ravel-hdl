@@ -1,5 +1,18 @@
 {
-  "assertions": [],
+  "assertions": [
+    {
+      "property": "never count > 4",
+      "property_expr_kind": "Raw"
+    },
+    {
+      "property": "never (out.valid == 1) && (count == 0)",
+      "property_expr_kind": "Binary { op: And, lhs: Call { callee: \"never\", args: [Binary { op: Eq, lhs: FieldAccess { base: Ident"
+    },
+    {
+      "property": "never (in.ready == 1) && (count == 4)",
+      "property_expr_kind": "Binary { op: And, lhs: Call { callee: \"never\", args: [Binary { op: Eq, lhs: FieldAccess { base: Ident"
+    }
+  ],
   "assignments": [
     {
       "lhs": "count",

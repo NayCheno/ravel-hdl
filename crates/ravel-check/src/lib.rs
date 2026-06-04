@@ -1110,6 +1110,9 @@ impl Checker {
                     &assign.rhs,
                     &assign.span,
                 );
+                if assign.rhs_expr.is_none() && self.is_non_trivial_raw_rhs(&assign.rhs) {
+                    self.report_raw_rhs_fallback(&assign.lhs, &assign.rhs, &assign.span);
+                }
             }
             for write in &seq.memory_writes {
                 self.check_rhs_symbols(write.addr_expr.as_ref(), &write.addr, &write.span);
@@ -1117,9 +1120,15 @@ impl Checker {
                 if let Some(enable) = &write.enable {
                     self.check_rhs_symbols(write.enable_expr.as_ref(), enable, &write.span);
                 }
+                if write.addr_expr.is_none() && self.is_non_trivial_raw_rhs(&write.addr) {
+                    self.report_raw_memory_addr_fallback(&write.memory, &write.addr, &write.span);
+                }
             }
             for read in &seq.memory_reads {
                 self.check_rhs_symbols(read.addr_expr.as_ref(), &read.addr, &read.span);
+                if read.addr_expr.is_none() && self.is_non_trivial_raw_rhs(&read.addr) {
+                    self.report_raw_memory_addr_fallback(&read.memory, &read.addr, &read.span);
+                }
             }
             for when in &seq.whens {
                 self.check_seq_when_rhs_references(when);
@@ -1134,6 +1143,9 @@ impl Checker {
                     &assign.rhs,
                     &assign.span,
                 );
+                if assign.rhs_expr.is_none() && self.is_non_trivial_raw_rhs(&assign.rhs) {
+                    self.report_raw_rhs_fallback(&assign.lhs, &assign.rhs, &assign.span);
+                }
             }
         }
 
@@ -1144,7 +1156,40 @@ impl Checker {
                 &drive.rhs,
                 &drive.span,
             );
+            if drive.rhs_expr.is_none() && self.is_non_trivial_raw_rhs(&drive.rhs) {
+                self.report_raw_rhs_fallback(&drive.lhs, &drive.rhs, &drive.span);
+            }
         }
+        // RVL0632 (raw assertion property) is registered but not emitted at
+        // runtime: unsupported assertion properties that fail parsing already
+        // emit a comment fallback in the SV emitter per assertion_support_matrix.
+        // The diagnostic code is reserved for future hardening.
+    }
+
+    /// Returns true when a raw RHS string looks like it should have been parsed
+    /// but wasn't (contains operators, method calls, field access, etc.).
+    fn is_non_trivial_raw_rhs(&self, raw: &str) -> bool {
+        let s = raw.trim();
+        if s.is_empty() {
+            return false;
+        }
+        // Simple identifiers and literals are fine as raw
+        if s.chars().all(|c| c.is_alphanumeric() || c == '_') {
+            return false;
+        }
+        if s.chars().all(|c| c.is_ascii_digit()) {
+            return false;
+        }
+        // Contains operators, spaces, dots, parens → should have been parsed
+        s.contains('+')
+            || s.contains('-')
+            || s.contains('*')
+            || s.contains('/')
+            || s.contains("==")
+            || s.contains('?')
+            || s.contains('.')
+            || s.contains('(')
+            || s.contains(' ')
     }
 
     fn check_assignment_expression_widths(&mut self, module: &Module) {
@@ -2639,6 +2684,48 @@ impl Checker {
         );
     }
 
+    fn report_raw_rhs_fallback(&mut self, lhs: &str, rhs: &str, span: &Span) {
+        self.error(
+            "RVL0630",
+            format!(
+                "unsupported raw RHS expression in assignment to `{}`: `{}`; parsed expression is not available, emitter will use raw string fallback",
+                lhs, rhs
+            ),
+            Some(span.clone()),
+        )
+        .with_hint(
+            "Rewrite using supported expression forms (identifiers, literals, +/-, comparisons, ternary, boolean operators). Raw RHS fallback is legacy and will be removed.",
+        );
+    }
+
+    fn report_raw_memory_addr_fallback(&mut self, mem: &str, addr: &str, span: &Span) {
+        self.error(
+            "RVL0631",
+            format!(
+                "unsupported raw memory address expression in access to `{}`: `{}`; parsed expression is not available",
+                mem, addr
+            ),
+            Some(span.clone()),
+        )
+        .with_hint(
+            "Use a simple identifier or literal for memory addresses. Expression-level address computation is not yet supported.",
+        );
+    }
+
+    #[allow(dead_code)]
+    fn report_raw_assertion_property_fallback(&mut self, property: &str, span: &Span) {
+        self.error(
+            "RVL0632",
+            format!(
+                "unsupported raw assertion property expression: `{}`; parsed expression is not available, emitter will use comment fallback only",
+                property
+            ),
+            Some(span.clone()),
+        )
+        .with_hint(
+            "For assertion properties, use simple boolean expressions (identifiers, comparisons). Complex SVA property sequences are not supported.",
+        );
+    }
     fn check_method_receiver_symbols(
         &mut self,
         receiver: &Expr,

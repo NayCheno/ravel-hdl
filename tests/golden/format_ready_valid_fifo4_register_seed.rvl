@@ -41,4 +41,8 @@ module ReadyValidFifo4RegisterSeed {
   drive in_ready = count < 4 ? 1 : 0;
   drive out_valid = count != 0 ? 1 : 0;
   drive out_data = read_ptr == 0 ? data0 : (read_ptr == 1 ? data1 : (read_ptr == 2 ? data2 : data3));
+
+  assert never count > 4;
+  assert never (out.valid == 1) && (count == 0);
+  assert never (in.ready == 1) && (count == 4);
 }

@@ -6,9 +6,9 @@
       "name": "ReadyValidFifo4RegisterSeed",
       "source_file": "examples/ready_valid_fifo4_register_seed.rvl",
       "source_line": 1,
-      "sv_line_end": 54,
+      "sv_line_end": 58,
       "sv_line_start": 1,
-      "sv_text_hash": "f2c1b854fe30538d"
+      "sv_text_hash": "9b2aee652fe6108f"
     },
     {
       "intent_id": 1,
@@ -339,6 +339,36 @@
       "sv_line_end": 53,
       "sv_line_start": 53,
       "sv_text_hash": "84894083681fffe2"
+    },
+    {
+      "intent_id": 34,
+      "kind": "Assertion",
+      "name": "assert",
+      "source_file": "examples/ready_valid_fifo4_register_seed.rvl",
+      "source_line": 49,
+      "sv_line_end": 55,
+      "sv_line_start": 55,
+      "sv_text_hash": "eb0274ef52d82135"
+    },
+    {
+      "intent_id": 35,
+      "kind": "Assertion",
+      "name": "assert",
+      "source_file": "examples/ready_valid_fifo4_register_seed.rvl",
+      "source_line": 50,
+      "sv_line_end": 55,
+      "sv_line_start": 55,
+      "sv_text_hash": "eb0274ef52d82135"
+    },
+    {
+      "intent_id": 36,
+      "kind": "Assertion",
+      "name": "assert",
+      "source_file": "examples/ready_valid_fifo4_register_seed.rvl",
+      "source_line": 51,
+      "sv_line_end": 55,
+      "sv_line_start": 55,
+      "sv_text_hash": "eb0274ef52d82135"
     }
   ],
   "schema": "ravel.sv_trace.v1",

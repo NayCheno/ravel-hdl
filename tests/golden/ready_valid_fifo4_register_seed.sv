@@ -51,4 +51,8 @@ module ReadyValidFifo4RegisterSeed (
   assign in_ready = ((count < 4) ? 1 : 0);
   assign out_valid = ((count != 0) ? 1 : 0);
   assign out_data = ((read_ptr == 0) ? data0 : ((read_ptr == 1) ? data1 : ((read_ptr == 2) ? data2 : data3)));
+
+  // assert never count > 4;
+  assert property (@(posedge clk) disable iff (rst) (never (out.valid == 1) && (count == 0)));
+  assert property (@(posedge clk) disable iff (rst) (never (in.ready == 1) && (count == 4)));
 endmodule
