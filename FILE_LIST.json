@@ -1,6 +1,6 @@
 {
   "schema": "ravel.file_list.v1",
-  "count": 480,
+  "count": 482,
   "files": [
     ".codex/skills/git-commit/SKILL.md",
     ".codex/skills/git-commit/agents/openai.yaml",
@@ -60,6 +60,7 @@
     "docs/09_migration_from_python_to_rust_zh.md",
     "docs/10_mlir_circt_backend_strategy_zh.md",
     "docs/arbiter_fsm_slice_plan_zh.md",
+    "docs/arbiter_seed_boundary_zh.md",
     "docs/architecture.mmd",
     "docs/ast_json_schema.md",
     "docs/benchmark_graduation_criteria_zh.md",
@@ -70,6 +71,7 @@
     "docs/expression_width_policy_zh.md",
     "docs/formatting_contract_zh.md",
     "docs/issue_backlog_zh.md",
+    "docs/memory_accumulator_latency_policy_zh.md",
     "docs/memory_method_call_slice_plan_zh.md",
     "docs/phase4_backlog_zh.md",
     "docs/phase6_entry_criteria_zh.md",

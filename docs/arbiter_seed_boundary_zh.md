@@ -1,0 +1,101 @@
+# Arbiter Seed 切片边界文档
+
+更新时间：2026-06-04。
+关联示例：`examples/fsm_arbiter_match_seed.rvl`、`examples/fsm_priority_arbiter_2.rvl`、
+`examples/fsm_round_robin_arbiter_2.rvl`。
+
+## 当前支持范围
+
+当前 RavelHDL 支持三类 2-request arbiter seeds，均限制为 explicit enum state +
+explicit match/when/default 编程模型：
+
+| 示例 | 类型 | 状态 | 互斥断言 |
+|---|---|---|---|
+| `fsm_arbiter_match_seed.rvl` | match seed（基础 FSM 骨架） | `limited_current_gate` | per-state assign |
+| `fsm_priority_arbiter_2.rvl` | priority arbiter（req0 > req1） | `limited_current_gate` | per-state assign |
+| `fsm_round_robin_arbiter_2.rvl` | round-robin arbiter（旋转优先级） | `limited_current_gate` | `assert never g0 == 1 && g1 == 1` |
+
+所有 seeds 的共同约束：
+- 2-request only
+- Explicit enum state（Idle, Grant0, Grant1）
+- Explicit `match state { Arm => { ... } }` 编程模型
+- 不使用紧凑链式 ternary（compact chained ternary）
+- 不使用 multi-request 可扩展语法（no parameterized request vector）
+- 不提供 full liveness/fairness proof
+- 不提供 formal mutual exclusion proof
+
+## 边界声明
+
+以下能力不在当前 gate 内，不应被解读为 supported：
+
+- ❌ **Full arbiter-scale FSM**：`examples/fsm_arbiter.rvl` 仍是 `advanced_design_target`，
+  代表 arbitrary N-request 通用仲裁器，当前不支持。
+- ❌ **Parameterized request width**：不支持 `input req: logic [N-1:0]` 和 loop-based grant。
+- ❌ **Compact chained ternary**：多级嵌套 ternary expression 不在 parser 支持范围内。
+- ❌ **Multi-line boolean expression**：复杂 condition expression chain（如
+  `(req0 & !req1) | (!req0 & req1 & last_grant)`）未完全支持。
+- ❌ **Formal liveness/fairness proof**：`assert never g0 && g1` 只是 SVA smoke
+  assertion，不证明 mutual exclusion 在所有可达状态成立。
+
+## 断言措辞策略
+
+当前 arbiter seed 中的 `assert` 仅作为文档化 SVA smoke test 使用：
+
+- `assert never g0 == 1 && g1 == 1;` 生成 `assert property (@(posedge clk) !(g0 && g1));`
+- 这被明确标记为 smoke assertion，不传递 formal proof 语义
+- 不承诺 cover check、fairness 或 liveness
+
+## 下一步可选小切片
+
+在继续扩展 arbiter 前，建议按以下顺序探索小切片：
+
+### Slice 1：2-request arbiter with stable grants
+- 目标：grant 在 request 撤销前保持有效，而非当前脉冲式 grant
+- 实现：添加 stable_grant 寄存器、hold 状态
+- Gate：`examples/fsm_stable_grant_arbiter_2.rvl`
+
+### Slice 2：3-request priority arbiter seed
+- 目标：验证 enum 扩展至 4 状态不影响 FSM lowering
+- 实现：添加 Grant2 state、req2 input/gnt2 output
+- Gate：`examples/fsm_priority_arbiter_3.rvl`
+
+### Slice 3：Fixed grant encoding helper
+- 目标：提取 grant assignment 到 named helper，减少重复代码
+- 实现：定义 grant encoding function-like syntax
+- Gate：需要设计新语法元素（RVL function/helper）
+
+### Slice 4：Mutual exclusion assertion for all seeds
+- 目标：确保所有 arbiter seeds 都有 `assert never` smoke assertion
+- 实现：在 `fsm_arbiter_match_seed.rvl` 和 `fsm_priority_arbiter_2.rvl` 中添加 SVA
+- Gate：更新 goldens（SV / AST JSON / trace）
+
+## Full Arbiter Graduation 条件
+
+`examples/fsm_arbiter.rvl` 只有在以下全部条件满足后才能从 `advanced_design_target`
+升为 `limited_current_gate`：
+
+- parser 支持 parameterized request width
+- checker 支持 N-bit request vector 和 priority encoding diagnostics
+- SV emitter 生成 parameterized priority logic
+- 所有 goldens 完整（check / emit-sv / ast-json / format / trace / sv-trace）
+- `examples/status.json`、`docs/project_status_zh.md` 同步
+- no-model benchmark 包含 full arbiter check pass
+
+## 非目标
+
+- 不把 `examples/fsm_arbiter.rvl` 毕业
+- 不做 N-request generic arbiter
+- 不做 full liveness/fairness proof
+- 不做 compact multi-line expression parser
+- 不把 formal/assertion 作为 validation gate
+
+## 验收
+
+```bash
+cargo run -p ravel-cli -- check examples/fsm_round_robin_arbiter_2.rvl
+cargo run -p ravel-cli -- emit-sv examples/fsm_round_robin_arbiter_2.rvl
+make validate
+git diff --check
+```
+
+当前 `examples/fsm_arbiter.rvl` 仍是 `advanced_design_target`。
