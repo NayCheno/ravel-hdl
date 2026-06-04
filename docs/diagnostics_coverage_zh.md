@@ -18,6 +18,10 @@ table 注册和 ok/empty diagnostics payload shape。所有已签入的
 `tests/golden/check_*.json` payload 也必须登记在本矩阵中。
 Checker taxonomy smoke test 也会被检查为覆盖本矩阵的 checker code 集合，并且
 只使用已签入的 `examples/invalid/` fixtures。
+已签入 `check_*.json` 的 payload phase 也会和矩阵分组交叉校验：`phase:
+parse` / `RVL000x` payload 必须登记在 Parser Diagnostics；`phase: check`
+错误 payload 必须登记在 Checker Diagnostics；`ok: true` payload 必须登记在
+Non-Error Payloads。
 
 ## 维护规则
 
@@ -36,6 +40,8 @@ Checker taxonomy smoke test 也会被检查为覆盖本矩阵的 checker code �
 - 每个 diagnostics 和 non-error matrix row 至少保留一个反引号标出的 CLI
   owner test function；`golden table` 只能作为补充说明。
 - Non-error payload rows 也需要保持 fixture/golden 路径和 CLI golden table 同步。
+- Parser / Checker / Non-Error 分组必须与 payload 的 `phase`、`ok` 和首个
+  diagnostic code 保持一致。
 - `checker_json_covers_current_code_taxonomy` 需要与 Checker Diagnostics code
   集合同步，并复用固定 invalid fixtures。
 - advanced examples 的 parse/check goldens 只表示当前 unsupported behavior，

@@ -161,6 +161,13 @@ def documented_golden_paths() -> set[str]:
     return paths
 
 
+def diagnostic_section_golden_paths(section_heading: str) -> set[str]:
+    paths: set[str] = set()
+    for _, _, golden_paths, _ in diagnostic_rows_in_section(section_heading):
+        paths.update(golden_paths)
+    return paths
+
+
 def checked_in_check_golden_paths() -> set[str]:
     return {
         path.relative_to(ROOT).as_posix()
@@ -194,6 +201,13 @@ def cli_golden_table_pairs() -> set[tuple[str, str]]:
     test_source = DIAGNOSTICS_JSON_TEST.read_text(encoding="utf-8")
     body = rust_function_body(test_source, "check_json_matches_golden_payloads")
     return set(CLI_GOLDEN_CASE.findall(body))
+
+
+def golden_payload(path: str) -> dict[str, object]:
+    payload = json.loads((ROOT / path).read_text(encoding="utf-8"))
+    if not isinstance(payload, dict):
+        raise AssertionError(f"{path}: JSON payload must be an object")
+    return payload
 
 
 class DiagnosticsCoverageMatrixTest(unittest.TestCase):
@@ -281,13 +295,63 @@ class DiagnosticsCoverageMatrixTest(unittest.TestCase):
         mismatches: list[str] = []
         for _, golden_paths, _ in non_error_rows():
             for path in golden_paths:
-                payload = json.loads((ROOT / path).read_text(encoding="utf-8"))
+                payload = golden_payload(path)
                 if payload.get("ok") is not True:
                     mismatches.append(f"{path}: ok is not true")
                 if payload.get("phase") != "check":
                     mismatches.append(f"{path}: phase is not check")
                 if payload.get("diagnostics") != []:
                     mismatches.append(f"{path}: diagnostics is not empty")
+
+        self.assertEqual(mismatches, [])
+
+    def test_check_golden_payloads_match_matrix_section_phases(self) -> None:
+        parser_goldens = diagnostic_section_golden_paths("## Parser Diagnostics")
+        checker_goldens = diagnostic_section_golden_paths("## Checker Diagnostics")
+        non_error_goldens = {
+            path for _, golden_paths, _ in non_error_rows() for path in golden_paths
+        }
+        mismatches: list[str] = []
+
+        for path in sorted(checked_in_check_golden_paths()):
+            payload = golden_payload(path)
+            diagnostics = payload.get("diagnostics")
+            if not isinstance(diagnostics, list):
+                mismatches.append(f"{path}: diagnostics is not an array")
+                continue
+
+            if payload.get("ok") is True:
+                if path not in non_error_goldens:
+                    mismatches.append(f"{path}: ok payload is not in Non-Error Payloads")
+                if payload.get("phase") != "check":
+                    mismatches.append(f"{path}: ok payload phase is not check")
+                if diagnostics != []:
+                    mismatches.append(f"{path}: ok payload diagnostics is not empty")
+                continue
+
+            if not diagnostics:
+                mismatches.append(f"{path}: error payload has no diagnostics")
+                continue
+
+            first = diagnostics[0]
+            if not isinstance(first, dict):
+                mismatches.append(f"{path}: first diagnostic is not an object")
+                continue
+
+            code = first.get("code")
+            phase = payload.get("phase")
+            if phase == "parse":
+                if not isinstance(code, str) or not code.startswith("RVL000"):
+                    mismatches.append(f"{path}: parse payload code is not RVL000x")
+                if path not in parser_goldens:
+                    mismatches.append(f"{path}: parse payload is not in Parser Diagnostics")
+            elif phase == "check":
+                if isinstance(code, str) and code.startswith("RVL000"):
+                    mismatches.append(f"{path}: checker payload uses parser code {code}")
+                if path not in checker_goldens:
+                    mismatches.append(f"{path}: checker payload is not in Checker Diagnostics")
+            else:
+                mismatches.append(f"{path}: unsupported phase {phase!r}")
 
         self.assertEqual(mismatches, [])
 

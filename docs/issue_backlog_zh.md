@@ -567,6 +567,31 @@ cargo test -p ravel-cli --test cli ast_json_parse_error_fails_without_output
 git diff --check
 ```
 
+### G-24 校验 diagnostics golden payload 分组（已完成）
+
+范围：
+
+- 扩展 diagnostics coverage matrix Python unittest，扫描所有 checked-in
+  `tests/golden/check_*.json`。
+- 校验 `phase: parse` / `RVL000x` payload 只登记在 Parser Diagnostics 分组。
+- 校验 `phase: check` error payload 登记在 Checker Diagnostics 分组。
+- 校验 `ok: true` payload 登记在 Non-Error Payloads 分组。
+- 不修改 diagnostics payload、fixtures 或 compiler 行为。
+
+验收：
+
+- 新增或移动 check JSON golden 时，如果矩阵分组和 payload phase/code/ok 状态
+  不一致，Python unittest 会失败。
+- diagnostics matrix 更明确区分 parse error、checker error 和 ok payload
+  inventory。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_diagnostics_coverage_matrix
+git diff --check
+```
+
 ## Phase 1：Parser / AST Hardening
 
 ### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态（已完成）
