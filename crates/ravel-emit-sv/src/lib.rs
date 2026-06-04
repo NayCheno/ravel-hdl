@@ -526,7 +526,6 @@ pub fn emit_systemverilog(module: &Module) -> String {
         ));
     }
 
-
     // Detect clock/reset for clocked SVA assertions
     let has_clock_reset = module.ports.iter().any(|p| p.ty == Type::Clock)
         && module.ports.iter().any(|p| p.ty == Type::Reset);
