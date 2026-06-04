@@ -1645,6 +1645,11 @@ impl Checker {
             return false;
         };
 
+        if let Some(expr @ Expr::Ternary { .. }) = rhs_expr {
+            self.check_enum_ternary_assignment_constraints(lhs, &enum_name, expr, span);
+            return true;
+        }
+
         let Some(value) = simple_ident_rhs(rhs_expr, rhs) else {
             let variants = self.enum_variant_list(&enum_name);
             self.error(
@@ -1687,6 +1692,44 @@ impl Checker {
         )
         .with_hint(format!("Use one of: {variants}."));
         true
+    }
+
+    fn check_enum_ternary_assignment_constraints(
+        &mut self,
+        lhs: &str,
+        enum_name: &str,
+        expr: &Expr,
+        span: &Span,
+    ) {
+        let before = self.diagnostics.len();
+        let Some(source_ty) = self.infer_enum_ternary_type(expr, enum_name, span) else {
+            if self.diagnostics.len() == before {
+                let variants = self.enum_variant_list(enum_name);
+                self.error(
+                    "RVL0105",
+                    format!(
+                        "enum register `{lhs}` assignment must use variants of enum `{enum_name}` or same-typed enum signals"
+                    ),
+                    Some(span.clone()),
+                )
+                .with_hint(format!("Use one of: {variants}."));
+            }
+            return;
+        };
+
+        if source_ty == Type::Custom(enum_name.to_string()) {
+            return;
+        }
+
+        self.error(
+            "RVL0105",
+            format!(
+                "cannot assign expression of type {} to enum register `{lhs}` of type `{enum_name}`",
+                type_label(&source_ty)
+            ),
+            Some(span.clone()),
+        )
+        .with_hint("Use variants of the target enum or same-typed enum signals.");
     }
 
     fn check_int_literal_fit(&mut self, lhs: &str, value: &str, span: &Span) {
@@ -2052,6 +2095,74 @@ impl Checker {
         Some(context_ty.clone())
     }
 
+    fn infer_enum_ternary_type(
+        &mut self,
+        expr: &Expr,
+        enum_name: &str,
+        span: &Span,
+    ) -> Option<Type> {
+        let Expr::Ternary {
+            cond,
+            when_true,
+            when_false,
+        } = expr
+        else {
+            return None;
+        };
+
+        let cond_ty = self.infer_expr_type(cond, span)?;
+        if !is_ternary_condition_type(&cond_ty) {
+            self.error(
+                "RVL0614",
+                format!(
+                    "ternary condition must be bool or one-bit signal, got type {}",
+                    type_label(&cond_ty)
+                ),
+                Some(span.clone()),
+            )
+            .with_hint("Use a bit/bool condition such as a comparison result or one-bit signal.");
+            return None;
+        }
+
+        let true_ty = self.infer_enum_branch_type(when_true, enum_name, span);
+        let false_ty = self.infer_enum_branch_type(when_false, enum_name, span);
+        let (true_ty, false_ty) = match (true_ty, false_ty) {
+            (Some(true_ty), Some(false_ty)) => (true_ty, false_ty),
+            _ => return None,
+        };
+
+        if let Some(result_ty) = ternary_branch_result_type(&true_ty, &false_ty) {
+            return Some(result_ty);
+        }
+
+        self.error(
+            "RVL0615",
+            format!(
+                "ternary branches must have matching types, got {} and {}",
+                type_label(&true_ty),
+                type_label(&false_ty)
+            ),
+            Some(span.clone()),
+        )
+        .with_hint("Use branches with the same enum type or variants from the target enum.");
+        None
+    }
+
+    fn infer_enum_branch_type(
+        &mut self,
+        expr: &Expr,
+        enum_name: &str,
+        span: &Span,
+    ) -> Option<Type> {
+        match expr {
+            Expr::Ident(name) if self.enum_has_variant(enum_name, name) => {
+                Some(Type::Custom(enum_name.to_string()))
+            }
+            Expr::Ternary { .. } => self.infer_enum_ternary_type(expr, enum_name, span),
+            _ => self.infer_expr_type(expr, span),
+        }
+    }
+
     fn infer_width_helper_type(
         &mut self,
         callee: &str,
@@ -2205,9 +2316,36 @@ impl Checker {
                     return;
                 }
             }
+            if let Some(expr) = rhs_expr {
+                let mut reported = HashSet::<String>::new();
+                self.check_expr_symbols_with_enum_context(expr, &enum_name, span, &mut reported);
+                return;
+            }
         }
 
         self.check_rhs_symbols(rhs_expr, rhs, span);
+    }
+
+    fn check_expr_symbols_with_enum_context(
+        &mut self,
+        expr: &Expr,
+        enum_name: &str,
+        span: &Span,
+        reported: &mut HashSet<String>,
+    ) {
+        match expr {
+            Expr::Ident(name) if self.enum_has_variant(enum_name, name) => {}
+            Expr::Ternary {
+                cond,
+                when_true,
+                when_false,
+            } => {
+                self.check_expr_symbols(cond, span, reported);
+                self.check_expr_symbols_with_enum_context(when_true, enum_name, span, reported);
+                self.check_expr_symbols_with_enum_context(when_false, enum_name, span, reported);
+            }
+            _ => self.check_expr_symbols(expr, span, reported),
+        }
     }
 
     fn check_expr_symbols(&mut self, expr: &Expr, span: &Span, reported: &mut HashSet<String>) {
@@ -2783,6 +2921,10 @@ fn is_ternary_condition_type(ty: &Type) -> bool {
 }
 
 fn ternary_branch_result_type(when_true: &Type, when_false: &Type) -> Option<Type> {
+    if let (Type::Custom(lhs), Type::Custom(rhs)) = (when_true, when_false) {
+        return (lhs == rhs).then(|| Type::Custom(lhs.clone()));
+    }
+
     match (type_family(when_true)?, type_family(when_false)?) {
         (TypeFamily::SingleBit, TypeFamily::SingleBit) => Some(Type::Bit),
         (TypeFamily::Bool, TypeFamily::Bool) => Some(Type::Bool),
@@ -4920,6 +5062,38 @@ module TernaryResultOk {
     }
 
     #[test]
+    fn accepts_enum_valued_ternary_assignment() {
+        let diagnostics = diagnostics_for(
+            r#"
+module EnumTernaryOk {
+  input clk: clock;
+  input rst: reset;
+  input sel: bit;
+  output y: bit;
+
+  enum State {
+    Idle,
+    Busy,
+  }
+
+  reg state: State reset Idle;
+
+  seq on rising(clk) reset rst {
+    state := sel ? Busy : Idle;
+  }
+
+  drive y = sel;
+}
+"#,
+        );
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected enum-valued ternary assignment to pass, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
     fn reports_ternary_condition_type_mismatch() {
         let diagnostics = diagnostics_for(
             r#"
@@ -4957,6 +5131,44 @@ module TernaryBranchMismatch {
         assert!(
             codes(&diagnostics).contains(&"RVL0615"),
             "expected ternary branch mismatch, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_enum_valued_ternary_branch_mismatch() {
+        let diagnostics = diagnostics_for(
+            r#"
+module EnumTernaryBranchMismatch {
+  input clk: clock;
+  input rst: reset;
+  input sel: bit;
+  output y: bit;
+
+  enum State {
+    Idle,
+    Busy,
+  }
+
+  enum OtherState {
+    OtherIdle,
+    OtherBusy,
+  }
+
+  reg state: State reset Idle;
+  reg other: OtherState reset OtherIdle;
+
+  seq on rising(clk) reset rst {
+    state := sel ? Busy : other;
+  }
+
+  drive y = sel;
+}
+"#,
+        );
+
+        assert!(
+            codes(&diagnostics).contains(&"RVL0615"),
+            "expected enum-valued ternary branch mismatch, got {diagnostics:#?}"
         );
     }
 

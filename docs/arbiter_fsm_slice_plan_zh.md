@@ -58,12 +58,17 @@ compact enum-valued chained ternary：
 
 ## Enum-Valued Ternary Boundary
 
-如果后续选择实现 enum-valued ternary，必须单独提交：
+当前已有一个很小的 enum-valued ternary slice：当 assignment target 是 enum
+register 时，checker 接受同一 enum type 的单行 ternary branches，emitter 会把
+target enum variants lower 为 enum localparam labels。它不支持
+`examples/fsm_arbiter.rvl` 中的 compact chained / multi-line transition。
+
+后续若继续扩展 enum-valued ternary，必须单独提交：
 
 - parser 支持对应 source shape，包括是否允许 multi-line expression；
 - checker 只接受同一 enum type 的 true/false branch；
 - comparison `state == Variant` 和 direct variant literals 有明确 type rules；
-- emitter 对 enum localparam / state signal lowering 有 golden；
+- emitter 对新增 enum expression shape 有 golden；
 - diagnostics 覆盖 branch mismatch、unknown variant、unsupported multi-line syntax；
 - `examples/fsm_arbiter.rvl` 仍只有在全部 gates 完成后才能毕业。
 
@@ -81,7 +86,8 @@ compact enum-valued chained ternary：
 
 - 不支持 compact chained ternary FSM transition。
 - 不支持 multi-line expression parser。
-- 不支持 arbitrary enum-valued expression inference。
+- 不支持 arbitrary enum-valued expression inference；当前只覆盖 enum target 下的
+  single-line ternary assignment。
 - 不实现 formal assertion lowering。
 - 不引入 full FSM transition dataflow analysis。
 - 不引入 Verilator/Yosys/CIRCT/MLIR gate。

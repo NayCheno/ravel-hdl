@@ -464,6 +464,11 @@ fn lower_assignment_expr_for_target(
     ctx: &EmitContext,
 ) -> String {
     if let Some(Type::Custom(enum_name)) = target_ty {
+        if let Some(expr) = rhs_expr {
+            if let Some(lowered) = lower_parsed_expr_for_enum_target(expr, enum_name, ctx) {
+                return lowered;
+            }
+        }
         if let Some(value) = simple_ident_expr(rhs_expr, raw_rhs) {
             if ctx.enum_has_variant(enum_name, &value) {
                 return ctx.enum_variant_label(enum_name, &value);
@@ -506,6 +511,29 @@ fn lower_parsed_expr(expr: &Expr, ctx: &EmitContext) -> Option<String> {
             lower_width_helper(callee, args, ctx)
         }
         _ => None,
+    }
+}
+
+fn lower_parsed_expr_for_enum_target(
+    expr: &Expr,
+    enum_name: &str,
+    ctx: &EmitContext,
+) -> Option<String> {
+    match expr {
+        Expr::Ident(name) if ctx.enum_has_variant(enum_name, name) => {
+            Some(ctx.enum_variant_label(enum_name, name))
+        }
+        Expr::Ternary {
+            cond,
+            when_true,
+            when_false,
+        } => {
+            let cond = lower_parsed_expr(cond, ctx)?;
+            let when_true = lower_parsed_expr_for_enum_target(when_true, enum_name, ctx)?;
+            let when_false = lower_parsed_expr_for_enum_target(when_false, enum_name, ctx)?;
+            Some(format!("({cond} ? {when_true} : {when_false})"))
+        }
+        _ => lower_parsed_expr(expr, ctx),
     }
 }
 
@@ -934,6 +962,44 @@ mod tests {
         assert_eq!(
             emit_systemverilog(&module),
             include_str!("../../../tests/golden/ternary_lowering.sv")
+        );
+    }
+
+    #[test]
+    fn emits_enum_ternary_lowering_contract() {
+        let module = ravel_parser::parse_module(
+            r#"module EnumTernaryLowering {
+  input clk: clock;
+  input rst: reset;
+  input sel: bit;
+  output y: bit;
+
+  enum State {
+    Idle,
+    Busy,
+  }
+
+  reg state: State reset Idle;
+
+  seq on rising(clk) reset rst {
+    state := sel ? Busy : Idle;
+  }
+
+  drive y = sel;
+}
+"#,
+            "enum_ternary_lowering.rvl",
+        )
+        .expect("enum ternary lowering source should parse");
+        let diagnostics = ravel_check::check_module(&module);
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected checked enum ternary lowering before emission, got {diagnostics:#?}"
+        );
+        assert_eq!(
+            emit_systemverilog(&module),
+            include_str!("../../../tests/golden/enum_ternary_lowering.sv")
         );
     }
 

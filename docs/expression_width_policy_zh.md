@@ -145,6 +145,9 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
   `Bool` 语义，必须单独迁移并同步 examples / tests。
 - boolean operators 要求 `Bool` 或一位 signal；结果为 `Bool`。
 - ternary condition 要求 `Bool` 或一位 signal，两个分支类型必须一致。
+- enum register assignment target 下，ternary branches 可以是同一 enum type
+  的 variants 或 same-typed enum signals；这不支持 enum comparison、
+  multi-line chained ternary 或 arbitrary enum-valued expression inference。
 
 ## Diagnostics Code 规划
 

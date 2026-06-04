@@ -46,7 +46,10 @@ counter-class subset: `module`, ports, `reg reset`, `seq`, and `drive`.
   emitter, as are supported comparison expressions, ternary expressions, and
   boolean expressions, plus declared ready/valid stream fields and RHS
   `.fire` helper in the minimal passthrough slice, and the single-port sync
-  memory read/write slice.
+  memory read/write slice. Enum register assignment targets may use a
+  single-line ternary whose branches are variants or same-typed signals of the
+  target enum, but enum comparisons, multi-line chained ternaries, and
+  arbiter-scale FSM expressions are still outside the default profile.
   Non-stream field access and method calls have parser/unsupported diagnostic
   foundations, but memory method-call surface and arbitrary helper nesting are
   still outside the emitter gate.

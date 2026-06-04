@@ -225,11 +225,12 @@ uv run python -m unittest tests.python.test_diagnostics_coverage_matrix
 git diff --check
 ```
 
-### P8E-03 增加 enum-valued ternary expression typing slice
+### P8E-03 增加 enum-valued ternary expression typing slice（已完成）
 
 范围：
 
-- 在 parsed expression checker 中支持同一 enum type 的 ternary branches。
+- 在 parsed expression checker 中支持 enum register assignment target 下同一
+  enum type 的 ternary branches。
 - 不支持 multi-line ternary parsing、不支持 arbitrary FSM transition analysis、不支持
   `assert never` formal lowering。
 - 不把 `examples/fsm_arbiter.rvl` 毕业为 gate，除非后续 parser/emitter/golden
@@ -238,16 +239,15 @@ git diff --check
 验收：
 
 - checker unit tests 覆盖 enum-valued ternary accepted 和 branch mismatch errors。
-- emitter 对 enum-valued ternary 有 explicit lowering contract 或明确 unsupported
-  diagnostic。
+- emitter 对 enum-valued ternary assignment target 有 explicit lowering golden。
 - project status 仍区分 minimal FSM gates 和 arbiter-scale target。
 
 验证：
 
 ```bash
-cargo test -p ravel-check
-cargo test -p ravel-emit-sv
-cargo test -p ravel-cli --test diagnostics_json
+cargo test -p ravel-check accepts_enum_valued_ternary_assignment
+cargo test -p ravel-check reports_enum_valued_ternary_branch_mismatch
+cargo test -p ravel-emit-sv emits_enum_ternary_lowering_contract
 git diff --check
 ```
 

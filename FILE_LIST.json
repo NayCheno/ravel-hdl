@@ -340,6 +340,7 @@
     "tests/golden/counter.sv",
     "tests/golden/deep_nested_seq_when.sv",
     "tests/golden/direct_helper_lowering.sv",
+    "tests/golden/enum_ternary_lowering.sv",
     "tests/golden/format_counter.rvl",
     "tests/golden/format_deep_nested_seq_when.rvl",
     "tests/golden/format_fsm_memory.rvl",
@@ -389,5 +390,5 @@
     "tests/python/test_validation_doc.py",
     "uv.lock"
   ],
-  "count": 388
+  "count": 389
 }

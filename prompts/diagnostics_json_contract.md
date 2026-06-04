@@ -66,7 +66,7 @@ Current Phase 0 code taxonomy:
 | `RVL0612` | checker | binary arithmetic operands do not have matching integer types |
 | `RVL0613` | checker | comparison operands do not have matching integer types |
 | `RVL0614` | checker | ternary condition is not bool or one-bit |
-| `RVL0615` | checker | ternary branches do not have matching types |
+| `RVL0615` | checker | ternary branches do not have matching scalar or enum types |
 | `RVL0616` | checker | boolean operator operands are not bool or one-bit |
 | `RVL0620` | checker | identifier, helper-result, binary arithmetic result, comparison result, ternary result, or boolean result assignment type or width incompatibility |
 | `RVL0701` | checker | ready/valid stream field name is unknown |
