@@ -24,7 +24,7 @@
 - CLI JSON diagnostics test 或 golden fixture 覆盖 invalid behavior；
 - emitter 有 SystemVerilog golden 或明确说明该 task 不经过 SV emitter；
 - formatter 决策明确：支持 canonical rendering，或在同一切片中明确不支持；
-- docs/status 明确从 design target 升级到 limited/current support；
+- `docs/project_status_zh.md` 明确从 design target 升级到 limited/current support；
 - benchmark JSONL schema 如有新 status/field，必须同步文档和 Python tests；
 - advanced example 不再依赖未实现的其他 primitive。
 

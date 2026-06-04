@@ -412,7 +412,8 @@ git diff --check
 范围：
 
 - 规定一个 advanced example 何时可以从 design target 升级为 compiler gate。
-- 最低要求包括 parse/check tests、SV golden 或 simulation gate、docs/status 更新和 diagnostics behavior。
+- 最低要求包括 parse/check tests、SV golden 或 simulation gate、
+  `docs/project_status_zh.md` 更新和 diagnostics behavior。
 - 明确 benchmark JSONL status 不等价于语言支持声明。
 
 验收：

@@ -798,6 +798,31 @@ uv run python -m unittest tests.python.test_issue_backlog
 git diff --check
 ```
 
+### G-34 校验 project status 文档路径别名（已完成）
+
+范围：
+
+- 将文档中的旧 status 别名替换为真实权威路径
+  `docs/project_status_zh.md`。
+- 扩展 project status Python unittest，扫描 `docs/*.md`，禁止重新引入
+  不存在的 status 路径别名。
+- 不修改 compiler、examples、golden payload 或当前支持能力声明。
+
+验收：
+
+- 后续文档如果引用旧 status 路径别名而不是
+  `docs/project_status_zh.md`，Python unittest 会失败。
+- benchmark graduation、Phase 4 backlog 和 ready/valid slice plan 都指向同一个
+  project status 权威文件。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_project_status
+uv run python -m unittest tests.python.test_issue_backlog
+git diff --check
+```
+
 ## Phase 1：Parser / AST Hardening
 
 ### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态（已完成）

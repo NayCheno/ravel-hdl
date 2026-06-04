@@ -147,10 +147,11 @@ foundation 之上接入 field-level symbols、checker 和 lowering 测试。
   one-level seq `when` lowering；
 - CLI invalid test：advanced syntax outside the first slice still fails with
   diagnostics；
-- docs/status update：只把该最小 slice 标为 supported，不宣传 FIFO/pipeline。
+- `docs/project_status_zh.md` update：只把该最小 slice 标为 supported，不宣传 FIFO/pipeline。
 
 ## Graduation Rule
 
 `examples/ready_valid_pipeline.rvl` 或 `examples/sync_fifo.rvl` 只有在对应
-pipeline/FIFO 语义、SV golden 或 simulation gate、docs/status 更新和 diagnostics
+pipeline/FIFO 语义、SV golden 或 simulation gate、`docs/project_status_zh.md`
+更新和 diagnostics
 tests 都存在后，才能从 design target 升级为 current gate。
