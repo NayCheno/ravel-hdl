@@ -31,15 +31,15 @@ compiler, lint, and model metrics.
 Emits placeholder rows:
 
 ```json
-{"task_id": "counter_001", "status": "todo"}
+{"schema": "ravel.benchmark.result.v1", "task_id": "counter_001", "status": "todo"}
 ```
 
 ### `--mode check`
 
 Runs `ravel check --json` on each task's `source_path`. Rows include:
-
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
+| `schema` | string | yes | Always `"ravel.benchmark.result.v1"`. |
 | `task_id` | string | yes | From seed CSV. |
 | `status` | string | yes | `check_pass` / `check_failed` / `runner_failed` / `todo`. |
 | `category` | string | yes | From seed CSV. |
@@ -61,6 +61,7 @@ Live rows add to the check-mode fields:
 
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
+| `schema` | string | yes | Always `"ravel.benchmark.result.v1"`. |
 | `model` | string | yes | Model identifier from provider config. |
 | `temperature` | float | yes | Sampling temperature (0.0 for cold-start). |
 | `parse_ok` | boolean | yes | Did source parse to AST? |

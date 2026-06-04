@@ -204,6 +204,7 @@ def _find_linter(tool: str) -> bool:
 
 def _base_row(task: dict[str, str]) -> dict[str, object]:
     return {
+        "schema": "ravel.benchmark.result.v1",
         "task_id": task["task_id"],
         "category": task.get("category", ""),
         "name": task.get("name", ""),
