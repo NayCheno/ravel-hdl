@@ -39,6 +39,43 @@ BUILD = ROOT / "build" / "benchmarks"
 DEFAULT_TASKS = ROOT / "benchmarks" / "seed_tasks.csv"
 
 
+# ── metadata ────────────────────────────────────────────────────────
+
+
+def _git_commit() -> str:
+    try:
+        result = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            capture_output=True, text=True, check=True, cwd=ROOT,
+        )
+        return result.stdout.strip()
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        return "unknown"
+
+
+def _compiler_version() -> str:
+    try:
+        cargo_toml = ROOT / "Cargo.toml"
+        with open(cargo_toml, encoding="utf-8") as f:
+            for line in f:
+                if line.startswith("version"):
+                    return line.split("=")[1].strip().strip('"')
+    except (OSError, IndexError):
+        pass
+    return "unknown"
+
+
+def _prompt_hash(prompt_text: str) -> str:
+    import hashlib
+    return hashlib.sha256(prompt_text.encode("utf-8")).hexdigest()[:16]
+
+
+def _metadata_fields() -> dict[str, object]:
+    return {
+        "git_commit": _git_commit(),
+        "compiler_version": _compiler_version(),
+    }
+
 # ── configuration ──────────────────────────────────────────────────
 
 
@@ -363,7 +400,9 @@ def _live_generate_and_check(
             "model_calls": total_calls,
             "elapsed_ms": elapsed_ms,
             "source_path": source_path,
+            "prompt_hash": _prompt_hash(system_prompt + user_prompt),
         })
+        row.update(_metadata_fields())
     except Exception as exc:
         elapsed_ms = int((time.monotonic() - t0) * 1000)
         row.update({
@@ -371,6 +410,7 @@ def _live_generate_and_check(
             "error": str(exc),
             "elapsed_ms": elapsed_ms,
         })
+        row.update(_metadata_fields())
 
     return row
 
@@ -440,16 +480,21 @@ def main() -> None:
                 with open(args.output, "a", encoding="utf-8") as f:
                     f.write(line + "\n")
             else:
-                print(line)
+                print(line, flush=True)
+        return
 
-    if not (args.mode == "live" and args.output):
-        for row in rows:
-            if args.output:
-                with open(args.output, "a", encoding="utf-8") as f:
-                    f.write(json.dumps(row, sort_keys=True) + "\n")
-            else:
-                print(json.dumps(row, sort_keys=True))
+    # Compute metadata once for all rows
+    meta = _metadata_fields()
+    for row in rows:
+        row.update(meta)
 
+    for row in rows:
+        line = json.dumps(row, sort_keys=True)
+        if args.output:
+            with open(args.output, "a", encoding="utf-8") as f:
+                f.write(line + "\n")
+        else:
+            print(line, flush=True)
 
 if __name__ == "__main__":
     main()

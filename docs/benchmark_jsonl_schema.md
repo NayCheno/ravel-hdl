@@ -51,6 +51,8 @@ Runs `ravel check --json` on each task's `source_path`. Rows include:
 | `diagnostic_codes` | array | yes | Diagnostic code strings. |
 | `diagnostic_count` | integer | yes | Number of diagnostics. |
 | `error` | string | on failure | Runner failure reason. |
+| `git_commit` | string | yes | Git HEAD commit hash. |
+| `compiler_version` | string | yes | Compiler version from Cargo.toml. |
 
 ### `--mode live`
 
@@ -77,7 +79,9 @@ Live rows add to the check-mode fields:
 | `elapsed_ms` | integer | yes | Wall-clock time for this task. |
 | `source_path` | string | yes | Path to generated source under build/benchmarks/. |
 | `error` | string | on failure | Runner failure reason. |
-
+| `prompt_hash` | string | on live | SHA-256 hash of system + user prompt (first 16 hex chars). |
+| `git_commit` | string | yes | Git HEAD commit hash. |
+| `compiler_version` | string | yes | Compiler version from Cargo.toml. |
 ## Status Values
 
 | Status | Meaning |
