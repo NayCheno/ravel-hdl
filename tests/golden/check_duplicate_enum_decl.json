@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0101",
+      "hint": "First enum declaration appears near line 2.",
+      "message": "duplicate enum declaration of `State`",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/duplicate_enum_decl.rvl",
+        "line": 6,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}

@@ -27,7 +27,8 @@
 
 - 更深 nested `when`；
 - `match` / FSM dispatch；
-- enum/state checker semantics 和 SV enum lowering；
+- remaining enum/state transition semantics、RHS enum literal assignment 和 SV
+  enum lowering；
 - `else if`；
 - `comb` 或 module scope 中的 `when`；
 - ready/valid pipeline/FIFO scheduling 或 memory method-call control semantics。

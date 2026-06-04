@@ -1,0 +1,9 @@
+module DuplicateEnumVariant {
+  enum State {
+    Idle,
+    Idle,
+  }
+
+  output y: bit;
+  drive y = 0;
+}

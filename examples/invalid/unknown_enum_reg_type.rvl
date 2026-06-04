@@ -1,0 +1,6 @@
+module UnknownEnumRegType {
+  output y: bit;
+  reg state: MissingState reset Idle;
+
+  drive y = 0;
+}

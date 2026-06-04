@@ -1,0 +1,12 @@
+module DuplicateEnumDecl {
+  enum State {
+    Idle,
+  }
+
+  enum State {
+    Busy,
+  }
+
+  output y: bit;
+  drive y = 0;
+}

@@ -1,0 +1,11 @@
+module BadEnumResetVariant {
+  enum State {
+    Idle,
+    Busy,
+  }
+
+  output y: bit;
+  reg state: State reset Done;
+
+  drive y = 0;
+}

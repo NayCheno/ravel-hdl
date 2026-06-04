@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0103",
+      "hint": "Declare `enum MissingState { ... }` before using it as a register type.",
+      "message": "register `state` uses unknown enum type `MissingState`",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/unknown_enum_reg_type.rvl",
+        "line": 3,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}

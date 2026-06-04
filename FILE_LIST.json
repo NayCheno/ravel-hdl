@@ -77,6 +77,7 @@
     "examples/fsm_minimal.rvl",
     "examples/guarded_sync_memory.rvl",
     "examples/invalid/bad_clock_type.rvl",
+    "examples/invalid/bad_enum_reset_variant.rvl",
     "examples/invalid/bad_reg_assignment.rvl",
     "examples/invalid/bad_reset_type.rvl",
     "examples/invalid/bad_seq_when_condition.rvl",
@@ -99,6 +100,8 @@
     "examples/invalid/drive_register.rvl",
     "examples/invalid/drive_undeclared.rvl",
     "examples/invalid/duplicate_drive.rvl",
+    "examples/invalid/duplicate_enum_decl.rvl",
+    "examples/invalid/duplicate_enum_variant.rvl",
     "examples/invalid/duplicate_ready_valid_drive.rvl",
     "examples/invalid/duplicate_seq_assignment.rvl",
     "examples/invalid/duplicate_symbol.rvl",
@@ -130,6 +133,7 @@
     "examples/invalid/ternary_condition_type_mismatch.rvl",
     "examples/invalid/ternary_literal_overflow.rvl",
     "examples/invalid/undeclared_rhs_symbol.rvl",
+    "examples/invalid/unknown_enum_reg_type.rvl",
     "examples/invalid/unknown_ready_valid_field.rvl",
     "examples/invalid/unknown_sync_memory.rvl",
     "examples/invalid/unsupported_enum_decl.rvl",
@@ -184,6 +188,7 @@
     "tests/golden/binary_helper_lowering.sv",
     "tests/golden/boolean_lowering.sv",
     "tests/golden/check_bad_clock_type.json",
+    "tests/golden/check_bad_enum_reset_variant.json",
     "tests/golden/check_bad_reg_assignment.json",
     "tests/golden/check_bad_reset_type.json",
     "tests/golden/check_bad_seq_when_condition.json",
@@ -207,6 +212,8 @@
     "tests/golden/check_drive_register.json",
     "tests/golden/check_drive_undeclared.json",
     "tests/golden/check_duplicate_drive.json",
+    "tests/golden/check_duplicate_enum_decl.json",
+    "tests/golden/check_duplicate_enum_variant.json",
     "tests/golden/check_duplicate_ready_valid_drive.json",
     "tests/golden/check_duplicate_seq_assignment.json",
     "tests/golden/check_duplicate_symbol.json",
@@ -251,6 +258,7 @@
     "tests/golden/check_ternary_condition_type_mismatch.json",
     "tests/golden/check_ternary_literal_overflow.json",
     "tests/golden/check_undeclared_rhs_symbol.json",
+    "tests/golden/check_unknown_enum_reg_type.json",
     "tests/golden/check_unknown_ready_valid_field.json",
     "tests/golden/check_unknown_sync_memory.json",
     "tests/golden/check_unsupported_enum_decl_parse_error.json",
@@ -303,5 +311,5 @@
     "tests/python/test_validation_doc.py",
     "uv.lock"
   ],
-  "count": 302
+  "count": 310
 }

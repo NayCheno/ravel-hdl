@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
-use ravel_ast::{BinaryOp, Direction, Expr, Module, TargetRef, Type, UnaryOp};
+use ravel_ast::{BinaryOp, Direction, EnumDecl, Expr, Module, TargetRef, Type, UnaryOp};
 use ravel_diagnostics::Diagnostic;
 use ravel_span::Span;
 
@@ -25,6 +25,13 @@ struct Symbol {
 struct MemoryInfo {
     elem_ty: Type,
     depth: u32,
+}
+
+#[derive(Clone, Debug)]
+struct EnumInfo {
+    span: Span,
+    variants: HashMap<String, Span>,
+    variant_order: Vec<String>,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -68,6 +75,7 @@ pub fn check_module(module: &Module) -> Vec<Diagnostic> {
         symbols: HashMap::new(),
         stream_names: HashSet::new(),
         memories: HashMap::new(),
+        enum_types: HashMap::new(),
         diagnostics: Vec::new(),
     };
     cx.collect_symbols(module);
@@ -86,11 +94,14 @@ struct Checker {
     symbols: HashMap<String, Symbol>,
     stream_names: HashSet<String>,
     memories: HashMap<String, MemoryInfo>,
+    enum_types: HashMap<String, EnumInfo>,
     diagnostics: Vec<Diagnostic>,
 }
 
 impl Checker {
     fn collect_symbols(&mut self, module: &Module) {
+        self.collect_enums(module);
+
         for port in &module.ports {
             let kind = match port.direction {
                 Direction::Input => SymbolKind::Input,
@@ -179,6 +190,7 @@ impl Checker {
                 .with_hint("Use `reg name: type reset value;`.");
             }
             self.check_reset_literal_fit(&reg.name, &reg.ty, &reg.reset, &reg.span);
+            self.check_reg_enum_reset(reg);
             self.define(
                 reg.name.clone(),
                 Symbol {
@@ -188,6 +200,94 @@ impl Checker {
                 },
             );
         }
+    }
+
+    fn collect_enums(&mut self, module: &Module) {
+        for enum_decl in &module.enums {
+            self.define_enum(enum_decl);
+        }
+    }
+
+    fn define_enum(&mut self, enum_decl: &EnumDecl) {
+        if let Some(previous_line) = self
+            .enum_types
+            .get(&enum_decl.name)
+            .map(|previous| previous.span.line)
+        {
+            self.error(
+                "RVL0101",
+                format!("duplicate enum declaration of `{}`", enum_decl.name),
+                Some(enum_decl.span.clone()),
+            )
+            .with_hint(format!(
+                "First enum declaration appears near line {}.",
+                previous_line
+            ));
+            return;
+        }
+
+        let mut variants: HashMap<String, Span> = HashMap::new();
+        let mut variant_order = Vec::new();
+        for variant in &enum_decl.variants {
+            if let Some(previous) = variants.get(&variant.name) {
+                self.error(
+                    "RVL0101",
+                    format!(
+                        "duplicate enum variant `{}::{}`",
+                        enum_decl.name, variant.name
+                    ),
+                    Some(variant.span.clone()),
+                )
+                .with_hint(format!(
+                    "First variant appears near line {}.",
+                    previous.line
+                ));
+                continue;
+            }
+            variants.insert(variant.name.clone(), variant.span.clone());
+            variant_order.push(variant.name.clone());
+        }
+
+        self.enum_types.insert(
+            enum_decl.name.clone(),
+            EnumInfo {
+                span: enum_decl.span.clone(),
+                variants,
+                variant_order,
+            },
+        );
+    }
+
+    fn check_reg_enum_reset(&mut self, reg: &ravel_ast::Reg) {
+        let Type::Custom(enum_name) = &reg.ty else {
+            return;
+        };
+        let Some(enum_info) = self.enum_types.get(enum_name) else {
+            self.error(
+                "RVL0103",
+                format!(
+                    "register `{}` uses unknown enum type `{}`",
+                    reg.name, enum_name
+                ),
+                Some(reg.span.clone()),
+            )
+            .with_hint(format!(
+                "Declare `enum {enum_name} {{ ... }}` before using it as a register type."
+            ));
+            return;
+        };
+
+        let reset = reg.reset.trim();
+        if enum_info.variants.contains_key(reset) {
+            return;
+        }
+        let variants = enum_info.variant_order.join(", ");
+        self.error(
+            "RVL0104",
+            format!("reset value `{reset}` is not a variant of enum `{enum_name}`"),
+            Some(reg.span.clone()),
+        )
+        .with_hint(format!("Use one of: {variants}."));
     }
 
     fn check_memory_decl(&mut self, memory: &ravel_ast::MemoryDecl) {
@@ -2231,6 +2331,98 @@ mod tests {
             diagnostics.is_empty(),
             "expected no diagnostics, got {diagnostics:#?}"
         );
+    }
+
+    #[test]
+    fn accepts_enum_reg_reset_variant() {
+        let diagnostics = diagnostics_for(
+            r#"
+module EnumStateReset {
+  enum State {
+    Idle,
+    Busy,
+  }
+
+  output y: bit;
+  reg state: State reset Idle;
+
+  drive y = 0;
+}
+"#,
+        );
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected enum reset variant to check, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_duplicate_enum_declarations_and_variants() {
+        let duplicate_enum = diagnostics_for(
+            r#"
+module DuplicateEnumDecl {
+  enum State {
+    Idle,
+  }
+
+  enum State {
+    Busy,
+  }
+
+  output y: bit;
+  drive y = 0;
+}
+"#,
+        );
+        assert!(codes(&duplicate_enum).contains(&"RVL0101"));
+
+        let duplicate_variant = diagnostics_for(
+            r#"
+module DuplicateEnumVariant {
+  enum State {
+    Idle,
+    Idle,
+  }
+
+  output y: bit;
+  drive y = 0;
+}
+"#,
+        );
+        assert!(codes(&duplicate_variant).contains(&"RVL0101"));
+    }
+
+    #[test]
+    fn reports_enum_reg_type_and_reset_errors() {
+        let unknown_type = diagnostics_for(
+            r#"
+module UnknownEnumRegType {
+  output y: bit;
+  reg state: MissingState reset Idle;
+
+  drive y = 0;
+}
+"#,
+        );
+        assert!(codes(&unknown_type).contains(&"RVL0103"));
+
+        let bad_reset = diagnostics_for(
+            r#"
+module BadEnumResetVariant {
+  enum State {
+    Idle,
+    Busy,
+  }
+
+  output y: bit;
+  reg state: State reset Done;
+
+  drive y = 0;
+}
+"#,
+        );
+        assert!(codes(&bad_reset).contains(&"RVL0104"));
     }
 
     #[test]

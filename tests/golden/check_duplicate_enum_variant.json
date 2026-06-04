@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0101",
+      "hint": "First variant appears near line 3.",
+      "message": "duplicate enum variant `State::Idle`",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/duplicate_enum_variant.rvl",
+        "line": 4,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}

@@ -48,7 +48,7 @@ Current Phase 0 code taxonomy:
 | `RVL0007` | parser | sequential `match` block is unsupported |
 | `RVL0008` | parser | top-level enum declarations are unsupported; module-scope enum skeletons parse but are not FSM semantics |
 | `RVL0009` | parser | unterminated enum block |
-| `RVL0101`-`RVL0102` | checker | declaration and reset declaration errors |
+| `RVL0101`-`RVL0104` | checker | declaration, reset declaration, and enum/state declaration errors |
 | `RVL0201`-`RVL0205` | checker | module-scope `drive` and output-drive errors |
 | `RVL0301`-`RVL0308` | checker | sequential block clock/reset and `:=` assignment errors |
 | `RVL0310` | checker | sequential `when` condition is not bool or one-bit |

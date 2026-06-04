@@ -329,9 +329,11 @@ uv run python -m unittest tests.python.test_file_list
      `cargo test -p ravel-cli --test cli`、
      `cargo test -p ravel-cli --test diagnostics_json`。
 
-2. P7D-03b：Enum/state checker semantics。
+2. P7D-03b：Enum/state checker semantics（部分完成）。
    - 检查 duplicate enum、duplicate variant、unknown state type、reset variant
-     不存在、state register assignment compatibility。
+     不存在已完成，覆盖 `RVL0101` / `RVL0103` / `RVL0104`。
+   - state register assignment compatibility、RHS enum literal typing 和 variant
+     reference suppression 仍未完成，需要独立 P7D-03b2 切片。
    - 不解析 `match`；`examples/fsm_minimal.rvl` 仍必须停在 `RVL0007`。
    - 新增 checker code 前必须同步 diagnostics matrix、prompt contract、
      invalid fixtures 和 CLI JSON goldens。

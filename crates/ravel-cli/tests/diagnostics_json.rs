@@ -327,8 +327,20 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_duplicate_sync_memory_operation.json"),
         ),
         (
+            "examples/invalid/duplicate_enum_decl.rvl",
+            include_str!("../../../tests/golden/check_duplicate_enum_decl.json"),
+        ),
+        (
+            "examples/invalid/duplicate_enum_variant.rvl",
+            include_str!("../../../tests/golden/check_duplicate_enum_variant.json"),
+        ),
+        (
             "examples/invalid/bad_seq_when_condition.rvl",
             include_str!("../../../tests/golden/check_bad_seq_when_condition.json"),
+        ),
+        (
+            "examples/invalid/bad_enum_reset_variant.rvl",
+            include_str!("../../../tests/golden/check_bad_enum_reset_variant.json"),
         ),
         (
             "examples/invalid/unsupported_enum_decl.rvl",
@@ -455,6 +467,10 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_unsupported_ready_valid_fire.json"),
         ),
         (
+            "examples/invalid/unknown_enum_reg_type.rvl",
+            include_str!("../../../tests/golden/check_unknown_enum_reg_type.json"),
+        ),
+        (
             "examples/fsm_arbiter.rvl",
             include_str!("../../../tests/golden/check_fsm_arbiter_parse_error.json"),
         ),
@@ -532,6 +548,60 @@ fn empty_reset_json_preserves_source_span_and_hint() {
     assert!(normalized_path(&span["file"]).ends_with("examples/invalid/empty_reset.rvl"));
     assert_eq!(span["line"], 6);
     assert_eq!(span["column"], 1);
+}
+
+#[test]
+fn enum_declaration_diagnostics_json_preserve_spans_and_hints() {
+    let cases = [
+        (
+            "examples/invalid/duplicate_enum_decl.rvl",
+            "RVL0101",
+            6,
+            "duplicate enum declaration of `State`",
+            "First enum declaration appears near line 2.",
+        ),
+        (
+            "examples/invalid/duplicate_enum_variant.rvl",
+            "RVL0101",
+            4,
+            "duplicate enum variant `State::Idle`",
+            "First variant appears near line 3.",
+        ),
+        (
+            "examples/invalid/unknown_enum_reg_type.rvl",
+            "RVL0103",
+            3,
+            "register `state` uses unknown enum type `MissingState`",
+            "Declare `enum MissingState { ... }` before using it as a register type.",
+        ),
+        (
+            "examples/invalid/bad_enum_reset_variant.rvl",
+            "RVL0104",
+            8,
+            "reset value `Done` is not a variant of enum `State`",
+            "Use one of: Idle, Busy.",
+        ),
+    ];
+
+    for (path, expected_code, expected_line, expected_message, expected_hint) in cases {
+        let payload = payload_for_relative(path);
+
+        assert_check_payload_contract(&payload, false);
+        let diagnostic = &payload["diagnostics"][0];
+        assert_eq!(diagnostic["code"], expected_code, "fixture: {path}");
+        assert_eq!(diagnostic["severity"], "Error", "fixture: {path}");
+        assert_eq!(diagnostic["message"], expected_message, "fixture: {path}");
+        assert_eq!(diagnostic["hint"], expected_hint, "fixture: {path}");
+
+        let span = &diagnostic["span"];
+        assert!(
+            span.is_object(),
+            "{expected_code} should include a source span"
+        );
+        assert!(normalized_path(&span["file"]).ends_with(path));
+        assert_eq!(span["line"], expected_line);
+        assert_eq!(span["column"], 1);
+    }
 }
 
 #[test]
@@ -1857,6 +1927,8 @@ fn checker_json_covers_current_code_taxonomy() {
     let cases = [
         ("examples/invalid/duplicate_symbol.rvl", "RVL0101"),
         ("examples/invalid/empty_reset.rvl", "RVL0102"),
+        ("examples/invalid/unknown_enum_reg_type.rvl", "RVL0103"),
+        ("examples/invalid/bad_enum_reset_variant.rvl", "RVL0104"),
         ("examples/invalid/missing_drive.rvl", "RVL0201"),
         ("examples/invalid/drive_input.rvl", "RVL0202"),
         ("examples/invalid/duplicate_drive.rvl", "RVL0203"),

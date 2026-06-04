@@ -60,8 +60,10 @@ Checker taxonomy smoke test 也会被检查为覆盖本矩阵的 checker code �
 
 | Code | Meaning | Representative fixture | Golden payload | Additional owning tests |
 | --- | --- | --- | --- | --- |
-| `RVL0101` | duplicate declaration | `examples/invalid/duplicate_symbol.rvl` | `tests/golden/check_duplicate_symbol.json` | `duplicate_symbol_json_preserves_source_span_and_hint`; checker duplicate-symbol unit test |
+| `RVL0101` | duplicate declaration | `examples/invalid/duplicate_symbol.rvl`; `examples/invalid/duplicate_enum_decl.rvl`; `examples/invalid/duplicate_enum_variant.rvl` | `tests/golden/check_duplicate_symbol.json`; `tests/golden/check_duplicate_enum_decl.json`; `tests/golden/check_duplicate_enum_variant.json` | `duplicate_symbol_json_preserves_source_span_and_hint`; `enum_declaration_diagnostics_json_preserve_spans_and_hints`; checker duplicate-symbol and enum declaration unit tests |
 | `RVL0102` | register reset value is empty | `examples/invalid/empty_reset.rvl` | `tests/golden/check_empty_reset.json` | `empty_reset_json_preserves_source_span_and_hint` |
+| `RVL0103` | register uses unknown enum type | `examples/invalid/unknown_enum_reg_type.rvl` | `tests/golden/check_unknown_enum_reg_type.json` | `enum_declaration_diagnostics_json_preserve_spans_and_hints`; checker enum declaration unit tests |
+| `RVL0104` | enum register reset value is not a declared variant | `examples/invalid/bad_enum_reset_variant.rvl` | `tests/golden/check_bad_enum_reset_variant.json` | `enum_declaration_diagnostics_json_preserve_spans_and_hints`; checker enum declaration unit tests |
 | `RVL0201` | output is not driven | `examples/invalid/missing_drive.rvl` | `tests/golden/check_missing_drive.json` | `missing_drive_json_uses_spanless_diagnostic_shape` |
 | `RVL0202` | module-scope `drive` targets an input | `examples/invalid/drive_input.rvl` | `tests/golden/check_drive_input.json` | `drive_target_diagnostics_json_preserve_assignment_spans_and_hints` |
 | `RVL0203` | module-scope target is driven more than once | `examples/invalid/duplicate_drive.rvl` | `tests/golden/check_duplicate_drive.json` | `drive_target_diagnostics_json_preserve_assignment_spans_and_hints` |
