@@ -1,0 +1,25 @@
+module UnsupportedSeqMatchDuplicateLabel {
+  input clk: clock;
+  input rst: reset;
+  output y: bit;
+
+  enum State {
+    Idle,
+    Busy,
+  }
+
+  reg state: State reset Idle;
+
+  seq on rising(clk) reset rst {
+    match state {
+      Idle => {
+        state := Busy;
+      }
+      Idle => {
+        state := Idle;
+      }
+    }
+  }
+
+  drive y = 0;
+}

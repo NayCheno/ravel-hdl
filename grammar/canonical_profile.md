@@ -19,9 +19,10 @@ counter-class subset: `module`, ports, `reg reset`, `seq`, and `drive`.
 - Module-scope `enum` declarations and well-formed sequential `match` blocks
   are parser/AST/formatter skeletons for future FSM work. They are visible in
   `ast-json`; the checker only covers enum declaration/reset/direct assignment
-  diagnostics and rejects parsed `match` skeletons with `RVL0309`, while the
-  emitter does not lower enum or match constructs. Do not generate enum/state
-  declarations or `match` by default.
+  diagnostics plus `match` subject/case-label diagnostics. Structurally valid
+  parsed `match` skeletons still stop at `RVL0309`, while the emitter does not
+  lower enum or match constructs. Do not generate enum/state declarations or
+  `match` by default.
 - Function-style expressions such as `zext(...)`, `sext(...)`, and `trunc(...)`
   are the current limited expression style, not a full expression language. The
   current checker validates their call shape, operand types, and

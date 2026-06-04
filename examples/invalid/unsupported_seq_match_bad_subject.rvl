@@ -1,0 +1,18 @@
+module UnsupportedSeqMatchBadSubject {
+  input clk: clock;
+  input rst: reset;
+  input state: u2;
+  output y: bit;
+
+  reg r: bit reset 0;
+
+  seq on rising(clk) reset rst {
+    match state {
+      default => {
+        r := 0;
+      }
+    }
+  }
+
+  drive y = r;
+}

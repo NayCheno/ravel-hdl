@@ -383,6 +383,18 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_unsupported_seq_match_skeleton.json"),
         ),
         (
+            "examples/invalid/unsupported_seq_match_bad_subject.rvl",
+            include_str!("../../../tests/golden/check_unsupported_seq_match_bad_subject.json"),
+        ),
+        (
+            "examples/invalid/unsupported_seq_match_unknown_label.rvl",
+            include_str!("../../../tests/golden/check_unsupported_seq_match_unknown_label.json"),
+        ),
+        (
+            "examples/invalid/unsupported_seq_match_duplicate_label.rvl",
+            include_str!("../../../tests/golden/check_unsupported_seq_match_duplicate_label.json"),
+        ),
+        (
             "examples/invalid/unsupported_seq_when_else.rvl",
             include_str!("../../../tests/golden/check_unsupported_seq_when_else_parse_error.json"),
         ),
@@ -1854,6 +1866,53 @@ fn seq_match_skeleton_json_reports_check_phase_gate() {
 }
 
 #[test]
+fn seq_match_semantic_diagnostics_json_preserve_spans_and_hints() {
+    let cases = [
+        (
+            "examples/invalid/unsupported_seq_match_bad_subject.rvl",
+            "RVL0311",
+            10,
+            "match subject `state` must be an enum register, got input of type u2",
+            "Declare the subject with `reg state: State reset Variant;`.",
+        ),
+        (
+            "examples/invalid/unsupported_seq_match_unknown_label.rvl",
+            "RVL0312",
+            15,
+            "match case label `Done` is not a variant of enum `State`",
+            "Use one of: Idle, Busy; or `default`.",
+        ),
+        (
+            "examples/invalid/unsupported_seq_match_duplicate_label.rvl",
+            "RVL0313",
+            18,
+            "duplicate match case label `Idle`",
+            "Previous `Idle` case appears near line 15.",
+        ),
+    ];
+
+    for (path, expected_code, expected_line, expected_message, expected_hint) in cases {
+        let payload = payload_for_relative(path);
+
+        assert_check_payload_contract(&payload, false);
+        let diagnostic = &payload["diagnostics"][0];
+        assert_eq!(diagnostic["code"], expected_code, "fixture: {path}");
+        assert_eq!(diagnostic["severity"], "Error", "fixture: {path}");
+        assert_eq!(diagnostic["message"], expected_message, "fixture: {path}");
+        assert_eq!(diagnostic["hint"], expected_hint, "fixture: {path}");
+
+        let span = &diagnostic["span"];
+        assert!(
+            span.is_object(),
+            "{expected_code} should include a source span"
+        );
+        assert!(normalized_path(&span["file"]).ends_with(path));
+        assert_eq!(span["line"], expected_line);
+        assert_eq!(span["column"], 1);
+    }
+}
+
+#[test]
 fn unsupported_seq_control_blocks_report_parse_diagnostics() {
     let cases = [
         (
@@ -1990,6 +2049,18 @@ fn checker_json_covers_current_code_taxonomy() {
             "RVL0309",
         ),
         ("examples/invalid/bad_seq_when_condition.rvl", "RVL0310"),
+        (
+            "examples/invalid/unsupported_seq_match_bad_subject.rvl",
+            "RVL0311",
+        ),
+        (
+            "examples/invalid/unsupported_seq_match_unknown_label.rvl",
+            "RVL0312",
+        ),
+        (
+            "examples/invalid/unsupported_seq_match_duplicate_label.rvl",
+            "RVL0313",
+        ),
         ("examples/invalid/comb_output_target.rvl", "RVL0401"),
         ("examples/invalid/comb_register_target.rvl", "RVL0402"),
         ("examples/invalid/comb_input_target.rvl", "RVL0403"),

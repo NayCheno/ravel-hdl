@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0313",
+      "hint": "Previous `Idle` case appears near line 15.",
+      "message": "duplicate match case label `Idle`",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/unsupported_seq_match_duplicate_label.rvl",
+        "line": 18,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}

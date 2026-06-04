@@ -1,0 +1,22 @@
+module UnsupportedSeqMatchUnknownLabel {
+  input clk: clock;
+  input rst: reset;
+  output y: bit;
+
+  enum State {
+    Idle,
+    Busy,
+  }
+
+  reg state: State reset Idle;
+
+  seq on rising(clk) reset rst {
+    match state {
+      Done => {
+        state := Idle;
+      }
+    }
+  }
+
+  drive y = 0;
+}

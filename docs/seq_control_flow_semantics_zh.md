@@ -214,11 +214,13 @@ formatter、SystemVerilog emitter、CLI/golden tests、diagnostics matrix 和状
 ## `match` / FSM Graduation Criteria
 
 Sequential `match` 和 FSM 专用语义仍是后续研究目标。当前 parser/AST/formatter
-只接受 well-formed skeleton，checker 用 `RVL0309` 拒绝
-`examples/fsm_minimal.rvl`；malformed/unsupported match syntax 继续用 `RVL0007`
-锁定 `examples/invalid/unsupported_seq_match.rvl`。module-scope enum declaration
-目前只是 parser/AST/formatter skeleton；top-level enum declaration 继续用
-`RVL0008` 拒绝，advanced `examples/fsm_arbiter.rvl` 仍不是 pass gate。
+只接受 well-formed skeleton；checker 先用 `RVL0311`-`RVL0313` 覆盖 subject
+必须是已声明 enum register、case label 必须属于该 enum、case/default 不得重复等
+结构性错误，结构合法后仍用 `RVL0309` 拒绝 `examples/fsm_minimal.rvl`。
+malformed/unsupported match syntax 继续用 `RVL0007` 锁定
+`examples/invalid/unsupported_seq_match.rvl`。module-scope enum declaration 目前只是
+parser/AST/formatter skeleton；top-level enum declaration 继续用 `RVL0008` 拒绝，
+advanced `examples/fsm_arbiter.rvl` 仍不是 pass gate。
 
 ### Future Concrete Syntax Sketch
 
@@ -312,9 +314,10 @@ seq on rising(clk) reset rst {
 - dangling `else`；
 - `else` 不紧跟一个刚闭合的 supported sequential `when`。
 
-`RVL0007` 当前保留给 malformed/unsupported sequential `match` syntax；
-well-formed parsed match skeleton 用 `RVL0309` 在 checker 阶段拒绝，直到
-`match` / FSM checker/emitter/golden tests 全部落地。
+`RVL0007` 当前保留给 malformed/unsupported sequential `match` syntax。
+`RVL0311`-`RVL0313` 覆盖 parsed `match` subject 和 case-label 结构性错误；
+well-formed parsed match skeleton 仍用 `RVL0309` 在 checker 阶段拒绝，直到
+executable `match` / FSM checker/emitter/golden tests 全部落地。
 
 `RVL0008` 当前保留给 unsupported top-level enum declaration；module-scope enum
 declaration skeleton 已进入 parser/AST/formatter；checker 只覆盖 enum declaration、

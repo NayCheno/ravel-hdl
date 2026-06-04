@@ -53,6 +53,7 @@ Current Phase 0 code taxonomy:
 | `RVL0301`-`RVL0308` | checker | sequential block clock/reset and `:=` assignment errors |
 | `RVL0309` | checker | parsed sequential `match` skeleton is not supported by checker/emitter semantics |
 | `RVL0310` | checker | sequential `when` condition is not bool or one-bit |
+| `RVL0311`-`RVL0313` | checker | parsed sequential `match` subject and case-label diagnostics before executable FSM semantics |
 | `RVL0401`-`RVL0405` | checker | limited `comb` assignment errors |
 | `RVL0501` | checker | RHS undeclared symbol reference; parsed RHS refs are used when available, with raw scanner fallback |
 | `RVL0601` | checker | parsed width helper call shape errors for `zext` / `sext` / `trunc` |

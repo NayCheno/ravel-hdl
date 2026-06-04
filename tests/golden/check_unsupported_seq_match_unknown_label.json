@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0312",
+      "hint": "Use one of: Idle, Busy; or `default`.",
+      "message": "match case label `Done` is not a variant of enum `State`",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/unsupported_seq_match_unknown_label.rvl",
+        "line": 15,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}

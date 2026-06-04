@@ -428,6 +428,17 @@ impl Checker {
     fn check_seq_matches(&mut self, module: &Module) {
         for seq in &module.seqs {
             for seq_match in &seq.matches {
+                let mut has_structural_error = false;
+                if let Some(enum_name) = self.check_seq_match_subject(seq_match) {
+                    has_structural_error |= self.check_seq_match_arms(seq_match, &enum_name);
+                } else {
+                    has_structural_error = true;
+                }
+
+                if has_structural_error {
+                    continue;
+                }
+
                 self.error(
                     "RVL0309",
                     format!(
@@ -441,6 +452,123 @@ impl Checker {
                 );
             }
         }
+    }
+
+    fn check_seq_match_subject(&mut self, seq_match: &ravel_ast::SeqMatch) -> Option<String> {
+        let Some(symbol) = self.symbols.get(&seq_match.subject).cloned() else {
+            self.error(
+                "RVL0311",
+                format!("match subject `{}` is not declared", seq_match.subject),
+                Some(seq_match.span.clone()),
+            )
+            .with_hint("Match subjects must be declared enum-typed registers.");
+            return None;
+        };
+
+        if symbol.kind != SymbolKind::Reg {
+            self.error(
+                "RVL0311",
+                format!(
+                    "match subject `{}` must be an enum register, got {} of type {}",
+                    seq_match.subject,
+                    symbol_kind_label(&symbol.kind),
+                    type_label(&symbol.ty)
+                ),
+                Some(seq_match.span.clone()),
+            )
+            .with_hint("Declare the subject with `reg state: State reset Variant;`.");
+            return None;
+        }
+
+        let Type::Custom(enum_name) = &symbol.ty else {
+            self.error(
+                "RVL0311",
+                format!(
+                    "match subject `{}` must be an enum register, got type {}",
+                    seq_match.subject,
+                    type_label(&symbol.ty)
+                ),
+                Some(seq_match.span.clone()),
+            )
+            .with_hint("Use a register whose type names a declared enum.");
+            return None;
+        };
+        let enum_name = enum_name.clone();
+
+        if self.enum_types.contains_key(&enum_name) {
+            Some(enum_name)
+        } else {
+            self.error(
+                "RVL0311",
+                format!(
+                    "match subject `{}` uses unknown enum type `{}`",
+                    seq_match.subject, enum_name
+                ),
+                Some(seq_match.span.clone()),
+            )
+            .with_hint(format!(
+                "Declare `enum {enum_name} {{ ... }}` before matching on `{}`.",
+                seq_match.subject
+            ));
+            None
+        }
+    }
+
+    fn check_seq_match_arms(&mut self, seq_match: &ravel_ast::SeqMatch, enum_name: &str) -> bool {
+        let mut has_error = false;
+        let mut seen_labels: HashMap<String, Span> = HashMap::new();
+        let mut seen_default: Option<Span> = None;
+
+        for arm in &seq_match.arms {
+            if arm.is_default {
+                if let Some(previous) = &seen_default {
+                    self.error(
+                        "RVL0313",
+                        "duplicate match default branch",
+                        Some(arm.span.clone()),
+                    )
+                    .with_hint(format!(
+                        "Previous default branch appears near line {}.",
+                        previous.line
+                    ));
+                    has_error = true;
+                } else {
+                    seen_default = Some(arm.span.clone());
+                }
+                continue;
+            }
+
+            if let Some(previous) = seen_labels.get(&arm.label) {
+                self.error(
+                    "RVL0313",
+                    format!("duplicate match case label `{}`", arm.label),
+                    Some(arm.span.clone()),
+                )
+                .with_hint(format!(
+                    "Previous `{}` case appears near line {}.",
+                    arm.label, previous.line
+                ));
+                has_error = true;
+                continue;
+            }
+            seen_labels.insert(arm.label.clone(), arm.span.clone());
+
+            if !self.enum_has_variant(enum_name, &arm.label) {
+                let variants = self.enum_variant_list(enum_name);
+                self.error(
+                    "RVL0312",
+                    format!(
+                        "match case label `{}` is not a variant of enum `{}`",
+                        arm.label, enum_name
+                    ),
+                    Some(arm.span.clone()),
+                )
+                .with_hint(format!("Use one of: {variants}; or `default`."));
+                has_error = true;
+            }
+        }
+
+        has_error
     }
 
     fn collect_seq_when_owners(&mut self, when: &ravel_ast::SeqWhen) -> OwnerSet {
@@ -2455,6 +2583,17 @@ fn type_label(ty: &Type) -> String {
     }
 }
 
+fn symbol_kind_label(kind: &SymbolKind) -> &'static str {
+    match kind {
+        SymbolKind::Input => "input",
+        SymbolKind::Output => "output",
+        SymbolKind::Wire => "wire",
+        SymbolKind::Reg => "register",
+        SymbolKind::Memory => "memory",
+        SymbolKind::StreamField { .. } => "stream field",
+    }
+}
+
 fn simple_ident_rhs(rhs_expr: Option<&Expr>, rhs: &str) -> Option<String> {
     if let Some(Expr::Ident(name)) = rhs_expr {
         return Some(name.clone());
@@ -2566,6 +2705,87 @@ module EnumStateAssign {
         let diagnostics = diagnostics_for(include_str!("../../../examples/fsm_minimal.rvl"));
 
         assert!(codes(&diagnostics).contains(&"RVL0309"));
+    }
+
+    #[test]
+    fn reports_seq_match_subject_and_case_label_errors() {
+        let bad_subject = diagnostics_for(
+            r#"
+module BadMatchSubject {
+  input clk: clock;
+  input rst: reset;
+  input state: u2;
+  output y: bit;
+  reg r: bit reset 0;
+
+  seq on rising(clk) reset rst {
+    match state {
+      default => {
+        r := 0;
+      }
+    }
+  }
+
+  drive y = r;
+}
+"#,
+        );
+        assert!(codes(&bad_subject).contains(&"RVL0311"));
+
+        let unknown_label = diagnostics_for(
+            r#"
+module UnknownMatchLabel {
+  input clk: clock;
+  input rst: reset;
+  output y: bit;
+  enum State {
+    Idle,
+    Busy,
+  }
+  reg state: State reset Idle;
+
+  seq on rising(clk) reset rst {
+    match state {
+      Done => {
+        state := Idle;
+      }
+    }
+  }
+
+  drive y = 0;
+}
+"#,
+        );
+        assert!(codes(&unknown_label).contains(&"RVL0312"));
+
+        let duplicate_label = diagnostics_for(
+            r#"
+module DuplicateMatchLabel {
+  input clk: clock;
+  input rst: reset;
+  output y: bit;
+  enum State {
+    Idle,
+    Busy,
+  }
+  reg state: State reset Idle;
+
+  seq on rising(clk) reset rst {
+    match state {
+      Idle => {
+        state := Busy;
+      }
+      Idle => {
+        state := Idle;
+      }
+    }
+  }
+
+  drive y = 0;
+}
+"#,
+        );
+        assert!(codes(&duplicate_label).contains(&"RVL0313"));
     }
 
     #[test]

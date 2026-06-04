@@ -359,9 +359,11 @@ uv run python -m unittest tests.python.test_file_list
      `cargo test -p ravel-cli --test diagnostics_json`。
 
 4. P7D-03d：`match` / FSM checker semantics。
-   - 检查 subject 必须是 enum/state register、case label 必须存在且不重复、
-     `default` / exhaustiveness policy、branch-local assignment ownership、
-     state transition target compatibility。
+   - subject 必须是 enum/state register、case label 必须存在且不重复、duplicate
+     `default` diagnostics 已作为 P7D-03d 第一小步完成，覆盖 `RVL0311`-`RVL0313`。
+   - `default` / exhaustiveness policy、branch-local assignment ownership、
+     state transition target compatibility 仍未完成；结构合法的 `match` 继续停在
+     `RVL0309`，不进入 executable FSM。
    - 不引入 full control-flow dataflow、pipeline/FIFO scheduling 或 memory method
      surface。
    - 验证：`cargo test -p ravel-check`、
