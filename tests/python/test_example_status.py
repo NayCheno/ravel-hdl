@@ -22,6 +22,11 @@ ALLOWED_STATUSES = {
     "limited_current_gate",
     "advanced_design_target",
 }
+ALLOWED_VALIDATION_COMMANDS = {
+    "ast-json",
+    "check",
+    "emit-sv",
+}
 PATH_REF = re.compile(r"\b(examples/[A-Za-z0-9_./-]+\.rvl)")
 
 
@@ -106,6 +111,23 @@ class ExampleStatusTest(unittest.TestCase):
         self.assertIn("Top-level examples/*.rvl only", payload.get("scope", ""))
         self.assertIn("examples/invalid/*.rvl", payload.get("scope", ""))
         self.assertEqual(set(payload.get("statuses", {})), ALLOWED_STATUSES)
+
+    def test_validation_command_vocabulary_is_stable(self) -> None:
+        for entry in example_entries():
+            path = entry["path"]
+            status = entry["status"]
+            commands = entry["validation_commands"]
+            assert isinstance(path, str)
+            assert isinstance(status, str)
+            assert isinstance(commands, list)
+
+            self.assertEqual(len(commands), len(set(commands)), path)
+            self.assertTrue(set(commands) <= ALLOWED_VALIDATION_COMMANDS, path)
+
+            if status in {"phase0_mvp_gate", "limited_current_gate"}:
+                self.assertIn("check", commands, path)
+            elif status == "advanced_design_target":
+                self.assertEqual(commands, [], path)
 
     def test_all_top_level_examples_are_classified_once(self) -> None:
         expected = {

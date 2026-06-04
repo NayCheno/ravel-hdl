@@ -1034,6 +1034,32 @@ uv run python -m unittest tests.python.test_issue_backlog
 git diff --check
 ```
 
+### G-43 冻结 examples 状态索引的 validation command 词表（已完成）
+
+范围：
+
+- 扩展 `tests/python/test_example_status.py`，显式校验
+  `examples/status.json` 的 `validation_commands` 只允许 `check`、`ast-json`
+  和 `emit-sv`。
+- 校验 command list 不重复，current gates 至少声明 `check`，advanced design
+  targets 仍必须为空。
+- 同步 `tests/README.md` 覆盖描述。
+- 不修改 examples、Makefile、compiler、goldens 或 validation commands。
+
+验收：
+
+- 后续如果向 `examples/status.json` 写入临时命令、重复命令，或让 advanced
+  target 获得 pass-gate command，Python unittest 会失败。
+- 当前 status index 仍只表达 Phase 0/limited gate 的稳定验证入口。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_example_status
+uv run python -m unittest tests.python.test_issue_backlog
+git diff --check
+```
+
 ## Phase 1：Parser / AST Hardening
 
 ### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态（已完成）
