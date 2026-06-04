@@ -147,6 +147,7 @@
     "examples/invalid/unsupported_seq_match_bad_subject.rvl",
     "examples/invalid/unsupported_seq_match_duplicate_label.rvl",
     "examples/invalid/unsupported_seq_match_missing_brace.rvl",
+    "examples/invalid/unsupported_seq_match_non_exhaustive.rvl",
     "examples/invalid/unsupported_seq_match_skeleton.rvl",
     "examples/invalid/unsupported_seq_match_unknown_label.rvl",
     "examples/invalid/unsupported_seq_when_else.rvl",
@@ -276,6 +277,7 @@
     "tests/golden/check_unsupported_seq_match_bad_subject.json",
     "tests/golden/check_unsupported_seq_match_duplicate_label.json",
     "tests/golden/check_unsupported_seq_match_missing_brace_parse_error.json",
+    "tests/golden/check_unsupported_seq_match_non_exhaustive.json",
     "tests/golden/check_unsupported_seq_match_parse_error.json",
     "tests/golden/check_unsupported_seq_match_skeleton.json",
     "tests/golden/check_unsupported_seq_match_unknown_label.json",
@@ -321,5 +323,5 @@
     "tests/python/test_validation_doc.py",
     "uv.lock"
   ],
-  "count": 320
+  "count": 322
 }

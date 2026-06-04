@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0314",
+      "hint": "Add the missing case labels or a `default` branch.",
+      "message": "sequential `match` on `state` is not exhaustive; missing case: Busy",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/unsupported_seq_match_non_exhaustive.rvl",
+        "line": 14,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}

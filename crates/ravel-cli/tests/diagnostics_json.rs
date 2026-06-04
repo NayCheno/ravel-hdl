@@ -395,6 +395,10 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_unsupported_seq_match_duplicate_label.json"),
         ),
         (
+            "examples/invalid/unsupported_seq_match_non_exhaustive.rvl",
+            include_str!("../../../tests/golden/check_unsupported_seq_match_non_exhaustive.json"),
+        ),
+        (
             "examples/invalid/unsupported_seq_when_else.rvl",
             include_str!("../../../tests/golden/check_unsupported_seq_when_else_parse_error.json"),
         ),
@@ -1889,6 +1893,13 @@ fn seq_match_semantic_diagnostics_json_preserve_spans_and_hints() {
             "duplicate match case label `Idle`",
             "Previous `Idle` case appears near line 15.",
         ),
+        (
+            "examples/invalid/unsupported_seq_match_non_exhaustive.rvl",
+            "RVL0314",
+            14,
+            "sequential `match` on `state` is not exhaustive; missing case: Busy",
+            "Add the missing case labels or a `default` branch.",
+        ),
     ];
 
     for (path, expected_code, expected_line, expected_message, expected_hint) in cases {
@@ -2060,6 +2071,10 @@ fn checker_json_covers_current_code_taxonomy() {
         (
             "examples/invalid/unsupported_seq_match_duplicate_label.rvl",
             "RVL0313",
+        ),
+        (
+            "examples/invalid/unsupported_seq_match_non_exhaustive.rvl",
+            "RVL0314",
         ),
         ("examples/invalid/comb_output_target.rvl", "RVL0401"),
         ("examples/invalid/comb_register_target.rvl", "RVL0402"),

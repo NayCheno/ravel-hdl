@@ -568,6 +568,24 @@ impl Checker {
             }
         }
 
+        if !has_error && seen_default.is_none() {
+            let missing = self.missing_enum_variants(enum_name, seen_labels.keys());
+            if !missing.is_empty() {
+                let case_label = if missing.len() == 1 { "case" } else { "cases" };
+                self.error(
+                    "RVL0314",
+                    format!(
+                        "sequential `match` on `{}` is not exhaustive; missing {case_label}: {}",
+                        seq_match.subject,
+                        missing.join(", ")
+                    ),
+                    Some(seq_match.span.clone()),
+                )
+                .with_hint("Add the missing case labels or a `default` branch.");
+                has_error = true;
+            }
+        }
+
         has_error
     }
 
@@ -2192,6 +2210,25 @@ impl Checker {
             .unwrap_or_default()
     }
 
+    fn missing_enum_variants<'a>(
+        &self,
+        enum_name: &str,
+        labels: impl Iterator<Item = &'a String>,
+    ) -> Vec<String> {
+        let present: HashSet<&str> = labels.map(String::as_str).collect();
+        self.enum_types
+            .get(enum_name)
+            .map(|enum_info| {
+                enum_info
+                    .variant_order
+                    .iter()
+                    .filter(|variant| !present.contains(variant.as_str()))
+                    .cloned()
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
     fn check_clock_reset(&mut self, module: &Module) {
         for seq in &module.seqs {
             let clock_ty = self.symbols.get(&seq.clock).map(|symbol| symbol.ty.clone());
@@ -2786,6 +2823,36 @@ module DuplicateMatchLabel {
 "#,
         );
         assert!(codes(&duplicate_label).contains(&"RVL0313"));
+    }
+
+    #[test]
+    fn reports_seq_match_non_exhaustive_error() {
+        let diagnostics = diagnostics_for(
+            r#"
+module NonExhaustiveMatch {
+  input clk: clock;
+  input rst: reset;
+  output y: bit;
+  enum State {
+    Idle,
+    Busy,
+  }
+  reg state: State reset Idle;
+
+  seq on rising(clk) reset rst {
+    match state {
+      Idle => {
+        state := Busy;
+      }
+    }
+  }
+
+  drive y = 0;
+}
+"#,
+        );
+        assert!(codes(&diagnostics).contains(&"RVL0314"));
+        assert!(!codes(&diagnostics).contains(&"RVL0309"));
     }
 
     #[test]
