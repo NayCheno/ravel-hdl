@@ -82,6 +82,7 @@ Latest result: passed in Docker Ubuntu 24.04.
 Observed latest run:
 
 - `make docker-validate`: passed.
+- Latest Docker rerun covered the status-derived golden coverage baseline.
 - `docker build -t ravel-hdl-dev:ubuntu24.04 .`: passed.
 - `docker run --rm --mount type=bind,source="<repo>",target=//workspace -w //workspace ravel-hdl-dev:ubuntu24.04 make validate`: passed.
 - `uv run python -m unittest discover -s tests/python`: Python unittest discovery passed inside the container.
