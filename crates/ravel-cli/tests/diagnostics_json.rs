@@ -458,6 +458,12 @@ fn check_json_matches_golden_payloads() {
             ),
         ),
         (
+            "examples/invalid/bad_seq_match_guarded_memory_unknown.rvl",
+            include_str!(
+                "../../../tests/golden/check_bad_seq_match_guarded_memory_unknown.json"
+            ),
+        ),
+        (
             "examples/invalid/bad_seq_match_guarded_memory_address.rvl",
             include_str!(
                 "../../../tests/golden/check_bad_seq_match_guarded_memory_address.json"
@@ -1082,6 +1088,13 @@ fn sync_memory_operation_diagnostics_json_preserve_spans_and_hints() {
             "memory `ram` is not declared",
             "Declare the target with `memory name: sync_mem<...>;`.",
             10,
+        ),
+        (
+            "examples/invalid/bad_seq_match_guarded_memory_unknown.rvl",
+            "RVL0802",
+            "memory `ram` is not declared",
+            "Declare the target with `memory name: sync_mem<...>;`.",
+            22,
         ),
         (
             "examples/invalid/sync_memory_address_too_narrow.rvl",
@@ -2266,6 +2279,10 @@ fn checker_json_covers_current_code_taxonomy() {
         ),
         ("examples/invalid/bad_sync_memory.rvl", "RVL0801"),
         ("examples/invalid/unknown_sync_memory.rvl", "RVL0802"),
+        (
+            "examples/invalid/bad_seq_match_guarded_memory_unknown.rvl",
+            "RVL0802",
+        ),
         (
             "examples/invalid/sync_memory_address_too_narrow.rvl",
             "RVL0803",
