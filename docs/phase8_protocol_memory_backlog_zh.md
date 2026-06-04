@@ -169,26 +169,32 @@ uv run python -m unittest tests.python.test_file_list
 
 ## Phase 8E：Implementation Candidates
 
-### P8E-01 增加 module-scope `param` declaration skeleton
+### P8E-01 增加 module-scope `param` declaration skeleton（已完成）
 
 范围：
 
 - 为 `param NAME: type = literal;` 增加 parser/AST/formatter skeleton。
-- checker 先明确 unsupported 或 constant-only policy，不解析任意 expression。
+- checker 不把 params 注册为 signal symbols，也不做 constant evaluator。
 - 不把 parameterized memory depth、FIFO 或 `examples/sync_fifo.rvl` 毕业为 gate。
 
 验收：
 
 - parser unit tests 覆盖 module-scope param declaration。
-- ast-json/formatter behavior 如有用户可见变化，必须有 golden tests。
-- `examples/sync_fifo.rvl` 仍可因后续未实现能力失败。
+- parser 拒绝 expression-valued param value；当前仅接受 decimal literal。
+- formatter crate-local test 覆盖 canonical param declaration 输出。
+- `examples/sync_fifo.rvl` 仍是 `advanced_design_target`，其 unsupported
+  diagnostic 已越过 `param DEPTH` 阻塞并推进到 parameterized/two-port memory
+  declaration；`examples/status.json` 不变。
 
 验证：
 
 ```bash
-cargo test -p ravel-parser
-cargo test -p ravel-format
-cargo test -p ravel-cli --test cli
+cargo test -p ravel-parser parses_module_scope_param_decl_skeleton
+cargo test -p ravel-parser rejects_expression_valued_param_decl_skeleton
+cargo test -p ravel-format formats_param_declaration_skeleton
+cargo test -p ravel-cli --test diagnostics_json advanced_design_target_examples_report_unsupported_diagnostics
+cargo test -p ravel-cli --test diagnostics_json check_json_matches_golden_payloads
+uv run python -m unittest tests.python.test_diagnostics_coverage_matrix
 git diff --check
 ```
 

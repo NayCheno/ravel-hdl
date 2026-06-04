@@ -24,6 +24,11 @@ counter-class subset: `module`, ports, `reg reset`, `seq`, and `drive`.
   scheduling part of the default canonical profile. Do not generate enum/state
   declarations or `match` by default unless the task explicitly targets the
   current minimal FSM or match-memory slice.
+- Module-scope `param NAME: type = literal;` is a parser/AST/formatter
+  skeleton only. The compiler does not constant-fold params, does not treat
+  params as signal symbols, and does not support `depth=DEPTH` memory
+  parameter references. Do not generate params by default unless the task
+  explicitly targets the param skeleton.
 - Function-style expressions such as `zext(...)`, `sext(...)`, and `trunc(...)`
   are the current limited expression style, not a full expression language. The
   current checker validates their call shape, operand types, and

@@ -3,13 +3,13 @@
     {
       "code": "RVL0002",
       "hint": "Use the current module/port/stream/reg/seq/drive subset.",
-      "message": "could not parse line 9: param DEPTH: u32 = 16;",
+      "message": "could not parse line 11: memory data: sync_mem<u32, depth=DEPTH, read_latency=1, ports=2>;",
       "severity": "Error",
       "span": {
         "column": 1,
         "end": 0,
         "file": "examples/sync_fifo.rvl",
-        "line": 9,
+        "line": 11,
         "start": 0
       }
     }

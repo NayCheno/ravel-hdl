@@ -18,6 +18,9 @@ formatter 的输入应是 parser 已经接受的 AST：
 - limited seed surface：`wire`、`comb`、`assert` 的当前 parser/AST skeleton。
 - module-scope `enum` declaration skeleton；这只是 parser/AST/formatter 支持，
   不代表 enum/state checker semantics、FSM 或 SV enum lowering。
+- module-scope `param NAME: type = literal;` skeleton；这只是
+  parser/AST/formatter 支持，不代表 constant folding、parameter reference 或
+  parameterized memory support。
 
 formatter 不负责接受 parser 不支持的 surface syntax。`ready_valid_pipeline.rvl`、`sync_fifo.rvl`、`memory_accumulator.rvl` 等 advanced examples 不是 Phase 4 初始 formatter gate。
 
@@ -38,13 +41,14 @@ canonical source 按以下顺序输出：
 1. `input` / `output` ports，保持 AST 中 port 顺序；
 2. `stream` declarations，保持 AST 中 stream 顺序；
 3. `enum ... { ... }` declarations，保持 AST 中 enum 顺序；
-4. `reg ... reset ...;`，保持 AST 中 reg 顺序；
-5. `wire ...;`，保持 AST 中 wire 顺序；
-6. `memory ...;` declarations，保持 AST 中 memory 顺序；
-7. `comb { ... }` blocks，保持 AST 中 comb block 顺序；
-8. `seq on rising(clk) reset rst { ... }` blocks，保持 AST 中 seq block 顺序；
-9. `drive ... = ...;` declarations，保持 AST 中 drive 顺序；
-10. `assert ...;` declarations，保持 AST 中 assertion 顺序。
+4. `param ...: ... = ...;` declarations，保持 AST 中 param 顺序；
+5. `reg ... reset ...;`，保持 AST 中 reg 顺序；
+6. `wire ...;`，保持 AST 中 wire 顺序；
+7. `memory ...;` declarations，保持 AST 中 memory 顺序；
+8. `comb { ... }` blocks，保持 AST 中 comb block 顺序；
+9. `seq on rising(clk) reset rst { ... }` blocks，保持 AST 中 seq block 顺序；
+10. `drive ... = ...;` declarations，保持 AST 中 drive 顺序；
+11. `assert ...;` declarations，保持 AST 中 assertion 顺序。
 
 该顺序是 formatter contract，不改变 checker 语义。后续如果 parser 保留原始 item order，需要通过单独 issue 决定是否保留 source order。
 
@@ -77,6 +81,12 @@ Enums：
     Idle,
     Busy,
   }
+```
+
+Params：
+
+```ravel
+  param DEPTH: u32 = 16;
 ```
 
 Comb blocks：

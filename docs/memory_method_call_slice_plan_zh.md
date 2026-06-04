@@ -57,7 +57,7 @@ memory model：
 - diagnostics matrix 和 LLM contract 同步；
 - 不修改 AST、checker、formatter、emitter 或 examples status。
 
-这个切片让 `examples/sync_fifo.rvl` 后续越过 `param` 阻塞后，仍能对
+这个切片让 `examples/sync_fifo.rvl` 在已越过 `param` skeleton 后，后续仍能对
 `data.write(...)` 给出可修复诊断，而不是误导为普通语法错误。
 
 ## Later Support Checklist

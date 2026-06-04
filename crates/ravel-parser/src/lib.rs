@@ -751,6 +751,8 @@ pub fn parse_module(src: &str, file: &str) -> Result<Module, ParseError> {
             });
         } else if let Some(error) = unsupported_pipeline_error(&line, line_no) {
             return Err(error);
+        } else if let Some(param) = parse_param(&line, file, line_no)? {
+            m.params.push(param);
         } else if let Some(port) = parse_port(&line, file, line_no)? {
             m.ports.push(port);
         } else if let Some(stream) = parse_stream(&line, file, line_no)? {
@@ -960,6 +962,41 @@ fn parse_stream(line: &str, file: &str, line_no: usize) -> Result<Option<StreamP
 fn parse_enum_header(line: &str) -> Option<String> {
     let name = line.strip_prefix("enum ")?.strip_suffix(" {")?.trim();
     is_ident(name).then(|| name.to_string())
+}
+
+fn parse_param(line: &str, file: &str, line_no: usize) -> Result<Option<ParamDecl>, ParseError> {
+    let Some(rest) = line.strip_prefix("param ") else {
+        return Ok(None);
+    };
+    let rest = rest.strip_suffix(';').ok_or_else(|| ParseError::BadLine {
+        line: line_no,
+        text: line.to_string(),
+    })?;
+    let (name, after_name) = rest.split_once(':').ok_or_else(|| ParseError::BadLine {
+        line: line_no,
+        text: line.to_string(),
+    })?;
+    let (ty, value) = after_name
+        .split_once('=')
+        .ok_or_else(|| ParseError::BadLine {
+            line: line_no,
+            text: line.to_string(),
+        })?;
+    let name = name.trim();
+    let value = value.trim();
+    if !is_ident(name) || value.is_empty() || !value.chars().all(|ch| ch.is_ascii_digit()) {
+        return Err(ParseError::BadLine {
+            line: line_no,
+            text: line.to_string(),
+        });
+    }
+
+    Ok(Some(ParamDecl {
+        name: name.to_string(),
+        ty: Type::parse(ty),
+        value: value.to_string(),
+        span: Span::line(file, line_no),
+    }))
 }
 
 fn parse_enum_variant(line: &str, file: &str, line_no: usize) -> Result<EnumVariant, ParseError> {
@@ -2012,6 +2049,40 @@ module BadMatchSubject {
                 .collect::<Vec<_>>(),
             vec!["Idle", "Busy"]
         );
+    }
+
+    #[test]
+    fn parses_module_scope_param_decl_skeleton() {
+        let module = parse_module(
+            r#"module ParamSkeleton {
+  param DEPTH: u32 = 16;
+
+  output y: bit;
+  drive y = 0;
+}
+"#,
+            "param_skeleton.rvl",
+        )
+        .expect("module-scope param declaration skeleton should parse");
+
+        assert_eq!(module.params.len(), 1);
+        assert_eq!(module.params[0].name, "DEPTH");
+        assert_eq!(module.params[0].ty, Type::UInt(32));
+        assert_eq!(module.params[0].value, "16");
+    }
+
+    #[test]
+    fn rejects_expression_valued_param_decl_skeleton() {
+        let err = parse_module(
+            r#"module ParamSkeleton {
+  param DEPTH: u32 = BASE + 1;
+}
+"#,
+            "param_skeleton.rvl",
+        )
+        .expect_err("param skeleton should only accept decimal literal values");
+
+        assert!(matches!(err, ParseError::BadLine { line: 2, .. }));
     }
 
     #[test]

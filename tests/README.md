@@ -15,7 +15,7 @@ and a basic `make validate` CI workflow.
 
 Current automated seed coverage:
 
-- parser unit tests for the counter-class Phase 0 subset, limited `wire` / `comb` / `assert` skeleton syntax, sequential `match` branch memory surfaces including guarded branch-local memory operations, and parse diagnostic mapping;
+- parser unit tests for the counter-class Phase 0 subset, limited `wire` / `comb` / `assert` skeleton syntax, module-scope `param` declaration skeleton, sequential `match` branch memory surfaces including guarded branch-local memory operations, and parse diagnostic mapping;
 - parser unit tests for internal seed `Expr` parser, field access and method-call AST foundation, assignment target ref foundation, ready/valid stream declarations, and serde-skipped parsed RHS/target fields; module AST JSON still stores raw RHS/LHS strings;
 - AST unit tests for internal `Expr` identifier reference traversal;
 - checker diagnostics tests for missing drives, empty reset values, invalid seq targets, duplicate symbols, enum declaration/reset/direct assignment diagnostics, parsed `match` branch assignment, branch owner, direct/guarded branch memory acceptance and branch memory diagnostics, parsed/fallback RHS symbol references, unsupported RHS field access, unsupported LHS field target, unsupported RHS method call, ready/valid stream field diagnostics including duplicate field drives and invalid `.fire` targets, one-level and nested seq `when` plus `else if` condition diagnostics, nested seq owner diagnostics, sync memory diagnostics, width helper shape/type/direction errors, direct helper-call result compatibility, binary arithmetic exact-match type inference, comparison operand and unsigned contextual literal checking, ternary condition/branch and unsigned contextual literal checking, boolean operator operand checking, direct integer literal fit, signed/unsigned decimal reset literal fit, simple identifier assignment compatibility, and clock/reset type errors;
@@ -39,6 +39,9 @@ Current automated seed coverage:
 - Python unittest coverage for `TOOLCHAIN.md` Docker host/container commands, Dockerfile install baseline, uv/provider-config guidance, ignore-file secret exclusions, and optional future hardware tools;
 - benchmark JSONL seed schema documented in `docs/benchmark_jsonl_schema.md`;
 - canonical source formatting golden and round-trip tests for counter-class, current limited gate examples, and limited `wire` / `comb` / `assert` source via `ravel-format`;
+- crate-local formatter coverage for module-scope `param NAME: type = literal;`
+  skeleton output; params are not constant-folded, are not signal symbols, and
+  do not make FIFO a current gate;
 - SystemVerilog golden tests for `examples/counter.rvl`, `examples/saturating_add.rvl`, `examples/ready_valid_pass.rvl`, `examples/ready_valid_fire.rvl`, `examples/ready_valid_when.rvl`, `examples/seq_when_else.rvl`, `examples/seq_when_else_memory.rvl`, `examples/seq_else_if.rvl`, `examples/nested_seq_when.rvl`, `examples/deep_nested_seq_when.rvl`, `examples/nested_sync_memory.rvl`, `examples/fsm_minimal.rvl`, `examples/fsm_memory.rvl`, `examples/fsm_memory_guarded.rvl`, `examples/guarded_sync_memory.rvl`, `examples/single_port_mem.rvl`, direct helper-call lowering, binary helper-call lowering, comparison lowering, ternary lowering, boolean lowering, and the limited `wire` / `comb` / `assert` emitter contract.
 
 Formatter golden inventory is checked path-by-path:

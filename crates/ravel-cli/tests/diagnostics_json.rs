@@ -1877,8 +1877,8 @@ fn advanced_design_target_examples_report_unsupported_diagnostics() {
             "examples/sync_fifo.rvl",
             "parse",
             "RVL0002",
-            9,
-            "could not parse line 9: param DEPTH: u32 = 16;",
+            11,
+            "could not parse line 11: memory data: sync_mem<u32, depth=DEPTH, read_latency=1, ports=2>;",
             "Use the current module/port/stream/reg/seq/drive subset.",
         ),
         (

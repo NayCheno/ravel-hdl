@@ -1,7 +1,7 @@
 (* RavelHDL v0.1 core EBNF draft *)
 
 module      = "module" ident "{" item* "}" ;
-item        = port_decl | stream_decl | enum_decl | reg_decl | wire_decl | memory_decl | comb_block | seq_block | drive_decl | assert_decl ;
+item        = port_decl | stream_decl | enum_decl | param_decl | reg_decl | wire_decl | memory_decl | comb_block | seq_block | drive_decl | assert_decl ;
 
 port_decl   = direction ident ":" type ";" ;
 stream_decl = "stream" ident ":" direction ready_valid_type ";" ;
@@ -10,6 +10,7 @@ ready_valid_type = "ready_valid" "<" type ">" ;
 
 enum_decl   = "enum" ident "{" enum_variant* "}" ;
 enum_variant = ident ","? ;
+param_decl  = "param" ident ":" type "=" literal ";" ;
 
 reg_decl    = "reg" ident ":" type "reset" expr ";" ;
 wire_decl   = "wire" ident ":" type ";" ;
@@ -48,5 +49,6 @@ uint        = "u" digit+ ;
 sint        = "i" digit+ ;
 
 expr        = raw_expression_until_semicolon_or_block_boundary ;
+literal     = digit+ ;
 target_ref  = ident ("." ident)* ;
 ident       = letter (letter | digit | "_")* ;

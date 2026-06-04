@@ -61,6 +61,22 @@ pub fn format_module(module: &Module) -> String {
         },
     );
 
+    write_group(
+        &mut out,
+        &mut wrote_group,
+        !module.params.is_empty(),
+        |out| {
+            for param in &module.params {
+                out.push_str(&format!(
+                    "  param {}: {} = {};\n",
+                    param.name.trim(),
+                    format_type(&param.ty),
+                    param.value.trim()
+                ));
+            }
+        },
+    );
+
     write_group(&mut out, &mut wrote_group, !module.regs.is_empty(), |out| {
         for reg in &module.regs {
             out.push_str(&format!(
@@ -459,6 +475,32 @@ mod tests {
     Idle,
     Busy,
   }
+
+  drive y = 0;
+}
+"#
+        );
+    }
+
+    #[test]
+    fn formats_param_declaration_skeleton() {
+        let module = ravel_parser::parse_module(
+            r#"module ParamSkeleton {
+  output y: bit;
+  param DEPTH: u32 = 16;
+  drive y = 0;
+}
+"#,
+            "param_skeleton.rvl",
+        )
+        .expect("param skeleton source should parse");
+
+        assert_eq!(
+            format_module(&module),
+            r#"module ParamSkeleton {
+  output y: bit;
+
+  param DEPTH: u32 = 16;
 
   drive y = 0;
 }

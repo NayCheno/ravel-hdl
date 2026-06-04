@@ -7,13 +7,19 @@
 
 ## Current Blocking Points
 
-`examples/sync_fifo.rvl` 当前首先在以下语法处失败：
+`examples/sync_fifo.rvl` 当前已接受以下 module metadata skeleton：
 
 ```ravel
 param DEPTH: u32 = 16;
 ```
 
-即使 `param` 被接受，完整 FIFO 仍至少依赖以下未实现能力：
+完整 FIFO 仍首先在以下未实现 memory declaration 处失败：
+
+```ravel
+memory data: sync_mem<u32, depth=DEPTH, read_latency=1, ports=2>;
+```
+
+后续至少还依赖以下未实现能力：
 
 - parameterized memory depth，例如 `depth=DEPTH`；
 - two-port sync memory；
@@ -24,12 +30,12 @@ param DEPTH: u32 = 16;
 
 ## First Implementation Slice
 
-第一实现切片选择 module-scope `param` declaration skeleton：
+第一实现切片已完成 module-scope `param` declaration skeleton：
 
 - parser/AST 接受 `param NAME: type = literal;`；
 - formatter 能输出 canonical param declaration；
-- checker 暂时只允许 literal-only metadata，或返回 dedicated unsupported
-  diagnostic；
+- parser 当前只接受 decimal literal value，不接受 parameter expression；
+- checker 不把 params 当作 signal symbols，也不做 constant evaluator；
 - `sync_fifo` 不因此毕业，因为 `depth=DEPTH`、two-port memory 和 method-call
   memory surface 仍未实现；
 - `examples/status.json` 不变。
@@ -41,7 +47,7 @@ param DEPTH: u32 = 16;
 
 推荐后续顺序：
 
-1. `param` skeleton：module metadata only，不做 constant folding。
+1. `param` skeleton：module metadata only，不做 constant folding（已完成）。
 2. Constant-only parameter reference：只允许 memory depth 读取 literal param。
 3. Dedicated unsupported diagnostics for statement-level memory method calls。
 4. Single-entry ready/valid register slice gate，不使用 memory。

@@ -195,6 +195,14 @@ pub struct EnumDecl {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ParamDecl {
+    pub name: String,
+    pub ty: Type,
+    pub value: String,
+    pub span: Span,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Reg {
     pub name: String,
     pub ty: Type,
@@ -366,6 +374,8 @@ pub struct Module {
     pub streams: Vec<StreamPort>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub enums: Vec<EnumDecl>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub params: Vec<ParamDecl>,
     pub regs: Vec<Reg>,
     pub wires: Vec<Wire>,
     #[serde(default)]
@@ -384,6 +394,7 @@ impl Module {
             ports: Vec::new(),
             streams: Vec::new(),
             enums: Vec::new(),
+            params: Vec::new(),
             regs: Vec::new(),
             wires: Vec::new(),
             memories: Vec::new(),
