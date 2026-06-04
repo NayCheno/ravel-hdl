@@ -132,29 +132,7 @@ pub fn format_module(module: &Module) -> String {
                 format_memory_read(out, read, "    ");
             }
             for when in &seq.whens {
-                out.push_str(&format!("    when {} {{\n", when.condition.trim()));
-                for assign in &when.assigns {
-                    format_seq_assign(out, assign, "      ");
-                }
-                for write in &when.memory_writes {
-                    format_memory_write(out, write, "      ");
-                }
-                for read in &when.memory_reads {
-                    format_memory_read(out, read, "      ");
-                }
-                if when.has_else {
-                    out.push_str("    } else {\n");
-                    for assign in &when.else_assigns {
-                        format_seq_assign(out, assign, "      ");
-                    }
-                    for write in &when.else_memory_writes {
-                        format_memory_write(out, write, "      ");
-                    }
-                    for read in &when.else_memory_reads {
-                        format_memory_read(out, read, "      ");
-                    }
-                }
-                out.push_str("    }\n");
+                format_seq_when(out, when, "    ");
             }
             out.push_str("  }\n");
         }
@@ -188,6 +166,53 @@ pub fn format_module(module: &Module) -> String {
 
     out.push_str("}\n");
     out
+}
+
+fn format_seq_when(out: &mut String, when: &ravel_ast::SeqWhen, indent: &str) {
+    out.push_str(&format!("{indent}when {} {{\n", when.condition.trim()));
+    let branch_indent = format!("{indent}  ");
+    format_seq_when_branch(
+        out,
+        &when.assigns,
+        &when.memory_writes,
+        &when.memory_reads,
+        &when.whens,
+        &branch_indent,
+    );
+    if when.has_else {
+        out.push_str(&format!("{indent}}} else {{\n"));
+        format_seq_when_branch(
+            out,
+            &when.else_assigns,
+            &when.else_memory_writes,
+            &when.else_memory_reads,
+            &when.else_whens,
+            &branch_indent,
+        );
+    }
+    out.push_str(&format!("{indent}}}\n"));
+}
+
+fn format_seq_when_branch(
+    out: &mut String,
+    assigns: &[ravel_ast::SeqAssign],
+    writes: &[ravel_ast::MemoryWrite],
+    reads: &[ravel_ast::MemoryRead],
+    whens: &[ravel_ast::SeqWhen],
+    indent: &str,
+) {
+    for assign in assigns {
+        format_seq_assign(out, assign, indent);
+    }
+    for write in writes {
+        format_memory_write(out, write, indent);
+    }
+    for read in reads {
+        format_memory_read(out, read, indent);
+    }
+    for when in whens {
+        format_seq_when(out, when, indent);
+    }
 }
 
 fn format_seq_assign(out: &mut String, assign: &ravel_ast::SeqAssign, indent: &str) {
@@ -314,6 +339,10 @@ mod tests {
                 "examples/seq_when_else.rvl",
             ),
             (
+                include_str!("../../../examples/nested_seq_when.rvl"),
+                "examples/nested_seq_when.rvl",
+            ),
+            (
                 include_str!("../../../examples/guarded_sync_memory.rvl"),
                 "examples/guarded_sync_memory.rvl",
             ),
@@ -413,6 +442,20 @@ mod tests {
         assert_eq!(
             format_module(&module),
             include_str!("../../../tests/golden/format_seq_when_else.rvl")
+        );
+    }
+
+    #[test]
+    fn formats_nested_seq_when_source() {
+        let module = ravel_parser::parse_module(
+            include_str!("../../../examples/nested_seq_when.rvl"),
+            "examples/nested_seq_when.rvl",
+        )
+        .expect("nested_seq_when example should parse");
+
+        assert_eq!(
+            format_module(&module),
+            include_str!("../../../tests/golden/format_nested_seq_when.rvl")
         );
     }
 

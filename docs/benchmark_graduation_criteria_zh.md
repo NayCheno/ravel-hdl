@@ -44,8 +44,9 @@
 1. `examples/ready_valid_pass.rvl`、`examples/ready_valid_fire.rvl` 和
    `examples/ready_valid_when.rvl` 已作为 small ready/valid / seq-guard gates；
    `pipe_001` 仍需 pipeline semantics。
-2. `examples/seq_when_else.rvl` 已作为 small one-level control-flow gate；nested
-   `when`、`else if`、`match` 和 FSM 仍需单独 graduation criteria。
+2. `examples/seq_when_else.rvl` 和 `examples/nested_seq_when.rvl` 已作为 small
+   control-flow gates；更深 nested `when`、`else if`、`match` 和 FSM 仍需单独
+   graduation criteria。
 3. `examples/single_port_mem.rvl` 和 `examples/guarded_sync_memory.rvl` 已作为
    small single-port memory gates；`memacc_001` 仍需 memory accumulator semantics。
 4. FIFO only after ready/valid and memory slices both have gates.

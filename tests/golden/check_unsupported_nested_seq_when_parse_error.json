@@ -2,14 +2,14 @@
   "diagnostics": [
     {
       "code": "RVL0005",
-      "hint": "Keep `seq` guards one level deep; combine conditions with `&&` when the expression is supported.",
-      "message": "nested sequential `when` block is not supported at line 12: when en {",
+      "hint": "Keep `seq` guards to one nested `when` level; combine deeper conditions with `&&` when the expression is supported.",
+      "message": "sequential `when` nesting is deeper than the supported limit at line 14: when gate {",
       "severity": "Error",
       "span": {
         "column": 1,
         "end": 0,
         "file": "examples/invalid/unsupported_nested_seq_when.rvl",
-        "line": 12,
+        "line": 14,
         "start": 0
       }
     }

@@ -1,0 +1,20 @@
+module NestedSeqWhenDuplicateAssignment {
+  input clk: clock;
+  input rst: reset;
+  input cond: bit;
+  input en: bit;
+  output y: bit;
+
+  reg r: bit reset 0;
+
+  seq on rising(clk) reset rst {
+    when cond {
+      r := 0;
+      when en {
+        r := 1;
+      }
+    }
+  }
+
+  drive y = r;
+}

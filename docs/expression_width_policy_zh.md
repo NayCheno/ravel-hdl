@@ -72,12 +72,13 @@
   compatibility。
 - sequential `when` / `when else` condition 复用当前 inferable expression type
   边界：条件必须是 `bool` 或 one-bit signal，错误使用 `RVL0310`。当前只支持
-  `seq` 内一层 guard，不支持 nested `when`、`else if` 或 `match`。
+  `seq` 内一层 guard 和一层 nested `when`，不支持更深 nested `when`、
+  `else if` 或 `match`。
 - `ravel-emit-sv` 已 lower direct `zext` / `sext` / `trunc(identifier, width)`
   RHS、supported `+` / `-` binary arithmetic tree 中的 helper calls、
   supported comparison expressions、supported ternary expressions、supported
   boolean expressions、declared ready/valid stream fields、RHS `.fire` helper，
-  one-level seq `when` / `when else` guard，以及 single-port sync memory read/write；enum
+  one-level seq `when` / `when else` guard、一层 nested seq `when` guard，以及 single-port sync memory read/write；enum
   constant、typed literal、非 stream field access、method access 和复杂位宽转换仍
   保持 raw RHS 或被 checker 拒绝。
 - `examples/saturating_add.rvl` 能通过当前 check，且其中 `zext + zext`
@@ -117,7 +118,7 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 - non-stream field access checker / lowering；
 - method call semantics / lowering，例如 `data.read(addr)`、`data.write(addr, data)`；
 - enum declaration / enum literal resolution；
-- nested `when` / `else if` / `match` guard semantics；
+- deeper nested `when` / `else if` / `match` guard semantics；
 - protocol scheduling beyond a single guarded seq block；
 - memory method-call surface、memory accumulator 或 FIFO integration；
 - constant folding 和 algebraic rewrite；
@@ -149,7 +150,7 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 
 | Range | Owner | Meaning |
 | --- | --- | --- |
-| `RVL0005` | parser | nested sequential `when` block is unsupported |
+| `RVL0005` | parser | sequential `when` nesting is deeper than the supported limit |
 | `RVL0006` | parser | unsupported sequential `else` form |
 | `RVL0007` | parser | sequential `match` block is unsupported |
 | `RVL0008`-`RVL0009` | parser | reserved parser diagnostics |
@@ -194,8 +195,9 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 examples 升级为当前支持能力。ready/valid 当前只支持
 `examples/ready_valid_pass.rvl` 这类 register-free passthrough 和
 `examples/ready_valid_fire.rvl` 这类 RHS helper，以及
-`examples/ready_valid_when.rvl` 这类 one-level seq guard；control-flow 当前只支持
-`examples/seq_when_else.rvl` 这类 one-level `when/else` guard；memory 当前只支持
+`examples/ready_valid_when.rvl` 这类 one-level seq guard；control-flow 当前支持
+`examples/seq_when_else.rvl` 这类 one-level `when/else` guard 和
+`examples/nested_seq_when.rvl` 这类一层 nested `when` guard；memory 当前只支持
 `examples/single_port_mem.rvl` 这类 single-port read-first core syntax。
 
 Ready/valid 的第一垂直切片计划见 `docs/ready_valid_slice_plan_zh.md`。该计划

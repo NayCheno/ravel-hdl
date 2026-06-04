@@ -1163,8 +1163,8 @@ git diff --check
 
 - 为 `examples/saturating_add.rvl`、`examples/ready_valid_fire.rvl`、
   `examples/ready_valid_when.rvl`、`examples/seq_when_else.rvl`、
-  `examples/guarded_sync_memory.rvl` 和 `examples/single_port_mem.rvl` 增加
-  `check --json` ok golden。
+  `examples/nested_seq_when.rvl`、`examples/guarded_sync_memory.rvl` 和
+  `examples/single_port_mem.rvl` 增加 `check --json` ok golden。
 - 在 `crates/ravel-cli/tests/diagnostics_json.rs` 中登记这些 fixture/golden pair。
 - 在 diagnostics coverage matrix 的 Non-Error Payloads 表中登记对应 owner。
 - 不修改 checker 行为，不把 advanced examples 加入 pass gate。
@@ -1296,12 +1296,13 @@ make validate
 Phase 4+ 和 Phase 6 readiness 的下一批 issue-sized tasks 已拆到
 `docs/phase4_backlog_zh.md`。`examples/ready_valid_pass.rvl`、
 `examples/ready_valid_fire.rvl`、`examples/ready_valid_when.rvl`、
-`examples/seq_when_else.rvl`、`examples/single_port_mem.rvl` 和
+`examples/seq_when_else.rvl`、`examples/nested_seq_when.rvl`、
+`examples/single_port_mem.rvl` 和
 `examples/guarded_sync_memory.rvl`
 已经是 limited gates；以下仍是后续 advanced targets：
 
 - ready/valid pipeline / FIFO / registered backpressure scheduling；
-- nested `when` / `else if` / `match` control-flow follow-up 已拆到
+- 更深 nested `when` / `else if` / `match` control-flow follow-up 已拆到
   `docs/phase7_control_flow_backlog_zh.md`，但仍是 unsupported design targets；
 - memory accumulator、memory method-call surface、ready-valid memory integration；
 - pipeline/QoR hints；

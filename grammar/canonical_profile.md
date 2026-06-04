@@ -46,9 +46,10 @@ counter-class subset: `module`, ports, `reg reset`, `seq`, and `drive`.
   streams. A one-level sequential `when expr { ... }` guard may be used inside
   `seq` when the condition is `bool` or one-bit, including `when stream.fire`.
   A one-level `when expr { ... } else { ... }` form is allowed for mutually
-  exclusive branch assignments. Do not generate `drive stream.fire = ...;`,
-  `else if`, nested `when`, `match`, pipeline stages, or FIFO control by
-  default.
+  exclusive branch assignments. One nested sequential `when` level is accepted
+  for ordinary register assignments; do not put memory operations inside the
+  nested branch. Do not generate `drive stream.fire = ...;`, `else if`, deeper
+  nested `when`, `match`, pipeline stages, or FIFO control by default.
 
 ## Required layout
 

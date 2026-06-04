@@ -304,11 +304,7 @@ impl Checker {
             }
 
             for when in &seq.whens {
-                let then_assigned =
-                    self.collect_seq_branch_owners(&when.assigns, &when.memory_reads);
-                let else_assigned =
-                    self.collect_seq_branch_owners(&when.else_assigns, &when.else_memory_reads);
-                let control_assigned = mutually_exclusive_union(&then_assigned, &else_assigned);
+                let control_assigned = self.collect_seq_when_owners(when);
                 self.merge_seq_owners(&mut seq_assigned, &control_assigned);
             }
 
@@ -328,10 +324,25 @@ impl Checker {
         }
     }
 
+    fn collect_seq_when_owners(&mut self, when: &ravel_ast::SeqWhen) -> OwnerSet {
+        let then_assigned =
+            self.collect_seq_branch_owners(&when.assigns, &when.memory_reads, &when.whens);
+        if !when.has_else {
+            return then_assigned;
+        }
+        let else_assigned = self.collect_seq_branch_owners(
+            &when.else_assigns,
+            &when.else_memory_reads,
+            &when.else_whens,
+        );
+        mutually_exclusive_union(&then_assigned, &else_assigned)
+    }
+
     fn collect_seq_branch_owners(
         &mut self,
         assigns: &[ravel_ast::SeqAssign],
         reads: &[ravel_ast::MemoryRead],
+        whens: &[ravel_ast::SeqWhen],
     ) -> OwnerSet {
         let mut branch_assigned = OwnerSet::default();
         for assign in assigns {
@@ -352,6 +363,10 @@ impl Checker {
                 &read.span,
                 "Use one assignment or one memory read target per register.",
             );
+        }
+        for when in whens {
+            let nested_assigned = self.collect_seq_when_owners(when);
+            self.merge_seq_owners(&mut branch_assigned, &nested_assigned);
         }
         branch_assigned
     }
@@ -653,33 +668,7 @@ impl Checker {
                 self.check_rhs_symbols(read.addr_expr.as_ref(), &read.addr, &read.span);
             }
             for when in &seq.whens {
-                self.check_rhs_symbols(when.condition_expr.as_ref(), &when.condition, &when.span);
-                for assign in &when.assigns {
-                    self.check_rhs_symbols(assign.rhs_expr.as_ref(), &assign.rhs, &assign.span);
-                }
-                for write in &when.memory_writes {
-                    self.check_rhs_symbols(write.addr_expr.as_ref(), &write.addr, &write.span);
-                    self.check_rhs_symbols(write.data_expr.as_ref(), &write.data, &write.span);
-                    if let Some(enable) = &write.enable {
-                        self.check_rhs_symbols(write.enable_expr.as_ref(), enable, &write.span);
-                    }
-                }
-                for read in &when.memory_reads {
-                    self.check_rhs_symbols(read.addr_expr.as_ref(), &read.addr, &read.span);
-                }
-                for assign in &when.else_assigns {
-                    self.check_rhs_symbols(assign.rhs_expr.as_ref(), &assign.rhs, &assign.span);
-                }
-                for write in &when.else_memory_writes {
-                    self.check_rhs_symbols(write.addr_expr.as_ref(), &write.addr, &write.span);
-                    self.check_rhs_symbols(write.data_expr.as_ref(), &write.data, &write.span);
-                    if let Some(enable) = &write.enable {
-                        self.check_rhs_symbols(write.enable_expr.as_ref(), enable, &write.span);
-                    }
-                }
-                for read in &when.else_memory_reads {
-                    self.check_rhs_symbols(read.addr_expr.as_ref(), &read.addr, &read.span);
-                }
+                self.check_seq_when_rhs_references(when);
             }
         }
 
@@ -704,20 +693,7 @@ impl Checker {
                 );
             }
             for when in &seq.whens {
-                for assign in &when.assigns {
-                    self.check_assignment_expr_constraints(
-                        &assign.lhs,
-                        assign.rhs_expr.as_ref(),
-                        &assign.span,
-                    );
-                }
-                for assign in &when.else_assigns {
-                    self.check_assignment_expr_constraints(
-                        &assign.lhs,
-                        assign.rhs_expr.as_ref(),
-                        &assign.span,
-                    );
-                }
+                self.check_seq_when_assignment_expression_widths(when);
             }
         }
 
@@ -740,28 +716,98 @@ impl Checker {
         }
     }
 
+    fn check_seq_when_rhs_references(&mut self, when: &ravel_ast::SeqWhen) {
+        self.check_rhs_symbols(when.condition_expr.as_ref(), &when.condition, &when.span);
+        self.check_seq_branch_rhs_references(
+            &when.assigns,
+            &when.memory_writes,
+            &when.memory_reads,
+            &when.whens,
+        );
+        self.check_seq_branch_rhs_references(
+            &when.else_assigns,
+            &when.else_memory_writes,
+            &when.else_memory_reads,
+            &when.else_whens,
+        );
+    }
+
+    fn check_seq_branch_rhs_references(
+        &mut self,
+        assigns: &[ravel_ast::SeqAssign],
+        writes: &[ravel_ast::MemoryWrite],
+        reads: &[ravel_ast::MemoryRead],
+        whens: &[ravel_ast::SeqWhen],
+    ) {
+        for assign in assigns {
+            self.check_rhs_symbols(assign.rhs_expr.as_ref(), &assign.rhs, &assign.span);
+        }
+        for write in writes {
+            self.check_rhs_symbols(write.addr_expr.as_ref(), &write.addr, &write.span);
+            self.check_rhs_symbols(write.data_expr.as_ref(), &write.data, &write.span);
+            if let Some(enable) = &write.enable {
+                self.check_rhs_symbols(write.enable_expr.as_ref(), enable, &write.span);
+            }
+        }
+        for read in reads {
+            self.check_rhs_symbols(read.addr_expr.as_ref(), &read.addr, &read.span);
+        }
+        for when in whens {
+            self.check_seq_when_rhs_references(when);
+        }
+    }
+
+    fn check_seq_when_assignment_expression_widths(&mut self, when: &ravel_ast::SeqWhen) {
+        self.check_seq_branch_assignment_expression_widths(&when.assigns, &when.whens);
+        self.check_seq_branch_assignment_expression_widths(&when.else_assigns, &when.else_whens);
+    }
+
+    fn check_seq_branch_assignment_expression_widths(
+        &mut self,
+        assigns: &[ravel_ast::SeqAssign],
+        whens: &[ravel_ast::SeqWhen],
+    ) {
+        for assign in assigns {
+            self.check_assignment_expr_constraints(
+                &assign.lhs,
+                assign.rhs_expr.as_ref(),
+                &assign.span,
+            );
+        }
+        for when in whens {
+            self.check_seq_when_assignment_expression_widths(when);
+        }
+    }
+
     fn check_seq_when_conditions(&mut self, module: &Module) {
         for seq in &module.seqs {
             for when in &seq.whens {
-                let Some(expr) = &when.condition_expr else {
-                    continue;
-                };
-                let Some(condition_ty) = self.infer_expr_type(expr, &when.span) else {
-                    continue;
-                };
-                if is_boolean_operand_type(&condition_ty) {
-                    continue;
-                }
-                self.error(
-                    "RVL0310",
-                    format!(
-                        "when condition must be bool or one-bit signal, got type {}",
-                        type_label(&condition_ty)
-                    ),
-                    Some(when.span.clone()),
-                )
-                .with_hint("Use a bit/bool condition such as `.fire`, a comparison result, or a one-bit signal.");
+                self.check_seq_when_condition(when);
             }
+        }
+    }
+
+    fn check_seq_when_condition(&mut self, when: &ravel_ast::SeqWhen) {
+        if let Some(expr) = &when.condition_expr {
+            if let Some(condition_ty) = self.infer_expr_type(expr, &when.span) {
+                if !is_boolean_operand_type(&condition_ty) {
+                    self.error(
+                        "RVL0310",
+                        format!(
+                            "when condition must be bool or one-bit signal, got type {}",
+                            type_label(&condition_ty)
+                        ),
+                        Some(when.span.clone()),
+                    )
+                    .with_hint("Use a bit/bool condition such as `.fire`, a comparison result, or a one-bit signal.");
+                }
+            }
+        }
+        for when in &when.whens {
+            self.check_seq_when_condition(when);
+        }
+        for when in &when.else_whens {
+            self.check_seq_when_condition(when);
         }
     }
 
@@ -781,24 +827,35 @@ impl Checker {
             }
 
             for when in &seq.whens {
-                let (then_writes, then_reads) =
-                    self.collect_memory_branch_owners(&when.memory_writes, &when.memory_reads);
-                let (else_writes, else_reads) = self.collect_memory_branch_owners(
-                    &when.else_memory_writes,
-                    &when.else_memory_reads,
-                );
-                let control_writes = mutually_exclusive_union(&then_writes, &else_writes);
-                let control_reads = mutually_exclusive_union(&then_reads, &else_reads);
+                let (control_writes, control_reads) = self.collect_memory_when_owners(when);
                 self.merge_memory_owners(&mut seq_writes, &control_writes, "write");
                 self.merge_memory_owners(&mut seq_reads, &control_reads, "read");
             }
         }
     }
 
+    fn collect_memory_when_owners(&mut self, when: &ravel_ast::SeqWhen) -> (OwnerSet, OwnerSet) {
+        let (then_writes, then_reads) =
+            self.collect_memory_branch_owners(&when.memory_writes, &when.memory_reads, &when.whens);
+        if !when.has_else {
+            return (then_writes, then_reads);
+        }
+        let (else_writes, else_reads) = self.collect_memory_branch_owners(
+            &when.else_memory_writes,
+            &when.else_memory_reads,
+            &when.else_whens,
+        );
+        (
+            mutually_exclusive_union(&then_writes, &else_writes),
+            mutually_exclusive_union(&then_reads, &else_reads),
+        )
+    }
+
     fn collect_memory_branch_owners(
         &mut self,
         writes: &[ravel_ast::MemoryWrite],
         reads: &[ravel_ast::MemoryRead],
+        whens: &[ravel_ast::SeqWhen],
     ) -> (OwnerSet, OwnerSet) {
         let mut branch_writes = OwnerSet::default();
         let mut branch_reads = OwnerSet::default();
@@ -809,6 +866,11 @@ impl Checker {
         for read in reads {
             self.record_memory_owner(&mut branch_reads, &read.memory, "read", &read.span);
             self.check_memory_read_operation(read);
+        }
+        for when in whens {
+            let (nested_writes, nested_reads) = self.collect_memory_when_owners(when);
+            self.merge_memory_owners(&mut branch_writes, &nested_writes, "write");
+            self.merge_memory_owners(&mut branch_reads, &nested_reads, "read");
         }
         (branch_writes, branch_reads)
     }
@@ -2313,6 +2375,65 @@ module WhenElseMemoryOwners {
         assert!(
             diagnostics.is_empty(),
             "expected no diagnostics, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn accepts_nested_seq_when_assignment_owner() {
+        let diagnostics = diagnostics_for(include_str!("../../../examples/nested_seq_when.rvl"));
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected no diagnostics, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_nested_seq_when_parent_child_assignment_conflict() {
+        let diagnostics = diagnostics_for(include_str!(
+            "../../../examples/invalid/nested_seq_when_duplicate_assignment.rvl"
+        ));
+        let codes = codes(&diagnostics);
+
+        assert!(
+            codes.contains(&"RVL0305"),
+            "expected duplicate assignment diagnostic, got {diagnostics:#?}"
+        );
+        assert!(
+            !codes.contains(&"RVL0306"),
+            "same-block nested duplicate should not report multi-seq assignment"
+        );
+    }
+
+    #[test]
+    fn reports_nested_seq_when_bad_condition_type() {
+        let diagnostics = diagnostics_for(
+            r#"
+module NestedBadCondition {
+  input clk: clock;
+  input rst: reset;
+  input cond: bit;
+  input wide: u8;
+  output y: bit;
+
+  reg r: bit reset 0;
+
+  seq on rising(clk) reset rst {
+    when cond {
+      when wide {
+        r := 1;
+      }
+    }
+  }
+
+  drive y = r;
+}
+"#,
+        );
+
+        assert!(
+            codes(&diagnostics).contains(&"RVL0310"),
+            "expected nested bad condition diagnostic, got {diagnostics:#?}"
         );
     }
 

@@ -9,7 +9,7 @@ pub enum ParseError {
     ExpectedModule { line: usize },
     #[error("could not parse line {line}: {text}")]
     BadLine { line: usize, text: String },
-    #[error("nested sequential `when` block is not supported at line {line}: {text}")]
+    #[error("sequential `when` nesting is deeper than the supported limit at line {line}: {text}")]
     UnsupportedNestedSeqWhen { line: usize, text: String },
     #[error("unsupported sequential `else` form at line {line}: {text}")]
     UnsupportedSeqWhenElse { line: usize, text: String },
@@ -369,11 +369,11 @@ impl ParseError {
             ParseError::UnsupportedNestedSeqWhen { line, text } => diagnostic_with_hint(
                 "RVL0005",
                 format!(
-                    "nested sequential `when` block is not supported at line {}: {}",
+                    "sequential `when` nesting is deeper than the supported limit at line {}: {}",
                     line, text
                 ),
                 Some(Span::line(file, *line)),
-                "Keep `seq` guards one level deep; combine conditions with `&&` when the expression is supported.",
+                "Keep `seq` guards to one nested `when` level; combine deeper conditions with `&&` when the expression is supported.",
             ),
             ParseError::UnsupportedSeqWhenElse { line, text } => diagnostic_with_hint(
                 "RVL0006",
@@ -382,7 +382,7 @@ impl ParseError {
                     line, text
                 ),
                 Some(Span::line(file, *line)),
-                "Use `else { ... }` immediately after a one-level sequential `when` block; `else if`, dangling `else`, and nested else forms are not supported.",
+                "Use `else { ... }` immediately after a supported sequential `when` block; `else if` and dangling `else` are not supported.",
             ),
             ParseError::UnsupportedSeqMatch { line, text } => diagnostic_with_hint(
                 "RVL0007",
@@ -415,6 +415,13 @@ enum SeqWhenBranch {
     Else,
 }
 
+const MAX_SEQ_WHEN_DEPTH: usize = 2;
+
+struct SeqWhenFrame {
+    when: SeqWhen,
+    branch: SeqWhenBranch,
+}
+
 fn diagnostic_with_hint(
     code: impl Into<String>,
     message: impl Into<String>,
@@ -429,8 +436,7 @@ fn diagnostic_with_hint(
 pub fn parse_module(src: &str, file: &str) -> Result<Module, ParseError> {
     let mut module: Option<Module> = None;
     let mut current_seq: Option<SeqBlock> = None;
-    let mut current_when: Option<SeqWhen> = None;
-    let mut current_when_branch = SeqWhenBranch::Then;
+    let mut when_stack: Vec<SeqWhenFrame> = Vec::new();
     let mut pending_when: Option<SeqWhen> = None;
     let mut current_comb: Option<CombBlock> = None;
     let mut module_closed = false;
@@ -450,30 +456,47 @@ pub fn parse_module(src: &str, file: &str) -> Result<Module, ParseError> {
             return Err(ParseError::ExpectedModule { line: line_no });
         }
 
-        if current_when.is_some() {
+        if let Some(mut when) = pending_when.take() {
+            if line == "else {" {
+                when.has_else = true;
+                when_stack.push(SeqWhenFrame {
+                    when,
+                    branch: SeqWhenBranch::Else,
+                });
+                continue;
+            }
+            if line.starts_with("else ") {
+                return Err(ParseError::UnsupportedSeqWhenElse {
+                    line: line_no,
+                    text: line,
+                });
+            }
+            append_when_to_current_parent(&mut current_seq, &mut when_stack, when);
+        }
+
+        if !when_stack.is_empty() {
             if line == "}" {
-                let when = current_when.take().expect("current_when checked above");
-                match current_when_branch {
+                let frame = when_stack.pop().expect("when_stack checked above");
+                match frame.branch {
                     SeqWhenBranch::Then => {
-                        pending_when = Some(when);
+                        pending_when = Some(frame.when);
                     }
                     SeqWhenBranch::Else => {
-                        if let Some(seq) = current_seq.as_mut() {
-                            seq.whens.push(when);
-                        }
+                        append_when_to_current_parent(
+                            &mut current_seq,
+                            &mut when_stack,
+                            frame.when,
+                        );
                     }
                 }
-                current_when_branch = SeqWhenBranch::Then;
                 continue;
             }
             if line == "} else {" {
-                match current_when_branch {
+                let frame = when_stack.last_mut().expect("when_stack checked above");
+                match frame.branch {
                     SeqWhenBranch::Then => {
-                        current_when
-                            .as_mut()
-                            .expect("current_when checked above")
-                            .has_else = true;
-                        current_when_branch = SeqWhenBranch::Else;
+                        frame.when.has_else = true;
+                        frame.branch = SeqWhenBranch::Else;
                     }
                     SeqWhenBranch::Else => {
                         return Err(ParseError::UnsupportedSeqWhenElse {
@@ -484,53 +507,45 @@ pub fn parse_module(src: &str, file: &str) -> Result<Module, ParseError> {
                 }
                 continue;
             }
-            if parse_when_header(&line).is_some() {
-                return Err(ParseError::UnsupportedNestedSeqWhen {
-                    line: line_no,
-                    text: line,
+            if let Some(condition) = parse_when_header(&line) {
+                if when_stack.len() >= MAX_SEQ_WHEN_DEPTH {
+                    return Err(ParseError::UnsupportedNestedSeqWhen {
+                        line: line_no,
+                        text: line,
+                    });
+                }
+                when_stack.push(SeqWhenFrame {
+                    when: new_seq_when(condition, file, line_no),
+                    branch: SeqWhenBranch::Then,
                 });
+                continue;
             }
             if let Some(error) = unsupported_seq_control_error(&line, line_no) {
                 return Err(error);
             }
-            let when = current_when.as_mut().expect("current_when checked above");
-            match current_when_branch {
-                SeqWhenBranch::Then => parse_seq_statement_into(
+            let allow_memory = when_stack.len() == 1;
+            let frame = when_stack.last_mut().expect("when_stack checked above");
+            match frame.branch {
+                SeqWhenBranch::Then => parse_seq_branch_statement_into(
                     &line,
                     file,
                     line_no,
-                    &mut when.assigns,
-                    &mut when.memory_writes,
-                    &mut when.memory_reads,
+                    allow_memory,
+                    &mut frame.when.assigns,
+                    &mut frame.when.memory_writes,
+                    &mut frame.when.memory_reads,
                 )?,
-                SeqWhenBranch::Else => parse_seq_statement_into(
+                SeqWhenBranch::Else => parse_seq_branch_statement_into(
                     &line,
                     file,
                     line_no,
-                    &mut when.else_assigns,
-                    &mut when.else_memory_writes,
-                    &mut when.else_memory_reads,
+                    allow_memory,
+                    &mut frame.when.else_assigns,
+                    &mut frame.when.else_memory_writes,
+                    &mut frame.when.else_memory_reads,
                 )?,
             }
             continue;
-        }
-
-        if let Some(mut when) = pending_when.take() {
-            if line == "else {" {
-                when.has_else = true;
-                current_when = Some(when);
-                current_when_branch = SeqWhenBranch::Else;
-                continue;
-            }
-            if line.starts_with("else ") {
-                return Err(ParseError::UnsupportedSeqWhenElse {
-                    line: line_no,
-                    text: line,
-                });
-            }
-            if let Some(seq) = current_seq.as_mut() {
-                seq.whens.push(when);
-            }
         }
 
         if line == "}" {
@@ -548,17 +563,9 @@ pub fn parse_module(src: &str, file: &str) -> Result<Module, ParseError> {
 
         if let Some(seq) = current_seq.as_mut() {
             if let Some(condition) = parse_when_header(&line) {
-                current_when = Some(SeqWhen {
-                    condition: condition.to_string(),
-                    condition_expr: parse_module_rhs_expr(condition),
-                    has_else: false,
-                    assigns: Vec::new(),
-                    memory_writes: Vec::new(),
-                    memory_reads: Vec::new(),
-                    else_assigns: Vec::new(),
-                    else_memory_writes: Vec::new(),
-                    else_memory_reads: Vec::new(),
-                    span: Span::line(file, line_no),
+                when_stack.push(SeqWhenFrame {
+                    when: new_seq_when(condition, file, line_no),
+                    branch: SeqWhenBranch::Then,
                 });
             } else {
                 if let Some(error) = unsupported_seq_control_error(&line, line_no) {
@@ -620,13 +627,49 @@ pub fn parse_module(src: &str, file: &str) -> Result<Module, ParseError> {
         }
     }
 
-    if current_seq.is_some() || current_when.is_some() {
+    if current_seq.is_some() || !when_stack.is_empty() || pending_when.is_some() {
         return Err(ParseError::UnterminatedSeq);
     }
     if !module_closed {
         return Err(ParseError::UnterminatedModule);
     }
     Ok(module.expect("module was checked above"))
+}
+
+fn new_seq_when(condition: &str, file: &str, line_no: usize) -> SeqWhen {
+    SeqWhen {
+        condition: condition.to_string(),
+        condition_expr: parse_module_rhs_expr(condition),
+        has_else: false,
+        assigns: Vec::new(),
+        memory_writes: Vec::new(),
+        memory_reads: Vec::new(),
+        whens: Vec::new(),
+        else_assigns: Vec::new(),
+        else_memory_writes: Vec::new(),
+        else_memory_reads: Vec::new(),
+        else_whens: Vec::new(),
+        span: Span::line(file, line_no),
+    }
+}
+
+fn append_when_to_current_parent(
+    current_seq: &mut Option<SeqBlock>,
+    when_stack: &mut [SeqWhenFrame],
+    when: SeqWhen,
+) {
+    if let Some(parent) = when_stack.last_mut() {
+        match parent.branch {
+            SeqWhenBranch::Then => parent.when.whens.push(when),
+            SeqWhenBranch::Else => parent.when.else_whens.push(when),
+        }
+    } else {
+        current_seq
+            .as_mut()
+            .expect("seq block exists while parsing sequential when")
+            .whens
+            .push(when);
+    }
 }
 
 fn strip_comment(line: &str) -> &str {
@@ -924,6 +967,24 @@ fn parse_seq_statement_into(
         assigns.push(assign);
     }
     Ok(())
+}
+
+fn parse_seq_branch_statement_into(
+    line: &str,
+    file: &str,
+    line_no: usize,
+    allow_memory: bool,
+    assigns: &mut Vec<SeqAssign>,
+    memory_writes: &mut Vec<MemoryWrite>,
+    memory_reads: &mut Vec<MemoryRead>,
+) -> Result<(), ParseError> {
+    if allow_memory {
+        parse_seq_statement_into(line, file, line_no, assigns, memory_writes, memory_reads)
+    } else {
+        let assign = parse_seq_assign(line, file, line_no)?;
+        assigns.push(assign);
+        Ok(())
+    }
 }
 
 fn parse_seq_assign(line: &str, file: &str, line_no: usize) -> Result<SeqAssign, ParseError> {
@@ -1280,6 +1341,28 @@ module SameLineElse {
     }
 
     #[test]
+    fn parses_nested_seq_when() {
+        let module = parse_module(
+            include_str!("../../../examples/nested_seq_when.rvl"),
+            "examples/nested_seq_when.rvl",
+        )
+        .expect("nested_seq_when example should parse");
+
+        let seq = &module.seqs[0];
+        assert!(seq.assigns.is_empty());
+        assert_eq!(seq.whens.len(), 1);
+        let outer = &seq.whens[0];
+        assert_eq!(outer.condition, "cond");
+        assert!(outer.assigns.is_empty());
+        assert_eq!(outer.whens.len(), 1);
+        let inner = &outer.whens[0];
+        assert_eq!(inner.condition, "en");
+        assert_eq!(inner.assigns.len(), 1);
+        assert_eq!(inner.assigns[0].lhs, "state");
+        assert_eq!(inner.assigns[0].rhs, "next_value");
+    }
+
+    #[test]
     fn parses_seq_when_guard_with_memory_operations() {
         let module = parse_module(
             include_str!("../../../examples/guarded_sync_memory.rvl"),
@@ -1330,12 +1413,12 @@ module SameLineElse {
             include_str!("../../../examples/invalid/unsupported_nested_seq_when.rvl"),
             "examples/invalid/unsupported_nested_seq_when.rvl",
         )
-        .expect_err("nested seq when should remain unsupported");
+        .expect_err("deeper nested seq when should remain unsupported");
 
         match err {
             ParseError::UnsupportedNestedSeqWhen { line, text } => {
-                assert_eq!(line, 12);
-                assert_eq!(text, "when en {");
+                assert_eq!(line, 14);
+                assert_eq!(text, "when gate {");
             }
             other => panic!("expected UnsupportedNestedSeqWhen, got {other:?}"),
         }

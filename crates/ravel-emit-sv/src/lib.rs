@@ -64,31 +64,7 @@ pub fn emit_systemverilog(module: &Module) -> String {
             emit_memory_read(&mut out, read, &symbols, "      ");
         }
         for when in &seq.whens {
-            let condition =
-                lower_assignment_expr(when.condition_expr.as_ref(), &when.condition, &symbols);
-            out.push_str(&format!("      if ({condition}) begin\n"));
-            for assign in &when.assigns {
-                emit_seq_assign(&mut out, assign, &symbols, "        ");
-            }
-            for write in &when.memory_writes {
-                emit_memory_write(&mut out, write, &symbols, "        ");
-            }
-            for read in &when.memory_reads {
-                emit_memory_read(&mut out, read, &symbols, "        ");
-            }
-            if when.has_else {
-                out.push_str("      end else begin\n");
-                for assign in &when.else_assigns {
-                    emit_seq_assign(&mut out, assign, &symbols, "        ");
-                }
-                for write in &when.else_memory_writes {
-                    emit_memory_write(&mut out, write, &symbols, "        ");
-                }
-                for read in &when.else_memory_reads {
-                    emit_memory_read(&mut out, read, &symbols, "        ");
-                }
-            }
-            out.push_str("      end\n");
+            emit_seq_when(&mut out, when, &symbols, "      ");
         }
         out.push_str("    end\n");
         out.push_str("  end\n\n");
@@ -113,6 +89,62 @@ pub fn emit_systemverilog(module: &Module) -> String {
 
     out.push_str("endmodule\n");
     out
+}
+
+fn emit_seq_when(
+    out: &mut String,
+    when: &ravel_ast::SeqWhen,
+    symbols: &HashMap<String, Type>,
+    indent: &str,
+) {
+    let condition = lower_assignment_expr(when.condition_expr.as_ref(), &when.condition, symbols);
+    out.push_str(&format!("{indent}if ({condition}) begin\n"));
+    let branch_indent = format!("{indent}  ");
+    emit_seq_when_branch(
+        out,
+        &when.assigns,
+        &when.memory_writes,
+        &when.memory_reads,
+        &when.whens,
+        symbols,
+        &branch_indent,
+    );
+    if when.has_else {
+        out.push_str(&format!("{indent}end else begin\n"));
+        emit_seq_when_branch(
+            out,
+            &when.else_assigns,
+            &when.else_memory_writes,
+            &when.else_memory_reads,
+            &when.else_whens,
+            symbols,
+            &branch_indent,
+        );
+    }
+    out.push_str(&format!("{indent}end\n"));
+}
+
+fn emit_seq_when_branch(
+    out: &mut String,
+    assigns: &[ravel_ast::SeqAssign],
+    writes: &[ravel_ast::MemoryWrite],
+    reads: &[ravel_ast::MemoryRead],
+    whens: &[ravel_ast::SeqWhen],
+    symbols: &HashMap<String, Type>,
+    indent: &str,
+) {
+    for assign in assigns {
+        emit_seq_assign(out, assign, symbols, indent);
+    }
+    for write in writes {
+        emit_memory_write(out, write, symbols, indent);
+    }
+    for read in reads {
+        emit_memory_read(out, read, symbols, indent);
+    }
+    for when in whens {
+        emit_seq_when(out, when, symbols, indent);
+    }
 }
 
 fn emit_port_lines(module: &Module) -> Vec<String> {
@@ -601,6 +633,25 @@ mod tests {
         assert_eq!(
             emit_systemverilog(&module),
             include_str!("../../../tests/golden/seq_when_else.sv")
+        );
+    }
+
+    #[test]
+    fn emits_nested_seq_when_golden_systemverilog() {
+        let module = ravel_parser::parse_module(
+            include_str!("../../../examples/nested_seq_when.rvl"),
+            "examples/nested_seq_when.rvl",
+        )
+        .expect("nested_seq_when example should parse");
+        let diagnostics = ravel_check::check_module(&module);
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected checked nested_seq_when before emission, got {diagnostics:#?}"
+        );
+        assert_eq!(
+            emit_systemverilog(&module),
+            include_str!("../../../tests/golden/nested_seq_when.sv")
         );
     }
 

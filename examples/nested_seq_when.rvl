@@ -1,0 +1,20 @@
+module NestedSeqWhen {
+  input clk: clock;
+  input rst: reset;
+  input cond: bit;
+  input en: bit;
+  input next_value: u8;
+  output y: u8;
+
+  reg state: u8 reset 0;
+
+  seq on rising(clk) reset rst {
+    when cond {
+      when en {
+        state := next_value;
+      }
+    }
+  }
+
+  drive y = state;
+}

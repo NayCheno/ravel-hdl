@@ -43,8 +43,8 @@ Current Phase 0 code taxonomy:
 | `RVL0002` | parser | unrecognized or malformed source line |
 | `RVL0003` | parser | unterminated `seq` block |
 | `RVL0004` | parser | unterminated `module` block |
-| `RVL0005` | parser | nested sequential `when` block is unsupported |
-| `RVL0006` | parser | unsupported sequential `else` form such as `else if`, dangling `else`, or nested else |
+| `RVL0005` | parser | sequential `when` nesting is deeper than the supported limit |
+| `RVL0006` | parser | unsupported sequential `else` form such as `else if` or dangling `else` |
 | `RVL0007` | parser | sequential `match` block is unsupported |
 | `RVL0101`-`RVL0102` | checker | declaration and reset declaration errors |
 | `RVL0201`-`RVL0205` | checker | module-scope `drive` and output-drive errors |

@@ -3,6 +3,7 @@ module UnsupportedNestedSeqWhen {
   input rst: reset;
   input cond: bit;
   input en: bit;
+  input gate: bit;
   output y: bit;
 
   reg r: bit reset 0;
@@ -10,7 +11,9 @@ module UnsupportedNestedSeqWhen {
   seq on rising(clk) reset rst {
     when cond {
       when en {
-        r := 1;
+        when gate {
+          r := 1;
+        }
       }
     }
   }

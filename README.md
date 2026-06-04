@@ -76,6 +76,8 @@ module Counter {
 `examples/ready_valid_fire.rvl` covers the `.fire` RHS helper only.
 `examples/ready_valid_when.rvl` covers a one-level sequential `when` guard, and
 `examples/seq_when_else.rvl` covers the one-level sequential `when/else` slice.
+`examples/nested_seq_when.rvl` covers one nested sequential `when` level for
+ordinary register assignment.
 `examples/single_port_mem.rvl` is a limited single-port sync memory gate, and
 `examples/guarded_sync_memory.rvl` covers sync memory operations inside that
 one-level guard.

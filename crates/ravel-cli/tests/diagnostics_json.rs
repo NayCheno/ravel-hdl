@@ -138,6 +138,7 @@ fn current_limited_gate_check_json_ok_payloads_have_empty_diagnostics() {
         "examples/ready_valid_fire.rvl",
         "examples/ready_valid_when.rvl",
         "examples/seq_when_else.rvl",
+        "examples/nested_seq_when.rvl",
         "examples/guarded_sync_memory.rvl",
         "examples/single_port_mem.rvl",
     ];
@@ -180,6 +181,10 @@ fn check_json_matches_golden_payloads() {
         (
             "examples/seq_when_else.rvl",
             include_str!("../../../tests/golden/check_seq_when_else.json"),
+        ),
+        (
+            "examples/nested_seq_when.rvl",
+            include_str!("../../../tests/golden/check_nested_seq_when.json"),
         ),
         (
             "examples/guarded_sync_memory.rvl",
@@ -244,6 +249,10 @@ fn check_json_matches_golden_payloads() {
         (
             "examples/invalid/seq_when_else_duplicate_assignment.rvl",
             include_str!("../../../tests/golden/check_seq_when_else_duplicate_assignment.json"),
+        ),
+        (
+            "examples/invalid/nested_seq_when_duplicate_assignment.rvl",
+            include_str!("../../../tests/golden/check_nested_seq_when_duplicate_assignment.json"),
         ),
         (
             "examples/invalid/multi_seq_assignment.rvl",
@@ -642,6 +651,13 @@ fn seq_clock_reset_and_duplicate_diagnostics_json_preserve_spans_and_hints() {
         ),
         (
             "examples/invalid/seq_when_else_duplicate_assignment.rvl",
+            "RVL0305",
+            "register `r` is assigned more than once in the same seq block",
+            "Merge the next-state logic into one assignment.",
+            14,
+        ),
+        (
+            "examples/invalid/nested_seq_when_duplicate_assignment.rvl",
             "RVL0305",
             "register `r` is assigned more than once in the same seq block",
             "Merge the next-state logic into one assignment.",
@@ -1708,16 +1724,16 @@ fn unsupported_seq_control_blocks_report_parse_diagnostics() {
         (
             "examples/invalid/unsupported_nested_seq_when.rvl",
             "RVL0005",
-            12,
-            "nested sequential `when` block is not supported at line 12: when en {",
-            "Keep `seq` guards one level deep; combine conditions with `&&` when the expression is supported.",
+            14,
+            "sequential `when` nesting is deeper than the supported limit at line 14: when gate {",
+            "Keep `seq` guards to one nested `when` level; combine deeper conditions with `&&` when the expression is supported.",
         ),
         (
             "examples/invalid/unsupported_seq_when_else.rvl",
             "RVL0006",
             13,
             "unsupported sequential `else` form at line 13: else if cond {",
-            "Use `else { ... }` immediately after a one-level sequential `when` block; `else if`, dangling `else`, and nested else forms are not supported.",
+            "Use `else { ... }` immediately after a supported sequential `when` block; `else if` and dangling `else` are not supported.",
         ),
         (
             "examples/invalid/unsupported_seq_match.rvl",

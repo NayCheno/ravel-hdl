@@ -12,6 +12,7 @@ tests/golden/ast_ready_valid_pass.json
 tests/golden/ast_ready_valid_fire.json
 tests/golden/ast_ready_valid_when.json
 tests/golden/ast_seq_when_else.json
+tests/golden/ast_nested_seq_when.json
 tests/golden/ast_guarded_sync_memory.json
 tests/golden/ast_saturating_add.json
 tests/golden/ast_single_port_mem.json
@@ -42,7 +43,7 @@ The top-level payload is a module object:
 | `span` | span object | Source location for the module header. |
 
 Established collections are serialized as empty arrays, not omitted. Optional
-one-level `when/else` fields are omitted when a `when` has no else branch.
+`when/else` and nested `when` fields are omitted when they are empty.
 
 ## Node Shapes
 
@@ -165,6 +166,34 @@ Sequential `when/else` guards add `has_else` and else branch collections:
 }
 ```
 
+Sequential nested `when` guards add nested `whens` collections inside the
+parent branch:
+
+```json
+{
+  "whens": [
+    {
+      "condition": "cond",
+      "assigns": [],
+      "memory_writes": [],
+      "memory_reads": [],
+      "whens": [
+        {
+          "condition": "en",
+          "assigns": [
+            { "lhs": "state", "rhs": "next_value", "span": { "file": "examples/nested_seq_when.rvl", "start": 0, "end": 0, "line": 14, "column": 1 } }
+          ],
+          "memory_writes": [],
+          "memory_reads": [],
+          "span": { "file": "examples/nested_seq_when.rvl", "start": 0, "end": 0, "line": 13, "column": 1 }
+        }
+      ],
+      "span": { "file": "examples/nested_seq_when.rvl", "start": 0, "end": 0, "line": 12, "column": 1 }
+    }
+  ]
+}
+```
+
 Drives, comb assignments, and seq assignments use `lhs`, raw-string `rhs`, and
 `span`. Assertions use `property` and `span`.
 
@@ -226,6 +255,7 @@ across Windows hosts and Ubuntu containers.
   `tests/golden/ast_ready_valid_fire.json`,
   `tests/golden/ast_ready_valid_when.json`,
   `tests/golden/ast_seq_when_else.json`,
+  `tests/golden/ast_nested_seq_when.json`,
   `tests/golden/ast_guarded_sync_memory.json`,
   `tests/golden/ast_saturating_add.json`, and
   `tests/golden/ast_single_port_mem.json`.

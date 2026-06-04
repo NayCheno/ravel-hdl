@@ -278,11 +278,15 @@ pub struct SeqWhen {
     #[serde(default)]
     pub memory_reads: Vec<MemoryRead>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub whens: Vec<SeqWhen>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub else_assigns: Vec<SeqAssign>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub else_memory_writes: Vec<MemoryWrite>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub else_memory_reads: Vec<MemoryRead>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub else_whens: Vec<SeqWhen>,
     pub span: Span,
 }
 

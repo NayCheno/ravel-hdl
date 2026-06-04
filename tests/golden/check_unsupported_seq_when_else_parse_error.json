@@ -2,7 +2,7 @@
   "diagnostics": [
     {
       "code": "RVL0006",
-      "hint": "Use `else { ... }` immediately after a one-level sequential `when` block; `else if`, dangling `else`, and nested else forms are not supported.",
+      "hint": "Use `else { ... }` immediately after a supported sequential `when` block; `else if` and dangling `else` are not supported.",
       "message": "unsupported sequential `else` form at line 13: else if cond {",
       "severity": "Error",
       "span": {

@@ -2,9 +2,10 @@
 
 本文把 Phase 6+ parking lot 中的 sequential control-flow 目标拆成可独立提交的
 issue-sized tasks。当前 RavelHDL 已支持 `seq` 内一层
-`when expr { ... }` guard 和一层 `when expr { ... } else { ... }` guard；
-nested `when`、`else if`、dangling `else` 和 `match` 仍是 unsupported design
-targets，并由 `RVL0005`-`RVL0007` diagnostics 锁定。
+`when expr { ... }` guard、一层 `when expr { ... } else { ... }` guard，以及
+一层 nested `when` guard；更深 nested `when`、`else if`、dangling `else` 和
+`match` 仍是 unsupported design targets，并由 `RVL0005`-`RVL0007`
+diagnostics 锁定。
 
 权威状态仍以 `docs/project_status_zh.md`、`PROJECT_MANIFEST.json` 和实际
 CLI/tests 为准。任何条目只有在 grammar、AST/parser、checker、formatter、
@@ -16,6 +17,7 @@ current support。
 进入本 backlog 前必须保持：
 
 - `examples/ready_valid_when.rvl` 继续作为当前 one-level seq `when` gate；
+- `examples/nested_seq_when.rvl` 继续作为当前 one nested seq `when` gate；
 - `examples/invalid/unsupported_nested_seq_when.rvl`、
   `examples/invalid/unsupported_seq_when_else.rvl` 和
   `examples/invalid/unsupported_seq_match.rvl` 继续锁定剩余 unsupported behavior；
@@ -58,12 +60,12 @@ uv run python -m unittest tests.python.test_file_list
 
 - 为 `SeqWhen` 增加 else branch 的显式 AST 表示。
 - parser 接受一层 `when expr { ... } else { ... }`。
-- 继续拒绝 nested `when`、`match`、`else if` 和悬空 `else`。
+- 继续拒绝更深 nested `when`、`match`、`else if` 和悬空 `else`。
 - 更新 grammar 中的 current core syntax。
 
 验收：
 
-- parser unit tests 覆盖 accepted one-level else、unsupported nested when、
+- parser unit tests 覆盖 accepted one-level else、unsupported deeper nested when、
   unsupported match、unsupported dangling else。
 - `ast-json` golden 覆盖含 else branch 的最小示例。
 - 当前 unsupported fixtures 按新的 diagnostic policy 调整，不留下误导性 failing
@@ -136,8 +138,8 @@ make validate
 
 验收：
 
-- 文档不再把 one-level `when else` 写成 unsupported，但仍明确 nested `when` 和 `match`
-  unsupported。
+- 文档不再把 one-level `when else` 写成 unsupported，但仍明确更深 nested `when` 和
+  `match` unsupported。
 - `FILE_LIST.json` 与新增示例/golden 同步。
 
 验证：
@@ -153,8 +155,8 @@ make validate
 
 范围：
 
-- 在 `docs/seq_control_flow_semantics_zh.md` 记录 nested `when` 仍不是 current
-  support，直到 P7C-02 的 parser/checker/emitter/formatter/golden tests 全部落地。
+- 在 `docs/seq_control_flow_semantics_zh.md` 记录 nested `when` 在 P7C-02 落地前
+  仍不是 current support。
 - nested `when` 只允许出现在 `seq` reset-else 分支内；每层 condition 复用当前
   `RVL0310` bool/one-bit condition policy。
 - 第一版 nested `when` 只要求 ordinary seq assignment；sync memory operation
@@ -169,8 +171,8 @@ make validate
 
 - 设计记录明确 reset interaction、condition policy、assignment ownership、
   memory operation boundary、formatter policy 和 SV lowering target。
-- `RVL0005` 在实现前继续保持 unsupported diagnostic，且
-  `examples/invalid/unsupported_nested_seq_when.rvl` 不毕业为 pass gate。
+- `RVL0005` 在实现前继续保持 unsupported diagnostic；P7C-02 完成后该 fixture
+  改为 deeper-than-supported diagnostic。
 - 不修改 parser/checker/emitter 行为。
 
 验证：
@@ -180,21 +182,47 @@ git diff --check
 uv run python -m unittest tests.python.test_file_list
 ```
 
-### P7C-02 实现 nested `when` 最小垂直切片
+### P7C-02 实现 nested `when` 最小垂直切片（已完成）
 
 范围：
 
-- 只支持 `seq` 内有限深度或自然递归的 nested `when`。
-- 支持 ordinary seq assignments；sync memory operations 初始可以继续拒绝，除非
-  同一提交补齐 parser/checker/emitter/formatter/golden tests。
+- 只支持 `seq` 内一层 nested `when`。
+- 支持 ordinary seq assignments；sync memory operations 初始继续保持 one-level
+  `when` / `when else` 能力，后续如要放入 nested branch 需要补齐 ownership tests。
 - 不实现 `match` 或 FSM lowering。
 
 验收：
 
 - parser/checker/emitter/formatter/golden tests 成套落地。
 - unsupported diagnostics 更新后仍覆盖剩余 unsupported control-flow forms。
-- `examples/invalid/unsupported_nested_seq_when.rvl` 只有在 replacement fixture 和
-  `RVL0005` policy 同步后才能改写。
+- `examples/invalid/unsupported_nested_seq_when.rvl` 已改为 deeper-than-supported
+  fixture，并继续覆盖 `RVL0005`。
+
+验证：
+
+```bash
+cargo test -p ravel-parser
+cargo test -p ravel-check
+cargo test -p ravel-emit-sv
+cargo test -p ravel-format
+cargo test -p ravel-cli --test cli
+cargo test -p ravel-cli --test diagnostics_json
+make validate
+```
+
+### P7C-03 定义更深 nested `when` graduation criteria
+
+范围：
+
+- 决定是否从一层 nested `when` 升级到有限深度 N 或自然递归。
+- 决定 nested branch 是否纳入 sync memory read/write owner tests。
+- 明确 `RVL0005` 在任意深度支持后是否保留给 malformed deeper forms，或从
+  diagnostics taxonomy 中退休。
+
+验收：
+
+- 新增设计记录，不修改 parser/checker/emitter 行为。
+- 当前 `examples/nested_seq_when.rvl` pass gate 和 deeper unsupported fixture 均保持。
 
 ## Phase 7D：`match` / FSM 仍为后续研究目标
 

@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0305",
+      "hint": "Merge the next-state logic into one assignment.",
+      "message": "register `r` is assigned more than once in the same seq block",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/nested_seq_when_duplicate_assignment.rvl",
+        "line": 14,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}

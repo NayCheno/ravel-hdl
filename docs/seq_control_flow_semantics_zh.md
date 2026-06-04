@@ -1,10 +1,11 @@
 # Sequential Control-Flow Semantics
 
 本文冻结并记录 Phase 7A/P7B 的 one-level sequential `when else` 语义，
-并为 Phase 7C 的 nested sequential `when` 后续切片冻结最小语义边界。
+以及 Phase 7C 的一层 nested sequential `when` 最小语义边界。
 当前 compiler 已支持 `seq` 内一层 `when expr { ... }` 和
-`when expr { ... } else { ... }` guard；nested `when`、`else if`、dangling
-`else` 和 `match` 仍由 parser diagnostics 锁定为 unsupported。
+`when expr { ... } else { ... }` guard，也支持在该 branch 内再嵌套一层
+`when` guard。更深 nested `when`、`else if`、dangling `else` 和 `match`
+仍由 parser diagnostics 锁定为 unsupported。
 
 ## Current Support
 
@@ -16,11 +17,13 @@
 - 一层 `when expr { ... }`，branch 内允许 ordinary seq assignment 和当前
   sync memory read/write slice；
 - 一层 `when expr { ... } else { ... }`，true/else branch 互斥执行；
+- 一层 nested `when expr { ... }`，nested branch 的 current gate 只覆盖 ordinary
+  seq assignment；
 - `when` condition 必须能推导为 `bool` 或 one-bit signal，否则报告 `RVL0310`。
 
 当前不支持：
 
-- nested `when`；
+- 更深 nested `when`；
 - `match` / FSM dispatch；
 - `else if`；
 - `comb` 或 module scope 中的 `when`；
@@ -46,7 +49,7 @@ seq on rising(clk) reset rst {
 - condition 复用现有 `when` expression inference：必须是 `bool` 或 one-bit signal。
 - true branch 和 else branch 的 statement set 与当前 one-level `when` branch 一致：
   ordinary seq assignment、`write mem[addr] := data when en;`、`read mem[addr] -> reg;`。
-- 不支持 nested `when`、`match`、`else if` 或 dangling `else`。
+- 不支持更深 nested `when`、`match`、`else if` 或 dangling `else`。
 - 空 true branch 或 empty else branch 可作为 parser/formatter 形态保留；checker 不因
   branch 为空额外报错。
 
@@ -118,11 +121,12 @@ end
 - emitter 只 lower 当前已支持的 expression 和 memory operation surface。
 - 不把 `when else` lowering 扩展为 FSM、pipeline stage 或 ready/valid scheduling。
 
-## Future Nested `when` Policy
+## Nested `when` Policy
 
-nested `when` 仍不是当前 compiler 支持能力；parser 继续用 `RVL0005` 锁定
-`examples/invalid/unsupported_nested_seq_when.rvl`。后续实现 P7C-02 时，最小
-支持面冻结为：
+当前 compiler 支持一层 nested `when`，并用
+`examples/nested_seq_when.rvl` 作为最小 pass gate。parser 继续用 `RVL0005`
+锁定超过当前深度限制的 `examples/invalid/unsupported_nested_seq_when.rvl`。
+当前支持面冻结为：
 
 ```ravel
 seq on rising(clk) reset rst {
@@ -139,8 +143,9 @@ seq on rising(clk) reset rst {
 - nested `when` 仍只允许出现在 `seq` reset-else 分支内。
 - condition 检查逐层复用当前 `when` 规则：每层 condition 必须是 `bool` 或 one-bit
   signal，否则报告 `RVL0310`。
-- 第一版只需要支持 ordinary seq assignment；sync memory operation 可以继续保持
-  one-level `when` / `when else` 能力，除非 P7C-02 同时补齐 memory ownership tests。
+- nested branch 的 current gate 只覆盖 ordinary seq assignment；sync memory
+  operation 继续保持 one-level `when` / `when else` 能力，直到补齐 nested memory
+  ownership tests。
 - nested `when` 不引入 `else if`、`match`、FSM dispatch、enum exhaustiveness 或
   full control-flow dataflow analysis。
 - formatter 必须输出显式 block nesting；不把 nested `when` 重写为 `&&` condition。
@@ -172,9 +177,9 @@ always_ff @(posedge clk) begin
 end
 ```
 
-P7C-02 graduation 必须同时更新 grammar、AST/parser、checker、formatter、
-SystemVerilog emitter、CLI/golden tests、diagnostics matrix 和状态文档。实现前
-不得把 nested `when` 写成 current support。
+更深 nested `when` graduation 必须同时更新 grammar、AST/parser、checker、
+formatter、SystemVerilog emitter、CLI/golden tests、diagnostics matrix 和状态
+文档。实现前不得把任意深度 nested `when` 写成 current support。
 
 ## Diagnostic Policy
 
@@ -184,7 +189,7 @@ SystemVerilog emitter、CLI/golden tests、diagnostics matrix 和状态文档。
 - `else if`；
 - dangling `else`；
 - `else` 不紧跟一个刚闭合的 one-level sequential `when`；
-- nested `when` 内出现的 else，直到 nested `when` 本身毕业。
+- 超过当前一层 nested limit 的 nested `when`。
 
 当前 `examples/invalid/unsupported_seq_when_else.rvl` 已改写为 `else if` fixture，
 用于继续覆盖 `RVL0006`。
@@ -193,7 +198,7 @@ SystemVerilog emitter、CLI/golden tests、diagnostics matrix 和状态文档。
 
 当前 one-level `when else` slice 不实现：
 
-- nested `when`；
+- 更深 nested `when`；
 - `match`；
 - enum/state-machine exhaustiveness；
 - complete expression language；
@@ -209,6 +214,18 @@ one-level `when else` 已因以下内容全部完成而写入 current support：
 - `SeqWhen` AST branch 表示更新；
 - parser tests 覆盖 accepted and rejected forms；
 - checker tests 覆盖 assignment/memory ownership 和 bad condition；
+- formatter golden；
+- SystemVerilog golden；
+- CLI `check`、`ast-json`、`format`、`emit-sv` tests；
+- diagnostics coverage 和 LLM generation contract 同步；
+- `docs/project_status_zh.md`、`PROJECT_MANIFEST.json` 和 benchmark graduation matrix 同步。
+
+一层 nested `when` 已因以下内容全部完成而写入 current support：
+
+- grammar 更新，明确只支持一个 nested level；
+- `SeqWhen` AST 增加 nested branch 表示；
+- parser tests 覆盖 accepted one-level nested form 和 rejected deeper form；
+- checker tests 覆盖 nested assignment owner、parent/child conflict 和 nested bad condition；
 - formatter golden；
 - SystemVerilog golden；
 - CLI `check`、`ast-json`、`format`、`emit-sv` tests；

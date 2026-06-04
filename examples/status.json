@@ -81,6 +81,15 @@
       "notes": "One-level sequential when/else guard with mutually exclusive branch assignments."
     },
     {
+      "path": "examples/nested_seq_when.rvl",
+      "status": "limited_current_gate",
+      "validation_commands": [
+        "check",
+        "emit-sv"
+      ],
+      "notes": "One nested sequential when level with ordinary register assignment."
+    },
+    {
       "path": "examples/saturating_add.rvl",
       "status": "limited_current_gate",
       "validation_commands": [

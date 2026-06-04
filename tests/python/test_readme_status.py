@@ -12,6 +12,7 @@ LIMITED_GATE_EXAMPLES = {
     "examples/ready_valid_fire.rvl",
     "examples/ready_valid_when.rvl",
     "examples/seq_when_else.rvl",
+    "examples/nested_seq_when.rvl",
     "examples/guarded_sync_memory.rvl",
     "examples/single_port_mem.rvl",
 }

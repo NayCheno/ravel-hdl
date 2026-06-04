@@ -147,7 +147,8 @@ make validate
   幂等测试。
 - 覆盖 `examples/saturating_add.rvl`、`examples/ready_valid_pass.rvl`、
   `examples/ready_valid_fire.rvl`、`examples/ready_valid_when.rvl`、
-  `examples/seq_when_else.rvl`、`examples/guarded_sync_memory.rvl` 和
+  `examples/seq_when_else.rvl`、`examples/nested_seq_when.rvl`、
+  `examples/guarded_sync_memory.rvl` 和
   `examples/single_port_mem.rvl`。
 - 不新增 formatter 语义，不改变 canonical source golden，不扩大 advanced
   examples 支持范围。
@@ -1375,13 +1376,14 @@ make validate
 
 范围：
 
-- 为 nested seq `when`、当时 unsupported 的 sequential `else` form 和 `match`
-  block 增加 invalid fixtures。
+- 为超过当前深度限制的 nested seq `when`、当时 unsupported 的 sequential `else`
+  form 和 `match` block 增加 invalid fixtures。
 - 锁定 parse-phase `RVL0005`-`RVL0007` JSON diagnostics，避免 future target 被误
   认为 current support。
 - 本切片不修改 parser 以接受这些语法，不实现 control-flow semantics。注：
-  one-level `when/else` 后续已由 Phase 7B 单独毕业，`RVL0006` 当前保留给
-  `else if`、dangling else 和 nested else 等 unsupported forms。
+  one-level `when/else` 后续已由 Phase 7B 单独毕业，一层 nested `when` 后续已由
+  Phase 7C 单独毕业；`RVL0005` 当前保留给更深 nested `when`，`RVL0006` 当前保留给
+  `else if` 和 dangling else 等 unsupported forms。
 
 验收：
 
@@ -1453,7 +1455,7 @@ make validate
 以下仍是设计目标，不是下一批实现 gate：
 
 - ready/valid pipeline / FIFO / registered backpressure scheduling；
-- nested `when` / `else if` / `match` control blocks，后续 issue-sized tasks 已拆到
+- 更深 nested `when` / `else if` / `match` control blocks，后续 issue-sized tasks 已拆到
   `docs/phase7_control_flow_backlog_zh.md`；
 - memory accumulator、memory method-call surface 和 ready/valid memory integration；
 - pipeline/QoR hints；
