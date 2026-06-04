@@ -120,11 +120,10 @@ QoR scheduling。它也不应依赖 `pipeline` / `stage` syntax。
 主要设计阻塞点不是 ready/valid field flattening，而是 sequential assignment
 ownership：一个真实 register slice 通常需要在 accept / consume / simultaneous
 fire 等互斥或优先级分支中更新同一 register。当前 checker 对 duplicate seq
-assignment 保持保守策略；后续实现前必须先定义以下之一：
-
-- 保持 single assignment rule，并要求用户写出一个 canonical priority expression；
-- 或为 supported guarded branches 增加明确的 same-register assignment merge policy；
-- 或先只支持无 backpressure 的 one-way registered valid/data slice。
+assignment 保持保守策略。第一个 register-slice implementation gate 应采用
+`docs/seq_control_flow_semantics_zh.md` 中冻结的 canonical single-assignment
+route：每个 register 一个 next-state assignment，用 expression 表达 priority；
+不要在该 slice 中新增 same-register branch merge analysis。
 
 推荐 first implementation gate 只选一个小 fixture，例如未来的
 `ready_valid_register_slice`，并在同一提交补齐：

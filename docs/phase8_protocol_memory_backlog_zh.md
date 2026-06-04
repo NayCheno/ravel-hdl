@@ -195,6 +195,33 @@ uv run python -m unittest tests.python.test_issue_backlog
 git diff --check
 ```
 
+### P8R-07 冻结 guarded same-register assignment policy（已完成）
+
+范围：
+
+- 明确当前 checker 只在同一个 supported `when else` 节点内承认 true/else
+  branch mutual exclusion。
+- 冻结 first ready/valid register-slice implementation route：保持每个 register
+  在一个 `seq` block 中只有一个 canonical next-state assignment。
+- 明确 sibling guarded assignments 的 same-register branch merge analysis 不进入
+  第一个 register-slice gate。
+- 不修改 checker、parser、emitter、formatter、examples/status 或 golden payload。
+
+验收：
+
+- `docs/seq_control_flow_semantics_zh.md` 记录 canonical single-assignment route
+  和 future branch merge policy checklist。
+- `docs/ready_valid_fifo_slice_plan_zh.md` 指向该 policy，避免直接把 multiple
+  guarded assignments 用作 first register-slice gate。
+- 当前 `RVL0305` duplicate-owner 行为保持不变。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_issue_backlog
+git diff --check
+```
+
 ## Phase 8E：Implementation Candidates
 
 ### P8E-01 增加 module-scope `param` declaration skeleton（已完成）

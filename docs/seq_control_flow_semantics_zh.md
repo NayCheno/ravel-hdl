@@ -81,6 +81,52 @@ one-level `when else` 使用 branch-local ownership 加 sibling-level conflict �
 该策略刻意避免完整 control-flow dataflow analysis。RavelHDL seed compiler 只在
 同一个 `when else` 节点内承认 true/else 的互斥性。
 
+## Same-Register Merge Policy For Future Protocol Slices
+
+ready/valid register slice、small FIFO buffer 和 accumulator-style control 往往需要
+根据 accept / consume / simultaneous fire 等事件更新同一个 register。当前
+RavelHDL 不做 general branch merge analysis；除同一个 supported `when else`
+节点的 true/else branches 外，多个 guarded statements 共同更新同一 register
+仍会被当作 duplicate owner，并报告 `RVL0305`。
+
+为了保持 checker 行为可解释，后续第一个 protocol implementation slice 冻结为
+canonical single-assignment route：
+
+- 每个 register 在一个 `seq` block 中仍应只有一个 next-state owner。
+- 复杂优先级必须先写入一个 assignment RHS，例如 ternary / boolean expression，
+  而不是拆成多个 sibling guarded assignments。
+- 不在 single-entry ready/valid register slice 中新增 branch merge analysis。
+- 不把 accept/consume mutual exclusion、priority 或 liveness proof 隐含到
+  checker ownership 规则里。
+
+这意味着第一个 register-slice gate 如果进入实现，应该采用类似：
+
+```ravel
+full := push ? 1 : (pop ? 0 : full);
+data_q := push ? in.data : data_q;
+```
+
+而不是：
+
+```ravel
+when push {
+  full := 1;
+  data_q := in.data;
+}
+when pop {
+  full := 0;
+}
+```
+
+第二种形态只有在未来单独设计并测试 same-register branch merge policy 后才能进入
+current support。该 future policy 必须明确：
+
+- 哪些 branches 被认为互斥；
+- priority 如何表达；
+- 同一 register 的 reset、memory read target 和 ordinary assignment 是否可以混合；
+- diagnostics 是否继续使用 `RVL0305`，还是新增更专门的 protocol/scheduling code；
+- SystemVerilog lowering 是否保持 determinism。
+
 ## Sync Memory Ownership
 
 else branch 可使用当前 sync memory slice：
