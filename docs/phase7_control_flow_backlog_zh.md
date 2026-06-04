@@ -272,7 +272,7 @@ uv run python -m unittest tests.python.test_file_list
   duplicate memory owner conflict。
 - `make validate` 通过。
 
-## Phase 7D：`match` / FSM 仍为后续研究目标
+## Phase 7D：最小 `match` / FSM gates 与 advanced backlog
 
 ### P7D-01 定义 `match` 与 FSM graduation criteria（已完成）
 
@@ -289,7 +289,9 @@ uv run python -m unittest tests.python.test_file_list
 - `RVL0007` 在 parser skeleton 前保持 unsupported diagnostic；parser skeleton
   落地后保留给 malformed/unsupported match syntax。历史上的 well-formed
   skeleton check-phase 拒绝已被 `fsm_minimal` / `fsm_memory` limited gates 取代。
-- FSM examples 仍不作为 pass gate，直到 parser/checker/emitter/golden tests 全部落地。
+- FSM examples 只有在 parser/checker/emitter/golden tests 全部落地后才能作为
+  limited pass gate；`fsm_minimal` / `fsm_memory` 已满足该要求，arbiter-scale
+  FSM 仍不满足。
 - 不修改 parser/checker/emitter 行为。
 
 验证：
@@ -307,7 +309,8 @@ uv run python -m unittest tests.python.test_file_list
   current grammar。
 - 约束第一版 enum/state declaration、sequential `match` 位置、subject、case label、
   default branch、case body 和 lowering boundary。
-- 明确 syntax sketch 不是 canonical profile 默认生成子集，也不是 current support。
+- 明确 syntax sketch 在实现前不是 canonical profile 默认生成子集，也不是
+  current support；实现后仍只把对应 tested examples 升为 limited gates。
 
 验收：
 
@@ -324,7 +327,7 @@ git diff --check
 uv run python -m unittest tests.python.test_file_list
 ```
 
-### P7D-03 实现最小 `match` / FSM 垂直切片（部分完成）
+### P7D-03 实现最小 `match` / FSM 垂直切片（limited gates 已完成）
 
 范围：
 
@@ -335,6 +338,9 @@ uv run python -m unittest tests.python.test_file_list
 - `examples/fsm_minimal.rvl` 是首个 small FSM limited current gate；
   `examples/fsm_memory.rvl` 是 match branch sync-memory limited current gate；
   更大的 `examples/fsm_arbiter.rvl` 仍是 advanced target。
+- 本条目只覆盖 seed-scale executable gates；compound enum expression、完整
+  transition model、arbiter-scale FSM、memory method-call surface 和更复杂的
+  FSM/memory integration 必须作为后续独立设计和实现切片。
 
 验收：
 
@@ -357,12 +363,13 @@ uv run python -m unittest tests.python.test_file_list
      `cargo test -p ravel-cli --test cli`、
      `cargo test -p ravel-cli --test diagnostics_json`。
 
-2. P7D-03b：Enum/state checker semantics（部分完成）。
+2. P7D-03b：Enum/state checker semantics（limited checks 已完成）。
    - 检查 duplicate enum、duplicate variant、unknown state type、reset variant
      不存在已完成，覆盖 `RVL0101` / `RVL0103` / `RVL0104`。
    - direct state register assignment compatibility、direct RHS enum literal typing
      和 variant reference suppression 已完成，覆盖 `RVL0105`。
-   - compound enum expression 和 full FSM transition semantics 仍未完成。
+   - compound enum expression 和 full FSM transition semantics 明确留作后续
+     advanced FSM work，不阻塞 `fsm_minimal` / `fsm_memory` limited gates。
    - parsed `match` skeleton 已进入 P7D-03c；`examples/fsm_minimal.rvl` 已在
      P7D-03e 最小版本中毕业为 limited gate，`examples/fsm_memory.rvl` 已作为
      match branch sync-memory limited gate。
@@ -371,7 +378,7 @@ uv run python -m unittest tests.python.test_file_list
    - 验证：`cargo test -p ravel-check`、
      `cargo test -p ravel-cli --test diagnostics_json`。
 
-3. P7D-03c：Sequential `match` AST/parser surface。
+3. P7D-03c：Sequential `match` AST/parser surface（已完成）。
    - 只接受 P7D-02 冻结的 `seq` reset-else 分支内 `match state { ... }`
      形态、case label、`default` 和现有 seq branch statements。
    - `RVL0007` 已收窄为 malformed/unsupported match syntax；well-formed parsed
@@ -380,16 +387,16 @@ uv run python -m unittest tests.python.test_file_list
    - 验证：`cargo test -p ravel-parser`、
      `cargo test -p ravel-cli --test diagnostics_json`。
 
-4. P7D-03d：`match` / FSM checker semantics。
+4. P7D-03d：`match` / FSM checker semantics（limited checks 已完成）。
    - subject 必须是 enum/state register、case label 必须存在且不重复、duplicate
      `default` diagnostics、无 `default` 时覆盖所有 enum variants 已作为 P7D-03d
      前两小步完成，覆盖 `RVL0311`-`RVL0314`。
    - branch 内普通 assignment target / RHS / direct enum assignment compatibility 已复用
      现有 seq 和 enum diagnostics；branch-local assignment ownership 已复用 `RVL0305`
      并把不同 match arms 视作互斥 owner；branch 内 direct / guarded sync-memory
-     diagnostics 已复用 `RVL0802`-`RVL0807`；完整 state transition model 仍未
-     完成；普通 branch assignment 和 direct sync-memory branch operation 的结构合法
-     `match` 已进入 executable minimal FSM gates。
+      diagnostics 已复用 `RVL0802`-`RVL0807`；普通 branch assignment 和 direct
+      sync-memory branch operation 的结构合法 `match` 已进入 executable minimal
+      FSM gates。完整 state transition model 留作后续 advanced FSM work。
    - 不引入 full control-flow dataflow、pipeline/FIFO scheduling 或 memory method
      surface。
    - 验证：`cargo test -p ravel-check`、
