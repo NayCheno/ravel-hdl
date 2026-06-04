@@ -73,6 +73,14 @@ def check_json_golden_for(example_path: str) -> str:
     return f"tests/golden/check_{stem}.json"
 
 
+def checked_in_sv_golden_paths() -> set[str]:
+    return {
+        path.relative_to(ROOT).as_posix()
+        for path in (ROOT / "tests" / "golden").glob("*.sv")
+        if path.is_file()
+    }
+
+
 class ExampleStatusTest(unittest.TestCase):
     def test_schema_and_status_vocabulary_are_stable(self) -> None:
         payload = status_payload()
@@ -198,6 +206,19 @@ class ExampleStatusTest(unittest.TestCase):
             elif status == "advanced_design_target":
                 self.assertNotIn(f'include_str!("../../../{path}")', emit_sv_lib)
                 self.assertNotIn(f'include_str!("../../../{golden}")', emit_sv_lib)
+
+    def test_checked_in_sv_goldens_are_referenced_and_documented(self) -> None:
+        cli_test = CLI_TEST.read_text(encoding="utf-8")
+        emit_sv_lib = EMIT_SV_LIB.read_text(encoding="utf-8")
+        tests_readme = (ROOT / "tests" / "README.md").read_text(encoding="utf-8")
+
+        for golden in sorted(checked_in_sv_golden_paths()):
+            include = f'include_str!("../../../{golden}")'
+            self.assertTrue(
+                include in cli_test or include in emit_sv_lib,
+                f"{golden} must be referenced by a Rust golden test",
+            )
+            self.assertIn(golden, tests_readme, f"{golden} must be documented")
 
     def test_current_gates_have_ast_json_golden_coverage(self) -> None:
         cli_test = CLI_TEST.read_text(encoding="utf-8")

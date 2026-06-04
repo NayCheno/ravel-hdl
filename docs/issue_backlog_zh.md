@@ -1643,6 +1643,29 @@ uv run python -m unittest tests.python.test_example_status
 git diff --check
 ```
 
+### P3-07 校验 checked-in SV golden inventory（已完成）
+
+范围：
+
+- 扩展 `examples/status.json` Python unittest，扫描 `tests/golden/*.sv`。
+- 校验每个 checked-in SV golden 至少被 CLI 或 `ravel-emit-sv` Rust golden test
+  引用。
+- 校验每个 checked-in SV golden 在 `tests/README.md` 中有明确路径说明。
+- 不修改 SystemVerilog emitter 行为或 golden payload。
+
+验收：
+
+- 新增 SV golden 后，如果没有对应 Rust test 引用或测试文档说明，Python
+  unittest 会失败。
+- counter 和 single-port memory 的 SV golden 路径在 tests docs 中明确可见。
+
+验证：
+
+```bash
+uv run python -m unittest tests.python.test_example_status
+git diff --check
+```
+
 ## Parking Lot：Phase 4+
 
 Phase 4+ 和 Phase 6 readiness 的下一批 issue-sized tasks 已拆到

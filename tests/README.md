@@ -10,8 +10,8 @@ Suggested test layers:
 6. Verilator/Icarus simulation tests;
 7. Yosys synthesis smoke tests.
 
-The seed package includes golden output for the counter example and a basic
-`make validate` CI workflow.
+The seed package includes `tests/golden/counter.sv` for the counter example
+and a basic `make validate` CI workflow.
 
 Current automated seed coverage:
 
@@ -32,7 +32,7 @@ Current automated seed coverage:
 - Python unittest coverage for `PROJECT_MANIFEST.json` identity fields, scope lists, referenced paths, limited gates, limited-gate SV golden test registration, `make validate` gate registration, and advanced-target limitations;
 - Python unittest coverage for `docs/project_status_zh.md` Phase 0 scope authorities, current validation gates, unsupported advanced targets, Docker/Windows baseline, external-toolchain non-gates, and LLM provider placeholder schema;
 - Python unittest coverage for `README.md` project identity, Phase 0 quick-start entrypoints, Windows Docker baseline, limited-gate wording, advanced-target limitations, and links to authoritative status docs;
-- Python unittest coverage for `examples/status.json` top-level example classification, entry-doc discoverability, manifest limited-gate alignment, `make validate` command alignment, current-gate SV CLI/emitter-crate coverage, and format / AST JSON / check JSON golden coverage;
+- Python unittest coverage for `examples/status.json` top-level example classification, entry-doc discoverability, manifest limited-gate alignment, `make validate` command alignment, current-gate SV CLI/emitter-crate coverage, checked-in SV golden inventory, and format / AST JSON / check JSON golden coverage;
 - Python unittest coverage for `.github/workflows/ci.yml` Rust/uv setup, single `make validate` entrypoint, and absence of future-toolchain Phase 0 gates;
 - Python unittest coverage for `VALIDATION.md` container command alignment with expanded `make validate`, host Docker commands, and future-toolchain non-gate wording;
 - Python unittest coverage for `Dockerfile` Ubuntu 24.04/Rust stable/uv/package baseline, future-toolchain exclusion, and `.dockerignore` host-artifact/provider-secret exclusions;
@@ -72,7 +72,9 @@ enum-state sequential `match` lowering, `tests/golden/fsm_memory.sv` covers
 match branch sync-memory read/write lowering,
 `tests/golden/fsm_memory_guarded.sv` covers guarded match branch sync-memory
 read/write lowering, and
-`tests/golden/guarded_sync_memory.sv` covers sync memory operations inside one-level guards. None of these is a
-pipeline/FIFO scheduling gate.
+`tests/golden/guarded_sync_memory.sv` covers sync memory operations inside
+one-level guards. `tests/golden/single_port_mem.sv` covers the direct
+single-port sync memory read/write slice. None of these is a pipeline/FIFO
+scheduling gate.
 Non-stream field access, method-call semantics, and arbitrary helper nesting
 remain outside the current emitter gate.
