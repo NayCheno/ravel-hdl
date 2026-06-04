@@ -1086,6 +1086,38 @@ uv run python -m unittest tests.python.test_issue_backlog
 git diff --check
 ```
 
+### G-45 从 examples 状态索引派生 current-gate check JSON golden 比对（已完成）
+
+范围：
+
+- 将 `crates/ravel-cli/tests/diagnostics_json.rs::check_json_matches_golden_payloads`
+  中 current-gate ok payload 部分改为读取 `examples/status.json` 和
+  `tests/golden/check_<stem>.json`。
+- 保留 checker/parser/advanced target error payload 的显式 `include_str!` 表，
+  便于 review diagnostics fixture coverage。
+- 更新 Python consistency tests，使 diagnostics matrix 的 current-gate ok pairs
+  由动态 current-gate helper 证明，error pairs 仍由显式 golden table 证明。
+- 不修改 diagnostics payload、goldens、examples、checker/parser 行为或 validation
+  commands。
+
+验收：
+
+- 新增 current gate 的 `check` command 和 `check_<stem>.json` 后，CLI golden
+  payload 比对自动覆盖该 gate。
+- advanced design targets 和 invalid fixtures 仍必须显式登记到 diagnostics
+  golden table。
+
+验证：
+
+```bash
+cargo fmt --all --check
+cargo test -p ravel-cli --test diagnostics_json check_json_matches_golden_payloads
+uv run python -m unittest tests.python.test_diagnostics_coverage_matrix
+uv run python -m unittest tests.python.test_example_status
+uv run python -m unittest tests.python.test_issue_backlog
+git diff --check
+```
+
 ## Phase 1：Parser / AST Hardening
 
 ### P1-01 明确 `wire` / `comb` / `assert` 的 v0.1 状态（已完成）

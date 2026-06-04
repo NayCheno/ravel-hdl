@@ -109,6 +109,27 @@ fn diagnostic_codes(payload: &Value) -> Vec<String> {
         .collect()
 }
 
+fn check_json_golden_path_for(example_path: &str) -> std::path::PathBuf {
+    let stem = Path::new(example_path)
+        .file_stem()
+        .expect("example path should have a file stem")
+        .to_str()
+        .expect("example file stem should be UTF-8");
+    workspace_path(format!("tests/golden/check_{stem}.json"))
+}
+
+fn assert_check_json_matches_golden(path: &str, golden: &str) {
+    let actual = payload_for_relative(path);
+    let expected: Value = serde_json::from_str(golden).expect("golden JSON should parse");
+    assert_eq!(actual, expected, "golden mismatch for {path}");
+}
+
+fn assert_check_json_matches_golden_file(path: &str, golden_path: impl AsRef<Path>) {
+    let golden =
+        std::fs::read_to_string(golden_path.as_ref()).expect("golden JSON file should be readable");
+    assert_check_json_matches_golden(path, &golden);
+}
+
 #[test]
 fn current_gate_check_json_ok_payloads_have_empty_diagnostics() {
     for path in current_gate_examples_with_command("check") {
@@ -161,71 +182,12 @@ fn check_json_checker_errors_write_json_to_stdout_only() {
 
 #[test]
 fn check_json_matches_golden_payloads() {
+    for path in current_gate_examples_with_command("check") {
+        let golden_path = check_json_golden_path_for(&path);
+        assert_check_json_matches_golden_file(&path, golden_path);
+    }
+
     let cases = [
-        (
-            "examples/counter.rvl",
-            include_str!("../../../tests/golden/check_counter.json"),
-        ),
-        (
-            "examples/saturating_add.rvl",
-            include_str!("../../../tests/golden/check_saturating_add.json"),
-        ),
-        (
-            "examples/ready_valid_pass.rvl",
-            include_str!("../../../tests/golden/check_ready_valid_pass.json"),
-        ),
-        (
-            "examples/ready_valid_fire.rvl",
-            include_str!("../../../tests/golden/check_ready_valid_fire.json"),
-        ),
-        (
-            "examples/ready_valid_when.rvl",
-            include_str!("../../../tests/golden/check_ready_valid_when.json"),
-        ),
-        (
-            "examples/seq_when_else.rvl",
-            include_str!("../../../tests/golden/check_seq_when_else.json"),
-        ),
-        (
-            "examples/seq_when_else_memory.rvl",
-            include_str!("../../../tests/golden/check_seq_when_else_memory.json"),
-        ),
-        (
-            "examples/seq_else_if.rvl",
-            include_str!("../../../tests/golden/check_seq_else_if.json"),
-        ),
-        (
-            "examples/nested_seq_when.rvl",
-            include_str!("../../../tests/golden/check_nested_seq_when.json"),
-        ),
-        (
-            "examples/deep_nested_seq_when.rvl",
-            include_str!("../../../tests/golden/check_deep_nested_seq_when.json"),
-        ),
-        (
-            "examples/nested_sync_memory.rvl",
-            include_str!("../../../tests/golden/check_nested_sync_memory.json"),
-        ),
-        (
-            "examples/fsm_minimal.rvl",
-            include_str!("../../../tests/golden/check_fsm_minimal.json"),
-        ),
-        (
-            "examples/fsm_memory.rvl",
-            include_str!("../../../tests/golden/check_fsm_memory.json"),
-        ),
-        (
-            "examples/fsm_memory_guarded.rvl",
-            include_str!("../../../tests/golden/check_fsm_memory_guarded.json"),
-        ),
-        (
-            "examples/guarded_sync_memory.rvl",
-            include_str!("../../../tests/golden/check_guarded_sync_memory.json"),
-        ),
-        (
-            "examples/single_port_mem.rvl",
-            include_str!("../../../tests/golden/check_single_port_mem.json"),
-        ),
         (
             "examples/invalid/duplicate_symbol.rvl",
             include_str!("../../../tests/golden/check_duplicate_symbol.json"),
@@ -631,9 +593,7 @@ fn check_json_matches_golden_payloads() {
     ];
 
     for (path, golden) in cases {
-        let actual = payload_for_relative(path);
-        let expected: Value = serde_json::from_str(golden).expect("golden JSON should parse");
-        assert_eq!(actual, expected, "golden mismatch for {path}");
+        assert_check_json_matches_golden(path, golden);
     }
 }
 

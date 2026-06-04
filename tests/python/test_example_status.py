@@ -321,6 +321,9 @@ class ExampleStatusTest(unittest.TestCase):
         diagnostics_test = DIAGNOSTICS_JSON_TEST.read_text(encoding="utf-8")
         matrix = DIAGNOSTICS_MATRIX.read_text(encoding="utf-8")
 
+        self.assertIn('current_gate_examples_with_command("check")', diagnostics_test)
+        self.assertIn("check_json_golden_path_for", diagnostics_test)
+
         for entry in example_entries():
             path = entry["path"]
             status = entry["status"]
@@ -329,12 +332,6 @@ class ExampleStatusTest(unittest.TestCase):
 
             if status in {"phase0_mvp_gate", "limited_current_gate"}:
                 self.assertTrue((ROOT / golden).is_file(), golden)
-                self.assertIn(f'"{path}"', diagnostics_test)
-                include_path = re.escape(f"../../../{golden}")
-                self.assertRegex(
-                    diagnostics_test,
-                    rf'include_str!\(\s*"{include_path}"\s*\)',
-                )
                 self.assertIn(f"`{path}`", matrix)
                 self.assertIn(f"`{golden}`", matrix)
             elif status == "advanced_design_target":

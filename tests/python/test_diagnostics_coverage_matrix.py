@@ -7,6 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MATRIX = ROOT / "docs" / "diagnostics_coverage_zh.md"
 PROMPT_CONTRACT = ROOT / "prompts" / "diagnostics_json_contract.md"
+EXAMPLE_STATUS = ROOT / "examples" / "status.json"
 DIAGNOSTICS_JSON_TEST = ROOT / "crates" / "ravel-cli" / "tests" / "diagnostics_json.rs"
 PATH_REF = re.compile(r"`((?:examples|tests/golden)/[^`]+)`")
 CODE_ROW = re.compile(r"^\|\s*`(RVL\d{4})`\s*\|")
@@ -212,10 +213,33 @@ def documented_payload_pairs() -> set[tuple[str, str]]:
     return pairs
 
 
+def current_gate_check_json_pairs() -> set[tuple[str, str]]:
+    payload = json.loads(EXAMPLE_STATUS.read_text(encoding="utf-8"))
+    pairs: set[tuple[str, str]] = set()
+
+    for entry in payload.get("examples", []):
+        if entry.get("status") not in {"phase0_mvp_gate", "limited_current_gate"}:
+            continue
+        commands = entry.get("validation_commands", [])
+        path = entry.get("path")
+        if isinstance(path, str) and "check" in commands:
+            pairs.add((path, f"tests/golden/check_{Path(path).stem}.json"))
+
+    return pairs
+
+
 def cli_golden_table_pairs() -> set[tuple[str, str]]:
     test_source = DIAGNOSTICS_JSON_TEST.read_text(encoding="utf-8")
     body = rust_function_body(test_source, "check_json_matches_golden_payloads")
-    return set(CLI_GOLDEN_CASE.findall(body))
+    pairs = set(CLI_GOLDEN_CASE.findall(body))
+
+    if (
+        'current_gate_examples_with_command("check")' in body
+        and "check_json_golden_path_for" in body
+    ):
+        pairs.update(current_gate_check_json_pairs())
+
+    return pairs
 
 
 def golden_payload(path: str) -> dict[str, object]:
@@ -252,15 +276,15 @@ class DiagnosticsCoverageMatrixTest(unittest.TestCase):
         self.assertEqual(mismatches, [])
 
     def test_explicit_golden_payloads_are_registered_in_cli_golden_table(self) -> None:
-        test_source = DIAGNOSTICS_JSON_TEST.read_text(encoding="utf-8")
+        registered_goldens = {golden for _, golden in cli_golden_table_pairs()}
         missing: list[str] = []
         for _, _, golden_paths, _ in diagnostic_rows():
             for path in golden_paths:
-                if path not in test_source:
+                if path not in registered_goldens:
                     missing.append(path)
         for _, golden_paths, _ in non_error_rows():
             for path in golden_paths:
-                if path not in test_source:
+                if path not in registered_goldens:
                     missing.append(path)
 
         self.assertEqual(missing, [])
