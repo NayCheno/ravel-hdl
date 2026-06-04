@@ -181,6 +181,24 @@ fn check_json_parse_errors_write_json_to_stdout_only() {
 }
 
 #[test]
+fn check_json_checker_errors_write_json_to_stdout_only() {
+    let output = run_check_json_relative("examples/invalid/missing_drive.rvl");
+
+    assert!(
+        output.status.success(),
+        "check --json should report checker diagnostics in JSON without failing"
+    );
+    assert_eq!(
+        String::from_utf8(output.stderr.clone()).expect("stderr should be UTF-8"),
+        ""
+    );
+
+    let payload: Value = serde_json::from_slice(&output.stdout).expect("stdout should be JSON");
+    assert_check_payload_contract(&payload, false);
+    assert_eq!(diagnostic_codes(&payload), ["RVL0201"]);
+}
+
+#[test]
 fn check_json_matches_golden_payloads() {
     let cases = [
         (
