@@ -22,9 +22,9 @@ pipeline/FIFO examples 仍应作为 unsupported diagnostics 测试，而不是 p
   parse-phase `RVL0005`；`examples/sync_fifo.rvl` 当前已越过
   module-scope `param DEPTH: u32 = 16;` skeleton 和 constant-only
   `depth=DEPTH` memory-depth reference，也已越过 `data.write(...)` statement
-  sugar；当前进入 checker phase，并首先在 `ports=2` 返回 `RVL0801`。
-  `DEPTH` 的 RHS signal use、`data.read(...)` expression-level read 和 FIFO
-  buffering 仍未支持。
+  sugar，并已支持 `DEPTH` 在 comparison RHS 中作为 decimal-literal constant
+  reference；当前进入 checker phase，并首先在 `ports=2` 返回 `RVL0801`。
+  `data.read(...)` expression-level read 和 FIFO buffering 仍未支持。
 - AST 已有 `StreamPort`，但只覆盖 `ready_valid<T>` stream port declaration。
 - checker 已注册 field-level symbols，并用 `RVL0701`-`RVL0706` 检查 unknown
   field、wrong direction/misplaced assignment、missing module-owned field drive、

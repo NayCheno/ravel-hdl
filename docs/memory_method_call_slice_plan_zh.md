@@ -74,8 +74,7 @@ memory model：
 
 这个切片让 `examples/sync_fifo.rvl` 在已越过 `param` skeleton、constant-only
 `depth=DEPTH` reference 和 `data.write(...)` 后，进入 checker 阶段；当前首先
-报告 two-port memory `RVL0801`，后续仍有 `DEPTH` RHS 和 `data.read(...)` 等
-未实现项。
+报告 two-port memory `RVL0801`，后续仍有 `data.read(...)` 等未实现项。
 
 ## Later Support Checklist
 

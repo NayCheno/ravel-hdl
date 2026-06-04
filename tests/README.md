@@ -41,8 +41,10 @@ Current automated seed coverage:
 - canonical source formatting golden and round-trip tests for counter-class, current limited gate examples, and limited `wire` / `comb` / `assert` source via `ravel-format`;
 - crate-local formatter coverage for module-scope `param NAME: type = literal;`
   skeleton output and statement-level `.write` memory method sugar
-  canonicalization; params are not constant-folded, are not signal symbols, and
-  do not make FIFO a current gate;
+  canonicalization; checker/emitter have narrow coverage for memory-depth
+  `depth=PARAM` and decimal-literal param RHS references in the current parsed
+  expression slice, but params are not generally constant-folded and do not make
+  FIFO a current gate;
 - SystemVerilog golden tests for `examples/counter.rvl`, `examples/saturating_add.rvl`, `examples/ready_valid_pass.rvl`, `examples/ready_valid_fire.rvl`, `examples/ready_valid_when.rvl`, `examples/seq_when_else.rvl`, `examples/seq_when_else_memory.rvl`, `examples/seq_else_if.rvl`, `examples/nested_seq_when.rvl`, `examples/deep_nested_seq_when.rvl`, `examples/nested_sync_memory.rvl`, `examples/fsm_minimal.rvl`, `examples/fsm_memory.rvl`, `examples/fsm_memory_guarded.rvl`, `examples/guarded_sync_memory.rvl`, `examples/single_port_mem.rvl`, direct helper-call lowering, binary helper-call lowering, comparison lowering, ternary lowering, enum-target ternary lowering, boolean lowering, and the limited `wire` / `comb` / `assert` emitter contract.
 
 Formatter golden inventory is checked path-by-path:

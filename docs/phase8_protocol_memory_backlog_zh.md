@@ -174,7 +174,7 @@ uv run python -m unittest tests.python.test_file_list
 范围：
 
 - 为 `param NAME: type = literal;` 增加 parser/AST/formatter skeleton。
-- checker 不把 params 注册为 signal symbols，也不做 constant evaluator。
+- 该切片当时不把 params 注册为 RHS symbols，也不做 constant evaluator。
 - 不把 parameterized memory depth、FIFO 或 `examples/sync_fifo.rvl` 毕业为 gate。
 
 验收：
@@ -287,12 +287,13 @@ git diff --check
   decimal-literal `param`。
 - parser 将该引用解析为 `MemoryDecl.depth` 的 numeric value；checker/emitter
   继续使用现有 single-port sync memory contract。
-- 不支持 parameter expression、前向引用、params as signal symbols、SV
+- 不支持 parameter expression、前向引用、general params as signal symbols、SV
   parameter/localparam emission、two-port memory、FIFO 或 method-call memory
   semantics。
 - `examples/sync_fifo.rvl` 继续是 `advanced_design_target`；它现在会越过
-  `depth=DEPTH`，后续 P8E-07 也会越过 `data.write(...)`，并在 checker
-  phase 首先报告 two-port memory `RVL0801`。
+  `depth=DEPTH`，后续 P8E-07 会越过 `data.write(...)`，P8E-08 会越过
+  RHS expression 中的 `DEPTH`，并在 checker phase 首先报告 two-port memory
+  `RVL0801`。
 
 验收：
 
@@ -377,6 +378,39 @@ cargo test -p ravel-check accepts_memory_write_method_call_sugar
 cargo test -p ravel-format formats_memory_write_method_call_as_core_write
 cargo test -p ravel-emit-sv emits_memory_write_method_call_sugar_contract
 cargo test -p ravel-cli --test diagnostics_json unsupported_memory_method_statement_reports_parse_diagnostic
+cargo test -p ravel-cli --test diagnostics_json advanced_design_target_examples_report_unsupported_diagnostics
+cargo test -p ravel-cli --test diagnostics_json check_json_matches_golden_payloads
+uv run python -m unittest tests.python.test_diagnostics_coverage_matrix
+git diff --check
+```
+
+### P8E-08 增加 decimal-literal param RHS reference（已完成）
+
+范围：
+
+- 将 prior module-scope decimal-literal `param` 注册为只读 RHS constant symbol。
+- checker 在当前 parsed RHS expression slice 中允许 param reference，并在
+  comparison expression 中复用 existing unsigned contextual integer literal fit checks。
+- emitter 将 RHS param ident lower 为 decimal literal，不生成 SystemVerilog
+  `parameter` / `localparam`。
+- 不支持 parameter expression、前向引用、完整 constant propagation、
+  FIFO lowering 或 two-port memory。
+
+验收：
+
+- checker unit test 覆盖 accepted decimal-param comparison。
+- checker unit test 覆盖 decimal-param comparison overflow 使用 `RVL0610`。
+- emitter snapshot-like test 覆盖 param RHS lower 为 literal。
+- `examples/sync_fifo.rvl` unsupported JSON payload 不再包含 `DEPTH` undeclared
+  diagnostic；它仍首先报告 `ports=2` 的 `RVL0801`，并继续报告
+  expression-level `data.read(...)` 的 `RVL0605`。
+
+验证：
+
+```bash
+cargo test -p ravel-check accepts_decimal_param_rhs_comparison
+cargo test -p ravel-check reports_decimal_param_rhs_comparison_overflow
+cargo test -p ravel-emit-sv emits_decimal_param_rhs_as_literal_contract
 cargo test -p ravel-cli --test diagnostics_json advanced_design_target_examples_report_unsupported_diagnostics
 cargo test -p ravel-cli --test diagnostics_json check_json_matches_golden_payloads
 uv run python -m unittest tests.python.test_diagnostics_coverage_matrix

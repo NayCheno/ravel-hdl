@@ -25,12 +25,14 @@ counter-class subset: `module`, ports, `reg reset`, `seq`, and `drive`.
   declarations or `match` by default unless the task explicitly targets the
   current minimal FSM or match-memory slice.
 - Module-scope `param NAME: type = literal;` is still a narrow metadata
-  skeleton. The compiler does not constant-fold params, does not treat params
-  as signal symbols, and does not emit SystemVerilog parameter/localparam
-  declarations. The only supported reference is a prior decimal-literal param
-  used as `sync_mem` `depth=PARAM`, which the parser resolves into the numeric
-  memory depth. Do not generate params by default unless the task explicitly
-  targets this param-depth slice.
+  skeleton. The compiler does not evaluate parameter expressions, does not
+  support forward references, and does not emit SystemVerilog
+  parameter/localparam declarations. Supported references are a prior
+  decimal-literal param used as `sync_mem` `depth=PARAM`, which the parser
+  resolves into the numeric memory depth, and current parsed RHS expressions
+  where the emitter lowers the param ident to its decimal literal. Do not
+  generate params by default unless the task explicitly targets these narrow
+  param slices.
 - Function-style expressions such as `zext(...)`, `sext(...)`, and `trunc(...)`
   are the current limited expression style, not a full expression language. The
   current checker validates their call shape, operand types, and

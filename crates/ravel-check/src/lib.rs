@@ -10,6 +10,7 @@ enum SymbolKind {
     Output,
     Wire,
     Reg,
+    Param,
     Memory,
     StreamField { direction: Direction },
 }
@@ -74,6 +75,7 @@ pub fn check_module(module: &Module) -> Vec<Diagnostic> {
     let mut cx = Checker {
         symbols: HashMap::new(),
         stream_names: HashSet::new(),
+        params: HashMap::new(),
         memories: HashMap::new(),
         enum_types: HashMap::new(),
         diagnostics: Vec::new(),
@@ -94,6 +96,7 @@ pub fn check_module(module: &Module) -> Vec<Diagnostic> {
 struct Checker {
     symbols: HashMap<String, Symbol>,
     stream_names: HashSet<String>,
+    params: HashMap<String, String>,
     memories: HashMap<String, MemoryInfo>,
     enum_types: HashMap<String, EnumInfo>,
     diagnostics: Vec<Diagnostic>,
@@ -102,6 +105,18 @@ struct Checker {
 impl Checker {
     fn collect_symbols(&mut self, module: &Module) {
         self.collect_enums(module);
+
+        for param in &module.params {
+            self.params.insert(param.name.clone(), param.value.clone());
+            self.define(
+                param.name.clone(),
+                Symbol {
+                    kind: SymbolKind::Param,
+                    ty: param.ty.clone(),
+                    span: param.span.clone(),
+                },
+            );
+        }
 
         for port in &module.ports {
             let kind = match port.direction {
@@ -912,6 +927,14 @@ impl Checker {
                             Some(assign.span.clone()),
                         );
                     }
+                    Some(SymbolKind::Param) => {
+                        self.error(
+                            "RVL0402",
+                            format!("comb assignment target `{}` is a parameter", assign.lhs),
+                            Some(assign.span.clone()),
+                        )
+                        .with_hint("Parameters are read-only constants in the current slice.");
+                    }
                     Some(SymbolKind::StreamField { .. }) => {
                         self.error(
                             "RVL0702",
@@ -1000,6 +1023,14 @@ impl Checker {
                         Some(drive.span.clone()),
                     )
                     .with_hint("Use memory read/write statements inside `seq`.");
+                }
+                Some(SymbolKind::Param) => {
+                    self.error(
+                        "RVL0204",
+                        format!("cannot `drive` parameter `{}`", drive.lhs),
+                        Some(drive.span.clone()),
+                    )
+                    .with_hint("Parameters are read-only constants in the current slice.");
                 }
                 None => {
                     self.error(
@@ -1957,6 +1988,17 @@ impl Checker {
         }
 
         let (lhs_ty, rhs_ty) = match (lhs_ty, rhs_ty) {
+            (Some(lhs_ty), Some(rhs_ty)) if comparable_operand_types(&lhs_ty, &rhs_ty) => {
+                return Some(Type::Bit);
+            }
+            (Some(lhs_ty), Some(_rhs_ty)) if self.contextual_int_literal_value(rhs).is_some() => {
+                let rhs_ty = self.infer_contextual_comparison_literal(rhs, &lhs_ty, span)?;
+                (lhs_ty, rhs_ty)
+            }
+            (Some(_lhs_ty), Some(rhs_ty)) if self.contextual_int_literal_value(lhs).is_some() => {
+                let lhs_ty = self.infer_contextual_comparison_literal(lhs, &rhs_ty, span)?;
+                (lhs_ty, rhs_ty)
+            }
             (Some(lhs_ty), Some(rhs_ty)) => (lhs_ty, rhs_ty),
             (Some(lhs_ty), None) => {
                 let rhs_ty = self.infer_contextual_comparison_literal(rhs, &lhs_ty, span)?;
@@ -2057,12 +2099,10 @@ impl Checker {
         context_ty: &Type,
         span: &Span,
     ) -> Option<Type> {
-        let Expr::IntLiteral(value) = expr else {
-            return None;
-        };
+        let value = self.contextual_int_literal_value(expr)?;
         let width = unsigned_target_width(context_ty)?;
 
-        if !int_literal_fits_unsigned_width(value, width) {
+        if !int_literal_fits_unsigned_width(&value, width) {
             self.error(
                 "RVL0610",
                 format!(
@@ -2078,6 +2118,21 @@ impl Checker {
         }
 
         Some(context_ty.clone())
+    }
+
+    fn contextual_int_literal_value(&self, expr: &Expr) -> Option<String> {
+        match expr {
+            Expr::IntLiteral(value) => Some(value.clone()),
+            Expr::Ident(name)
+                if matches!(
+                    self.symbols.get(name).map(|symbol| &symbol.kind),
+                    Some(SymbolKind::Param)
+                ) =>
+            {
+                self.params.get(name).cloned()
+            }
+            _ => None,
+        }
     }
 
     fn infer_binary_boolean_type(
@@ -3186,6 +3241,7 @@ fn symbol_kind_label(kind: &SymbolKind) -> &'static str {
         SymbolKind::Output => "output",
         SymbolKind::Wire => "wire",
         SymbolKind::Reg => "register",
+        SymbolKind::Param => "parameter",
         SymbolKind::Memory => "memory",
         SymbolKind::StreamField { .. } => "stream field",
     }
@@ -4394,6 +4450,48 @@ module ParamDepthMemory {
         assert!(
             diagnostics.is_empty(),
             "expected constant param sync memory depth to pass, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn accepts_decimal_param_rhs_comparison() {
+        let diagnostics = diagnostics_for(
+            r#"
+module ParamRhsComparison {
+  input count: u5;
+  output ready: bit;
+
+  param DEPTH: u32 = 16;
+
+  drive ready = count != DEPTH;
+}
+"#,
+        );
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected decimal param RHS comparison to pass, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_decimal_param_rhs_comparison_overflow() {
+        let diagnostics = diagnostics_for(
+            r#"
+module ParamRhsComparisonOverflow {
+  input count: u5;
+  output ready: bit;
+
+  param DEPTH: u32 = 32;
+
+  drive ready = count != DEPTH;
+}
+"#,
+        );
+
+        assert!(
+            codes(&diagnostics).contains(&"RVL0610"),
+            "expected decimal param RHS comparison overflow, got {diagnostics:#?}"
         );
     }
 

@@ -16,6 +16,7 @@ struct EnumEmitInfo {
 #[derive(Clone, Debug)]
 struct EmitContext {
     symbols: HashMap<String, Type>,
+    params: HashMap<String, String>,
     enums: HashMap<String, EnumEmitInfo>,
 }
 
@@ -23,6 +24,7 @@ impl EmitContext {
     fn new(module: &Module) -> Self {
         Self {
             symbols: symbol_types(module),
+            params: param_values(module),
             enums: enum_emit_info(module),
         }
     }
@@ -58,6 +60,10 @@ impl EmitContext {
 
     fn enum_variant_label(&self, enum_name: &str, variant: &str) -> String {
         format!("{enum_name}_{variant}")
+    }
+
+    fn param_value(&self, name: &str) -> Option<&str> {
+        self.params.get(name).map(String::as_str)
     }
 }
 
@@ -380,6 +386,9 @@ fn sv_logic_decl_for_width(width: u32) -> String {
 
 fn symbol_types(module: &Module) -> HashMap<String, Type> {
     let mut symbols = HashMap::new();
+    for param in &module.params {
+        symbols.insert(param.name.clone(), param.ty.clone());
+    }
     for port in &module.ports {
         symbols.insert(port.name.clone(), port.ty.clone());
     }
@@ -398,6 +407,14 @@ fn symbol_types(module: &Module) -> HashMap<String, Type> {
         symbols.insert(memory.name.clone(), memory.elem_ty.clone());
     }
     symbols
+}
+
+fn param_values(module: &Module) -> HashMap<String, String> {
+    module
+        .params
+        .iter()
+        .map(|param| (param.name.clone(), param.value.clone()))
+        .collect()
 }
 
 fn enum_emit_info(module: &Module) -> HashMap<String, EnumEmitInfo> {
@@ -508,7 +525,11 @@ fn simple_ident_expr(rhs_expr: Option<&Expr>, raw_rhs: &str) -> Option<String> {
 
 fn lower_parsed_expr(expr: &Expr, ctx: &EmitContext) -> Option<String> {
     match expr {
-        Expr::Ident(name) => Some(name.clone()),
+        Expr::Ident(name) => Some(
+            ctx.param_value(name)
+                .map(str::to_string)
+                .unwrap_or_else(|| name.clone()),
+        ),
         Expr::IntLiteral(value) => Some(value.clone()),
         Expr::BoolLiteral(value) => Some(bool_literal_label(*value).to_string()),
         Expr::Unary { op, expr } => lower_unary_expr(*op, expr, ctx),
@@ -652,6 +673,9 @@ fn lower_width_helper(callee: &str, args: &[Expr], ctx: &EmitContext) -> Option<
     let target_width = width.parse::<u32>().ok()?;
     let source_ty = ctx.symbols.get(name)?;
     let source_width = sv_type_width(source_ty)?;
+    if let Some(value) = ctx.param_value(name) {
+        return Some(value.to_string());
+    }
 
     match callee {
         "zext" => lower_zero_extend(name, source_width, target_width),
@@ -1153,6 +1177,40 @@ endmodule
   end
 
   assign y = rdata;
+endmodule
+"#
+        );
+    }
+
+    #[test]
+    fn emits_decimal_param_rhs_as_literal_contract() {
+        let module = ravel_parser::parse_module(
+            r#"module ParamRhsComparison {
+  input count: u5;
+  output ready: bit;
+
+  param DEPTH: u32 = 16;
+
+  drive ready = count != DEPTH;
+}
+"#,
+            "param_rhs_comparison.rvl",
+        )
+        .expect("param RHS comparison source should parse");
+        let diagnostics = ravel_check::check_module(&module);
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected checked param RHS comparison before emission, got {diagnostics:#?}"
+        );
+        assert_eq!(
+            emit_systemverilog(&module),
+            r#"module ParamRhsComparison (
+    input logic [4:0] count,
+    output logic ready
+);
+
+  assign ready = (count != 16);
 endmodule
 "#
         );

@@ -20,6 +20,9 @@ memory data: sync_mem<u32, depth=DEPTH, read_latency=1, ports=2>;
 ```
 
 `depth=DEPTH` 会解析为 `DEPTH` 的 decimal literal 值；这不代表完整参数系统。
+RHS expression 中的 `DEPTH` 也会作为 decimal-literal constant reference 处理并
+lower 为 literal；这不代表 parameter expression evaluation 或完整 constant
+propagation。
 `data.write(...)` statement sugar 也已 desugar 到现有 core write。完整 FIFO
 当前进入 checker phase，并首先在 `ports=2` 返回 `RVL0801`；后续至少还依赖
 以下未实现能力：
@@ -37,7 +40,7 @@ memory data: sync_mem<u32, depth=DEPTH, read_latency=1, ports=2>;
 - parser/AST 接受 `param NAME: type = literal;`；
 - formatter 能输出 canonical param declaration；
 - parser 当前只接受 decimal literal value，不接受 parameter expression；
-- checker 不把 params 当作 signal symbols，也不做 general constant evaluator；
+- checker 当时不把 params 当作 RHS symbols，也不做 general constant evaluator；
 - `examples/status.json` 不变。
 
 第二个 frontend slice 已完成 constant-only memory depth reference：
@@ -46,7 +49,7 @@ memory data: sync_mem<u32, depth=DEPTH, read_latency=1, ports=2>;
   module-scope decimal-literal param；
 - parser 会把该 reference 解析为 `MemoryDecl.depth` 数值，checker/emitter 沿用
   现有 single-port sync memory policy；
-- 不支持 arbitrary parameter expression、param 前向引用、参数作为 RHS signal、
+- 不支持 arbitrary parameter expression、param 前向引用、general 参数 RHS signal、
   SystemVerilog parameter/localparam emission 或 FIFO-specific lowering；
 - `sync_fifo` 不因此毕业，因为 two-port memory、expression-level read method
   surface 和 ready/valid buffering 仍未实现。
@@ -60,8 +63,20 @@ memory data: sync_mem<u32, depth=DEPTH, read_latency=1, ports=2>;
 - formatter canonicalizes 为 `write memory[addr] := data;`；
 - 不支持 write enable argument、expression-level `data.read(...)`、two-port
   memory 或 FIFO-specific lowering；
-- `sync_fifo` 不因此毕业，因为 `ports=2`、`DEPTH` RHS use、`data.read(...)`
+- `sync_fifo` 不因此毕业，因为 `ports=2`、`data.read(...)`
   和 ready/valid buffering 仍未实现。
+
+第四个 frontend/checker slice 已完成 decimal-literal param RHS reference：
+
+- checker 将 prior decimal-literal param 作为只读 RHS constant symbol 处理；
+- current parsed RHS expression slice 可引用 param；comparison 中的 param 会复用
+  现有 unsigned contextual integer literal fit 检查；
+- emitter 将 RHS param ident lower 为 decimal literal，不生成 `parameter` /
+  `localparam`；
+- 不支持 parameter expression、前向引用、完整 param constant propagation 或
+  FIFO-specific lowering；
+- `sync_fifo` 不因此毕业，因为 `ports=2`、`data.read(...)` 和 ready/valid
+  buffering 仍未实现。
 
 这个顺序优于直接实现 FIFO：`param` / constant depth reference 是独立 frontend
 surface，可以用小型 fixture 验证，不需要同时设计 memory ports、ready/valid
@@ -76,10 +91,11 @@ liveness 或 scheduling。
    （已完成）。
 3. Dedicated unsupported diagnostics for statement-level memory method calls（已完成）。
 4. Statement-level `.write(addr, data)` sugar desugar（已完成）。
-5. Single-entry ready/valid register slice gate，不使用 memory。
-6. Single-port FIFO-like buffer gate，只支持 depth 1 或 fixed depth without two-port RAM。
-7. Two-port memory design decision and checker/emitter slice。
-8. Full `examples/sync_fifo.rvl` graduation review。
+5. Decimal-literal param RHS reference（已完成）。
+6. Single-entry ready/valid register slice gate，不使用 memory。
+7. Single-port FIFO-like buffer gate，只支持 depth 1 或 fixed depth without two-port RAM。
+8. Two-port memory design decision and checker/emitter slice。
+9. Full `examples/sync_fifo.rvl` graduation review。
 
 每一步都必须独立更新 grammar/AST/parser/checker/emitter/formatter/CLI/golden/tests/docs；
 不能因为某个前置 slice 通过就把 `examples/sync_fifo.rvl` 加入 validation gate。
@@ -87,7 +103,9 @@ liveness 或 scheduling。
 ## Non-Goals For The First Slice
 
 - 不实现 parameter expression evaluation。
-- 不支持 param 前向引用或非 memory-depth 参数使用。
+- 不支持 param 前向引用、SystemVerilog parameter/localparam emission 或完整
+  constant propagation；当前仅有 memory-depth 和 parsed RHS expression
+  decimal-literal reference slices。
 - 不支持 multi-port memory。
 - 不支持 expression-level memory read 或 method-call read surface。
 - 不实现 full/empty correctness checks。
