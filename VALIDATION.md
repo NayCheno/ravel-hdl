@@ -201,5 +201,7 @@ buffer gate in `examples/ready_valid_fifo4_register_seed.rvl`, a limited seq `wh
 `examples/fsm_arbiter_match_seed.rvl`, a 2-request priority arbiter gate in
 `examples/fsm_priority_arbiter_2.rvl`, a 2-request round-robin arbiter gate in
 `examples/fsm_round_robin_arbiter_2.rvl`, and a 3-cycle FSM memory accumulator seed gate in
-`examples/memory_accumulator_seed.rvl`. More advanced pipeline, FIFO,
+`examples/memory_accumulator_seed.rvl`, a single-stage ready/valid pipeline gate in
+`examples/ready_valid_pipeline.rvl`, and a fixed-depth memory-backed sync FIFO gate in
+`examples/sync_fifo.rvl`. Full/arbitrary-depth FIFO, multi-stage pipeline,
 memory accumulator, and arbiter-scale FSM examples are included as language-design targets.
