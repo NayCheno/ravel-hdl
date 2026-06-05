@@ -116,6 +116,11 @@ not a memory-backed or full FIFO gate.
 FIFO-like buffer using comb push/pop logic, seq `when` guard for write-pointer
 and read-pointer update, and ternary-based data-register selection; it is not a
 memory-backed or full FIFO gate.
+`examples/ready_valid_pipeline.rvl` covers a single-stage ready/valid pipeline using
+explicit registers and seq block; it is not a `pipeline` sugar syntax gate.
+`examples/sync_fifo.rvl` covers a depth-4 memory-backed sync FIFO using dual-port
+sync memory, explicit read target register, and ternary-based flow control; it is
+not a full FIFO gate.
 `examples/seq_when_else.rvl` covers the one-level sequential `when/else` slice.
 `examples/seq_when_else_memory.rvl` covers core-style sync memory read/write
 inside mutually exclusive `when/else` branches.
@@ -165,18 +170,15 @@ read.
 lowering and explicit transition conditions.
 `examples/fsm_traffic.rvl` covers a traffic-light FSM with timed state
 transitions and match-based next-state logic.
-Advanced examples such as `fsm_arbiter.rvl`, `ready_valid_pipeline.rvl`,
-`sync_fifo.rvl`, and `memory_accumulator.rvl` are language-design targets and
-are not yet fully implemented in the seed compiler; `sync_fifo.rvl` remains
-advanced even though smaller registered-buffer gates now exist.
 Top-level example support status is tracked in `examples/status.json`;
 `examples/invalid/` contains diagnostics fixtures rather than feature-support
 examples.
 
+Advanced examples such as `fsm_arbiter.rvl` and `memory_accumulator.rvl` are
+language-design targets and are not yet fully implemented in the seed compiler.
+
 ## Repository structure
 
-```text
-.
 ├── crates/                         Rust compiler workspace
 │   ├── ravel-span/                source spans
 │   ├── ravel-ast/                 AST and hardware types

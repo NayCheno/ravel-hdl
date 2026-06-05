@@ -2080,8 +2080,7 @@ module MatchMemory {
     #[test]
     fn reports_unsupported_pipeline_syntax_after_stream_ports() {
         let src = "module PipeTest {\n  input clk: clock;\n  input rst: reset;\n  stream in: input ready_valid<u32>;\n  stream out: output ready_valid<u32>;\n  pipeline latency 2 initiation 1 {\n    stage s0 when in.fire { x0 = in.data; }\n  }\n}";
-        let err = parse_module(src, "test")
-            .expect_err("advanced pipeline syntax should not parse");
+        let err = parse_module(src, "test").expect_err("advanced pipeline syntax should not parse");
 
         match err {
             ParseError::UnsupportedPipeline { line, text } => {

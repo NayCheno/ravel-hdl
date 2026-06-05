@@ -201,10 +201,7 @@ fn ravelc_check_json_missing_drive_writes_json_to_stdout_only() {
 
 #[test]
 fn ravelc_check_json_advanced_example_writes_parse_json_to_stdout_only() {
-    let output = run_from_workspace(
-        "ravelc",
-        &["check", "examples/fsm_arbiter.rvl", "--json"],
-    );
+    let output = run_from_workspace("ravelc", &["check", "examples/fsm_arbiter.rvl", "--json"]);
 
     assert_succeeded_with_empty_stderr(&output);
     let payload: Value = serde_json::from_slice(&output.stdout).expect("stdout should be JSON");

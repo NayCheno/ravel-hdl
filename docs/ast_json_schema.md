@@ -38,6 +38,8 @@ tests/golden/ast_fsm_priority_arbiter_2.json
 tests/golden/ast_fsm_round_robin_arbiter_2.json
 tests/golden/ast_memory_accumulator_seed.json
 tests/golden/ast_ready_valid_fifo4_register_seed.json
+tests/golden/ast_sync_fifo.json
+tests/golden/ast_ready_valid_pipeline.json
 ```
 
 The validating CLI test is:
