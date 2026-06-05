@@ -1,0 +1,28 @@
+{
+  "assertions": [],
+  "assignments": [
+    {
+      "lhs": "prev",
+      "lhs_expr_kind": "Ident",
+      "rhs": "sig",
+      "rhs_expr_kind": "Ident"
+    },
+    {
+      "lhs": "out",
+      "lhs_expr_kind": "Ident",
+      "rhs": "sig == 1 && prev == 0 ? 1 : 0",
+      "rhs_expr_kind": "Ternary { cond: Binary { op: And, lhs: Binary { op: Eq, lhs: Ident"
+    }
+  ],
+  "drives": [
+    {
+      "lhs": "pulse",
+      "lhs_expr_kind": "Ident",
+      "rhs": "out",
+      "rhs_expr_kind": "Ident"
+    }
+  ],
+  "memory_reads": [],
+  "memory_writes": [],
+  "module": "EdgeDetect"
+}

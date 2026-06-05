@@ -106,7 +106,9 @@ Trace SV goldens (--trace-comments) are at:
 `tests/golden/trace_fsm_memory_guarded.sv`.
 
 AST JSON golden inventory is checked against the CLI `ast-json` golden tests
-and the path list in `docs/ast_json_schema.md`.
+and the path list in `docs/ast_json_schema.md`. Current gate artifact coverage
+also includes status-derived `trace-json`, `sv-trace-json`, and `typed-ast-json`
+goldens; `scripts/check_current_gate_artifacts.py` verifies the inventory.
 
 Current `wire` / `comb` coverage proves only the limited seed surface: declared
 `assert` coverage proves parser/AST acceptance and SV comment preservation only;

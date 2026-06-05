@@ -1,0 +1,206 @@
+{
+  "entries": [
+    {
+      "intent_id": 0,
+      "kind": "Module",
+      "name": "FsmMemory",
+      "source_file": "examples/fsm_memory.rvl",
+      "source_line": 1,
+      "sv_line_end": 38,
+      "sv_line_start": 1,
+      "sv_text_hash": "f1c204877e61e7f6"
+    },
+    {
+      "intent_id": 1,
+      "kind": "Port",
+      "name": "clk",
+      "source_file": "examples/fsm_memory.rvl",
+      "source_line": 2,
+      "sv_line_end": 2,
+      "sv_line_start": 2,
+      "sv_text_hash": "ca7944bb74f2ec87"
+    },
+    {
+      "intent_id": 2,
+      "kind": "Port",
+      "name": "rst",
+      "source_file": "examples/fsm_memory.rvl",
+      "source_line": 3,
+      "sv_line_end": 3,
+      "sv_line_start": 3,
+      "sv_text_hash": "c3ff9a45fb8c98e4"
+    },
+    {
+      "intent_id": 3,
+      "kind": "Port",
+      "name": "wen",
+      "source_file": "examples/fsm_memory.rvl",
+      "source_line": 4,
+      "sv_line_end": 4,
+      "sv_line_start": 4,
+      "sv_text_hash": "5e094a1c24987d6d"
+    },
+    {
+      "intent_id": 4,
+      "kind": "Port",
+      "name": "addr",
+      "source_file": "examples/fsm_memory.rvl",
+      "source_line": 5,
+      "sv_line_end": 5,
+      "sv_line_start": 5,
+      "sv_text_hash": "6377478b65930c6f"
+    },
+    {
+      "intent_id": 5,
+      "kind": "Port",
+      "name": "wdata",
+      "source_file": "examples/fsm_memory.rvl",
+      "source_line": 6,
+      "sv_line_end": 6,
+      "sv_line_start": 6,
+      "sv_text_hash": "c072b43ebb4bb445"
+    },
+    {
+      "intent_id": 6,
+      "kind": "Port",
+      "name": "y",
+      "source_file": "examples/fsm_memory.rvl",
+      "source_line": 7,
+      "sv_line_end": 7,
+      "sv_line_start": 7,
+      "sv_text_hash": "a8c0653f76d279e2"
+    },
+    {
+      "intent_id": 7,
+      "kind": "Enum",
+      "name": "State",
+      "source_file": "examples/fsm_memory.rvl",
+      "source_line": 9,
+      "sv_line_end": 12,
+      "sv_line_start": 10,
+      "sv_text_hash": "094dba6048c5dcc3"
+    },
+    {
+      "intent_id": 8,
+      "kind": "Reg",
+      "name": "state",
+      "source_file": "examples/fsm_memory.rvl",
+      "source_line": 14,
+      "sv_line_end": 13,
+      "sv_line_start": 13,
+      "sv_text_hash": "8076369069d272c5"
+    },
+    {
+      "intent_id": 9,
+      "kind": "Reg",
+      "name": "rdata",
+      "source_file": "examples/fsm_memory.rvl",
+      "source_line": 15,
+      "sv_line_end": 14,
+      "sv_line_start": 14,
+      "sv_text_hash": "7d517008f2cef321"
+    },
+    {
+      "intent_id": 10,
+      "kind": "Memory",
+      "name": "ram",
+      "source_file": "examples/fsm_memory.rvl",
+      "source_line": 16,
+      "sv_line_end": 15,
+      "sv_line_start": 15,
+      "sv_text_hash": "b6e3d49a84cccc33"
+    },
+    {
+      "intent_id": 11,
+      "kind": "SeqBlock",
+      "name": "seq_block",
+      "source_file": "examples/fsm_memory.rvl",
+      "source_line": 18,
+      "sv_line_end": 35,
+      "sv_line_start": 17,
+      "sv_text_hash": "a15811ef15dfd5c8"
+    },
+    {
+      "intent_id": 12,
+      "kind": "SeqMatch",
+      "name": "match_state",
+      "source_file": "examples/fsm_memory.rvl",
+      "source_line": 19,
+      "sv_line_end": 33,
+      "sv_line_start": 22,
+      "sv_text_hash": "a4faaa3472ddd959"
+    },
+    {
+      "intent_id": 13,
+      "kind": "MatchArm",
+      "name": "arm_Idle",
+      "source_file": "examples/fsm_memory.rvl",
+      "source_line": 20,
+      "sv_line_end": 26,
+      "sv_line_start": 23,
+      "sv_text_hash": "25b19c0369d5c013"
+    },
+    {
+      "intent_id": 14,
+      "kind": "SeqAssign",
+      "name": "seq_assign_state",
+      "source_file": "examples/fsm_memory.rvl",
+      "source_line": 21,
+      "sv_line_end": 24,
+      "sv_line_start": 24,
+      "sv_text_hash": "33bd09e2e8fd6141"
+    },
+    {
+      "intent_id": 15,
+      "kind": "MemoryWrite",
+      "name": "write_ram[addr]",
+      "source_file": "examples/fsm_memory.rvl",
+      "source_line": 22,
+      "sv_line_end": 26,
+      "sv_line_start": 26,
+      "sv_text_hash": "f7f64ff60e83b9d5"
+    },
+    {
+      "intent_id": 16,
+      "kind": "MatchArm",
+      "name": "arm_Busy",
+      "source_file": "examples/fsm_memory.rvl",
+      "source_line": 24,
+      "sv_line_end": 31,
+      "sv_line_start": 29,
+      "sv_text_hash": "5d966828ec6dae07"
+    },
+    {
+      "intent_id": 17,
+      "kind": "SeqAssign",
+      "name": "seq_assign_state",
+      "source_file": "examples/fsm_memory.rvl",
+      "source_line": 25,
+      "sv_line_end": 24,
+      "sv_line_start": 24,
+      "sv_text_hash": "33bd09e2e8fd6141"
+    },
+    {
+      "intent_id": 18,
+      "kind": "MemoryRead",
+      "name": "read_ram[addr]->rdata",
+      "source_file": "examples/fsm_memory.rvl",
+      "source_line": 26,
+      "sv_line_end": 20,
+      "sv_line_start": 20,
+      "sv_text_hash": "55f3ebe5ac46c72d"
+    },
+    {
+      "intent_id": 19,
+      "kind": "Drive",
+      "name": "drive_y",
+      "source_file": "examples/fsm_memory.rvl",
+      "source_line": 31,
+      "sv_line_end": 37,
+      "sv_line_start": 37,
+      "sv_text_hash": "5b7495d79e649087"
+    }
+  ],
+  "schema": "ravel.sv_trace.v1",
+  "source": "examples/fsm_memory.rvl"
+}

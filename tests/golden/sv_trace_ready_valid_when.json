@@ -1,0 +1,128 @@
+{
+  "entries": [
+    {
+      "intent_id": 0,
+      "kind": "Module",
+      "name": "ReadyValidWhen",
+      "source_file": "examples/ready_valid_when.rvl",
+      "source_line": 1,
+      "sv_line_end": 29,
+      "sv_line_start": 1,
+      "sv_text_hash": "579dda35ea514da6"
+    },
+    {
+      "intent_id": 1,
+      "kind": "Port",
+      "name": "clk",
+      "source_file": "examples/ready_valid_when.rvl",
+      "source_line": 2,
+      "sv_line_end": 2,
+      "sv_line_start": 2,
+      "sv_text_hash": "ca7944bb74f2ec87"
+    },
+    {
+      "intent_id": 2,
+      "kind": "Port",
+      "name": "rst",
+      "source_file": "examples/ready_valid_when.rvl",
+      "source_line": 3,
+      "sv_line_end": 3,
+      "sv_line_start": 3,
+      "sv_text_hash": "c3ff9a45fb8c98e4"
+    },
+    {
+      "intent_id": 3,
+      "kind": "Port",
+      "name": "fired",
+      "source_file": "examples/ready_valid_when.rvl",
+      "source_line": 4,
+      "sv_line_end": 4,
+      "sv_line_start": 4,
+      "sv_text_hash": "0f96975de1a040c2"
+    },
+    {
+      "intent_id": 4,
+      "kind": "Stream",
+      "name": "in",
+      "source_file": "examples/ready_valid_when.rvl",
+      "source_line": 6
+    },
+    {
+      "intent_id": 5,
+      "kind": "Stream",
+      "name": "out",
+      "source_file": "examples/ready_valid_when.rvl",
+      "source_line": 7
+    },
+    {
+      "intent_id": 6,
+      "kind": "Reg",
+      "name": "seen",
+      "source_file": "examples/ready_valid_when.rvl",
+      "source_line": 9,
+      "sv_line_end": 13,
+      "sv_line_start": 13,
+      "sv_text_hash": "c4aa992b2050c039"
+    },
+    {
+      "intent_id": 7,
+      "kind": "SeqBlock",
+      "name": "seq_block",
+      "source_file": "examples/ready_valid_when.rvl",
+      "source_line": 11,
+      "sv_line_end": 23,
+      "sv_line_start": 15,
+      "sv_text_hash": "35b481510074dbbe"
+    },
+    {
+      "intent_id": 8,
+      "kind": "SeqWhen",
+      "name": "when_in.fire",
+      "source_file": "examples/ready_valid_when.rvl",
+      "source_line": 12
+    },
+    {
+      "intent_id": 9,
+      "kind": "SeqAssign",
+      "name": "seq_assign_seen",
+      "source_file": "examples/ready_valid_when.rvl",
+      "source_line": 13,
+      "sv_line_end": 20,
+      "sv_line_start": 20,
+      "sv_text_hash": "89a89bef7e0a1467"
+    },
+    {
+      "intent_id": 10,
+      "kind": "Drive",
+      "name": "drive_in.ready",
+      "source_file": "examples/ready_valid_when.rvl",
+      "source_line": 17
+    },
+    {
+      "intent_id": 11,
+      "kind": "Drive",
+      "name": "drive_out.valid",
+      "source_file": "examples/ready_valid_when.rvl",
+      "source_line": 18
+    },
+    {
+      "intent_id": 12,
+      "kind": "Drive",
+      "name": "drive_out.data",
+      "source_file": "examples/ready_valid_when.rvl",
+      "source_line": 19
+    },
+    {
+      "intent_id": 13,
+      "kind": "Drive",
+      "name": "drive_fired",
+      "source_file": "examples/ready_valid_when.rvl",
+      "source_line": 20,
+      "sv_line_end": 28,
+      "sv_line_start": 28,
+      "sv_text_hash": "f0b2f4e463a39c8f"
+    }
+  ],
+  "schema": "ravel.sv_trace.v1",
+  "source": "examples/ready_valid_when.rvl"
+}

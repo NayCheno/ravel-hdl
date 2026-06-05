@@ -666,6 +666,14 @@ fn trace_json_counter_matches_golden() {
 }
 
 #[test]
+fn trace_json_current_gate_examples_match_goldens() {
+    for path in current_gate_examples() {
+        let golden_path = trace_json_golden_path_for(&path);
+        assert_trace_json_matches_golden_file(&path, golden_path);
+    }
+}
+
+#[test]
 fn trace_json_output_contains_intent_entries() {
     let output = run_from_workspace("ravel", &["trace-json", "examples/counter.rvl"]);
     assert!(output.status.success(), "stderr:\n{}", stderr(&output));
@@ -764,16 +772,9 @@ fn assert_sv_trace_json_matches_golden_file(path: &str, golden_path: impl AsRef<
 
 #[test]
 fn sv_trace_json_current_gate_examples_match_goldens() {
-    let refs: &[&str] = &[
-        "examples/counter.rvl",
-        "examples/ready_valid_register_slice.rvl",
-        "examples/single_port_read.rvl",
-        "examples/fsm_memory_guarded.rvl",
-        "examples/fsm_priority_arbiter_2.rvl",
-    ];
-    for path in refs {
-        let golden_path = sv_trace_json_golden_path_for(path);
-        assert_sv_trace_json_matches_golden_file(path, golden_path);
+    for path in current_gate_examples() {
+        let golden_path = sv_trace_json_golden_path_for(&path);
+        assert_sv_trace_json_matches_golden_file(&path, golden_path);
     }
 }
 
@@ -841,19 +842,13 @@ fn typed_ast_json_golden_path_for(example_path: &str) -> PathBuf {
 
 #[test]
 fn typed_ast_json_current_seed_examples_match_goldens() {
-    let refs: &[&str] = &[
-        "examples/counter.rvl",
-        "examples/saturating_add.rvl",
-        "examples/ready_valid_register_slice.rvl",
-        "examples/fsm_priority_arbiter_2.rvl",
-    ];
-    for path in refs {
-        let output = run_from_workspace("ravel", &["typed-ast-json", path]);
+    for path in current_gate_examples() {
+        let output = run_from_workspace("ravel", &["typed-ast-json", &path]);
         assert!(output.status.success(), "stderr:\n{}", stderr(&output));
         let actual: Value =
             serde_json::from_str(&stdout(&output)).expect("typed-ast-json should be valid JSON");
         let expected: Value = serde_json::from_str(
-            &std::fs::read_to_string(typed_ast_json_golden_path_for(path))
+            &std::fs::read_to_string(typed_ast_json_golden_path_for(&path))
                 .expect("golden file should be readable"),
         )
         .expect("golden should be valid JSON");

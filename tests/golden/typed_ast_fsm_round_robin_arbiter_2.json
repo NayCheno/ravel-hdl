@@ -1,0 +1,62 @@
+{
+  "assertions": [
+    {
+      "property": "never g0 == 1 && g1 == 1",
+      "property_expr_kind": "Raw"
+    }
+  ],
+  "assignments": [
+    {
+      "lhs": "g0",
+      "rhs": "1",
+      "rhs_expr_kind": "IntLiteral"
+    },
+    {
+      "lhs": "g1",
+      "rhs": "0",
+      "rhs_expr_kind": "IntLiteral"
+    },
+    {
+      "lhs": "g0",
+      "rhs": "0",
+      "rhs_expr_kind": "IntLiteral"
+    },
+    {
+      "lhs": "g1",
+      "rhs": "1",
+      "rhs_expr_kind": "IntLiteral"
+    },
+    {
+      "lhs": "state",
+      "rhs": "Idle",
+      "rhs_expr_kind": "Ident"
+    },
+    {
+      "lhs": "g0",
+      "rhs": "0",
+      "rhs_expr_kind": "IntLiteral"
+    },
+    {
+      "lhs": "g1",
+      "rhs": "0",
+      "rhs_expr_kind": "IntLiteral"
+    }
+  ],
+  "drives": [
+    {
+      "lhs": "gnt0",
+      "lhs_expr_kind": "Ident",
+      "rhs": "g0",
+      "rhs_expr_kind": "Ident"
+    },
+    {
+      "lhs": "gnt1",
+      "lhs_expr_kind": "Ident",
+      "rhs": "g1",
+      "rhs_expr_kind": "Ident"
+    }
+  ],
+  "memory_reads": [],
+  "memory_writes": [],
+  "module": "FsmRoundRobinArbiter2"
+}

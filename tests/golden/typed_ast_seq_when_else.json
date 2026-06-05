@@ -1,0 +1,21 @@
+{
+  "assertions": [],
+  "assignments": [
+    {
+      "lhs": "state",
+      "rhs": "a",
+      "rhs_expr_kind": "Ident"
+    }
+  ],
+  "drives": [
+    {
+      "lhs": "y",
+      "lhs_expr_kind": "Ident",
+      "rhs": "state",
+      "rhs_expr_kind": "Ident"
+    }
+  ],
+  "memory_reads": [],
+  "memory_writes": [],
+  "module": "SeqWhenElse"
+}

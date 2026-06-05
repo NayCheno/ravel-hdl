@@ -1,0 +1,196 @@
+{
+  "entries": [
+    {
+      "intent_id": 0,
+      "kind": "Module",
+      "name": "DualPortMem",
+      "source_file": "examples/dual_port_mem.rvl",
+      "source_line": 5,
+      "sv_line_end": 31,
+      "sv_line_start": 1,
+      "sv_text_hash": "c29a5b539905a4c5"
+    },
+    {
+      "intent_id": 1,
+      "kind": "Port",
+      "name": "clk",
+      "source_file": "examples/dual_port_mem.rvl",
+      "source_line": 6,
+      "sv_line_end": 2,
+      "sv_line_start": 2,
+      "sv_text_hash": "ca7944bb74f2ec87"
+    },
+    {
+      "intent_id": 2,
+      "kind": "Port",
+      "name": "rst",
+      "source_file": "examples/dual_port_mem.rvl",
+      "source_line": 7,
+      "sv_line_end": 3,
+      "sv_line_start": 3,
+      "sv_text_hash": "c3ff9a45fb8c98e4"
+    },
+    {
+      "intent_id": 3,
+      "kind": "Port",
+      "name": "addr_a",
+      "source_file": "examples/dual_port_mem.rvl",
+      "source_line": 8,
+      "sv_line_end": 4,
+      "sv_line_start": 4,
+      "sv_text_hash": "680f0289dbf17ebf"
+    },
+    {
+      "intent_id": 4,
+      "kind": "Port",
+      "name": "addr_b",
+      "source_file": "examples/dual_port_mem.rvl",
+      "source_line": 9,
+      "sv_line_end": 5,
+      "sv_line_start": 5,
+      "sv_text_hash": "68052089dbe95d34"
+    },
+    {
+      "intent_id": 5,
+      "kind": "Port",
+      "name": "wdata",
+      "source_file": "examples/dual_port_mem.rvl",
+      "source_line": 10,
+      "sv_line_end": 6,
+      "sv_line_start": 6,
+      "sv_text_hash": "c072b43ebb4bb445"
+    },
+    {
+      "intent_id": 6,
+      "kind": "Port",
+      "name": "wen",
+      "source_file": "examples/dual_port_mem.rvl",
+      "source_line": 11,
+      "sv_line_end": 7,
+      "sv_line_start": 7,
+      "sv_text_hash": "5e094a1c24987d6d"
+    },
+    {
+      "intent_id": 7,
+      "kind": "Port",
+      "name": "out_a",
+      "source_file": "examples/dual_port_mem.rvl",
+      "source_line": 12,
+      "sv_line_end": 8,
+      "sv_line_start": 8,
+      "sv_text_hash": "df224aac7a2251d7"
+    },
+    {
+      "intent_id": 8,
+      "kind": "Port",
+      "name": "out_b",
+      "source_file": "examples/dual_port_mem.rvl",
+      "source_line": 13,
+      "sv_line_end": 9,
+      "sv_line_start": 9,
+      "sv_text_hash": "056213f245b97048"
+    },
+    {
+      "intent_id": 9,
+      "kind": "Reg",
+      "name": "rdata_a",
+      "source_file": "examples/dual_port_mem.rvl",
+      "source_line": 16,
+      "sv_line_end": 12,
+      "sv_line_start": 12,
+      "sv_text_hash": "85708d59c2b0090d"
+    },
+    {
+      "intent_id": 10,
+      "kind": "Reg",
+      "name": "rdata_b",
+      "source_file": "examples/dual_port_mem.rvl",
+      "source_line": 17,
+      "sv_line_end": 13,
+      "sv_line_start": 13,
+      "sv_text_hash": "857a8d59c2b85d92"
+    },
+    {
+      "intent_id": 11,
+      "kind": "Memory",
+      "name": "ram",
+      "source_file": "examples/dual_port_mem.rvl",
+      "source_line": 15,
+      "sv_line_end": 14,
+      "sv_line_start": 14,
+      "sv_text_hash": "b6e3d49a84cccc33"
+    },
+    {
+      "intent_id": 12,
+      "kind": "SeqBlock",
+      "name": "seq_block",
+      "source_file": "examples/dual_port_mem.rvl",
+      "source_line": 19,
+      "sv_line_end": 27,
+      "sv_line_start": 16,
+      "sv_text_hash": "afc72eaf18f565bc"
+    },
+    {
+      "intent_id": 13,
+      "kind": "MemoryRead",
+      "name": "read_ram[addr_a]->rdata_a",
+      "source_file": "examples/dual_port_mem.rvl",
+      "source_line": 23,
+      "sv_line_end": 18,
+      "sv_line_start": 18,
+      "sv_text_hash": "f759bf9c692a32c5"
+    },
+    {
+      "intent_id": 14,
+      "kind": "MemoryRead",
+      "name": "read_ram[addr_b]->rdata_b",
+      "source_file": "examples/dual_port_mem.rvl",
+      "source_line": 24,
+      "sv_line_end": 19,
+      "sv_line_start": 19,
+      "sv_text_hash": "f463f2cb227bf464"
+    },
+    {
+      "intent_id": 15,
+      "kind": "SeqWhen",
+      "name": "when_wen",
+      "source_file": "examples/dual_port_mem.rvl",
+      "source_line": 20,
+      "sv_line_end": 25,
+      "sv_line_start": 23,
+      "sv_text_hash": "a118804520b5ba49"
+    },
+    {
+      "intent_id": 16,
+      "kind": "MemoryWrite",
+      "name": "write_ram[addr_a]",
+      "source_file": "examples/dual_port_mem.rvl",
+      "source_line": 21,
+      "sv_line_end": 24,
+      "sv_line_start": 24,
+      "sv_text_hash": "36d62dbd984187c9"
+    },
+    {
+      "intent_id": 17,
+      "kind": "Drive",
+      "name": "drive_out_a",
+      "source_file": "examples/dual_port_mem.rvl",
+      "source_line": 27,
+      "sv_line_end": 29,
+      "sv_line_start": 29,
+      "sv_text_hash": "f418bfc1d5e4a4ae"
+    },
+    {
+      "intent_id": 18,
+      "kind": "Drive",
+      "name": "drive_out_b",
+      "source_file": "examples/dual_port_mem.rvl",
+      "source_line": 28,
+      "sv_line_end": 30,
+      "sv_line_start": 30,
+      "sv_text_hash": "30836bd00f311822"
+    }
+  ],
+  "schema": "ravel.sv_trace.v1",
+  "source": "examples/dual_port_mem.rvl"
+}

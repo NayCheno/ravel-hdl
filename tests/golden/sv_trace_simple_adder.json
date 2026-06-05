@@ -1,0 +1,56 @@
+{
+  "entries": [
+    {
+      "intent_id": 0,
+      "kind": "Module",
+      "name": "SimpleAdder",
+      "source_file": "examples/simple_adder.rvl",
+      "source_line": 1,
+      "sv_line_end": 8,
+      "sv_line_start": 1,
+      "sv_text_hash": "708d47e02b49ce7f"
+    },
+    {
+      "intent_id": 1,
+      "kind": "Port",
+      "name": "a",
+      "source_file": "examples/simple_adder.rvl",
+      "source_line": 2,
+      "sv_line_end": 2,
+      "sv_line_start": 2,
+      "sv_text_hash": "dd162a60195b850b"
+    },
+    {
+      "intent_id": 2,
+      "kind": "Port",
+      "name": "b",
+      "source_file": "examples/simple_adder.rvl",
+      "source_line": 3,
+      "sv_line_end": 3,
+      "sv_line_start": 3,
+      "sv_text_hash": "dd0c286019532d20"
+    },
+    {
+      "intent_id": 3,
+      "kind": "Port",
+      "name": "sum",
+      "source_file": "examples/simple_adder.rvl",
+      "source_line": 4,
+      "sv_line_end": 4,
+      "sv_line_start": 4,
+      "sv_text_hash": "ea4af22bbbdb12da"
+    },
+    {
+      "intent_id": 4,
+      "kind": "Drive",
+      "name": "drive_sum",
+      "source_file": "examples/simple_adder.rvl",
+      "source_line": 6,
+      "sv_line_end": 7,
+      "sv_line_start": 7,
+      "sv_text_hash": "43a45cf401b66738"
+    }
+  ],
+  "schema": "ravel.sv_trace.v1",
+  "source": "examples/simple_adder.rvl"
+}

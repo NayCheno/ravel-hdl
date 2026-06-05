@@ -1,0 +1,26 @@
+{
+  "assertions": [],
+  "assignments": [
+    {
+      "lhs": "state",
+      "rhs": "Busy",
+      "rhs_expr_kind": "Ident"
+    },
+    {
+      "lhs": "state",
+      "rhs": "Idle",
+      "rhs_expr_kind": "Ident"
+    }
+  ],
+  "drives": [
+    {
+      "lhs": "y",
+      "lhs_expr_kind": "Ident",
+      "rhs": "rdata",
+      "rhs_expr_kind": "Ident"
+    }
+  ],
+  "memory_reads": [],
+  "memory_writes": [],
+  "module": "FsmMemoryGuarded"
+}

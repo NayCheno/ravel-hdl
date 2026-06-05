@@ -1,0 +1,246 @@
+{
+  "entries": {
+    "0": {
+      "id": 0,
+      "kind": "Module",
+      "name": "FsmMemory",
+      "span": {
+        "file": "examples/fsm_memory.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 1,
+        "column": 1
+      }
+    },
+    "1": {
+      "id": 1,
+      "kind": "Port",
+      "name": "clk",
+      "span": {
+        "file": "examples/fsm_memory.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 2,
+        "column": 1
+      }
+    },
+    "2": {
+      "id": 2,
+      "kind": "Port",
+      "name": "rst",
+      "span": {
+        "file": "examples/fsm_memory.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 3,
+        "column": 1
+      }
+    },
+    "3": {
+      "id": 3,
+      "kind": "Port",
+      "name": "wen",
+      "span": {
+        "file": "examples/fsm_memory.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 4,
+        "column": 1
+      }
+    },
+    "4": {
+      "id": 4,
+      "kind": "Port",
+      "name": "addr",
+      "span": {
+        "file": "examples/fsm_memory.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 5,
+        "column": 1
+      }
+    },
+    "5": {
+      "id": 5,
+      "kind": "Port",
+      "name": "wdata",
+      "span": {
+        "file": "examples/fsm_memory.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 6,
+        "column": 1
+      }
+    },
+    "6": {
+      "id": 6,
+      "kind": "Port",
+      "name": "y",
+      "span": {
+        "file": "examples/fsm_memory.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 7,
+        "column": 1
+      }
+    },
+    "7": {
+      "id": 7,
+      "kind": "Enum",
+      "name": "State",
+      "span": {
+        "file": "examples/fsm_memory.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 9,
+        "column": 1
+      }
+    },
+    "8": {
+      "id": 8,
+      "kind": "Reg",
+      "name": "state",
+      "span": {
+        "file": "examples/fsm_memory.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 14,
+        "column": 1
+      }
+    },
+    "9": {
+      "id": 9,
+      "kind": "Reg",
+      "name": "rdata",
+      "span": {
+        "file": "examples/fsm_memory.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 15,
+        "column": 1
+      }
+    },
+    "10": {
+      "id": 10,
+      "kind": "Memory",
+      "name": "ram",
+      "span": {
+        "file": "examples/fsm_memory.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 16,
+        "column": 1
+      },
+      "description": "sync_mem depth=16 read_latency=1 ports=1"
+    },
+    "11": {
+      "id": 11,
+      "kind": "SeqBlock",
+      "name": "seq_block",
+      "span": {
+        "file": "examples/fsm_memory.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 18,
+        "column": 1
+      },
+      "description": "clock=clk reset=rst"
+    },
+    "12": {
+      "id": 12,
+      "kind": "SeqMatch",
+      "name": "match_state",
+      "span": {
+        "file": "examples/fsm_memory.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 19,
+        "column": 1
+      }
+    },
+    "13": {
+      "id": 13,
+      "kind": "MatchArm",
+      "name": "arm_Idle",
+      "span": {
+        "file": "examples/fsm_memory.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 20,
+        "column": 1
+      }
+    },
+    "14": {
+      "id": 14,
+      "kind": "SeqAssign",
+      "name": "seq_assign_state",
+      "span": {
+        "file": "examples/fsm_memory.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 21,
+        "column": 1
+      }
+    },
+    "15": {
+      "id": 15,
+      "kind": "MemoryWrite",
+      "name": "write_ram[addr]",
+      "span": {
+        "file": "examples/fsm_memory.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 22,
+        "column": 1
+      }
+    },
+    "16": {
+      "id": 16,
+      "kind": "MatchArm",
+      "name": "arm_Busy",
+      "span": {
+        "file": "examples/fsm_memory.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 24,
+        "column": 1
+      }
+    },
+    "17": {
+      "id": 17,
+      "kind": "SeqAssign",
+      "name": "seq_assign_state",
+      "span": {
+        "file": "examples/fsm_memory.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 25,
+        "column": 1
+      }
+    },
+    "18": {
+      "id": 18,
+      "kind": "MemoryRead",
+      "name": "read_ram[addr]->rdata",
+      "span": {
+        "file": "examples/fsm_memory.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 26,
+        "column": 1
+      }
+    },
+    "19": {
+      "id": 19,
+      "kind": "Drive",
+      "name": "drive_y",
+      "span": {
+        "file": "examples/fsm_memory.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 31,
+        "column": 1
+      }
+    }
+  }
+}

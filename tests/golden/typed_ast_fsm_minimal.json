@@ -1,0 +1,36 @@
+{
+  "assertions": [],
+  "assignments": [
+    {
+      "lhs": "busy_reg",
+      "rhs": "0",
+      "rhs_expr_kind": "IntLiteral"
+    },
+    {
+      "lhs": "busy_reg",
+      "rhs": "1",
+      "rhs_expr_kind": "IntLiteral"
+    },
+    {
+      "lhs": "state",
+      "rhs": "Idle",
+      "rhs_expr_kind": "Ident"
+    },
+    {
+      "lhs": "busy_reg",
+      "rhs": "0",
+      "rhs_expr_kind": "IntLiteral"
+    }
+  ],
+  "drives": [
+    {
+      "lhs": "busy",
+      "lhs_expr_kind": "Ident",
+      "rhs": "busy_reg",
+      "rhs_expr_kind": "Ident"
+    }
+  ],
+  "memory_reads": [],
+  "memory_writes": [],
+  "module": "FsmMinimal"
+}

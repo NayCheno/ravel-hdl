@@ -1,0 +1,51 @@
+{
+  "entries": [
+    {
+      "intent_id": 0,
+      "kind": "Module",
+      "name": "ReadyValidPass",
+      "source_file": "examples/ready_valid_pass.rvl",
+      "source_line": 1,
+      "sv_line_end": 13,
+      "sv_line_start": 1,
+      "sv_text_hash": "9ad1978fef411574"
+    },
+    {
+      "intent_id": 1,
+      "kind": "Stream",
+      "name": "in",
+      "source_file": "examples/ready_valid_pass.rvl",
+      "source_line": 2
+    },
+    {
+      "intent_id": 2,
+      "kind": "Stream",
+      "name": "out",
+      "source_file": "examples/ready_valid_pass.rvl",
+      "source_line": 3
+    },
+    {
+      "intent_id": 3,
+      "kind": "Drive",
+      "name": "drive_in.ready",
+      "source_file": "examples/ready_valid_pass.rvl",
+      "source_line": 5
+    },
+    {
+      "intent_id": 4,
+      "kind": "Drive",
+      "name": "drive_out.valid",
+      "source_file": "examples/ready_valid_pass.rvl",
+      "source_line": 6
+    },
+    {
+      "intent_id": 5,
+      "kind": "Drive",
+      "name": "drive_out.data",
+      "source_file": "examples/ready_valid_pass.rvl",
+      "source_line": 7
+    }
+  ],
+  "schema": "ravel.sv_trace.v1",
+  "source": "examples/ready_valid_pass.rvl"
+}

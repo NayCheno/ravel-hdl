@@ -1,0 +1,76 @@
+{
+  "entries": {
+    "0": {
+      "id": 0,
+      "kind": "Module",
+      "name": "ReadyValidPass",
+      "span": {
+        "file": "examples/ready_valid_pass.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 1,
+        "column": 1
+      }
+    },
+    "1": {
+      "id": 1,
+      "kind": "Stream",
+      "name": "in",
+      "span": {
+        "file": "examples/ready_valid_pass.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 2,
+        "column": 1
+      }
+    },
+    "2": {
+      "id": 2,
+      "kind": "Stream",
+      "name": "out",
+      "span": {
+        "file": "examples/ready_valid_pass.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 3,
+        "column": 1
+      }
+    },
+    "3": {
+      "id": 3,
+      "kind": "Drive",
+      "name": "drive_in.ready",
+      "span": {
+        "file": "examples/ready_valid_pass.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 5,
+        "column": 1
+      }
+    },
+    "4": {
+      "id": 4,
+      "kind": "Drive",
+      "name": "drive_out.valid",
+      "span": {
+        "file": "examples/ready_valid_pass.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 6,
+        "column": 1
+      }
+    },
+    "5": {
+      "id": 5,
+      "kind": "Drive",
+      "name": "drive_out.data",
+      "span": {
+        "file": "examples/ready_valid_pass.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 7,
+        "column": 1
+      }
+    }
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "entries": [
+    {
+      "intent_id": 0,
+      "kind": "Module",
+      "name": "SaturatingAdd",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 1,
+      "sv_line_end": 16,
+      "sv_line_start": 1,
+      "sv_text_hash": "4cf5cc6e9eb3eb95"
+    },
+    {
+      "intent_id": 1,
+      "kind": "Port",
+      "name": "a",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 2,
+      "sv_line_end": 2,
+      "sv_line_start": 2,
+      "sv_text_hash": "dd162a60195b850b"
+    },
+    {
+      "intent_id": 2,
+      "kind": "Port",
+      "name": "b",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 3,
+      "sv_line_end": 3,
+      "sv_line_start": 3,
+      "sv_text_hash": "dd0c286019532d20"
+    },
+    {
+      "intent_id": 3,
+      "kind": "Port",
+      "name": "y",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 4,
+      "sv_line_end": 4,
+      "sv_line_start": 4,
+      "sv_text_hash": "a8c0653f76d279e2"
+    },
+    {
+      "intent_id": 4,
+      "kind": "Wire",
+      "name": "sum",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 6,
+      "sv_line_end": 7,
+      "sv_line_start": 7,
+      "sv_text_hash": "57ade46965ff366b"
+    },
+    {
+      "intent_id": 5,
+      "kind": "Wire",
+      "name": "overflow",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 7,
+      "sv_line_end": 8,
+      "sv_line_start": 8,
+      "sv_text_hash": "04d4702da052aa56"
+    },
+    {
+      "intent_id": 6,
+      "kind": "CombBlock",
+      "name": "comb_block",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 9,
+      "sv_line_end": 13,
+      "sv_line_start": 10,
+      "sv_text_hash": "d140d1f2d7c05eea"
+    },
+    {
+      "intent_id": 7,
+      "kind": "CombAssign",
+      "name": "comb_assign_sum",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 10,
+      "sv_line_end": 11,
+      "sv_line_start": 11,
+      "sv_text_hash": "62b697576973721d"
+    },
+    {
+      "intent_id": 8,
+      "kind": "CombAssign",
+      "name": "comb_assign_overflow",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 11,
+      "sv_line_end": 12,
+      "sv_line_start": 12,
+      "sv_text_hash": "9f20b8470c80a9c5"
+    },
+    {
+      "intent_id": 9,
+      "kind": "Drive",
+      "name": "drive_y",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 14,
+      "sv_line_end": 15,
+      "sv_line_start": 15,
+      "sv_text_hash": "461218fd9df64411"
+    }
+  ],
+  "schema": "ravel.sv_trace.v1",
+  "source": "examples/saturating_add.rvl"
+}

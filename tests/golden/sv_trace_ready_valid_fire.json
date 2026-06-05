@@ -1,0 +1,91 @@
+{
+  "entries": [
+    {
+      "intent_id": 0,
+      "kind": "Module",
+      "name": "ReadyValidFire",
+      "source_file": "examples/ready_valid_fire.rvl",
+      "source_line": 1,
+      "sv_line_end": 17,
+      "sv_line_start": 1,
+      "sv_text_hash": "f5f7aecc3a982add"
+    },
+    {
+      "intent_id": 1,
+      "kind": "Port",
+      "name": "in_fire",
+      "source_file": "examples/ready_valid_fire.rvl",
+      "source_line": 2,
+      "sv_line_end": 2,
+      "sv_line_start": 2,
+      "sv_text_hash": "db6e765072f0576e"
+    },
+    {
+      "intent_id": 2,
+      "kind": "Port",
+      "name": "out_fire",
+      "source_file": "examples/ready_valid_fire.rvl",
+      "source_line": 3,
+      "sv_line_end": 3,
+      "sv_line_start": 3,
+      "sv_text_hash": "84161fee28bad075"
+    },
+    {
+      "intent_id": 3,
+      "kind": "Stream",
+      "name": "in",
+      "source_file": "examples/ready_valid_fire.rvl",
+      "source_line": 5
+    },
+    {
+      "intent_id": 4,
+      "kind": "Stream",
+      "name": "out",
+      "source_file": "examples/ready_valid_fire.rvl",
+      "source_line": 6
+    },
+    {
+      "intent_id": 5,
+      "kind": "Drive",
+      "name": "drive_in.ready",
+      "source_file": "examples/ready_valid_fire.rvl",
+      "source_line": 8
+    },
+    {
+      "intent_id": 6,
+      "kind": "Drive",
+      "name": "drive_out.valid",
+      "source_file": "examples/ready_valid_fire.rvl",
+      "source_line": 9
+    },
+    {
+      "intent_id": 7,
+      "kind": "Drive",
+      "name": "drive_out.data",
+      "source_file": "examples/ready_valid_fire.rvl",
+      "source_line": 10
+    },
+    {
+      "intent_id": 8,
+      "kind": "Drive",
+      "name": "drive_in_fire",
+      "source_file": "examples/ready_valid_fire.rvl",
+      "source_line": 11,
+      "sv_line_end": 15,
+      "sv_line_start": 15,
+      "sv_text_hash": "f3fec130271ea53e"
+    },
+    {
+      "intent_id": 9,
+      "kind": "Drive",
+      "name": "drive_out_fire",
+      "source_file": "examples/ready_valid_fire.rvl",
+      "source_line": 12,
+      "sv_line_end": 16,
+      "sv_line_start": 16,
+      "sv_text_hash": "fda6ebf1198bdb21"
+    }
+  ],
+  "schema": "ravel.sv_trace.v1",
+  "source": "examples/ready_valid_fire.rvl"
+}

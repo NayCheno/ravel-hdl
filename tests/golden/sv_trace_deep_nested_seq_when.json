@@ -1,0 +1,146 @@
+{
+  "entries": [
+    {
+      "intent_id": 0,
+      "kind": "Module",
+      "name": "DeepNestedSeqWhen",
+      "source_file": "examples/deep_nested_seq_when.rvl",
+      "source_line": 1,
+      "sv_line_end": 27,
+      "sv_line_start": 1,
+      "sv_text_hash": "3423f0221c199cef"
+    },
+    {
+      "intent_id": 1,
+      "kind": "Port",
+      "name": "clk",
+      "source_file": "examples/deep_nested_seq_when.rvl",
+      "source_line": 2,
+      "sv_line_end": 2,
+      "sv_line_start": 2,
+      "sv_text_hash": "ca7944bb74f2ec87"
+    },
+    {
+      "intent_id": 2,
+      "kind": "Port",
+      "name": "rst",
+      "source_file": "examples/deep_nested_seq_when.rvl",
+      "source_line": 3,
+      "sv_line_end": 3,
+      "sv_line_start": 3,
+      "sv_text_hash": "c3ff9a45fb8c98e4"
+    },
+    {
+      "intent_id": 3,
+      "kind": "Port",
+      "name": "cond",
+      "source_file": "examples/deep_nested_seq_when.rvl",
+      "source_line": 4,
+      "sv_line_end": 4,
+      "sv_line_start": 4,
+      "sv_text_hash": "6e1ae2a07b73489d"
+    },
+    {
+      "intent_id": 4,
+      "kind": "Port",
+      "name": "en",
+      "source_file": "examples/deep_nested_seq_when.rvl",
+      "source_line": 5,
+      "sv_line_end": 5,
+      "sv_line_start": 5,
+      "sv_text_hash": "ddef33231cbbc31c"
+    },
+    {
+      "intent_id": 5,
+      "kind": "Port",
+      "name": "gate",
+      "source_file": "examples/deep_nested_seq_when.rvl",
+      "source_line": 6,
+      "sv_line_end": 6,
+      "sv_line_start": 6,
+      "sv_text_hash": "5343561fd3ceb0e4"
+    },
+    {
+      "intent_id": 6,
+      "kind": "Port",
+      "name": "y",
+      "source_file": "examples/deep_nested_seq_when.rvl",
+      "source_line": 7,
+      "sv_line_end": 7,
+      "sv_line_start": 7,
+      "sv_text_hash": "81c9ca1a53752e4d"
+    },
+    {
+      "intent_id": 7,
+      "kind": "Reg",
+      "name": "r",
+      "source_file": "examples/deep_nested_seq_when.rvl",
+      "source_line": 9,
+      "sv_line_end": 10,
+      "sv_line_start": 10,
+      "sv_text_hash": "f03c674dd697de10"
+    },
+    {
+      "intent_id": 8,
+      "kind": "SeqBlock",
+      "name": "seq_block",
+      "source_file": "examples/deep_nested_seq_when.rvl",
+      "source_line": 11,
+      "sv_line_end": 24,
+      "sv_line_start": 12,
+      "sv_text_hash": "ef1fe07caf5f0952"
+    },
+    {
+      "intent_id": 9,
+      "kind": "SeqWhen",
+      "name": "when_cond",
+      "source_file": "examples/deep_nested_seq_when.rvl",
+      "source_line": 12,
+      "sv_line_end": 22,
+      "sv_line_start": 16,
+      "sv_text_hash": "d79c33dad76cce46"
+    },
+    {
+      "intent_id": 10,
+      "kind": "SeqWhen",
+      "name": "when_en",
+      "source_file": "examples/deep_nested_seq_when.rvl",
+      "source_line": 13,
+      "sv_line_end": 21,
+      "sv_line_start": 17,
+      "sv_text_hash": "45c9cfa875c33208"
+    },
+    {
+      "intent_id": 11,
+      "kind": "SeqWhen",
+      "name": "when_gate",
+      "source_file": "examples/deep_nested_seq_when.rvl",
+      "source_line": 14,
+      "sv_line_end": 20,
+      "sv_line_start": 18,
+      "sv_text_hash": "559eb6023c494ef7"
+    },
+    {
+      "intent_id": 12,
+      "kind": "SeqAssign",
+      "name": "seq_assign_r",
+      "source_file": "examples/deep_nested_seq_when.rvl",
+      "source_line": 15,
+      "sv_line_end": 19,
+      "sv_line_start": 19,
+      "sv_text_hash": "651a7cd4850ecb1c"
+    },
+    {
+      "intent_id": 13,
+      "kind": "Drive",
+      "name": "drive_y",
+      "source_file": "examples/deep_nested_seq_when.rvl",
+      "source_line": 21,
+      "sv_line_end": 26,
+      "sv_line_start": 26,
+      "sv_text_hash": "ef69aa8a1e1a4d87"
+    }
+  ],
+  "schema": "ravel.sv_trace.v1",
+  "source": "examples/deep_nested_seq_when.rvl"
+}

@@ -29,6 +29,9 @@ def expected_artifacts(example_path: str) -> list[str]:
         f"tests/golden/{stem}.sv",
         f"tests/golden/format_{stem}.rvl",
         f"tests/golden/ast_{stem}.json",
+        f"tests/golden/trace_{stem}.json",
+        f"tests/golden/sv_trace_{stem}.json",
+        f"tests/golden/typed_ast_{stem}.json",
     ]
     return artifacts
 

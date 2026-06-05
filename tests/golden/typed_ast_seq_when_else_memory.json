@@ -1,0 +1,30 @@
+{
+  "assertions": [],
+  "assignments": [],
+  "drives": [
+    {
+      "lhs": "y",
+      "lhs_expr_kind": "Ident",
+      "rhs": "rdata",
+      "rhs_expr_kind": "Ident"
+    }
+  ],
+  "memory_reads": [
+    {
+      "addr": "addr_a",
+      "addr_expr_kind": "Ident",
+      "mem": "ram",
+      "target_reg": "rdata"
+    }
+  ],
+  "memory_writes": [
+    {
+      "addr": "addr_a",
+      "addr_expr_kind": "Ident",
+      "data": "data_a",
+      "data_expr_kind": "Ident",
+      "mem": "ram"
+    }
+  ],
+  "module": "SeqWhenElseMemory"
+}

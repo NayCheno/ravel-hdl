@@ -1,0 +1,29 @@
+{
+  "assertions": [],
+  "assignments": [],
+  "drives": [
+    {
+      "lhs": "out_a",
+      "lhs_expr_kind": "Ident",
+      "rhs": "rdata_a",
+      "rhs_expr_kind": "Ident"
+    },
+    {
+      "lhs": "out_b",
+      "lhs_expr_kind": "Ident",
+      "rhs": "rdata_b",
+      "rhs_expr_kind": "Ident"
+    }
+  ],
+  "memory_reads": [],
+  "memory_writes": [
+    {
+      "addr": "addr_a",
+      "addr_expr_kind": "Ident",
+      "data": "wdata",
+      "data_expr_kind": "Ident",
+      "mem": "ram"
+    }
+  ],
+  "module": "DualPortMem"
+}

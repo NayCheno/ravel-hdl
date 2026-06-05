@@ -7,24 +7,25 @@ schema 版本：`ravel.sv_trace.v1`。
 
 - CLI 测试：`cargo test -p ravel-cli --test cli sv_trace_json`
 - 单元测试：`cargo test -p ravel-emit-sv trace_sidecar_records_line_ranges`
-- 6 个 representative gates 有 `sv_trace_*.json` goldens
+- 所有 `examples/status.json` 派生的 current gates 都有 `trace_*.json`、
+  `sv_trace_*.json` 和 `typed_ast_*.json` goldens
 - Python 一致性测试：`uv run python -m unittest tests.python.test_file_list`
 
 ## Intent Kind 覆盖矩阵
 
 | Intent Kind | 入口 | 覆盖状态 | 覆盖 golden 示例 | 备注 |
 |---|---|---|---|---|
-| Module | `emit_systemverilog` | ✅ mapped | 所有 6 个 golden | 覆盖整个 SV 输出（第 1 行至最后一行为止） |
+| Module | `emit_systemverilog` | ✅ mapped | current-gate goldens | 覆盖整个 SV 输出（第 1 行至最后一行为止） |
 | Port | `emit_systemverilog` | ✅ mapped | counter, ready_valid_register_slice, fsm_memory_guarded, fsm_priority_arbiter_2, fsm_round_robin_arbiter_2, single_port_read | 匹配 `input/output logic <name>` 行 |
 | Stream | `ravel-ir` canonicalize | ⚠️ unmapped | — | Stream 端口在 IR canonicalization 中被 expand 为单独信号，emitted SV 不会保留 stream 作为一条语句；不注入低质量的虚假 line range |
-| Reg | `emit_systemverilog` | ✅ mapped | 所有 6 个 golden | 匹配 `logic <name>;` 声明行 |
+| Reg | `emit_systemverilog` | ✅ mapped | current-gate goldens | 匹配 `logic <name>;` 声明行 |
 | Wire | `emit_systemverilog` | ✅ mapped | ready_valid_register_slice | 与 reg 相同的声明匹配 |
 | Memory | `emit_systemverilog` | ✅ mapped | fsm_memory_guarded, single_port_read | 匹配 `logic ... <name> [` 声明行 |
 | Enum | `emit_systemverilog` | ✅ mapped | fsm_memory_guarded, fsm_priority_arbiter_2, fsm_round_robin_arbiter_2 | 匹配 `localparam logic <EnumName>_` 行范围 |
 | Drive | `emit_systemverilog` | ✅ mapped | counter, fsm_memory_guarded, fsm_priority_arbiter_2, fsm_round_robin_arbiter_2, single_port_read | 匹配 `assign <target> =` 行；当 drive target 名称含重命名（例如 stream flattening）时可能未能映射 |
 | CombBlock | `emit_systemverilog` | ✅ mapped | ready_valid_register_slice | 匹配 `always_comb begin` 至 `end` 的完整块 |
 | CombAssign | `emit_systemverilog` | ✅ mapped | ready_valid_register_slice | 匹配 `comb_assign_<wire>` → `<wire> =` 行 |
-| SeqBlock | `emit_systemverilog` | ✅ mapped | 所有 6 个 golden | 匹配 `always_ff @(...)` 至对应的 `end` |
+| SeqBlock | `emit_systemverilog` | ✅ mapped | current-gate goldens | 匹配 `always_ff @(...)` 至对应的 `end` |
 | SeqAssign | `emit_systemverilog` | ✅ mapped | counter, fsm_memory_guarded, fsm_priority_arbiter_2, fsm_round_robin_arbiter_2, ready_valid_register_slice | 在 else 块中匹配 `<reg> <=` 行；同一寄存器多次赋值时仅匹配首次出现 |
 | SeqWhen | `emit_systemverilog` | ✅ mapped | fsm_memory_guarded, fsm_priority_arbiter_2 | 匹配条件标签 `if (...) begin` 至对应 `end` 的块；简单条件/非嵌套 when 存在匹配失败边界情况 |
 | SeqMatch | `emit_systemverilog` | ✅ mapped | fsm_memory_guarded, fsm_priority_arbiter_2, fsm_round_robin_arbiter_2 | 匹配 `case (` 至 `endcase` 的块 |

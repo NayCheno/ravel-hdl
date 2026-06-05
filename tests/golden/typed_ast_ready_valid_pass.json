@@ -1,0 +1,27 @@
+{
+  "assertions": [],
+  "assignments": [],
+  "drives": [
+    {
+      "lhs": "in.ready",
+      "lhs_expr_kind": "FieldAccess",
+      "rhs": "out.ready",
+      "rhs_expr_kind": "FieldAccess { base: Ident"
+    },
+    {
+      "lhs": "out.valid",
+      "lhs_expr_kind": "FieldAccess",
+      "rhs": "in.valid",
+      "rhs_expr_kind": "FieldAccess { base: Ident"
+    },
+    {
+      "lhs": "out.data",
+      "lhs_expr_kind": "FieldAccess",
+      "rhs": "in.data",
+      "rhs_expr_kind": "FieldAccess { base: Ident"
+    }
+  ],
+  "memory_reads": [],
+  "memory_writes": [],
+  "module": "ReadyValidPass"
+}

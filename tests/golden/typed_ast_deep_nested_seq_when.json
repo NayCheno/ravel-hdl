@@ -1,0 +1,21 @@
+{
+  "assertions": [],
+  "assignments": [
+    {
+      "lhs": "r",
+      "rhs": "1",
+      "rhs_expr_kind": "IntLiteral"
+    }
+  ],
+  "drives": [
+    {
+      "lhs": "y",
+      "lhs_expr_kind": "Ident",
+      "rhs": "r",
+      "rhs_expr_kind": "Ident"
+    }
+  ],
+  "memory_reads": [],
+  "memory_writes": [],
+  "module": "DeepNestedSeqWhen"
+}

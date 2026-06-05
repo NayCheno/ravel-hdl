@@ -1,0 +1,126 @@
+{
+  "entries": {
+    "0": {
+      "id": 0,
+      "kind": "Module",
+      "name": "SinglePortRead",
+      "span": {
+        "file": "examples/single_port_read.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 1,
+        "column": 1
+      }
+    },
+    "1": {
+      "id": 1,
+      "kind": "Port",
+      "name": "clk",
+      "span": {
+        "file": "examples/single_port_read.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 2,
+        "column": 1
+      }
+    },
+    "2": {
+      "id": 2,
+      "kind": "Port",
+      "name": "rst",
+      "span": {
+        "file": "examples/single_port_read.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 3,
+        "column": 1
+      }
+    },
+    "3": {
+      "id": 3,
+      "kind": "Port",
+      "name": "addr",
+      "span": {
+        "file": "examples/single_port_read.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 4,
+        "column": 1
+      }
+    },
+    "4": {
+      "id": 4,
+      "kind": "Port",
+      "name": "data",
+      "span": {
+        "file": "examples/single_port_read.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 5,
+        "column": 1
+      }
+    },
+    "5": {
+      "id": 5,
+      "kind": "Reg",
+      "name": "rdata",
+      "span": {
+        "file": "examples/single_port_read.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 9,
+        "column": 1
+      }
+    },
+    "6": {
+      "id": 6,
+      "kind": "Memory",
+      "name": "ram",
+      "span": {
+        "file": "examples/single_port_read.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 7,
+        "column": 1
+      },
+      "description": "sync_mem depth=16 read_latency=1 ports=1"
+    },
+    "7": {
+      "id": 7,
+      "kind": "SeqBlock",
+      "name": "seq_block",
+      "span": {
+        "file": "examples/single_port_read.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 11,
+        "column": 1
+      },
+      "description": "clock=clk reset=rst"
+    },
+    "8": {
+      "id": 8,
+      "kind": "MemoryRead",
+      "name": "read_ram[addr]->rdata",
+      "span": {
+        "file": "examples/single_port_read.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 12,
+        "column": 1
+      }
+    },
+    "9": {
+      "id": 9,
+      "kind": "Drive",
+      "name": "drive_data",
+      "span": {
+        "file": "examples/single_port_read.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 15,
+        "column": 1
+      }
+    }
+  }
+}

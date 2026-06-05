@@ -1,0 +1,213 @@
+{
+  "entries": [
+    {
+      "intent_id": 0,
+      "kind": "Module",
+      "name": "SeqWhenElseMemory",
+      "source_file": "examples/seq_when_else_memory.rvl",
+      "source_line": 1,
+      "sv_line_end": 36,
+      "sv_line_start": 1,
+      "sv_text_hash": "f1b2754a0d3b63bb"
+    },
+    {
+      "intent_id": 1,
+      "kind": "Port",
+      "name": "clk",
+      "source_file": "examples/seq_when_else_memory.rvl",
+      "source_line": 2,
+      "sv_line_end": 2,
+      "sv_line_start": 2,
+      "sv_text_hash": "ca7944bb74f2ec87"
+    },
+    {
+      "intent_id": 2,
+      "kind": "Port",
+      "name": "rst",
+      "source_file": "examples/seq_when_else_memory.rvl",
+      "source_line": 3,
+      "sv_line_end": 3,
+      "sv_line_start": 3,
+      "sv_text_hash": "c3ff9a45fb8c98e4"
+    },
+    {
+      "intent_id": 3,
+      "kind": "Port",
+      "name": "sel",
+      "source_file": "examples/seq_when_else_memory.rvl",
+      "source_line": 4,
+      "sv_line_end": 4,
+      "sv_line_start": 4,
+      "sv_text_hash": "ed87d63fca4c0e9b"
+    },
+    {
+      "intent_id": 4,
+      "kind": "Port",
+      "name": "wen_a",
+      "source_file": "examples/seq_when_else_memory.rvl",
+      "source_line": 5,
+      "sv_line_end": 5,
+      "sv_line_start": 5,
+      "sv_text_hash": "607fc32513eca169"
+    },
+    {
+      "intent_id": 5,
+      "kind": "Port",
+      "name": "wen_b",
+      "source_file": "examples/seq_when_else_memory.rvl",
+      "source_line": 6,
+      "sv_line_end": 6,
+      "sv_line_start": 6,
+      "sv_text_hash": "6083412513efad5a"
+    },
+    {
+      "intent_id": 6,
+      "kind": "Port",
+      "name": "addr_a",
+      "source_file": "examples/seq_when_else_memory.rvl",
+      "source_line": 7,
+      "sv_line_end": 7,
+      "sv_line_start": 7,
+      "sv_text_hash": "680f0289dbf17ebf"
+    },
+    {
+      "intent_id": 7,
+      "kind": "Port",
+      "name": "addr_b",
+      "source_file": "examples/seq_when_else_memory.rvl",
+      "source_line": 8,
+      "sv_line_end": 8,
+      "sv_line_start": 8,
+      "sv_text_hash": "68052089dbe95d34"
+    },
+    {
+      "intent_id": 8,
+      "kind": "Port",
+      "name": "data_a",
+      "source_file": "examples/seq_when_else_memory.rvl",
+      "source_line": 9,
+      "sv_line_end": 9,
+      "sv_line_start": 9,
+      "sv_text_hash": "0b0d38899be3bc46"
+    },
+    {
+      "intent_id": 9,
+      "kind": "Port",
+      "name": "data_b",
+      "source_file": "examples/seq_when_else_memory.rvl",
+      "source_line": 10,
+      "sv_line_end": 10,
+      "sv_line_start": 10,
+      "sv_text_hash": "0b09da899be0e6b5"
+    },
+    {
+      "intent_id": 10,
+      "kind": "Port",
+      "name": "y",
+      "source_file": "examples/seq_when_else_memory.rvl",
+      "source_line": 11,
+      "sv_line_end": 11,
+      "sv_line_start": 11,
+      "sv_text_hash": "a8c0653f76d279e2"
+    },
+    {
+      "intent_id": 11,
+      "kind": "Reg",
+      "name": "rdata",
+      "source_file": "examples/seq_when_else_memory.rvl",
+      "source_line": 14,
+      "sv_line_end": 14,
+      "sv_line_start": 14,
+      "sv_text_hash": "7d517008f2cef321"
+    },
+    {
+      "intent_id": 12,
+      "kind": "Memory",
+      "name": "ram",
+      "source_file": "examples/seq_when_else_memory.rvl",
+      "source_line": 13,
+      "sv_line_end": 15,
+      "sv_line_start": 15,
+      "sv_text_hash": "b6e3d49a84cccc33"
+    },
+    {
+      "intent_id": 13,
+      "kind": "SeqBlock",
+      "name": "seq_block",
+      "source_file": "examples/seq_when_else_memory.rvl",
+      "source_line": 16,
+      "sv_line_end": 33,
+      "sv_line_start": 17,
+      "sv_text_hash": "8b93a3c2ffb429f4"
+    },
+    {
+      "intent_id": 14,
+      "kind": "SeqWhen",
+      "name": "when_sel",
+      "source_file": "examples/seq_when_else_memory.rvl",
+      "source_line": 17,
+      "sv_line_end": 26,
+      "sv_line_start": 21,
+      "sv_text_hash": "774bf0354fedf9b5"
+    },
+    {
+      "intent_id": 15,
+      "kind": "MemoryWrite",
+      "name": "write_ram[addr_a]",
+      "source_file": "examples/seq_when_else_memory.rvl",
+      "source_line": 18,
+      "sv_line_end": 23,
+      "sv_line_start": 23,
+      "sv_text_hash": "08c643773d1f7960"
+    },
+    {
+      "intent_id": 16,
+      "kind": "MemoryRead",
+      "name": "read_ram[addr_a]->rdata",
+      "source_file": "examples/seq_when_else_memory.rvl",
+      "source_line": 19,
+      "sv_line_end": 19,
+      "sv_line_start": 19,
+      "sv_text_hash": "55f3ebe5ac46c72d"
+    },
+    {
+      "intent_id": 17,
+      "kind": "SeqWhen",
+      "name": "else_sel",
+      "source_file": "examples/seq_when_else_memory.rvl",
+      "source_line": 17
+    },
+    {
+      "intent_id": 18,
+      "kind": "MemoryWrite",
+      "name": "write_ram[addr_b]",
+      "source_file": "examples/seq_when_else_memory.rvl",
+      "source_line": 21,
+      "sv_line_end": 28,
+      "sv_line_start": 28,
+      "sv_text_hash": "3c9971adceae8b86"
+    },
+    {
+      "intent_id": 19,
+      "kind": "MemoryRead",
+      "name": "read_ram[addr_b]->rdata",
+      "source_file": "examples/seq_when_else_memory.rvl",
+      "source_line": 22,
+      "sv_line_end": 19,
+      "sv_line_start": 19,
+      "sv_text_hash": "55f3ebe5ac46c72d"
+    },
+    {
+      "intent_id": 20,
+      "kind": "Drive",
+      "name": "drive_y",
+      "source_file": "examples/seq_when_else_memory.rvl",
+      "source_line": 26,
+      "sv_line_end": 35,
+      "sv_line_start": 35,
+      "sv_text_hash": "5b7495d79e649087"
+    }
+  ],
+  "schema": "ravel.sv_trace.v1",
+  "source": "examples/seq_when_else_memory.rvl"
+}

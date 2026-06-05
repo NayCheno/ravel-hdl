@@ -1,0 +1,236 @@
+{
+  "entries": [
+    {
+      "intent_id": 0,
+      "kind": "Module",
+      "name": "FsmMinimal",
+      "source_file": "examples/fsm_minimal.rvl",
+      "source_line": 1,
+      "sv_line_end": 42,
+      "sv_line_start": 1,
+      "sv_text_hash": "7b27b2e90c6e32fe"
+    },
+    {
+      "intent_id": 1,
+      "kind": "Port",
+      "name": "clk",
+      "source_file": "examples/fsm_minimal.rvl",
+      "source_line": 2,
+      "sv_line_end": 2,
+      "sv_line_start": 2,
+      "sv_text_hash": "ca7944bb74f2ec87"
+    },
+    {
+      "intent_id": 2,
+      "kind": "Port",
+      "name": "rst",
+      "source_file": "examples/fsm_minimal.rvl",
+      "source_line": 3,
+      "sv_line_end": 3,
+      "sv_line_start": 3,
+      "sv_text_hash": "c3ff9a45fb8c98e4"
+    },
+    {
+      "intent_id": 3,
+      "kind": "Port",
+      "name": "start",
+      "source_file": "examples/fsm_minimal.rvl",
+      "source_line": 4,
+      "sv_line_end": 4,
+      "sv_line_start": 4,
+      "sv_text_hash": "053cb5711e558df3"
+    },
+    {
+      "intent_id": 4,
+      "kind": "Port",
+      "name": "done",
+      "source_file": "examples/fsm_minimal.rvl",
+      "source_line": 5,
+      "sv_line_end": 5,
+      "sv_line_start": 5,
+      "sv_text_hash": "618c6d7be96b298d"
+    },
+    {
+      "intent_id": 5,
+      "kind": "Port",
+      "name": "busy",
+      "source_file": "examples/fsm_minimal.rvl",
+      "source_line": 6,
+      "sv_line_end": 6,
+      "sv_line_start": 6,
+      "sv_text_hash": "4589b1f74e834f53"
+    },
+    {
+      "intent_id": 6,
+      "kind": "Enum",
+      "name": "State",
+      "source_file": "examples/fsm_minimal.rvl",
+      "source_line": 8,
+      "sv_line_end": 11,
+      "sv_line_start": 9,
+      "sv_text_hash": "094dba6048c5dcc3"
+    },
+    {
+      "intent_id": 7,
+      "kind": "Reg",
+      "name": "state",
+      "source_file": "examples/fsm_minimal.rvl",
+      "source_line": 13,
+      "sv_line_end": 12,
+      "sv_line_start": 12,
+      "sv_text_hash": "8076369069d272c5"
+    },
+    {
+      "intent_id": 8,
+      "kind": "Reg",
+      "name": "busy_reg",
+      "source_file": "examples/fsm_minimal.rvl",
+      "source_line": 14,
+      "sv_line_end": 13,
+      "sv_line_start": 13,
+      "sv_text_hash": "e75be43b79619144"
+    },
+    {
+      "intent_id": 9,
+      "kind": "SeqBlock",
+      "name": "seq_block",
+      "source_file": "examples/fsm_minimal.rvl",
+      "source_line": 16,
+      "sv_line_end": 39,
+      "sv_line_start": 15,
+      "sv_text_hash": "b9ec7b5a7375446a"
+    },
+    {
+      "intent_id": 10,
+      "kind": "SeqMatch",
+      "name": "match_state",
+      "source_file": "examples/fsm_minimal.rvl",
+      "source_line": 17,
+      "sv_line_end": 37,
+      "sv_line_start": 20,
+      "sv_text_hash": "d2a7bb6d6c1938a5"
+    },
+    {
+      "intent_id": 11,
+      "kind": "MatchArm",
+      "name": "arm_Idle",
+      "source_file": "examples/fsm_minimal.rvl",
+      "source_line": 18,
+      "sv_line_end": 24,
+      "sv_line_start": 21,
+      "sv_text_hash": "ea91108a29b69629"
+    },
+    {
+      "intent_id": 12,
+      "kind": "SeqAssign",
+      "name": "seq_assign_busy_reg",
+      "source_file": "examples/fsm_minimal.rvl",
+      "source_line": 19,
+      "sv_line_end": 22,
+      "sv_line_start": 22,
+      "sv_text_hash": "3c6e7d407424e975"
+    },
+    {
+      "intent_id": 13,
+      "kind": "SeqWhen",
+      "name": "when_start",
+      "source_file": "examples/fsm_minimal.rvl",
+      "source_line": 20,
+      "sv_line_end": 25,
+      "sv_line_start": 23,
+      "sv_text_hash": "d56d2b91c9ce1045"
+    },
+    {
+      "intent_id": 14,
+      "kind": "SeqAssign",
+      "name": "seq_assign_state",
+      "source_file": "examples/fsm_minimal.rvl",
+      "source_line": 21,
+      "sv_line_end": 24,
+      "sv_line_start": 24,
+      "sv_text_hash": "28e9116908c5f8f9"
+    },
+    {
+      "intent_id": 15,
+      "kind": "MatchArm",
+      "name": "arm_Busy",
+      "source_file": "examples/fsm_minimal.rvl",
+      "source_line": 24,
+      "sv_line_end": 30,
+      "sv_line_start": 27,
+      "sv_text_hash": "4a419e3f0ec02264"
+    },
+    {
+      "intent_id": 16,
+      "kind": "SeqAssign",
+      "name": "seq_assign_busy_reg",
+      "source_file": "examples/fsm_minimal.rvl",
+      "source_line": 25,
+      "sv_line_end": 22,
+      "sv_line_start": 22,
+      "sv_text_hash": "3c6e7d407424e975"
+    },
+    {
+      "intent_id": 17,
+      "kind": "SeqWhen",
+      "name": "when_done",
+      "source_file": "examples/fsm_minimal.rvl",
+      "source_line": 26,
+      "sv_line_end": 31,
+      "sv_line_start": 29,
+      "sv_text_hash": "f5e6c7a37b583800"
+    },
+    {
+      "intent_id": 18,
+      "kind": "SeqAssign",
+      "name": "seq_assign_state",
+      "source_file": "examples/fsm_minimal.rvl",
+      "source_line": 27,
+      "sv_line_end": 24,
+      "sv_line_start": 24,
+      "sv_text_hash": "28e9116908c5f8f9"
+    },
+    {
+      "intent_id": 19,
+      "kind": "MatchArm",
+      "name": "arm_default",
+      "source_file": "examples/fsm_minimal.rvl",
+      "source_line": 30,
+      "sv_line_end": 35,
+      "sv_line_start": 33,
+      "sv_text_hash": "3c13516980f6309e"
+    },
+    {
+      "intent_id": 20,
+      "kind": "SeqAssign",
+      "name": "seq_assign_state",
+      "source_file": "examples/fsm_minimal.rvl",
+      "source_line": 31,
+      "sv_line_end": 24,
+      "sv_line_start": 24,
+      "sv_text_hash": "28e9116908c5f8f9"
+    },
+    {
+      "intent_id": 21,
+      "kind": "SeqAssign",
+      "name": "seq_assign_busy_reg",
+      "source_file": "examples/fsm_minimal.rvl",
+      "source_line": 32,
+      "sv_line_end": 22,
+      "sv_line_start": 22,
+      "sv_text_hash": "3c6e7d407424e975"
+    },
+    {
+      "intent_id": 22,
+      "kind": "Drive",
+      "name": "drive_busy",
+      "source_file": "examples/fsm_minimal.rvl",
+      "source_line": 37,
+      "sv_line_end": 41,
+      "sv_line_start": 41,
+      "sv_text_hash": "8cee28ea0a5713c7"
+    }
+  ],
+  "schema": "ravel.sv_trace.v1",
+  "source": "examples/fsm_minimal.rvl"
+}

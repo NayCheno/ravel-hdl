@@ -1,0 +1,126 @@
+{
+  "entries": [
+    {
+      "intent_id": 0,
+      "kind": "Module",
+      "name": "SeqElseIf",
+      "source_file": "examples/seq_else_if.rvl",
+      "source_line": 1,
+      "sv_line_end": 29,
+      "sv_line_start": 1,
+      "sv_text_hash": "754da84245288cfc"
+    },
+    {
+      "intent_id": 1,
+      "kind": "Port",
+      "name": "clk",
+      "source_file": "examples/seq_else_if.rvl",
+      "source_line": 2,
+      "sv_line_end": 2,
+      "sv_line_start": 2,
+      "sv_text_hash": "ca7944bb74f2ec87"
+    },
+    {
+      "intent_id": 2,
+      "kind": "Port",
+      "name": "rst",
+      "source_file": "examples/seq_else_if.rvl",
+      "source_line": 3,
+      "sv_line_end": 3,
+      "sv_line_start": 3,
+      "sv_text_hash": "c3ff9a45fb8c98e4"
+    },
+    {
+      "intent_id": 3,
+      "kind": "Port",
+      "name": "cond",
+      "source_file": "examples/seq_else_if.rvl",
+      "source_line": 4,
+      "sv_line_end": 4,
+      "sv_line_start": 4,
+      "sv_text_hash": "6e1ae2a07b73489d"
+    },
+    {
+      "intent_id": 4,
+      "kind": "Port",
+      "name": "alt",
+      "source_file": "examples/seq_else_if.rvl",
+      "source_line": 5,
+      "sv_line_end": 5,
+      "sv_line_start": 5,
+      "sv_text_hash": "5934eac8e76b99d2"
+    },
+    {
+      "intent_id": 5,
+      "kind": "Port",
+      "name": "fallback",
+      "source_file": "examples/seq_else_if.rvl",
+      "source_line": 6,
+      "sv_line_end": 6,
+      "sv_line_start": 6,
+      "sv_text_hash": "50ca247bf547c7bb"
+    },
+    {
+      "intent_id": 6,
+      "kind": "Port",
+      "name": "y",
+      "source_file": "examples/seq_else_if.rvl",
+      "source_line": 7,
+      "sv_line_end": 7,
+      "sv_line_start": 7,
+      "sv_text_hash": "81c9ca1a53752e4d"
+    },
+    {
+      "intent_id": 7,
+      "kind": "Reg",
+      "name": "r",
+      "source_file": "examples/seq_else_if.rvl",
+      "source_line": 9,
+      "sv_line_end": 10,
+      "sv_line_start": 10,
+      "sv_text_hash": "f03c674dd697de10"
+    },
+    {
+      "intent_id": 8,
+      "kind": "SeqBlock",
+      "name": "seq_block",
+      "source_file": "examples/seq_else_if.rvl",
+      "source_line": 11,
+      "sv_line_end": 26,
+      "sv_line_start": 12,
+      "sv_text_hash": "bc9568cb8128f3e7"
+    },
+    {
+      "intent_id": 9,
+      "kind": "SeqWhen",
+      "name": "when_cond",
+      "source_file": "examples/seq_else_if.rvl",
+      "source_line": 12,
+      "sv_line_end": 18,
+      "sv_line_start": 16,
+      "sv_text_hash": "c434c12fc5037d56"
+    },
+    {
+      "intent_id": 10,
+      "kind": "SeqAssign",
+      "name": "seq_assign_r",
+      "source_file": "examples/seq_else_if.rvl",
+      "source_line": 13,
+      "sv_line_end": 17,
+      "sv_line_start": 17,
+      "sv_text_hash": "e79667d2ea5c7f0c"
+    },
+    {
+      "intent_id": 11,
+      "kind": "Drive",
+      "name": "drive_y",
+      "source_file": "examples/seq_else_if.rvl",
+      "source_line": 23,
+      "sv_line_end": 28,
+      "sv_line_start": 28,
+      "sv_text_hash": "ef69aa8a1e1a4d87"
+    }
+  ],
+  "schema": "ravel.sv_trace.v1",
+  "source": "examples/seq_else_if.rvl"
+}

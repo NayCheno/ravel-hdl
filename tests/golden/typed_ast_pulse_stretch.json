@@ -1,0 +1,28 @@
+{
+  "assertions": [],
+  "assignments": [
+    {
+      "lhs": "active",
+      "lhs_expr_kind": "Ident",
+      "rhs": "sig == 1 ? 1 : (count == 0 ? 0 : active)",
+      "rhs_expr_kind": "Ternary { cond: Binary { op: Eq, lhs: Ident"
+    },
+    {
+      "lhs": "count",
+      "lhs_expr_kind": "Ident",
+      "rhs": "sig == 1 ? 4 : (count == 0 ? 0 : count - 1)",
+      "rhs_expr_kind": "Ternary { cond: Binary { op: Eq, lhs: Ident"
+    }
+  ],
+  "drives": [
+    {
+      "lhs": "stretched",
+      "lhs_expr_kind": "Ident",
+      "rhs": "active",
+      "rhs_expr_kind": "Ident"
+    }
+  ],
+  "memory_reads": [],
+  "memory_writes": [],
+  "module": "PulseStretch"
+}

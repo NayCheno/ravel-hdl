@@ -1,0 +1,28 @@
+{
+  "assertions": [],
+  "assignments": [
+    {
+      "lhs": "cnt",
+      "lhs_expr_kind": "Ident",
+      "rhs": "cnt == 5 ? 0 : cnt + 1",
+      "rhs_expr_kind": "Ternary { cond: Binary { op: Eq, lhs: Ident"
+    }
+  ],
+  "drives": [
+    {
+      "lhs": "red",
+      "lhs_expr_kind": "Ident",
+      "rhs": "cnt < 3 ? 1 : 0",
+      "rhs_expr_kind": "Ternary { cond: Binary { op: Lt, lhs: Ident"
+    },
+    {
+      "lhs": "green",
+      "lhs_expr_kind": "Ident",
+      "rhs": "cnt < 3 ? 0 : 1",
+      "rhs_expr_kind": "Ternary { cond: Binary { op: Lt, lhs: Ident"
+    }
+  ],
+  "memory_reads": [],
+  "memory_writes": [],
+  "module": "FsmTraffic"
+}

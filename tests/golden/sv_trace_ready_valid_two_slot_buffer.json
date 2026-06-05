@@ -1,0 +1,191 @@
+{
+  "entries": [
+    {
+      "intent_id": 0,
+      "kind": "Module",
+      "name": "ReadyValidTwoSlotBuffer",
+      "source_file": "examples/ready_valid_two_slot_buffer.rvl",
+      "source_line": 1,
+      "sv_line_end": 38,
+      "sv_line_start": 1,
+      "sv_text_hash": "4ce29a9d1bcbec74"
+    },
+    {
+      "intent_id": 1,
+      "kind": "Port",
+      "name": "clk",
+      "source_file": "examples/ready_valid_two_slot_buffer.rvl",
+      "source_line": 2,
+      "sv_line_end": 2,
+      "sv_line_start": 2,
+      "sv_text_hash": "ca7944bb74f2ec87"
+    },
+    {
+      "intent_id": 2,
+      "kind": "Port",
+      "name": "rst",
+      "source_file": "examples/ready_valid_two_slot_buffer.rvl",
+      "source_line": 3,
+      "sv_line_end": 3,
+      "sv_line_start": 3,
+      "sv_text_hash": "c3ff9a45fb8c98e4"
+    },
+    {
+      "intent_id": 3,
+      "kind": "Stream",
+      "name": "in",
+      "source_file": "examples/ready_valid_two_slot_buffer.rvl",
+      "source_line": 5
+    },
+    {
+      "intent_id": 4,
+      "kind": "Stream",
+      "name": "out",
+      "source_file": "examples/ready_valid_two_slot_buffer.rvl",
+      "source_line": 6
+    },
+    {
+      "intent_id": 5,
+      "kind": "Reg",
+      "name": "count",
+      "source_file": "examples/ready_valid_two_slot_buffer.rvl",
+      "source_line": 8,
+      "sv_line_end": 14,
+      "sv_line_start": 14,
+      "sv_text_hash": "b7068473e2187038"
+    },
+    {
+      "intent_id": 6,
+      "kind": "Reg",
+      "name": "data0",
+      "source_file": "examples/ready_valid_two_slot_buffer.rvl",
+      "source_line": 9,
+      "sv_line_end": 15,
+      "sv_line_start": 15,
+      "sv_text_hash": "7ef9b50d61b50d22"
+    },
+    {
+      "intent_id": 7,
+      "kind": "Reg",
+      "name": "data1",
+      "source_file": "examples/ready_valid_two_slot_buffer.rvl",
+      "source_line": 10,
+      "sv_line_end": 16,
+      "sv_line_start": 16,
+      "sv_text_hash": "7ef62d0d61b1f033"
+    },
+    {
+      "intent_id": 8,
+      "kind": "Wire",
+      "name": "push",
+      "source_file": "examples/ready_valid_two_slot_buffer.rvl",
+      "source_line": 12,
+      "sv_line_end": 12,
+      "sv_line_start": 12,
+      "sv_text_hash": "52a86dfe3764aeac"
+    },
+    {
+      "intent_id": 9,
+      "kind": "Wire",
+      "name": "pop",
+      "source_file": "examples/ready_valid_two_slot_buffer.rvl",
+      "source_line": 13,
+      "sv_line_end": 13,
+      "sv_line_start": 13,
+      "sv_text_hash": "239374fe22c316bf"
+    },
+    {
+      "intent_id": 10,
+      "kind": "CombBlock",
+      "name": "comb_block",
+      "source_file": "examples/ready_valid_two_slot_buffer.rvl",
+      "source_line": 15,
+      "sv_line_end": 21,
+      "sv_line_start": 18,
+      "sv_text_hash": "c351281015bf20e9"
+    },
+    {
+      "intent_id": 11,
+      "kind": "CombAssign",
+      "name": "comb_assign_push",
+      "source_file": "examples/ready_valid_two_slot_buffer.rvl",
+      "source_line": 16,
+      "sv_line_end": 19,
+      "sv_line_start": 19,
+      "sv_text_hash": "35286161cf32b59e"
+    },
+    {
+      "intent_id": 12,
+      "kind": "CombAssign",
+      "name": "comb_assign_pop",
+      "source_file": "examples/ready_valid_two_slot_buffer.rvl",
+      "source_line": 17,
+      "sv_line_end": 20,
+      "sv_line_start": 20,
+      "sv_text_hash": "04dd466f566606c3"
+    },
+    {
+      "intent_id": 13,
+      "kind": "SeqBlock",
+      "name": "seq_block",
+      "source_file": "examples/ready_valid_two_slot_buffer.rvl",
+      "source_line": 20,
+      "sv_line_end": 33,
+      "sv_line_start": 23,
+      "sv_text_hash": "302499e79d07d1ed"
+    },
+    {
+      "intent_id": 14,
+      "kind": "SeqAssign",
+      "name": "seq_assign_count",
+      "source_file": "examples/ready_valid_two_slot_buffer.rvl",
+      "source_line": 21,
+      "sv_line_end": 29,
+      "sv_line_start": 29,
+      "sv_text_hash": "51899a332380a8da"
+    },
+    {
+      "intent_id": 15,
+      "kind": "SeqAssign",
+      "name": "seq_assign_data0",
+      "source_file": "examples/ready_valid_two_slot_buffer.rvl",
+      "source_line": 22,
+      "sv_line_end": 30,
+      "sv_line_start": 30,
+      "sv_text_hash": "141a618cce503930"
+    },
+    {
+      "intent_id": 16,
+      "kind": "SeqAssign",
+      "name": "seq_assign_data1",
+      "source_file": "examples/ready_valid_two_slot_buffer.rvl",
+      "source_line": 23,
+      "sv_line_end": 31,
+      "sv_line_start": 31,
+      "sv_text_hash": "48d4414af6b5b8af"
+    },
+    {
+      "intent_id": 17,
+      "kind": "Drive",
+      "name": "drive_in.ready",
+      "source_file": "examples/ready_valid_two_slot_buffer.rvl",
+      "source_line": 26
+    },
+    {
+      "intent_id": 18,
+      "kind": "Drive",
+      "name": "drive_out.valid",
+      "source_file": "examples/ready_valid_two_slot_buffer.rvl",
+      "source_line": 27
+    },
+    {
+      "intent_id": 19,
+      "kind": "Drive",
+      "name": "drive_out.data",
+      "source_file": "examples/ready_valid_two_slot_buffer.rvl",
+      "source_line": 28
+    }
+  ],
+  "schema": "ravel.sv_trace.v1",
+  "source": "examples/ready_valid_two_slot_buffer.rvl"
+}

@@ -1,0 +1,156 @@
+{
+  "entries": [
+    {
+      "intent_id": 0,
+      "kind": "Module",
+      "name": "GuardedSyncMemory",
+      "source_file": "examples/guarded_sync_memory.rvl",
+      "source_line": 1,
+      "sv_line_end": 28,
+      "sv_line_start": 1,
+      "sv_text_hash": "53dc5ccbd919333b"
+    },
+    {
+      "intent_id": 1,
+      "kind": "Port",
+      "name": "clk",
+      "source_file": "examples/guarded_sync_memory.rvl",
+      "source_line": 2,
+      "sv_line_end": 2,
+      "sv_line_start": 2,
+      "sv_text_hash": "ca7944bb74f2ec87"
+    },
+    {
+      "intent_id": 2,
+      "kind": "Port",
+      "name": "rst",
+      "source_file": "examples/guarded_sync_memory.rvl",
+      "source_line": 3,
+      "sv_line_end": 3,
+      "sv_line_start": 3,
+      "sv_text_hash": "c3ff9a45fb8c98e4"
+    },
+    {
+      "intent_id": 3,
+      "kind": "Port",
+      "name": "fire",
+      "source_file": "examples/guarded_sync_memory.rvl",
+      "source_line": 4,
+      "sv_line_end": 4,
+      "sv_line_start": 4,
+      "sv_text_hash": "d65309660d16339d"
+    },
+    {
+      "intent_id": 4,
+      "kind": "Port",
+      "name": "wen",
+      "source_file": "examples/guarded_sync_memory.rvl",
+      "source_line": 5,
+      "sv_line_end": 5,
+      "sv_line_start": 5,
+      "sv_text_hash": "5e094a1c24987d6d"
+    },
+    {
+      "intent_id": 5,
+      "kind": "Port",
+      "name": "addr",
+      "source_file": "examples/guarded_sync_memory.rvl",
+      "source_line": 6,
+      "sv_line_end": 6,
+      "sv_line_start": 6,
+      "sv_text_hash": "6377478b65930c6f"
+    },
+    {
+      "intent_id": 6,
+      "kind": "Port",
+      "name": "wdata",
+      "source_file": "examples/guarded_sync_memory.rvl",
+      "source_line": 7,
+      "sv_line_end": 7,
+      "sv_line_start": 7,
+      "sv_text_hash": "ee591f0c75192908"
+    },
+    {
+      "intent_id": 7,
+      "kind": "Port",
+      "name": "rdata_out",
+      "source_file": "examples/guarded_sync_memory.rvl",
+      "source_line": 8,
+      "sv_line_end": 8,
+      "sv_line_start": 8,
+      "sv_text_hash": "bb2d6372c8c59a05"
+    },
+    {
+      "intent_id": 8,
+      "kind": "Reg",
+      "name": "rdata",
+      "source_file": "examples/guarded_sync_memory.rvl",
+      "source_line": 10,
+      "sv_line_end": 11,
+      "sv_line_start": 11,
+      "sv_text_hash": "f5e3e2d2c549d984"
+    },
+    {
+      "intent_id": 9,
+      "kind": "Memory",
+      "name": "ram",
+      "source_file": "examples/guarded_sync_memory.rvl",
+      "source_line": 11,
+      "sv_line_end": 12,
+      "sv_line_start": 12,
+      "sv_text_hash": "fead9ea8979238b8"
+    },
+    {
+      "intent_id": 10,
+      "kind": "SeqBlock",
+      "name": "seq_block",
+      "source_file": "examples/guarded_sync_memory.rvl",
+      "source_line": 13,
+      "sv_line_end": 25,
+      "sv_line_start": 14,
+      "sv_text_hash": "125339e1be7c8222"
+    },
+    {
+      "intent_id": 11,
+      "kind": "SeqWhen",
+      "name": "when_fire",
+      "source_file": "examples/guarded_sync_memory.rvl",
+      "source_line": 14,
+      "sv_line_end": 23,
+      "sv_line_start": 18,
+      "sv_text_hash": "ff012f73e71bf8de"
+    },
+    {
+      "intent_id": 12,
+      "kind": "MemoryWrite",
+      "name": "write_ram[addr]",
+      "source_file": "examples/guarded_sync_memory.rvl",
+      "source_line": 15,
+      "sv_line_end": 20,
+      "sv_line_start": 20,
+      "sv_text_hash": "b6c35669ad01d87d"
+    },
+    {
+      "intent_id": 13,
+      "kind": "MemoryRead",
+      "name": "read_ram[addr]->rdata",
+      "source_file": "examples/guarded_sync_memory.rvl",
+      "source_line": 16,
+      "sv_line_end": 16,
+      "sv_line_start": 16,
+      "sv_text_hash": "55f3ebe5ac46c72d"
+    },
+    {
+      "intent_id": 14,
+      "kind": "Drive",
+      "name": "drive_rdata_out",
+      "source_file": "examples/guarded_sync_memory.rvl",
+      "source_line": 20,
+      "sv_line_end": 27,
+      "sv_line_start": 27,
+      "sv_text_hash": "c371d02a85821c05"
+    }
+  ],
+  "schema": "ravel.sv_trace.v1",
+  "source": "examples/guarded_sync_memory.rvl"
+}

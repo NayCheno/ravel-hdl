@@ -1,0 +1,31 @@
+{
+  "assertions": [],
+  "assignments": [
+    {
+      "lhs": "state",
+      "rhs": "pulse == 1 ? Busy : Idle",
+      "rhs_expr_kind": "Ternary { cond: Binary { op: Eq, lhs: Ident"
+    },
+    {
+      "lhs": "state",
+      "rhs": "Done",
+      "rhs_expr_kind": "Ident"
+    },
+    {
+      "lhs": "state",
+      "rhs": "Idle",
+      "rhs_expr_kind": "Ident"
+    }
+  ],
+  "drives": [
+    {
+      "lhs": "state_val",
+      "lhs_expr_kind": "Ident",
+      "rhs": "state",
+      "rhs_expr_kind": "Ident"
+    }
+  ],
+  "memory_reads": [],
+  "memory_writes": [],
+  "module": "Fsm3State"
+}

@@ -1,0 +1,15 @@
+{
+  "assertions": [],
+  "assignments": [],
+  "drives": [
+    {
+      "lhs": "data",
+      "lhs_expr_kind": "Ident",
+      "rhs": "rdata",
+      "rhs_expr_kind": "Ident"
+    }
+  ],
+  "memory_reads": [],
+  "memory_writes": [],
+  "module": "SinglePortRead"
+}

@@ -1,0 +1,106 @@
+{
+  "entries": [
+    {
+      "intent_id": 0,
+      "kind": "Module",
+      "name": "FsmTraffic",
+      "source_file": "examples/fsm_traffic.rvl",
+      "source_line": 1,
+      "sv_line_end": 20,
+      "sv_line_start": 1,
+      "sv_text_hash": "72c66bee31ecfd34"
+    },
+    {
+      "intent_id": 1,
+      "kind": "Port",
+      "name": "clk",
+      "source_file": "examples/fsm_traffic.rvl",
+      "source_line": 2,
+      "sv_line_end": 2,
+      "sv_line_start": 2,
+      "sv_text_hash": "ca7944bb74f2ec87"
+    },
+    {
+      "intent_id": 2,
+      "kind": "Port",
+      "name": "rst",
+      "source_file": "examples/fsm_traffic.rvl",
+      "source_line": 3,
+      "sv_line_end": 3,
+      "sv_line_start": 3,
+      "sv_text_hash": "c3ff9a45fb8c98e4"
+    },
+    {
+      "intent_id": 3,
+      "kind": "Port",
+      "name": "red",
+      "source_file": "examples/fsm_traffic.rvl",
+      "source_line": 4,
+      "sv_line_end": 4,
+      "sv_line_start": 4,
+      "sv_text_hash": "3c93778013ca9b53"
+    },
+    {
+      "intent_id": 4,
+      "kind": "Port",
+      "name": "green",
+      "source_file": "examples/fsm_traffic.rvl",
+      "source_line": 5,
+      "sv_line_end": 5,
+      "sv_line_start": 5,
+      "sv_text_hash": "63989dd2285f4251"
+    },
+    {
+      "intent_id": 5,
+      "kind": "Reg",
+      "name": "cnt",
+      "source_file": "examples/fsm_traffic.rvl",
+      "source_line": 7,
+      "sv_line_end": 8,
+      "sv_line_start": 8,
+      "sv_text_hash": "b441b5d3eb3df3fa"
+    },
+    {
+      "intent_id": 6,
+      "kind": "SeqBlock",
+      "name": "seq_block",
+      "source_file": "examples/fsm_traffic.rvl",
+      "source_line": 9,
+      "sv_line_end": 16,
+      "sv_line_start": 10,
+      "sv_text_hash": "42744cdb895e3e32"
+    },
+    {
+      "intent_id": 7,
+      "kind": "SeqAssign",
+      "name": "seq_assign_cnt",
+      "source_file": "examples/fsm_traffic.rvl",
+      "source_line": 10,
+      "sv_line_end": 14,
+      "sv_line_start": 14,
+      "sv_text_hash": "a2625bfb5e1caaa7"
+    },
+    {
+      "intent_id": 8,
+      "kind": "Drive",
+      "name": "drive_red",
+      "source_file": "examples/fsm_traffic.rvl",
+      "source_line": 13,
+      "sv_line_end": 18,
+      "sv_line_start": 18,
+      "sv_text_hash": "3c820d6cf901f3e1"
+    },
+    {
+      "intent_id": 9,
+      "kind": "Drive",
+      "name": "drive_green",
+      "source_file": "examples/fsm_traffic.rvl",
+      "source_line": 14,
+      "sv_line_end": 19,
+      "sv_line_start": 19,
+      "sv_text_hash": "ae2f90af151385fd"
+    }
+  ],
+  "schema": "ravel.sv_trace.v1",
+  "source": "examples/fsm_traffic.rvl"
+}

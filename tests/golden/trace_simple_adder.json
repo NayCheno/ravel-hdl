@@ -1,0 +1,64 @@
+{
+  "entries": {
+    "0": {
+      "id": 0,
+      "kind": "Module",
+      "name": "SimpleAdder",
+      "span": {
+        "file": "examples/simple_adder.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 1,
+        "column": 1
+      }
+    },
+    "1": {
+      "id": 1,
+      "kind": "Port",
+      "name": "a",
+      "span": {
+        "file": "examples/simple_adder.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 2,
+        "column": 1
+      }
+    },
+    "2": {
+      "id": 2,
+      "kind": "Port",
+      "name": "b",
+      "span": {
+        "file": "examples/simple_adder.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 3,
+        "column": 1
+      }
+    },
+    "3": {
+      "id": 3,
+      "kind": "Port",
+      "name": "sum",
+      "span": {
+        "file": "examples/simple_adder.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 4,
+        "column": 1
+      }
+    },
+    "4": {
+      "id": 4,
+      "kind": "Drive",
+      "name": "drive_sum",
+      "span": {
+        "file": "examples/simple_adder.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 6,
+        "column": 1
+      }
+    }
+  }
+}

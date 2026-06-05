@@ -1,0 +1,67 @@
+{
+  "assertions": [],
+  "assignments": [
+    {
+      "lhs": "grant0",
+      "rhs": "0",
+      "rhs_expr_kind": "IntLiteral"
+    },
+    {
+      "lhs": "grant1",
+      "rhs": "0",
+      "rhs_expr_kind": "IntLiteral"
+    },
+    {
+      "lhs": "grant0",
+      "rhs": "1",
+      "rhs_expr_kind": "IntLiteral"
+    },
+    {
+      "lhs": "grant1",
+      "rhs": "0",
+      "rhs_expr_kind": "IntLiteral"
+    },
+    {
+      "lhs": "grant0",
+      "rhs": "0",
+      "rhs_expr_kind": "IntLiteral"
+    },
+    {
+      "lhs": "grant1",
+      "rhs": "1",
+      "rhs_expr_kind": "IntLiteral"
+    },
+    {
+      "lhs": "state",
+      "rhs": "Idle",
+      "rhs_expr_kind": "Ident"
+    },
+    {
+      "lhs": "grant0",
+      "rhs": "0",
+      "rhs_expr_kind": "IntLiteral"
+    },
+    {
+      "lhs": "grant1",
+      "rhs": "0",
+      "rhs_expr_kind": "IntLiteral"
+    }
+  ],
+  "drives": [
+    {
+      "lhs": "gnt0",
+      "lhs_expr_kind": "Ident",
+      "rhs": "grant0",
+      "rhs_expr_kind": "Ident"
+    },
+    {
+      "lhs": "gnt1",
+      "lhs_expr_kind": "Ident",
+      "rhs": "grant1",
+      "rhs_expr_kind": "Ident"
+    }
+  ],
+  "memory_reads": [],
+  "memory_writes": [],
+  "module": "FsmArbiterMatchSeed"
+}

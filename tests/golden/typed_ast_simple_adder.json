@@ -1,0 +1,15 @@
+{
+  "assertions": [],
+  "assignments": [],
+  "drives": [
+    {
+      "lhs": "sum",
+      "lhs_expr_kind": "Ident",
+      "rhs": "a + b",
+      "rhs_expr_kind": "Binary { op: Add, lhs: Ident"
+    }
+  ],
+  "memory_reads": [],
+  "memory_writes": [],
+  "module": "SimpleAdder"
+}

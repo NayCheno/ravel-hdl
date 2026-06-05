@@ -1,0 +1,116 @@
+{
+  "entries": [
+    {
+      "intent_id": 0,
+      "kind": "Module",
+      "name": "PulseStretch",
+      "source_file": "examples/pulse_stretch.rvl",
+      "source_line": 1,
+      "sv_line_end": 22,
+      "sv_line_start": 1,
+      "sv_text_hash": "adf324d6c0ad9b8b"
+    },
+    {
+      "intent_id": 1,
+      "kind": "Port",
+      "name": "clk",
+      "source_file": "examples/pulse_stretch.rvl",
+      "source_line": 2,
+      "sv_line_end": 2,
+      "sv_line_start": 2,
+      "sv_text_hash": "ca7944bb74f2ec87"
+    },
+    {
+      "intent_id": 2,
+      "kind": "Port",
+      "name": "rst",
+      "source_file": "examples/pulse_stretch.rvl",
+      "source_line": 3,
+      "sv_line_end": 3,
+      "sv_line_start": 3,
+      "sv_text_hash": "c3ff9a45fb8c98e4"
+    },
+    {
+      "intent_id": 3,
+      "kind": "Port",
+      "name": "sig",
+      "source_file": "examples/pulse_stretch.rvl",
+      "source_line": 4,
+      "sv_line_end": 4,
+      "sv_line_start": 4,
+      "sv_text_hash": "c924b03fb531c85c"
+    },
+    {
+      "intent_id": 4,
+      "kind": "Port",
+      "name": "stretched",
+      "source_file": "examples/pulse_stretch.rvl",
+      "source_line": 5,
+      "sv_line_end": 5,
+      "sv_line_start": 5,
+      "sv_text_hash": "efb5dcbdb818e4d2"
+    },
+    {
+      "intent_id": 5,
+      "kind": "Reg",
+      "name": "count",
+      "source_file": "examples/pulse_stretch.rvl",
+      "source_line": 7,
+      "sv_line_end": 8,
+      "sv_line_start": 8,
+      "sv_text_hash": "5a24bb01f2dee7da"
+    },
+    {
+      "intent_id": 6,
+      "kind": "Reg",
+      "name": "active",
+      "source_file": "examples/pulse_stretch.rvl",
+      "source_line": 8,
+      "sv_line_end": 9,
+      "sv_line_start": 9,
+      "sv_text_hash": "8c25bcc202e3d1ea"
+    },
+    {
+      "intent_id": 7,
+      "kind": "SeqBlock",
+      "name": "seq_block",
+      "source_file": "examples/pulse_stretch.rvl",
+      "source_line": 10,
+      "sv_line_end": 19,
+      "sv_line_start": 11,
+      "sv_text_hash": "0f64e98fe9056986"
+    },
+    {
+      "intent_id": 8,
+      "kind": "SeqAssign",
+      "name": "seq_assign_active",
+      "source_file": "examples/pulse_stretch.rvl",
+      "source_line": 11,
+      "sv_line_end": 16,
+      "sv_line_start": 16,
+      "sv_text_hash": "fd877f1d0bb5c303"
+    },
+    {
+      "intent_id": 9,
+      "kind": "SeqAssign",
+      "name": "seq_assign_count",
+      "source_file": "examples/pulse_stretch.rvl",
+      "source_line": 12,
+      "sv_line_end": 17,
+      "sv_line_start": 17,
+      "sv_text_hash": "6029d9695b9a3801"
+    },
+    {
+      "intent_id": 10,
+      "kind": "Drive",
+      "name": "drive_stretched",
+      "source_file": "examples/pulse_stretch.rvl",
+      "source_line": 15,
+      "sv_line_end": 21,
+      "sv_line_start": 21,
+      "sv_text_hash": "9a2f7bb47588276c"
+    }
+  ],
+  "schema": "ravel.sv_trace.v1",
+  "source": "examples/pulse_stretch.rvl"
+}

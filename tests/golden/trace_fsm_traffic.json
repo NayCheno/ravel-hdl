@@ -1,0 +1,125 @@
+{
+  "entries": {
+    "0": {
+      "id": 0,
+      "kind": "Module",
+      "name": "FsmTraffic",
+      "span": {
+        "file": "examples/fsm_traffic.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 1,
+        "column": 1
+      }
+    },
+    "1": {
+      "id": 1,
+      "kind": "Port",
+      "name": "clk",
+      "span": {
+        "file": "examples/fsm_traffic.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 2,
+        "column": 1
+      }
+    },
+    "2": {
+      "id": 2,
+      "kind": "Port",
+      "name": "rst",
+      "span": {
+        "file": "examples/fsm_traffic.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 3,
+        "column": 1
+      }
+    },
+    "3": {
+      "id": 3,
+      "kind": "Port",
+      "name": "red",
+      "span": {
+        "file": "examples/fsm_traffic.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 4,
+        "column": 1
+      }
+    },
+    "4": {
+      "id": 4,
+      "kind": "Port",
+      "name": "green",
+      "span": {
+        "file": "examples/fsm_traffic.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 5,
+        "column": 1
+      }
+    },
+    "5": {
+      "id": 5,
+      "kind": "Reg",
+      "name": "cnt",
+      "span": {
+        "file": "examples/fsm_traffic.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 7,
+        "column": 1
+      }
+    },
+    "6": {
+      "id": 6,
+      "kind": "SeqBlock",
+      "name": "seq_block",
+      "span": {
+        "file": "examples/fsm_traffic.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 9,
+        "column": 1
+      },
+      "description": "clock=clk reset=rst"
+    },
+    "7": {
+      "id": 7,
+      "kind": "SeqAssign",
+      "name": "seq_assign_cnt",
+      "span": {
+        "file": "examples/fsm_traffic.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 10,
+        "column": 1
+      }
+    },
+    "8": {
+      "id": 8,
+      "kind": "Drive",
+      "name": "drive_red",
+      "span": {
+        "file": "examples/fsm_traffic.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 13,
+        "column": 1
+      }
+    },
+    "9": {
+      "id": 9,
+      "kind": "Drive",
+      "name": "drive_green",
+      "span": {
+        "file": "examples/fsm_traffic.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 14,
+        "column": 1
+      }
+    }
+  }
+}
