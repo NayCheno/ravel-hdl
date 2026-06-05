@@ -72,6 +72,55 @@ class RunBenchmarksTest(unittest.TestCase):
             by_id["missing"]["source_path"], "examples/invalid/missing_drive.rvl"
         )
 
+    def test_check_mode_schema_v2_emits_stage_fields(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            tasks = Path(temp_dir) / "tasks.csv"
+            tasks.write_text(
+                "task_id,category,target,source_path\n"
+                "counter,cold_start,ravel,examples/counter.rvl\n"
+                "missing,cold_start,ravel,examples/invalid/missing_drive.rvl\n",
+                encoding="utf-8",
+            )
+
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPT),
+                    "--tasks",
+                    str(tasks),
+                    "--mode",
+                    "check",
+                    "--schema",
+                    "v2",
+                ],
+                cwd=ROOT,
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=False,
+            )
+
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        rows = [json.loads(line) for line in proc.stdout.splitlines() if line.strip()]
+        by_id = {row["task_id"]: row for row in rows}
+
+        counter = by_id["counter"]
+        self.assertEqual(counter["schema"], "ravel.benchmark.result.v2")
+        self.assertEqual(counter["parse_ok"], True)
+        self.assertEqual(counter["check_ok"], True)
+        self.assertEqual(counter["emit_ok"], True)
+        self.assertEqual(counter["lint_ok"], None)
+        self.assertEqual(counter["sim_ok"], None)
+        self.assertEqual(counter["diagnostics_count"], 0)
+        self.assertEqual(counter["repair_rounds"], 0)
+        self.assertEqual(counter["trace_available"], True)
+
+        missing = by_id["missing"]
+        self.assertEqual(missing["parse_ok"], True)
+        self.assertEqual(missing["check_ok"], False)
+        self.assertEqual(missing["emit_ok"], False)
+        self.assertEqual(missing["diagnostics_count"], 1)
+
     def test_help_includes_modes(self) -> None:
         proc = subprocess.run(
             [sys.executable, str(SCRIPT), "--help"],
@@ -85,6 +134,8 @@ class RunBenchmarksTest(unittest.TestCase):
         self.assertIn("--mode", proc.stdout)
         self.assertIn("--target", proc.stdout)
         self.assertIn("--repair-rounds", proc.stdout)
+        self.assertIn("--schema", proc.stdout)
+        self.assertIn("--sim", proc.stdout)
 
 
 if __name__ == "__main__":

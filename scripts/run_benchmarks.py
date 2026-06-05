@@ -213,6 +213,18 @@ def _ravel_emit_sv(source_path: str, output_path: Path) -> bool:
     return proc.returncode == 0
 
 
+def _ravel_trace_available(source_path: str) -> bool:
+    """Return whether trace-json can be produced for a checked Ravel source."""
+    proc = subprocess.run(
+        ["cargo", "run", "-q", "-p", "ravel-cli", "--", "trace-json", source_path],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    return proc.returncode == 0
+
+
 def _sv_lint(sv_path: Path, tool: str = "verilator") -> tuple[bool, list[str]]:
     """Lint generated SV with verilator or iverilog."""
     if tool == "verilator":
@@ -254,23 +266,54 @@ def _todo_row(task: dict[str, str], schema: str = "v1") -> dict[str, object]:
     row["status"] = "todo"
     return row
 
-def _check_row(task: dict[str, str], schema: str = "v1") -> dict[str, object]:
+def _check_row(
+    task: dict[str, str],
+    schema: str = "v1",
+    *,
+    lint_tool: str | None = None,
+    sim_tool: str | None = None,
+) -> dict[str, object]:
     row = _base_row(task, schema)
     source_path = task.get("source_path", "").strip()
 
     if not source_path:
         row.update({"status": "todo", "source_path": ""})
+        if schema == "v2":
+            row.update(_v2_stage_fields())
         return row
 
     full_path = ROOT / source_path
     if not full_path.exists():
         row.update({"status": "runner_failed", "source_path": source_path, "error": "file not found"})
+        if schema == "v2":
+            row.update(_v2_stage_fields(parse_ok=False, check_ok=False, emit_ok=False))
         return row
 
     payload = _ravel_check(source_path)
     ok = bool(payload.get("ok", False))
     diagnostics = payload.get("diagnostics", [])
     diagnostic_codes = [d.get("code", "") for d in diagnostics if d.get("code")]
+    parse_ok = payload.get("phase") == "check"
+    emit_ok = False
+    lint_ok: bool | None = None
+    lint_name: str | None = None
+    sim_ok: bool | None = None
+    trace_available = False
+
+    if ok:
+        BUILD.mkdir(parents=True, exist_ok=True)
+        sv_path = BUILD / f"{task['task_id']}.sv"
+        emit_ok = _ravel_emit_sv(source_path, sv_path)
+        trace_available = _ravel_trace_available(source_path)
+        if lint_tool is not None:
+            lint_name = lint_tool
+            lint_ok = (
+                _sv_lint(sv_path, lint_tool)[0]
+                if emit_ok and _find_linter(lint_tool)
+                else None
+            )
+        if sim_tool is not None:
+            sim_ok = None
 
     row.update({
         "status": "check_pass" if ok else "check_failed",
@@ -280,7 +323,49 @@ def _check_row(task: dict[str, str], schema: str = "v1") -> dict[str, object]:
         "diagnostic_codes": diagnostic_codes,
         "diagnostic_count": len(diagnostics),
     })
+    if schema == "v2":
+        row.update(
+            _v2_stage_fields(
+                parse_ok=parse_ok,
+                check_ok=ok,
+                emit_ok=emit_ok,
+                lint_ok=lint_ok,
+                lint_tool=lint_name,
+                sim_ok=sim_ok,
+                sim_tool=sim_tool,
+                diagnostics_count=len(diagnostics),
+                repair_rounds=0,
+                trace_available=trace_available,
+            )
+        )
     return row
+
+
+def _v2_stage_fields(
+    *,
+    parse_ok: bool | None = None,
+    check_ok: bool | None = None,
+    emit_ok: bool | None = None,
+    lint_ok: bool | None = None,
+    lint_tool: str | None = None,
+    sim_ok: bool | None = None,
+    sim_tool: str | None = None,
+    diagnostics_count: int = 0,
+    repair_rounds: int = 0,
+    trace_available: bool | None = None,
+) -> dict[str, object]:
+    return {
+        "parse_ok": parse_ok,
+        "check_ok": check_ok,
+        "emit_ok": emit_ok,
+        "lint_ok": lint_ok,
+        "lint_tool": lint_tool,
+        "sim_ok": sim_ok,
+        "sim_tool": sim_tool,
+        "diagnostics_count": diagnostics_count,
+        "repair_rounds": repair_rounds,
+        "trace_available": trace_available,
+    }
 
 
 # ── live mode ──────────────────────────────────────────────────────
@@ -402,6 +487,23 @@ def _live_generate_and_check(
             "source_path": source_path,
             "prompt_hash": _prompt_hash(system_prompt + user_prompt),
         })
+        if schema == "v2":
+            row.update(
+                _v2_stage_fields(
+                    parse_ok=parse_ok,
+                    check_ok=check_ok,
+                    emit_ok=emit_ok,
+                    lint_ok=sv_lint_ok if lint_sv else None,
+                    lint_tool=lint_tool if lint_sv else None,
+                    sim_ok=None,
+                    sim_tool=None,
+                    diagnostics_count=len(diagnostic_codes),
+                    repair_rounds=repair_iterations,
+                    trace_available=_ravel_trace_available(source_path)
+                    if target == "ravel" and check_ok
+                    else None,
+                )
+            )
         row.update(_metadata_fields())
     except Exception as exc:
         elapsed_ms = int((time.monotonic() - t0) * 1000)
@@ -432,6 +534,8 @@ def _parse_args() -> argparse.Namespace:
                    help="Max repair iterations in live ravel mode")
     p.add_argument("--lint", choices=["verilator", "iverilog"], default=None,
                    help="Optional SV lint tool (requires tool on PATH)")
+    p.add_argument("--sim", choices=["icarus"], default=None,
+                   help="Reserve v2 sim_ok fields for Icarus simulation smoke evidence")
     p.add_argument("--output", type=Path, default=None,
                    help="Write JSONL to file instead of stdout")
     p.add_argument("--limit", type=int, default=0,
@@ -462,8 +566,14 @@ def main() -> None:
 
     if args.mode == "todo":
         rows = [_todo_row(t, args.schema) for t in tasks]
+        if args.schema == "v2":
+            for row in rows:
+                row.update(_v2_stage_fields())
     elif args.mode == "check":
-        rows = [_check_row(t, args.schema) for t in tasks]
+        rows = [
+            _check_row(t, args.schema, lint_tool=args.lint, sim_tool=args.sim)
+            for t in tasks
+        ]
     elif args.mode == "live":
         config = ProviderConfig.from_env_or_config(args.config)
         if not config.configured:

@@ -60,7 +60,7 @@ def main(path: str | Path) -> None:
             if live_rows else 0
         )
         sv_lint_ok_count = sum(
-            1 for r in live_rows if r.get("sv_lint_ok") is True
+            1 for r in live_rows if r.get("lint_ok", r.get("sv_lint_ok")) is True
         )
     else:
         models = set()
