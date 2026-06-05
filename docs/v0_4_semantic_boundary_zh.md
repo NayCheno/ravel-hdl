@@ -49,7 +49,10 @@ stream.fire ≡ stream.valid && stream.ready
 valid(t) && !ready(t) ⇒ valid(t+1) && data(t+1) == data(t)
 ```
 
-- 编译器不会形式化验证此性质，但 checker 通过 owner analysis 确保每个 stream 字段被驱动一次。
+- 编译器不会形式化验证此性质；当前 checker 只在 output stream 的 `.valid`
+  和 `.data` 都直接由寄存器 drive 时，检查对应 seq next-state 是否包含显式
+  self-hold 分支，缺失时报告 `RVL0707`。这覆盖 `ready_valid_pipeline` /
+  register-slice 类显式寄存器 pattern，不是 full temporal proof。
 - 违反导致协议死锁的代码通过 `make validate` 后仍是协议 bug — lint/sim 作为行为证据。
 
 ### 1.5 组合 ready 规则

@@ -93,6 +93,7 @@ pub fn check_module(module: &Module) -> Vec<Diagnostic> {
     cx.check_seq_blocks(module);
     cx.check_comb_blocks(module);
     cx.check_drives(module);
+    cx.check_ready_valid_registered_holds(module);
     cx.check_rhs_references(module);
     cx.check_assignment_expression_widths(module);
     cx.check_seq_when_conditions(module);
@@ -1112,6 +1113,78 @@ impl Checker {
                 .with_hint(format!("Add `drive {field} = <expr>;` at module scope."));
             }
         }
+    }
+
+    fn check_ready_valid_registered_holds(&mut self, module: &Module) {
+        let drives: HashMap<&str, &ravel_ast::Drive> = module
+            .drives
+            .iter()
+            .map(|drive| (drive.lhs.as_str(), drive))
+            .collect();
+
+        for stream in module
+            .streams
+            .iter()
+            .filter(|stream| matches!(stream.direction, Direction::Output))
+        {
+            let valid_field = format!("{}.valid", stream.name);
+            let data_field = format!("{}.data", stream.name);
+            let Some(valid_drive) = drives.get(valid_field.as_str()) else {
+                continue;
+            };
+            let Some(data_drive) = drives.get(data_field.as_str()) else {
+                continue;
+            };
+
+            let Some(valid_reg) = self.direct_reg_drive_rhs(valid_drive) else {
+                continue;
+            };
+            let Some(data_reg) = self.direct_reg_drive_rhs(data_drive) else {
+                continue;
+            };
+
+            self.check_ready_valid_hold_reg(module, &valid_field, &valid_reg);
+            self.check_ready_valid_hold_reg(module, &data_field, &data_reg);
+        }
+    }
+
+    fn direct_reg_drive_rhs(&self, drive: &ravel_ast::Drive) -> Option<String> {
+        let Some(Expr::Ident(name)) = &drive.rhs_expr else {
+            return None;
+        };
+        matches!(
+            self.symbols.get(name).map(|symbol| &symbol.kind),
+            Some(SymbolKind::Reg)
+        )
+        .then(|| name.clone())
+    }
+
+    fn check_ready_valid_hold_reg(&mut self, module: &Module, field: &str, reg: &str) {
+        let Some(assign) = module
+            .seqs
+            .iter()
+            .flat_map(|seq| seq.assigns.iter())
+            .find(|assign| assign.lhs == reg)
+        else {
+            return;
+        };
+        let Some(rhs_expr) = &assign.rhs_expr else {
+            return;
+        };
+        if expr_has_self_hold_branch(rhs_expr, reg) {
+            return;
+        }
+
+        self.error(
+            "RVL0707",
+            format!(
+                "ready/valid output field `{field}` is driven by register `{reg}` without an explicit self-hold branch"
+            ),
+            Some(assign.span.clone()),
+        )
+        .with_hint(format!(
+            "Keep `{reg}` on the no-capture/backpressure path, e.g. `{reg} := fire ? <next> : {reg};`."
+        ));
     }
 
     fn check_rhs_references(&mut self, module: &Module) {
@@ -3053,6 +3126,20 @@ fn is_rhs_builtin(ident: &str) -> bool {
     matches!(ident, "zext" | "sext" | "trunc" | "true" | "false")
 }
 
+fn expr_has_self_hold_branch(expr: &Expr, reg: &str) -> bool {
+    match expr {
+        Expr::Ident(name) => name == reg,
+        Expr::Ternary {
+            when_true,
+            when_false,
+            ..
+        } => {
+            expr_has_self_hold_branch(when_true, reg) || expr_has_self_hold_branch(when_false, reg)
+        }
+        _ => false,
+    }
+}
+
 fn mutually_exclusive_union(then_owners: &OwnerSet, else_owners: &OwnerSet) -> OwnerSet {
     let mut owners = OwnerSet::default();
     for (name, span) in then_owners.iter() {
@@ -4402,6 +4489,41 @@ module ReadyValidFire {
         assert!(
             diagnostics.is_empty(),
             "expected ready/valid fire RHS helper to pass, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn accepts_ready_valid_pipeline_registered_hold_pattern() {
+        let diagnostics =
+            diagnostics_for(include_str!("../../../examples/ready_valid_pipeline.rvl"));
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected ready/valid pipeline hold pattern to pass, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_ready_valid_registered_data_without_hold() {
+        let diagnostics = diagnostics_for(include_str!(
+            "../../../examples/invalid/ready_valid_pipeline_data_not_held.rvl"
+        ));
+
+        assert!(
+            codes(&diagnostics).contains(&"RVL0707"),
+            "expected registered data hold diagnostic, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_ready_valid_registered_valid_without_hold() {
+        let diagnostics = diagnostics_for(include_str!(
+            "../../../examples/invalid/ready_valid_pipeline_valid_not_held.rvl"
+        ));
+
+        assert!(
+            codes(&diagnostics).contains(&"RVL0707"),
+            "expected registered valid hold diagnostic, got {diagnostics:#?}"
         );
     }
 

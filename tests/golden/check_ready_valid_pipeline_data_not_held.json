@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0707",
+      "hint": "Keep `data_reg` on the no-capture/backpressure path, e.g. `data_reg := fire ? <next> : data_reg;`.",
+      "message": "ready/valid output field `out.data` is driven by register `data_reg` without an explicit self-hold branch",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/ready_valid_pipeline_data_not_held.rvl",
+        "line": 21,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}

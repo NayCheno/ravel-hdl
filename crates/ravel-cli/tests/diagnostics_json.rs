@@ -567,6 +567,14 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_unsupported_ready_valid_fire.json"),
         ),
         (
+            "examples/invalid/ready_valid_pipeline_data_not_held.rvl",
+            include_str!("../../../tests/golden/check_ready_valid_pipeline_data_not_held.json"),
+        ),
+        (
+            "examples/invalid/ready_valid_pipeline_valid_not_held.rvl",
+            include_str!("../../../tests/golden/check_ready_valid_pipeline_valid_not_held.json"),
+        ),
+        (
             "examples/invalid/unknown_enum_reg_type.rvl",
             include_str!("../../../tests/golden/check_unknown_enum_reg_type.json"),
         ),
@@ -1263,6 +1271,41 @@ fn ready_valid_fire_target_json_preserves_assignment_span_and_hint() {
         .ends_with("examples/invalid/unsupported_ready_valid_fire.rvl"));
     assert_eq!(span["line"], 8);
     assert_eq!(span["column"], 1);
+}
+
+#[test]
+fn ready_valid_registered_hold_json_preserves_assignment_span_and_hint() {
+    let cases = [
+        (
+            "examples/invalid/ready_valid_pipeline_data_not_held.rvl",
+            "ready/valid output field `out.data` is driven by register `data_reg` without an explicit self-hold branch",
+            "Keep `data_reg` on the no-capture/backpressure path, e.g. `data_reg := fire ? <next> : data_reg;`.",
+            21,
+        ),
+        (
+            "examples/invalid/ready_valid_pipeline_valid_not_held.rvl",
+            "ready/valid output field `out.valid` is driven by register `valid_reg` without an explicit self-hold branch",
+            "Keep `valid_reg` on the no-capture/backpressure path, e.g. `valid_reg := fire ? <next> : valid_reg;`.",
+            20,
+        ),
+    ];
+
+    for (path, expected_message, expected_hint, expected_line) in cases {
+        let payload = payload_for(workspace_path(path));
+
+        assert_check_payload_contract(&payload, false);
+        let diagnostic = &payload["diagnostics"][0];
+        assert_eq!(diagnostic["code"], "RVL0707", "fixture: {path}");
+        assert_eq!(diagnostic["severity"], "Error", "fixture: {path}");
+        assert_eq!(diagnostic["message"], expected_message, "fixture: {path}");
+        assert_eq!(diagnostic["hint"], expected_hint, "fixture: {path}");
+
+        let span = &diagnostic["span"];
+        assert!(span.is_object(), "RVL0707 should include a source span");
+        assert!(normalized_path(&span["file"]).ends_with(path));
+        assert_eq!(span["line"], expected_line);
+        assert_eq!(span["column"], 1);
+    }
 }
 
 #[test]
@@ -2326,6 +2369,10 @@ fn checker_json_covers_current_code_taxonomy() {
         (
             "examples/invalid/unsupported_ready_valid_fire.rvl",
             "RVL0706",
+        ),
+        (
+            "examples/invalid/ready_valid_pipeline_data_not_held.rvl",
+            "RVL0707",
         ),
         ("examples/invalid/bad_sync_memory.rvl", "RVL0801"),
         ("examples/invalid/unknown_sync_memory.rvl", "RVL0802"),

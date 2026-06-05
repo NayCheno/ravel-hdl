@@ -27,6 +27,7 @@
     "crates/ravel-ast/src/lib.rs",
     "crates/ravel-check/Cargo.toml",
     "crates/ravel-check/src/lib.rs",
+    "crates/ravel-check/src/ready_valid_protocol.rs",
     "crates/ravel-cli/Cargo.toml",
     "crates/ravel-cli/src/bin/ravelc.rs",
     "crates/ravel-cli/src/lib.rs",
@@ -172,6 +173,8 @@
     "examples/invalid/nested_seq_when_duplicate_assignment.rvl",
     "examples/invalid/pipeline_duplicate_valid_drive.rvl",
     "examples/invalid/pipeline_missing_ready_drive.rvl",
+    "examples/invalid/ready_valid_pipeline_data_not_held.rvl",
+    "examples/invalid/ready_valid_pipeline_valid_not_held.rvl",
     "examples/invalid/ready_valid_wrong_direction_drive.rvl",
     "examples/invalid/reset_literal_overflow.rvl",
     "examples/invalid/seq_param_assignment.rvl",
@@ -370,6 +373,8 @@
     "tests/golden/check_ready_valid_fire.json",
     "tests/golden/check_ready_valid_pass.json",
     "tests/golden/check_ready_valid_pipeline.json",
+    "tests/golden/check_ready_valid_pipeline_data_not_held.json",
+    "tests/golden/check_ready_valid_pipeline_valid_not_held.json",
     "tests/golden/check_ready_valid_register_slice.json",
     "tests/golden/check_ready_valid_two_slot_buffer.json",
     "tests/golden/check_ready_valid_when.json",
@@ -619,5 +624,5 @@
     "tests/sim/sync_fifo_tb.sv",
     "uv.lock"
   ],
-  "count": 618
+  "count": 623
 }

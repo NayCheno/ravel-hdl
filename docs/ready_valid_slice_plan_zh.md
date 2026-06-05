@@ -28,9 +28,10 @@ pipeline 和 memory-backed/full FIFO examples 仍应作为 unsupported diagnosti
 - `examples/ready_valid_pipeline.rvl` 已在 v0.4 毕业为 limited_current_gate（单级显式寄存器 pipeline，含 backpressure hold）。多级/可变深度 pipeline 仍是 advanced。
 - `examples/sync_fifo.rvl` 已在 v0.4 毕业为 limited_current_gate（固定深度 depth=4，two-port sync_mem）。完整任意深度 FIFO 仍是 advanced。
 - AST 已有 `StreamPort`，但只覆盖 `ready_valid<T>` stream port declaration。
-- checker 已注册 field-level symbols，并用 `RVL0701`-`RVL0706` 检查 unknown
+- checker 已注册 field-level symbols，并用 `RVL0701`-`RVL0707` 检查 unknown
   field、wrong direction/misplaced assignment、missing module-owned field drive、
-  bare stream RHS、duplicate field drive 和 `.fire` 非 RHS 用法。
+  bare stream RHS、duplicate field drive、`.fire` 非 RHS 用法，以及 direct-register
+  output self-hold pattern。
 - emitter 已把 declared stream fields flatten 为 `stream_field` SystemVerilog
   ports/signals，lower RHS/LHS field access，并把 RHS `stream.fire` lower 为
   `stream_valid && stream_ready`。
@@ -106,6 +107,10 @@ input-direction fields。
   `stream.valid && stream.ready`；
 - `.fire` 不是 field target；`drive stream.fire = ...;` 等非 RHS 用法使用
   `RVL0706`；
+- 当 output stream 的 `.valid` 和 `.data` 都直接由寄存器 drive 时，checker
+  会检查对应 seq next-state RHS 是否包含显式 self-hold 分支；缺失时使用
+  `RVL0707`。这是 single-stage / register-slice pattern diagnostic，不是
+  完整 temporal proof；
 - `seq` 内可用一层 `when expr { ... }` 或 `when expr { ... } else { ... }`
   guard；条件必须是 `bool` 或 one-bit
   signal，错误使用 `RVL0310`，guard 体当前只包含普通 seq assignment 和 sync
@@ -157,7 +162,7 @@ foundation 之上接入 field-level symbols、checker 和 lowering 测试。
 - checker diagnostics：missing module-owned field drive、drive wrong direction、
   unknown field、bare stream RHS、duplicate field drive、`.fire` invalid target、
   bad seq `when` condition；
-- CLI JSON diagnostics：`RVL0701`-`RVL0706` 均有 representative invalid
+- CLI JSON diagnostics：`RVL0701`-`RVL0707` 均有 representative invalid
   fixture 和 golden payload；
 - emitter golden：ready/valid passthrough flattened SV、`.fire` RHS lowering 和
   one-level seq `when` lowering；
