@@ -51,7 +51,9 @@
     "examples/fsm_priority_arbiter_2.rvl is a 2-request priority arbiter FSM gate with explicit match/when/default state transitions and ternary-based priority grant assignment; req0 has priority over req1 using conditional grant logic in the Idle state; larger arbiter/control examples such as round-robin or weighted priority remain design targets",
     "examples/fsm_round_robin_arbiter_2.rvl is a 2-request round-robin arbiter FSM gate with explicit match/when/default state transitions and nested when-based rotating priority; last grant state tracked via register to implement fair round-robin scheduling; larger arbiter/control examples such as N-request generic arbiters remain design targets",
     "examples/memory_accumulator_seed.rvl is a 3-cycle FSM memory accumulator gate with explicit address/data registers and single-port sync_mem (read->compute->writeback); this is a limited seed, not a full accumulator; expression-level memory read remains an advanced_design_target",
-    "examples/ready_valid_fifo4_register_seed.rvl is a depth-4 ready/valid FIFO-like buffer gate using explicit registers (no memory array) with occupancy counter; this is a FIFO-like seed, not a full FIFO; memory-backed FIFO and arbitrary-depth FIFO remain advanced design targets"
+    "examples/ready_valid_fifo4_register_seed.rvl is a depth-4 ready/valid FIFO-like buffer gate using explicit registers (no memory array) with occupancy counter; this is a FIFO-like seed, not a full FIFO; full arbitrary-depth memory-backed FIFO and generic arbitrary-depth FIFO remain advanced design targets",
+    "examples/sync_fifo.rvl is a fixed-depth memory-backed synchronous FIFO gate using sync_mem storage with explicit read/write pointer tracking, occupancy counter, and ready/valid handshake interface; this is a limited fixed-depth gate, not an arbitrary-depth full FIFO with dynamic sizing or overflow handling",
+    "examples/ready_valid_pipeline.rvl is a single-stage pipeline gate with explicit valid and data registers plus ready/valid handshake I/O; this is a single-stage gate, not a multi-stage or variable-depth pipeline"
   ],
   "development_baseline": {
     "host": "Windows host with Docker Desktop is recommended",
@@ -60,7 +62,7 @@
   },
   "research_claim": "RavelHDL studies whether explicit intent structure can make LLM-generated hardware easier to review, verify, optimize, and repair despite little or no language-specific pretraining data.",
   "important_limitations": [
-    "ready/valid pipeline/FIFO, full arbiter-scale FSM semantics, memory accumulator, full parameter system, expression-level/read-side memory method-call surface, and other advanced protocol syntax are design targets, not fully implemented in the seed compiler",
+    "multi-stage ready/valid pipelines and arbitrary-depth ready/valid FIFOs, full arbiter-scale FSM semantics, memory accumulator, full parameter system, expression-level/read-side memory method-call surface, and other advanced protocol syntax are design targets, not fully implemented in the seed compiler",
     "Phase 0 validation should run in the Docker Ubuntu 24.04 image when Docker is available",
     "CIRCT/MLIR integration is intentionally deferred"
   ]

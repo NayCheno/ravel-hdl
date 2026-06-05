@@ -1,0 +1,27 @@
+module ReadyValidPipeline {
+  input clk: clock;
+  input rst: reset;
+
+  stream in: input ready_valid<u32>;
+  stream out: output ready_valid<u32>;
+
+  reg valid_reg: bit reset 0;
+  reg data_reg: u32 reset 0;
+
+  wire fire: bit;
+  wire stall: bit;
+
+  comb {
+    fire = in.valid ? in.ready : 0;
+    stall = out.valid ? (out.ready ? 0 : 1) : 0;
+  }
+
+  seq on rising(clk) reset rst {
+    valid_reg := fire ? 1 : (stall ? valid_reg : 0);
+    data_reg := fire ? in.data : data_reg;
+  }
+
+  drive in.ready = valid_reg ? out.ready : 1;
+  drive out.valid = valid_reg;
+  drive out.data = data_reg;
+}

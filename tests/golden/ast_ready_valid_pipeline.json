@@ -1,0 +1,230 @@
+{
+  "name": "ReadyValidPipeline",
+  "ports": [
+    {
+      "name": "clk",
+      "direction": "Input",
+      "ty": "Clock",
+      "span": {
+        "file": "examples/ready_valid_pipeline.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 4,
+        "column": 1
+      }
+    },
+    {
+      "name": "rst",
+      "direction": "Input",
+      "ty": "Reset",
+      "span": {
+        "file": "examples/ready_valid_pipeline.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 5,
+        "column": 1
+      }
+    }
+  ],
+  "streams": [
+    {
+      "name": "in",
+      "direction": "Input",
+      "payload_ty": {
+        "UInt": 32
+      },
+      "span": {
+        "file": "examples/ready_valid_pipeline.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 7,
+        "column": 1
+      }
+    },
+    {
+      "name": "out",
+      "direction": "Output",
+      "payload_ty": {
+        "UInt": 32
+      },
+      "span": {
+        "file": "examples/ready_valid_pipeline.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 8,
+        "column": 1
+      }
+    }
+  ],
+  "regs": [
+    {
+      "name": "valid_reg",
+      "ty": "Bit",
+      "reset": "0",
+      "span": {
+        "file": "examples/ready_valid_pipeline.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 10,
+        "column": 1
+      }
+    },
+    {
+      "name": "data_reg",
+      "ty": {
+        "UInt": 32
+      },
+      "reset": "0",
+      "span": {
+        "file": "examples/ready_valid_pipeline.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 11,
+        "column": 1
+      }
+    }
+  ],
+  "wires": [
+    {
+      "name": "fire",
+      "ty": "Bit",
+      "span": {
+        "file": "examples/ready_valid_pipeline.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 13,
+        "column": 1
+      }
+    },
+    {
+      "name": "stall",
+      "ty": "Bit",
+      "span": {
+        "file": "examples/ready_valid_pipeline.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 14,
+        "column": 1
+      }
+    }
+  ],
+  "memories": [],
+  "combs": [
+    {
+      "assigns": [
+        {
+          "lhs": "fire",
+          "rhs": "in.valid ? in.ready : 0",
+          "span": {
+            "file": "examples/ready_valid_pipeline.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 17,
+            "column": 1
+          }
+        },
+        {
+          "lhs": "stall",
+          "rhs": "out.valid ? (out.ready ? 0 : 1) : 0",
+          "span": {
+            "file": "examples/ready_valid_pipeline.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 18,
+            "column": 1
+          }
+        }
+      ],
+      "span": {
+        "file": "examples/ready_valid_pipeline.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 16,
+        "column": 1
+      }
+    }
+  ],
+  "seqs": [
+    {
+      "clock": "clk",
+      "reset": "rst",
+      "assigns": [
+        {
+          "lhs": "valid_reg",
+          "rhs": "fire ? 1 : (stall ? valid_reg : 0)",
+          "span": {
+            "file": "examples/ready_valid_pipeline.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 22,
+            "column": 1
+          }
+        },
+        {
+          "lhs": "data_reg",
+          "rhs": "fire ? in.data : data_reg",
+          "span": {
+            "file": "examples/ready_valid_pipeline.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 23,
+            "column": 1
+          }
+        }
+      ],
+      "memory_writes": [],
+      "memory_reads": [],
+      "whens": [],
+      "span": {
+        "file": "examples/ready_valid_pipeline.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 21,
+        "column": 1
+      }
+    }
+  ],
+  "drives": [
+    {
+      "lhs": "in.ready",
+      "rhs": "valid_reg ? out.ready : 1",
+      "span": {
+        "file": "examples/ready_valid_pipeline.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 26,
+        "column": 1
+      }
+    },
+    {
+      "lhs": "out.valid",
+      "rhs": "valid_reg",
+      "span": {
+        "file": "examples/ready_valid_pipeline.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 27,
+        "column": 1
+      }
+    },
+    {
+      "lhs": "out.data",
+      "rhs": "data_reg",
+      "span": {
+        "file": "examples/ready_valid_pipeline.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 28,
+        "column": 1
+      }
+    }
+  ],
+  "assertions": [],
+  "span": {
+    "file": "examples/ready_valid_pipeline.rvl",
+    "start": 0,
+    "end": 0,
+    "line": 3,
+    "column": 1
+  }
+}

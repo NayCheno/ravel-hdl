@@ -1,0 +1,171 @@
+{
+  "entries": [
+    {
+      "intent_id": 0,
+      "kind": "Module",
+      "name": "ReadyValidPipeline",
+      "source_file": "examples/ready_valid_pipeline.rvl",
+      "source_line": 3,
+      "sv_line_end": 35,
+      "sv_line_start": 1,
+      "sv_text_hash": "546af80e6b0b9ea1"
+    },
+    {
+      "intent_id": 1,
+      "kind": "Port",
+      "name": "clk",
+      "source_file": "examples/ready_valid_pipeline.rvl",
+      "source_line": 4,
+      "sv_line_end": 2,
+      "sv_line_start": 2,
+      "sv_text_hash": "ca7944bb74f2ec87"
+    },
+    {
+      "intent_id": 2,
+      "kind": "Port",
+      "name": "rst",
+      "source_file": "examples/ready_valid_pipeline.rvl",
+      "source_line": 5,
+      "sv_line_end": 3,
+      "sv_line_start": 3,
+      "sv_text_hash": "c3ff9a45fb8c98e4"
+    },
+    {
+      "intent_id": 3,
+      "kind": "Stream",
+      "name": "in",
+      "source_file": "examples/ready_valid_pipeline.rvl",
+      "source_line": 7
+    },
+    {
+      "intent_id": 4,
+      "kind": "Stream",
+      "name": "out",
+      "source_file": "examples/ready_valid_pipeline.rvl",
+      "source_line": 8
+    },
+    {
+      "intent_id": 5,
+      "kind": "Reg",
+      "name": "valid_reg",
+      "source_file": "examples/ready_valid_pipeline.rvl",
+      "source_line": 10,
+      "sv_line_end": 14,
+      "sv_line_start": 14,
+      "sv_text_hash": "49c02aaff723de3b"
+    },
+    {
+      "intent_id": 6,
+      "kind": "Reg",
+      "name": "data_reg",
+      "source_file": "examples/ready_valid_pipeline.rvl",
+      "source_line": 11,
+      "sv_line_end": 15,
+      "sv_line_start": 15,
+      "sv_text_hash": "4f8e9a156bcd4933"
+    },
+    {
+      "intent_id": 7,
+      "kind": "Wire",
+      "name": "fire",
+      "source_file": "examples/ready_valid_pipeline.rvl",
+      "source_line": 13,
+      "sv_line_end": 12,
+      "sv_line_start": 12,
+      "sv_text_hash": "5b55b4e117a650a4"
+    },
+    {
+      "intent_id": 8,
+      "kind": "Wire",
+      "name": "stall",
+      "source_file": "examples/ready_valid_pipeline.rvl",
+      "source_line": 14,
+      "sv_line_end": 13,
+      "sv_line_start": 13,
+      "sv_text_hash": "c4d07e909044f0cc"
+    },
+    {
+      "intent_id": 9,
+      "kind": "CombBlock",
+      "name": "comb_block",
+      "source_file": "examples/ready_valid_pipeline.rvl",
+      "source_line": 16,
+      "sv_line_end": 20,
+      "sv_line_start": 17,
+      "sv_text_hash": "4c6c8b05e58a5401"
+    },
+    {
+      "intent_id": 10,
+      "kind": "CombAssign",
+      "name": "comb_assign_fire",
+      "source_file": "examples/ready_valid_pipeline.rvl",
+      "source_line": 17,
+      "sv_line_end": 18,
+      "sv_line_start": 18,
+      "sv_text_hash": "60439fc102af4daa"
+    },
+    {
+      "intent_id": 11,
+      "kind": "CombAssign",
+      "name": "comb_assign_stall",
+      "source_file": "examples/ready_valid_pipeline.rvl",
+      "source_line": 18,
+      "sv_line_end": 19,
+      "sv_line_start": 19,
+      "sv_text_hash": "11d6e29c1f9efd07"
+    },
+    {
+      "intent_id": 12,
+      "kind": "SeqBlock",
+      "name": "seq_block",
+      "source_file": "examples/ready_valid_pipeline.rvl",
+      "source_line": 21,
+      "sv_line_end": 30,
+      "sv_line_start": 22,
+      "sv_text_hash": "5a46b98e17e273dc"
+    },
+    {
+      "intent_id": 13,
+      "kind": "SeqAssign",
+      "name": "seq_assign_valid_reg",
+      "source_file": "examples/ready_valid_pipeline.rvl",
+      "source_line": 22,
+      "sv_line_end": 27,
+      "sv_line_start": 27,
+      "sv_text_hash": "69fd6b3c93f99c7a"
+    },
+    {
+      "intent_id": 14,
+      "kind": "SeqAssign",
+      "name": "seq_assign_data_reg",
+      "source_file": "examples/ready_valid_pipeline.rvl",
+      "source_line": 23,
+      "sv_line_end": 28,
+      "sv_line_start": 28,
+      "sv_text_hash": "3479a9acaf8f4741"
+    },
+    {
+      "intent_id": 15,
+      "kind": "Drive",
+      "name": "drive_in.ready",
+      "source_file": "examples/ready_valid_pipeline.rvl",
+      "source_line": 26
+    },
+    {
+      "intent_id": 16,
+      "kind": "Drive",
+      "name": "drive_out.valid",
+      "source_file": "examples/ready_valid_pipeline.rvl",
+      "source_line": 27
+    },
+    {
+      "intent_id": 17,
+      "kind": "Drive",
+      "name": "drive_out.data",
+      "source_file": "examples/ready_valid_pipeline.rvl",
+      "source_line": 28
+    }
+  ],
+  "schema": "ravel.sv_trace.v1",
+  "source": "examples/ready_valid_pipeline.rvl"
+}

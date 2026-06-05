@@ -103,9 +103,9 @@
     },
     {
       "path": "examples/ready_valid_pipeline.rvl",
-      "status": "advanced_design_target",
-      "validation_commands": [],
-      "notes": "Pipeline/stage scheduling is not implemented."
+      "status": "limited_current_gate",
+      "validation_commands": ["check", "emit-sv"],
+      "notes": "Single-stage ready/valid pipeline with explicit valid/data registers; backpressure hold behavior via stall detection; no pipeline scheduling sugar."
     },
     {
       "path": "examples/ready_valid_register_slice.rvl",
@@ -208,9 +208,9 @@
     },
     {
       "path": "examples/sync_fifo.rvl",
-      "status": "advanced_design_target",
-      "validation_commands": [],
-      "notes": "FIFO and ready/valid buffering are not implemented."
+      "status": "limited_current_gate",
+      "validation_commands": ["check", "emit-sv"],
+      "notes": "Fixed-depth memory-backed sync FIFO using explicit read target register and single-stage ready/valid; depth=4, two-port sync_mem, no expression-level memory read."
     },
     {
       "path": "examples/edge_detect.rvl",

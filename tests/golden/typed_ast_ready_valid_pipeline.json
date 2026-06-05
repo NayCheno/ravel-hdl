@@ -1,0 +1,50 @@
+{
+  "assertions": [],
+  "assignments": [
+    {
+      "lhs": "valid_reg",
+      "lhs_expr_kind": "Ident",
+      "rhs": "fire ? 1 : (stall ? valid_reg : 0)",
+      "rhs_expr_kind": "Ternary { cond: Ident"
+    },
+    {
+      "lhs": "data_reg",
+      "lhs_expr_kind": "Ident",
+      "rhs": "fire ? in.data : data_reg",
+      "rhs_expr_kind": "Ternary { cond: Ident"
+    },
+    {
+      "lhs": "fire",
+      "rhs": "in.valid ? in.ready : 0",
+      "rhs_expr_kind": "Ternary { cond: FieldAccess { base: Ident"
+    },
+    {
+      "lhs": "stall",
+      "rhs": "out.valid ? (out.ready ? 0 : 1) : 0",
+      "rhs_expr_kind": "Ternary { cond: FieldAccess { base: Ident"
+    }
+  ],
+  "drives": [
+    {
+      "lhs": "in.ready",
+      "lhs_expr_kind": "FieldAccess",
+      "rhs": "valid_reg ? out.ready : 1",
+      "rhs_expr_kind": "Ternary { cond: Ident"
+    },
+    {
+      "lhs": "out.valid",
+      "lhs_expr_kind": "FieldAccess",
+      "rhs": "valid_reg",
+      "rhs_expr_kind": "Ident"
+    },
+    {
+      "lhs": "out.data",
+      "lhs_expr_kind": "FieldAccess",
+      "rhs": "data_reg",
+      "rhs_expr_kind": "Ident"
+    }
+  ],
+  "memory_reads": [],
+  "memory_writes": [],
+  "module": "ReadyValidPipeline"
+}

@@ -146,7 +146,7 @@ fn current_gate_check_json_ok_payloads_have_empty_diagnostics() {
 
 #[test]
 fn check_json_parse_errors_write_json_to_stdout_only() {
-    let output = run_check_json_relative("examples/ready_valid_pipeline.rvl");
+    let output = run_check_json_relative("examples/fsm_arbiter.rvl");
 
     assert!(
         output.status.success(),
@@ -159,7 +159,7 @@ fn check_json_parse_errors_write_json_to_stdout_only() {
 
     let payload: Value = serde_json::from_slice(&output.stdout).expect("stdout should be JSON");
     assert_parse_payload_contract(&payload);
-    assert_eq!(diagnostic_codes(&payload), ["RVL0005"]);
+    assert_eq!(diagnostic_codes(&payload), ["RVL0002"]);
 }
 
 #[test]
@@ -590,11 +590,15 @@ fn check_json_matches_golden_payloads() {
         ),
         (
             "examples/ready_valid_pipeline.rvl",
-            include_str!("../../../tests/golden/check_ready_valid_parse_error.json"),
+            include_str!("../../../tests/golden/check_ready_valid_pipeline.json"),
+        ),
+        (
+            "examples/fsm_arbiter.rvl",
+            include_str!("../../../tests/golden/check_fsm_arbiter_parse_error.json"),
         ),
         (
             "examples/sync_fifo.rvl",
-            include_str!("../../../tests/golden/check_sync_fifo_check_error.json"),
+            include_str!("../../../tests/golden/check_sync_fifo.json"),
         ),
         (
             "examples/invalid/unterminated_seq.rvl",
@@ -1915,22 +1919,6 @@ fn advanced_design_target_examples_report_unsupported_diagnostics() {
             12,
             "could not parse line 12: state := state == Idle  ? (req0 ? Grant0 : (req1 ? Grant1 : Idle)) :",
             "Use the current module/port/stream/reg/seq/drive subset.",
-        ),
-        (
-            "examples/ready_valid_pipeline.rvl",
-            "parse",
-            "RVL0005",
-            9,
-            "pipeline blocks are not supported at line 9: pipeline latency 2 initiation 1 {",
-            "Keep pipeline/stage scheduling as a design target; use explicit stream drives and seq logic in current slices.",
-        ),
-        (
-            "examples/sync_fifo.rvl",
-            "check",
-            "RVL0605",
-            32,
-            "method call `data.read` is not supported in the current checker slice",
-            "For memory reads use core syntax `read ram[addr] -> reg;` or statement-level sugar `ram.read(addr) -> reg;`; expression-level method calls are not yet supported.",
         ),
         (
             "examples/memory_accumulator.rvl",

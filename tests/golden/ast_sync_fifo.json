@@ -1,0 +1,326 @@
+{
+  "name": "SyncFifo",
+  "ports": [
+    {
+      "name": "clk",
+      "direction": "Input",
+      "ty": "Clock",
+      "span": {
+        "file": "examples/sync_fifo.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 4,
+        "column": 1
+      }
+    },
+    {
+      "name": "rst",
+      "direction": "Input",
+      "ty": "Reset",
+      "span": {
+        "file": "examples/sync_fifo.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 5,
+        "column": 1
+      }
+    }
+  ],
+  "streams": [
+    {
+      "name": "in",
+      "direction": "Input",
+      "payload_ty": {
+        "UInt": 32
+      },
+      "span": {
+        "file": "examples/sync_fifo.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 7,
+        "column": 1
+      }
+    },
+    {
+      "name": "out",
+      "direction": "Output",
+      "payload_ty": {
+        "UInt": 32
+      },
+      "span": {
+        "file": "examples/sync_fifo.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 8,
+        "column": 1
+      }
+    }
+  ],
+  "params": [
+    {
+      "name": "DEPTH",
+      "ty": {
+        "UInt": 32
+      },
+      "value": "4",
+      "span": {
+        "file": "examples/sync_fifo.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 10,
+        "column": 1
+      }
+    }
+  ],
+  "regs": [
+    {
+      "name": "rptr",
+      "ty": {
+        "UInt": 2
+      },
+      "reset": "0",
+      "span": {
+        "file": "examples/sync_fifo.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 13,
+        "column": 1
+      }
+    },
+    {
+      "name": "wptr",
+      "ty": {
+        "UInt": 2
+      },
+      "reset": "0",
+      "span": {
+        "file": "examples/sync_fifo.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 14,
+        "column": 1
+      }
+    },
+    {
+      "name": "count",
+      "ty": {
+        "UInt": 3
+      },
+      "reset": "0",
+      "span": {
+        "file": "examples/sync_fifo.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 15,
+        "column": 1
+      }
+    },
+    {
+      "name": "full_reg",
+      "ty": "Bit",
+      "reset": "0",
+      "span": {
+        "file": "examples/sync_fifo.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 16,
+        "column": 1
+      }
+    },
+    {
+      "name": "empty_reg",
+      "ty": "Bit",
+      "reset": "1",
+      "span": {
+        "file": "examples/sync_fifo.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 17,
+        "column": 1
+      }
+    },
+    {
+      "name": "read_data_reg",
+      "ty": {
+        "UInt": 32
+      },
+      "reset": "0",
+      "span": {
+        "file": "examples/sync_fifo.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 18,
+        "column": 1
+      }
+    }
+  ],
+  "wires": [],
+  "memories": [
+    {
+      "name": "data",
+      "elem_ty": {
+        "UInt": 32
+      },
+      "depth": 4,
+      "read_latency": 1,
+      "ports": 2,
+      "span": {
+        "file": "examples/sync_fifo.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 12,
+        "column": 1
+      }
+    }
+  ],
+  "combs": [],
+  "seqs": [
+    {
+      "clock": "clk",
+      "reset": "rst",
+      "assigns": [
+        {
+          "lhs": "count",
+          "rhs": "count + (in.fire ? 1 : 0) - (out.fire ? 1 : 0)",
+          "span": {
+            "file": "examples/sync_fifo.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 34,
+            "column": 1
+          }
+        }
+      ],
+      "memory_writes": [],
+      "memory_reads": [
+        {
+          "memory": "data",
+          "addr": "rptr",
+          "target_reg": "read_data_reg",
+          "span": {
+            "file": "examples/sync_fifo.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 36,
+            "column": 1
+          }
+        }
+      ],
+      "whens": [
+        {
+          "condition": "in.fire",
+          "assigns": [
+            {
+              "lhs": "wptr",
+              "rhs": "wptr + 1",
+              "span": {
+                "file": "examples/sync_fifo.rvl",
+                "start": 0,
+                "end": 0,
+                "line": 27,
+                "column": 1
+              }
+            }
+          ],
+          "memory_writes": [
+            {
+              "memory": "data",
+              "addr": "wptr",
+              "data": "in.data",
+              "span": {
+                "file": "examples/sync_fifo.rvl",
+                "start": 0,
+                "end": 0,
+                "line": 26,
+                "column": 1
+              }
+            }
+          ],
+          "memory_reads": [],
+          "span": {
+            "file": "examples/sync_fifo.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 25,
+            "column": 1
+          }
+        },
+        {
+          "condition": "out.fire",
+          "assigns": [
+            {
+              "lhs": "rptr",
+              "rhs": "rptr + 1",
+              "span": {
+                "file": "examples/sync_fifo.rvl",
+                "start": 0,
+                "end": 0,
+                "line": 31,
+                "column": 1
+              }
+            }
+          ],
+          "memory_writes": [],
+          "memory_reads": [],
+          "span": {
+            "file": "examples/sync_fifo.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 30,
+            "column": 1
+          }
+        }
+      ],
+      "span": {
+        "file": "examples/sync_fifo.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 24,
+        "column": 1
+      }
+    }
+  ],
+  "drives": [
+    {
+      "lhs": "in.ready",
+      "rhs": "count < 4 ? 1 : 0",
+      "span": {
+        "file": "examples/sync_fifo.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 20,
+        "column": 1
+      }
+    },
+    {
+      "lhs": "out.valid",
+      "rhs": "count != 0 ? 1 : 0",
+      "span": {
+        "file": "examples/sync_fifo.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 21,
+        "column": 1
+      }
+    },
+    {
+      "lhs": "out.data",
+      "rhs": "read_data_reg",
+      "span": {
+        "file": "examples/sync_fifo.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 22,
+        "column": 1
+      }
+    }
+  ],
+  "assertions": [],
+  "span": {
+    "file": "examples/sync_fifo.rvl",
+    "start": 0,
+    "end": 0,
+    "line": 3,
+    "column": 1
+  }
+}

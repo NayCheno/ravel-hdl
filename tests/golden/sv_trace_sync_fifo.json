@@ -1,0 +1,222 @@
+{
+  "entries": [
+    {
+      "intent_id": 0,
+      "kind": "Module",
+      "name": "SyncFifo",
+      "source_file": "examples/sync_fifo.rvl",
+      "source_line": 3,
+      "sv_line_end": 44,
+      "sv_line_start": 1,
+      "sv_text_hash": "c34d6d564ba0e93c"
+    },
+    {
+      "intent_id": 1,
+      "kind": "Port",
+      "name": "clk",
+      "source_file": "examples/sync_fifo.rvl",
+      "source_line": 4,
+      "sv_line_end": 2,
+      "sv_line_start": 2,
+      "sv_text_hash": "ca7944bb74f2ec87"
+    },
+    {
+      "intent_id": 2,
+      "kind": "Port",
+      "name": "rst",
+      "source_file": "examples/sync_fifo.rvl",
+      "source_line": 5,
+      "sv_line_end": 3,
+      "sv_line_start": 3,
+      "sv_text_hash": "c3ff9a45fb8c98e4"
+    },
+    {
+      "intent_id": 3,
+      "kind": "Stream",
+      "name": "in",
+      "source_file": "examples/sync_fifo.rvl",
+      "source_line": 7
+    },
+    {
+      "intent_id": 4,
+      "kind": "Stream",
+      "name": "out",
+      "source_file": "examples/sync_fifo.rvl",
+      "source_line": 8
+    },
+    {
+      "intent_id": 5,
+      "kind": "Param",
+      "name": "DEPTH",
+      "source_file": "examples/sync_fifo.rvl",
+      "source_line": 10
+    },
+    {
+      "intent_id": 6,
+      "kind": "Reg",
+      "name": "rptr",
+      "source_file": "examples/sync_fifo.rvl",
+      "source_line": 13,
+      "sv_line_end": 12,
+      "sv_line_start": 12,
+      "sv_text_hash": "45de38d4d7d3942d"
+    },
+    {
+      "intent_id": 7,
+      "kind": "Reg",
+      "name": "wptr",
+      "source_file": "examples/sync_fifo.rvl",
+      "source_line": 14,
+      "sv_line_end": 13,
+      "sv_line_start": 13,
+      "sv_text_hash": "78d69e60ea2fdd9a"
+    },
+    {
+      "intent_id": 8,
+      "kind": "Reg",
+      "name": "count",
+      "source_file": "examples/sync_fifo.rvl",
+      "source_line": 15,
+      "sv_line_end": 14,
+      "sv_line_start": 14,
+      "sv_text_hash": "68e5aca48bbb9851"
+    },
+    {
+      "intent_id": 9,
+      "kind": "Reg",
+      "name": "full_reg",
+      "source_file": "examples/sync_fifo.rvl",
+      "source_line": 16,
+      "sv_line_end": 15,
+      "sv_line_start": 15,
+      "sv_text_hash": "50f84c55c7f87664"
+    },
+    {
+      "intent_id": 10,
+      "kind": "Reg",
+      "name": "empty_reg",
+      "source_file": "examples/sync_fifo.rvl",
+      "source_line": 17,
+      "sv_line_end": 16,
+      "sv_line_start": 16,
+      "sv_text_hash": "3644f07abbae902a"
+    },
+    {
+      "intent_id": 11,
+      "kind": "Reg",
+      "name": "read_data_reg",
+      "source_file": "examples/sync_fifo.rvl",
+      "source_line": 18,
+      "sv_line_end": 17,
+      "sv_line_start": 17,
+      "sv_text_hash": "512cab95540807a6"
+    },
+    {
+      "intent_id": 12,
+      "kind": "Memory",
+      "name": "data",
+      "source_file": "examples/sync_fifo.rvl",
+      "source_line": 12,
+      "sv_line_end": 6,
+      "sv_line_start": 6,
+      "sv_text_hash": "8c5de775ef4152f3"
+    },
+    {
+      "intent_id": 13,
+      "kind": "SeqBlock",
+      "name": "seq_block",
+      "source_file": "examples/sync_fifo.rvl",
+      "source_line": 24,
+      "sv_line_end": 39,
+      "sv_line_start": 20,
+      "sv_text_hash": "bf24e1bcc70386c5"
+    },
+    {
+      "intent_id": 14,
+      "kind": "SeqAssign",
+      "name": "seq_assign_count",
+      "source_file": "examples/sync_fifo.rvl",
+      "source_line": 34,
+      "sv_line_end": 29,
+      "sv_line_start": 29,
+      "sv_text_hash": "18f7477baaddb14d"
+    },
+    {
+      "intent_id": 15,
+      "kind": "MemoryRead",
+      "name": "read_data[rptr]->read_data_reg",
+      "source_file": "examples/sync_fifo.rvl",
+      "source_line": 36,
+      "sv_line_end": 27,
+      "sv_line_start": 27,
+      "sv_text_hash": "7d2bc83abd26671b"
+    },
+    {
+      "intent_id": 16,
+      "kind": "SeqWhen",
+      "name": "when_in.fire",
+      "source_file": "examples/sync_fifo.rvl",
+      "source_line": 25
+    },
+    {
+      "intent_id": 17,
+      "kind": "SeqAssign",
+      "name": "seq_assign_wptr",
+      "source_file": "examples/sync_fifo.rvl",
+      "source_line": 27,
+      "sv_line_end": 32,
+      "sv_line_start": 32,
+      "sv_text_hash": "cf3dc2b687c1c9e8"
+    },
+    {
+      "intent_id": 18,
+      "kind": "MemoryWrite",
+      "name": "write_data[wptr]",
+      "source_file": "examples/sync_fifo.rvl",
+      "source_line": 26,
+      "sv_line_end": 33,
+      "sv_line_start": 33,
+      "sv_text_hash": "adf02b2e1db31f52"
+    },
+    {
+      "intent_id": 19,
+      "kind": "SeqWhen",
+      "name": "when_out.fire",
+      "source_file": "examples/sync_fifo.rvl",
+      "source_line": 30
+    },
+    {
+      "intent_id": 20,
+      "kind": "SeqAssign",
+      "name": "seq_assign_rptr",
+      "source_file": "examples/sync_fifo.rvl",
+      "source_line": 31,
+      "sv_line_end": 36,
+      "sv_line_start": 36,
+      "sv_text_hash": "c837310b9fb9a652"
+    },
+    {
+      "intent_id": 21,
+      "kind": "Drive",
+      "name": "drive_in.ready",
+      "source_file": "examples/sync_fifo.rvl",
+      "source_line": 20
+    },
+    {
+      "intent_id": 22,
+      "kind": "Drive",
+      "name": "drive_out.valid",
+      "source_file": "examples/sync_fifo.rvl",
+      "source_line": 21
+    },
+    {
+      "intent_id": 23,
+      "kind": "Drive",
+      "name": "drive_out.data",
+      "source_file": "examples/sync_fifo.rvl",
+      "source_line": 22
+    }
+  ],
+  "schema": "ravel.sv_trace.v1",
+  "source": "examples/sync_fifo.rvl"
+}

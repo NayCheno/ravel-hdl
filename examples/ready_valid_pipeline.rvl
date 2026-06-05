@@ -1,25 +1,29 @@
-// Design target example. Not fully supported by the seed parser yet.
-module AddPipe {
+// Fixed single-stage ready/valid pipeline. Limited current gate for v0.4.
+// Uses explicit registers and seq block; no `pipeline` sugar syntax.
+module ReadyValidPipeline {
   input clk: clock;
   input rst: reset;
 
   stream in: input ready_valid<u32>;
   stream out: output ready_valid<u32>;
 
-  pipeline latency 2 initiation 1 {
-    stage s0 when in.fire {
-      x0 = in.data;
-    }
+  reg valid_reg: bit reset 0;
+  reg data_reg: u32 reset 0;
 
-    stage s1 {
-      y1 = x0 + 1;
-    }
+  wire fire: bit;
+  wire stall: bit;
 
-    stage s2 {
-      out.data = y1;
-      out.valid = valid(s2);
-    }
+  comb {
+    fire = in.valid ? in.ready : 0;
+    stall = out.valid ? (out.ready ? 0 : 1) : 0;
   }
 
-  connect in.ready = out.ready || !out.valid;
+  seq on rising(clk) reset rst {
+    valid_reg := fire ? 1 : (stall ? valid_reg : 0);
+    data_reg := fire ? in.data : data_reg;
+  }
+
+  drive in.ready = valid_reg ? out.ready : 1;
+  drive out.valid = valid_reg;
+  drive out.data = data_reg;
 }

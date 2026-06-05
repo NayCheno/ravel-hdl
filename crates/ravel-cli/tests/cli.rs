@@ -55,10 +55,10 @@ fn assert_succeeded_with_empty_stderr(output: &Output) {
     assert_eq!(output_stderr, "");
 }
 
-fn assert_unsupported_pipeline_stderr(stderr: &str) {
-    assert!(stderr.contains("UnsupportedPipeline"), "stderr:\n{stderr}");
+fn assert_advanced_example_parse_error(stderr: &str) {
+    assert!(stderr.contains("BadLine"), "stderr:\n{stderr}");
     assert!(
-        stderr.contains("pipeline latency 2 initiation 1 {"),
+        stderr.contains("state := state == Idle"),
         "stderr:\n{stderr}"
     );
 }
@@ -177,12 +177,12 @@ fn ravelc_check_missing_drive_without_json_fails_without_output() {
 
 #[test]
 fn ravelc_check_advanced_example_without_json_returns_parse_error() {
-    let advanced_example = workspace_path("examples/ready_valid_pipeline.rvl");
+    let advanced_example = workspace_path("examples/fsm_arbiter.rvl");
     let output = run("ravelc", &["check", advanced_example.to_str().unwrap()]);
 
     assert_failed_with_empty_stdout(&output);
     let stderr = stderr(&output);
-    assert_unsupported_pipeline_stderr(&stderr);
+    assert_advanced_example_parse_error(&stderr);
 }
 
 #[test]
@@ -203,14 +203,14 @@ fn ravelc_check_json_missing_drive_writes_json_to_stdout_only() {
 fn ravelc_check_json_advanced_example_writes_parse_json_to_stdout_only() {
     let output = run_from_workspace(
         "ravelc",
-        &["check", "examples/ready_valid_pipeline.rvl", "--json"],
+        &["check", "examples/fsm_arbiter.rvl", "--json"],
     );
 
     assert_succeeded_with_empty_stderr(&output);
     let payload: Value = serde_json::from_slice(&output.stdout).expect("stdout should be JSON");
     assert_eq!(payload["ok"], false);
     assert_eq!(payload["phase"], "parse");
-    assert_eq!(payload["diagnostics"][0]["code"], "RVL0005");
+    assert_eq!(payload["diagnostics"][0]["code"], "RVL0002");
 }
 
 #[test]
@@ -255,12 +255,12 @@ fn check_missing_drive_without_json_fails_without_output() {
 
 #[test]
 fn check_advanced_example_without_json_returns_parse_error() {
-    let advanced_example = workspace_path("examples/ready_valid_pipeline.rvl");
+    let advanced_example = workspace_path("examples/fsm_arbiter.rvl");
     let output = run("ravel", &["check", advanced_example.to_str().unwrap()]);
 
     assert_failed_with_empty_stdout(&output);
     let stderr = stderr(&output);
-    assert_unsupported_pipeline_stderr(&stderr);
+    assert_advanced_example_parse_error(&stderr);
 }
 
 #[test]
@@ -493,12 +493,12 @@ fn emit_sv_invalid_input_fails_without_writing_output_file() {
 #[test]
 fn emit_sv_parse_error_fails_without_writing_output_file() {
     let temp_dir = temp_dir("emit-sv-parse-error");
-    let output_path = temp_dir.join("ready_valid_pipeline.sv");
+    let output_path = temp_dir.join("fsm_arbiter.sv");
     let output = run_from_workspace(
         "ravel",
         &[
             "emit-sv",
-            "examples/ready_valid_pipeline.rvl",
+            "examples/fsm_arbiter.rvl",
             "--output",
             output_path.to_str().unwrap(),
         ],
@@ -506,7 +506,7 @@ fn emit_sv_parse_error_fails_without_writing_output_file() {
 
     assert_failed_with_empty_stdout(&output);
     let stderr = stderr(&output);
-    assert_unsupported_pipeline_stderr(&stderr);
+    assert_advanced_example_parse_error(&stderr);
     assert!(
         !output_path.exists(),
         "emit-sv should not write output when parsing fails"
@@ -598,11 +598,11 @@ fn ast_json_current_gate_examples_match_goldens() {
 
 #[test]
 fn ast_json_parse_error_fails_without_output() {
-    let output = run_from_workspace("ravel", &["ast-json", "examples/ready_valid_pipeline.rvl"]);
+    let output = run_from_workspace("ravel", &["ast-json", "examples/fsm_arbiter.rvl"]);
 
     assert_failed_with_empty_stdout(&output);
     let stderr = stderr(&output);
-    assert_unsupported_pipeline_stderr(&stderr);
+    assert_advanced_example_parse_error(&stderr);
 }
 
 #[test]
@@ -628,11 +628,11 @@ fn format_invalid_input_fails_without_output() {
 
 #[test]
 fn format_parse_error_fails_without_output() {
-    let output = run_from_workspace("ravel", &["format", "examples/ready_valid_pipeline.rvl"]);
+    let output = run_from_workspace("ravel", &["format", "examples/fsm_arbiter.rvl"]);
 
     assert_failed_with_empty_stdout(&output);
     let stderr = stderr(&output);
-    assert_unsupported_pipeline_stderr(&stderr);
+    assert_advanced_example_parse_error(&stderr);
 }
 
 fn trace_json_golden_path_for(example_path: &str) -> PathBuf {

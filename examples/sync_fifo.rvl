@@ -1,4 +1,5 @@
-// Design target example. Not fully supported by the seed parser yet.
+// Fixed-depth memory-backed sync FIFO. Limited current gate for v0.4.
+// Uses explicit read target register to avoid expression-level memory read.
 module SyncFifo {
   input clk: clock;
   input rst: reset;
@@ -6,15 +7,19 @@ module SyncFifo {
   stream in: input ready_valid<u32>;
   stream out: output ready_valid<u32>;
 
-  param DEPTH: u32 = 16;
+  param DEPTH: u32 = 4;
 
-  memory data: sync_mem<u32, depth=DEPTH, read_latency=1, ports=2>;
-  reg rptr: u5 reset 0;
-  reg wptr: u5 reset 0;
-  reg count: u5 reset 0;
+  memory data: sync_mem<u32, depth=4, read_latency=1, ports=2>;
+  reg rptr: u2 reset 0;
+  reg wptr: u2 reset 0;
+  reg count: u3 reset 0;
+  reg full_reg: bit reset 0;
+  reg empty_reg: bit reset 1;
+  reg read_data_reg: u32 reset 0;
 
-  drive in.ready = count != DEPTH;
-  drive out.valid = count != 0;
+  drive in.ready = count < 4 ? 1 : 0;
+  drive out.valid = count != 0 ? 1 : 0;
+  drive out.data = read_data_reg;
 
   seq on rising(clk) reset rst {
     when in.fire {
@@ -27,7 +32,7 @@ module SyncFifo {
     }
 
     count := count + (in.fire ? 1 : 0) - (out.fire ? 1 : 0);
-  }
 
-  drive out.data = data.read(rptr);
+    read data[rptr] -> read_data_reg;
+  }
 }

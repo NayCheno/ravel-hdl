@@ -1,0 +1,52 @@
+{
+  "assertions": [],
+  "assignments": [
+    {
+      "lhs": "count",
+      "lhs_expr_kind": "Ident",
+      "rhs": "count + (in.fire ? 1 : 0) - (out.fire ? 1 : 0)",
+      "rhs_expr_kind": "Binary { op: Sub, lhs: Binary { op: Add, lhs: Ident"
+    },
+    {
+      "lhs": "wptr",
+      "rhs": "wptr + 1",
+      "rhs_expr_kind": "Binary { op: Add, lhs: Ident"
+    },
+    {
+      "lhs": "rptr",
+      "rhs": "rptr + 1",
+      "rhs_expr_kind": "Binary { op: Add, lhs: Ident"
+    }
+  ],
+  "drives": [
+    {
+      "lhs": "in.ready",
+      "lhs_expr_kind": "FieldAccess",
+      "rhs": "count < 4 ? 1 : 0",
+      "rhs_expr_kind": "Ternary { cond: Binary { op: Lt, lhs: Ident"
+    },
+    {
+      "lhs": "out.valid",
+      "lhs_expr_kind": "FieldAccess",
+      "rhs": "count != 0 ? 1 : 0",
+      "rhs_expr_kind": "Ternary { cond: Binary { op: NotEq, lhs: Ident"
+    },
+    {
+      "lhs": "out.data",
+      "lhs_expr_kind": "FieldAccess",
+      "rhs": "read_data_reg",
+      "rhs_expr_kind": "Ident"
+    }
+  ],
+  "memory_reads": [],
+  "memory_writes": [
+    {
+      "addr": "wptr",
+      "addr_expr_kind": "Ident",
+      "data": "in.data",
+      "data_expr_kind": "FieldAccess { base: Ident",
+      "mem": "data"
+    }
+  ],
+  "module": "SyncFifo"
+}

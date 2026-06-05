@@ -2079,15 +2079,13 @@ module MatchMemory {
 
     #[test]
     fn reports_unsupported_pipeline_syntax_after_stream_ports() {
-        let err = parse_module(
-            include_str!("../../../examples/ready_valid_pipeline.rvl"),
-            "examples/ready_valid_pipeline.rvl",
-        )
-        .expect_err("advanced pipeline syntax is not in the ready/valid passthrough slice");
+        let src = "module PipeTest {\n  input clk: clock;\n  input rst: reset;\n  stream in: input ready_valid<u32>;\n  stream out: output ready_valid<u32>;\n  pipeline latency 2 initiation 1 {\n    stage s0 when in.fire { x0 = in.data; }\n  }\n}";
+        let err = parse_module(src, "test")
+            .expect_err("advanced pipeline syntax should not parse");
 
         match err {
             ParseError::UnsupportedPipeline { line, text } => {
-                assert_eq!(line, 9);
+                assert_eq!(line, 6);
                 assert_eq!(text, "pipeline latency 2 initiation 1 {");
             }
             other => panic!("expected UnsupportedPipeline, got {other:?}"),
