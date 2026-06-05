@@ -1,6 +1,6 @@
 {
   "schema": "ravel.file_list.v1",
-  "count": 525,
+  "count": 528,
   "files": [
     ".codex/skills/git-commit/SKILL.md",
     ".codex/skills/git-commit/agents/openai.yaml",
@@ -94,8 +94,11 @@
     "docs/trace_coverage_matrix_zh.md",
     "docs/v0_3_artifact_bundle_checklist_zh.md",
     "docs/v0_3_release_status_zh.md",
+    "docs/v0_4_accumulator_graduation_decision_zh.md",
+    "docs/v0_4_arbiter_graduation_decision_zh.md",
     "docs/v0_4_baseline_audit_zh.md",
     "docs/v0_4_gate_graduation_policy_zh.md",
+    "docs/v0_4_release_status_zh.md",
     "examples/counter.rvl",
     "examples/deep_nested_seq_when.rvl",
     "examples/dual_port_mem.rvl",
