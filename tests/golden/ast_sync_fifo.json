@@ -283,7 +283,7 @@
   "drives": [
     {
       "lhs": "in.ready",
-      "rhs": "count < 4 ? 1 : 0",
+      "rhs": "count < DEPTH ? 1 : 0",
       "span": {
         "file": "examples/sync_fifo.rvl",
         "start": 0,

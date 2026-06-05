@@ -764,7 +764,7 @@ pub fn parse_module(src: &str, file: &str) -> Result<Module, ParseError> {
             });
         } else if let Some(error) = unsupported_pipeline_error(&line, line_no) {
             return Err(error);
-        } else if let Some(param) = parse_param(&line, file, line_no)? {
+        } else if let Some(param) = parse_param(&line, file, line_no, &m.params)? {
             m.params.push(param);
         } else if let Some(port) = parse_port(&line, file, line_no)? {
             m.ports.push(port);
@@ -977,7 +977,12 @@ fn parse_enum_header(line: &str) -> Option<String> {
     is_ident(name).then(|| name.to_string())
 }
 
-fn parse_param(line: &str, file: &str, line_no: usize) -> Result<Option<ParamDecl>, ParseError> {
+fn parse_param(
+    line: &str,
+    file: &str,
+    line_no: usize,
+    params: &[ParamDecl],
+) -> Result<Option<ParamDecl>, ParseError> {
     let Some(rest) = line.strip_prefix("param ") else {
         return Ok(None);
     };
@@ -997,7 +1002,11 @@ fn parse_param(line: &str, file: &str, line_no: usize) -> Result<Option<ParamDec
         })?;
     let name = name.trim();
     let value = value.trim();
-    if !is_ident(name) || value.is_empty() || !value.chars().all(|ch| ch.is_ascii_digit()) {
+    let value_expr = parse_expr(value).ok();
+    let const_value = value_expr
+        .as_ref()
+        .and_then(|expr| eval_const_param_expr(expr, params));
+    if !is_ident(name) || value.is_empty() || const_value.is_none() {
         return Err(ParseError::BadLine {
             line: line_no,
             text: line.to_string(),
@@ -1008,8 +1017,37 @@ fn parse_param(line: &str, file: &str, line_no: usize) -> Result<Option<ParamDec
         name: name.to_string(),
         ty: Type::parse(ty),
         value: value.to_string(),
+        value_expr,
+        const_value,
         span: Span::line(file, line_no),
     }))
+}
+
+fn eval_const_param_expr(expr: &Expr, params: &[ParamDecl]) -> Option<u32> {
+    match expr {
+        Expr::IntLiteral(value) if value.chars().all(|ch| ch.is_ascii_digit()) => {
+            value.parse::<u32>().ok()
+        }
+        Expr::Ident(name) => params
+            .iter()
+            .find(|param| param.name == *name)
+            .and_then(|param| {
+                param
+                    .const_value
+                    .or_else(|| param.value.parse::<u32>().ok())
+            }),
+        Expr::Binary {
+            op: BinaryOp::Add,
+            lhs,
+            rhs,
+        } => eval_const_param_expr(lhs, params)?.checked_add(eval_const_param_expr(rhs, params)?),
+        Expr::Binary {
+            op: BinaryOp::Sub,
+            lhs,
+            rhs,
+        } => eval_const_param_expr(lhs, params)?.checked_sub(eval_const_param_expr(rhs, params)?),
+        _ => None,
+    }
 }
 
 fn parse_enum_variant(line: &str, file: &str, line_no: usize) -> Result<EnumVariant, ParseError> {
@@ -1164,7 +1202,11 @@ fn parse_sync_mem_depth_value(value: &str, params: &[ParamDecl]) -> Option<u32> 
     params
         .iter()
         .find(|param| param.name == value)
-        .and_then(|param| param.value.parse::<u32>().ok())
+        .and_then(|param| {
+            param
+                .const_value
+                .or_else(|| param.value.parse::<u32>().ok())
+        })
 }
 
 fn parse_drive(line: &str, file: &str, line_no: usize) -> Result<Option<Drive>, ParseError> {
@@ -1862,7 +1904,8 @@ mod tests {
   input addr: u4;
   output y: u8;
 
-  param DEPTH: u32 = 16;
+  param BASE: u32 = 15;
+  param DEPTH: u32 = BASE + 1;
   reg rdata: u8 reset 0;
   memory ram: sync_mem<u8, depth=DEPTH, read_latency=1, ports=1>;
 
@@ -1877,8 +1920,9 @@ mod tests {
         )
         .expect("constant param memory depth should parse");
 
-        assert_eq!(module.params.len(), 1);
-        assert_eq!(module.params[0].name, "DEPTH");
+        assert_eq!(module.params.len(), 2);
+        assert_eq!(module.params[1].name, "DEPTH");
+        assert_eq!(module.params[1].const_value, Some(16));
         assert_eq!(module.memories.len(), 1);
         assert_eq!(module.memories[0].depth, 16);
         assert_eq!(module.memories[0].read_latency, 1);
@@ -2027,6 +2071,7 @@ mod tests {
                 .collect::<Vec<_>>(),
             vec!["in.ready", "out.valid", "out.data"]
         );
+        assert_eq!(module.drives[0].rhs, "count < DEPTH ? 1 : 0");
         assert!(module.drives.iter().all(|drive| drive.lhs_target.is_some()));
         assert!(module.drives.iter().all(|drive| drive.rhs_expr.is_some()));
 
@@ -2660,20 +2705,69 @@ module BadMatchSubject {
         assert_eq!(module.params[0].name, "DEPTH");
         assert_eq!(module.params[0].ty, Type::UInt(32));
         assert_eq!(module.params[0].value, "16");
+        assert_eq!(
+            module.params[0].value_expr,
+            Some(Expr::IntLiteral("16".to_string()))
+        );
+        assert_eq!(module.params[0].const_value, Some(16));
     }
 
     #[test]
-    fn rejects_expression_valued_param_decl_skeleton() {
+    fn parses_param_expression_decl_skeleton() {
+        let module = parse_module(
+            r#"module ParamExpressionSkeleton {
+  param BASE: u32 = 3;
+  param DEPTH: u32 = BASE + 1;
+
+  output y: bit;
+  drive y = 0;
+}
+"#,
+            "param_expression_skeleton.rvl",
+        )
+        .expect("limited param expression declarations should parse");
+
+        assert_eq!(module.params.len(), 2);
+        assert_eq!(module.params[1].name, "DEPTH");
+        assert_eq!(module.params[1].value, "BASE + 1");
+        assert!(matches!(
+            module.params[1].value_expr,
+            Some(Expr::Binary {
+                op: BinaryOp::Add,
+                ..
+            })
+        ));
+        assert_eq!(module.params[1].const_value, Some(4));
+    }
+
+    #[test]
+    fn rejects_forward_param_expression_decl_skeleton() {
         let err = parse_module(
             r#"module ParamSkeleton {
   param DEPTH: u32 = BASE + 1;
+  param BASE: u32 = 3;
 }
 "#,
             "param_skeleton.rvl",
         )
-        .expect_err("param skeleton should only accept decimal literal values");
+        .expect_err("param expressions should only reference earlier params");
 
         assert!(matches!(err, ParseError::BadLine { line: 2, .. }));
+    }
+
+    #[test]
+    fn rejects_unsupported_param_expression_decl_skeleton() {
+        let err = parse_module(
+            r#"module ParamSkeleton {
+  param BASE: u32 = 3;
+  param DEPTH: u32 = log2ceil(BASE);
+}
+"#,
+            "param_skeleton.rvl",
+        )
+        .expect_err("general param function calls should remain unsupported");
+
+        assert!(matches!(err, ParseError::BadLine { line: 3, .. }));
     }
 
     #[test]

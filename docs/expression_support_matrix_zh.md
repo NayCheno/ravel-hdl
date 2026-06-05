@@ -10,7 +10,7 @@
 | 类别 | v0.4 limited | v0.5 stretch | future |
 | --- | --- | --- | --- |
 | 算术/比较/布尔/三元 | `+`、`-`、比较、`&&`、`\|\|`、`!`、`?:`，并由 current gates 覆盖 | 位移、更多 bitwise operator 检查 | 完整 signed/unsigned promotion 和隐式宽度规则 |
-| 参数 | decimal-literal `param`、`depth=PARAM`、RHS decimal-literal param reference | `PARAM +/- literal` constant expression | general constant folding、前向引用、SV `parameter` emission |
+| 参数 | decimal-literal `param`、此前声明 param reference、`PARAM +/- literal/param` constant expression；支持 `depth=PARAM` 和 RHS param reference | `log2ceil(PARAM)` 等硬件常用 helper | general constant folding、前向引用、SV `parameter` emission |
 | memory read | statement-level `read ram[addr] -> reg` 和 `ram.read(addr) -> reg` sugar | latency-aware expression-level read seed | full read-side method-call surface |
 | raw fallback | current gates 不依赖 raw RHS；non-trivial raw RHS 触发 `RVL0630`/`RVL0631` | 删除更多 legacy raw RHS 逃逸 | 完整 AST JSON v2 parsed expression contract |
 

@@ -20,9 +20,10 @@ param DEPTH: u32 = 16;
 memory data: sync_mem<u32, depth=DEPTH, read_latency=1, ports=2>;
 ```
 
-`depth=DEPTH` 会解析为 `DEPTH` 的 decimal literal 值；RHS expression 中的
-`DEPTH` 也会作为 decimal-literal constant reference 处理并 lower 为 literal。
-这不代表 parameter expression evaluation 或完整 constant propagation。
+`depth=DEPTH` 会解析为 `DEPTH` 的求值后常量；RHS expression 中的 `DEPTH`
+也会作为 constant reference 处理并 lower 为 literal。当前已支持 decimal
+literal、此前声明 param reference 和 `+` / `-` 常量表达式，但这仍不代表
+完整 constant propagation、前向引用、`log2ceil` 或 SV parameter emission。
 `data.write(...)` statement sugar 已 desugar 到现有 core write，`ports=2` 的
 limited two-port memory gate 已支持。v0.4 的 `sync_fifo.rvl` 使用 fixed-depth、
 explicit-register/pointer/count pattern 毕业为 current gate。
@@ -38,16 +39,16 @@ explicit-register/pointer/count pattern 毕业为 current gate。
 
 第一实现切片已完成 module-scope `param` declaration skeleton：
 
-- parser/AST 接受 `param NAME: type = literal;`；
+- parser/AST 接受 `param NAME: type = const_expr;`；
 - formatter 能输出 canonical param declaration；
-- parser 当前只接受 decimal literal value，不接受 parameter expression；
+- parser 当前支持 decimal literal、此前声明 param reference 和 `+` / `-`；
 - checker 当时不把 params 当作 RHS symbols，也不做 general constant evaluator；
 - `examples/status.json` 不变。
 
 第二个 frontend slice 已完成 constant-only memory depth reference：
 
 - `memory ... sync_mem<T, depth=PARAM, read_latency=1, ports=1>;` 可引用此前
-  module-scope decimal-literal param；
+  module-scope 可求值 param；
 - parser 会把该 reference 解析为 `MemoryDecl.depth` 数值，checker/emitter 沿用
   现有 single-port sync memory policy；
 - 不支持 arbitrary parameter expression、param 前向引用、general 参数 RHS signal、
@@ -67,14 +68,14 @@ explicit-register/pointer/count pattern 毕业为 current gate。
 - `sync_fifo` 不因此毕业，因为 `ports=2`、`data.read(...)`
   和 ready/valid buffering 仍未实现。
 
-第四个 frontend/checker slice 已完成 decimal-literal param RHS reference：
+第四个 frontend/checker slice 已完成 evaluated param RHS reference：
 
-- checker 将 prior decimal-literal param 作为只读 RHS constant symbol 处理；
+- checker 将 prior evaluated param 作为只读 RHS constant symbol 处理；
 - current parsed RHS expression slice 可引用 param；comparison 中的 param 会复用
   现有 unsigned contextual integer literal fit 检查；
 - emitter 将 RHS param ident lower 为 decimal literal，不生成 `parameter` /
   `localparam`；
-- 不支持 parameter expression、前向引用、完整 param constant propagation 或
+- 不支持 arbitrary parameter expression、前向引用、完整 param constant propagation 或
   FIFO-specific lowering；
 - `sync_fifo` 不因此毕业，因为 `ports=2`、`data.read(...)` 和 ready/valid
   buffering 仍未实现。
@@ -218,7 +219,7 @@ FIFO-specific structural checker 和 full FIFO graduation review。
 
 ## Non-Goals For The First Slice
 
-- 不实现 parameter expression evaluation。
+- 不实现 arbitrary-depth FIFO 的参数推导、`log2ceil` 或 SV parameter emission。
 - 不支持 param 前向引用、SystemVerilog parameter/localparam emission 或完整
   constant propagation；当前仅有 memory-depth 和 parsed RHS expression
   decimal-literal reference slices。

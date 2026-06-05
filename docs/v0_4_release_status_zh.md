@@ -47,7 +47,7 @@
 
 | 示例 | 说明 |
 |---|---|
-| `examples/sync_fifo.rvl` | **v0.4 新毕业**：固定深度 memory-backed 同步 FIFO，depth=4，two-port sync_mem，显式 rptr/wptr/count。非任意深度 full FIFO。 |
+| `examples/sync_fifo.rvl` | **v0.4 新毕业**：固定深度 memory-backed 同步 FIFO，`DEPTH=4`，two-port sync_mem，显式 rptr/wptr/count。源码使用 `depth=DEPTH` 和 RHS param reference，但非任意深度 full FIFO。 |
 | `examples/ready_valid_pipeline.rvl` | **v0.4 新毕业**：单级 ready/valid pipeline，显式 valid/data 寄存器和 backpressure hold。非多级/可变深度流水线。 |
 
 > **注意**：以上两个示例在 v0.3 中为 `advanced_design_target`，v0.4 中已毕业为 `limited_current_gate`。毕业决策见 `docs/v0_4_gate_graduation_policy_zh.md`。
@@ -135,7 +135,7 @@ v0.4 毕业变化：
 ### 3.3 FIFO
 
 - 仅支持固定深度 `DEPTH = 4` 的 memory-backed 同步 FIFO。
-- 实现模式：显式 `rptr`/`wptr`/`count` register + `sync_mem<u32, depth=4, read_latency=1, ports=2>`。
+- 实现模式：显式 `rptr`/`wptr`/`count` register + `sync_mem<u32, depth=DEPTH, read_latency=1, ports=2>`；emitter lower 为 literal array depth。
 - full/empty 规则：`count == DEPTH` → full（`in.ready = 0`）；`count == 0` → empty（`out.valid = 0`）。
 - 同时 push/pop：`count` 不变，`wptr`/`rptr` 各自前进。
 - 代表 gate：`examples/sync_fifo.rvl`。
@@ -381,7 +381,7 @@ uv run python scripts/llm_repair_loop.py --repair repair_task.json --max-iters 3
 
 ### 7.1 FIFO 与 Pipeline
 
-- **有限固定深度 FIFO 已支持**：`sync_fifo.rvl` 是 limited current gate，depth=4，two-port sync_mem。完整任意深度 full FIFO（参数化深度、expression-level memory read）仍是未来目标。
+- **有限固定深度 FIFO 已支持**：`sync_fifo.rvl` 是 limited current gate，`DEPTH=4`，two-port sync_mem。源码可引用该常量 param，但完整任意深度 full FIFO（可配置深度、expression-level memory read）仍是未来目标。
 - **有限单级 pipeline 已支持**：`ready_valid_pipeline.rvl` 是 limited current gate，单级显式寄存器和 backpressure hold。多级/可变深度 full pipeline、pipeline stage scheduling、retiming 仍是未来目标。
 - `ready_valid_register_slice.rvl` 是显式单寄存器 slice，不代表 FIFO 语义或 memory-backed 队列。`ready_valid_two_slot_buffer.rvl` 是显式双寄存器 buffer，不代表多条目 FIFO。`ready_valid_fifo4_register_seed.rvl` 是 4-deep register-based seed，不代表 memory-backed FIFO。
 - 后续 FIFO 设计需要分别实现 arbitrary-depth FIFO、expression-level memory read latency 和 full FIFO review。
@@ -401,7 +401,7 @@ uv run python scripts/llm_repair_loop.py --repair repair_task.json --max-iters 3
 ### 7.4 其他
 
 - **多模块 / 层次化实例化**：不支持。当前仅单 module 文件。
-- **完整参数系统**：`param` 目前只接受 decimal literal，只支持 `sync_mem` 的 `depth=PARAM` 常量引用和 parsed RHS 中的 decimal-literal param 引用。不做 general constant folding、参数表达式或前向引用，不生成 SV `parameter`/`localparam`。
+- **完整参数系统**：`param` 目前只支持 decimal literal、此前声明 param reference 和 `+`/`-` 常量表达式；支持 `sync_mem` 的 `depth=PARAM` 常量引用和 parsed RHS 中的 param 引用。不做 general constant folding、前向引用、`log2ceil` 或 SV `parameter`/`localparam` emission。
 - **完整表达式语义**：无完整类型推导、位宽兼容检查、隐式/显式扩展规则。无位移（`<<`/`>>`）、乘除取模（`*`/`/`/`%`）操作符。
 - **Expression-level memory read**：`ram.read(addr)` 作为 RHS 表达式不支持，触发 `RVL0605`。仅支持 statement-level read 语法糖。
 - **Arbiter-scale FSM**：`fsm_arbiter.rvl` 是高级目标。当前 FSM 覆盖 2-request/3-state 规模；N-request generic 仲裁器不在 Phase 0 范围内。

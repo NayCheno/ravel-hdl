@@ -22,7 +22,7 @@
     {
       "lhs": "in.ready",
       "lhs_expr_kind": "FieldAccess",
-      "rhs": "count < 4 ? 1 : 0",
+      "rhs": "count < DEPTH ? 1 : 0",
       "rhs_expr_kind": "Ternary { cond: Binary { op: Lt, lhs: Ident"
     },
     {

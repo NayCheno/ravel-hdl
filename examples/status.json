@@ -210,7 +210,7 @@
       "path": "examples/sync_fifo.rvl",
       "status": "limited_current_gate",
       "validation_commands": ["check", "emit-sv"],
-      "notes": "Fixed-depth memory-backed sync FIFO using explicit read target register and single-stage ready/valid; depth=4, two-port sync_mem, no expression-level memory read."
+      "notes": "Fixed-depth memory-backed sync FIFO using explicit read target register and single-stage ready/valid; DEPTH=4 via depth=DEPTH, two-port sync_mem, no expression-level memory read or arbitrary-depth FIFO."
     },
     {
       "path": "examples/edge_detect.rvl",

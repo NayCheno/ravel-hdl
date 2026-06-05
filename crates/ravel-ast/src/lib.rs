@@ -199,6 +199,10 @@ pub struct ParamDecl {
     pub name: String,
     pub ty: Type,
     pub value: String,
+    #[serde(skip)]
+    pub value_expr: Option<Expr>,
+    #[serde(skip)]
+    pub const_value: Option<u32>,
     pub span: Span,
 }
 

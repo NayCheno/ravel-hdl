@@ -18,10 +18,10 @@ formatter 的输入应是 parser 已经接受的 AST：
 - limited seed surface：`wire`、`comb`、`assert` 的当前 parser/AST skeleton。
 - module-scope `enum` declaration skeleton；这只是 parser/AST/formatter 支持，
   不代表 enum/state checker semantics、FSM 或 SV enum lowering。
-- module-scope `param NAME: type = literal;` skeleton；formatter 会保留 param
-  declaration，但 `sync_mem depth=PARAM` 经 parser 解析为 numeric depth 后会输出为
-  `depth=N`。这不代表 general constant folding、任意 parameter reference 或
-  SystemVerilog parameter/localparam support。
+- module-scope `param NAME: type = const_expr;` skeleton；formatter 会保留 param
+  declaration 中的原始常量表达式，但 `sync_mem depth=PARAM` 经 parser 解析为
+  numeric depth 后会输出为 `depth=N`。这不代表 general constant folding、
+  前向引用、`log2ceil` 或 SystemVerilog parameter/localparam support。
 
 formatter 不负责接受 parser 不支持的 surface syntax。`ready_valid_pipeline.rvl`、`sync_fifo.rvl`、`memory_accumulator.rvl` 等 advanced examples 不是 Phase 4 初始 formatter gate。
 

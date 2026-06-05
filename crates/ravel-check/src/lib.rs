@@ -108,7 +108,13 @@ impl Checker {
         self.collect_enums(module);
 
         for param in &module.params {
-            self.params.insert(param.name.clone(), param.value.clone());
+            self.params.insert(
+                param.name.clone(),
+                param
+                    .const_value
+                    .map(|value| value.to_string())
+                    .unwrap_or_else(|| param.value.clone()),
+            );
             self.define(
                 param.name.clone(),
                 Symbol {
@@ -4573,7 +4579,8 @@ module ParamDepthMemory {
   input addr: u4;
   output y: u8;
 
-  param DEPTH: u32 = 16;
+  param BASE: u32 = 15;
+  param DEPTH: u32 = BASE + 1;
   reg rdata: u8 reset 0;
   memory ram: sync_mem<u8, depth=DEPTH, read_latency=1, ports=1>;
 
@@ -4588,7 +4595,7 @@ module ParamDepthMemory {
 
         assert!(
             diagnostics.is_empty(),
-            "expected constant param sync memory depth to pass, got {diagnostics:#?}"
+            "expected const-expression param sync memory depth to pass, got {diagnostics:#?}"
         );
     }
 
@@ -4600,7 +4607,8 @@ module ParamRhsComparison {
   input count: u5;
   output ready: bit;
 
-  param DEPTH: u32 = 16;
+  param BASE: u32 = 15;
+  param DEPTH: u32 = BASE + 1;
 
   drive ready = count != DEPTH;
 }
@@ -4609,7 +4617,7 @@ module ParamRhsComparison {
 
         assert!(
             diagnostics.is_empty(),
-            "expected decimal param RHS comparison to pass, got {diagnostics:#?}"
+            "expected const-expression param RHS comparison to pass, got {diagnostics:#?}"
         );
     }
 

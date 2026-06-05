@@ -15,7 +15,7 @@ and a basic `make validate` CI workflow.
 
 Current automated seed coverage:
 
-- parser unit tests for the counter-class Phase 0 subset, limited `wire` / `comb` / `assert` skeleton syntax, module-scope `param` declaration skeleton plus constant-only `sync_mem depth=PARAM`, statement-level `.write` memory method sugar, sequential `match` branch memory surfaces including guarded branch-local memory operations, and parse diagnostic mapping;
+- parser unit tests for the counter-class Phase 0 subset, limited `wire` / `comb` / `assert` skeleton syntax, module-scope `param` declaration skeleton plus limited `+`/`-` constant expressions and `sync_mem depth=PARAM`, statement-level `.write` memory method sugar, sequential `match` branch memory surfaces including guarded branch-local memory operations, and parse diagnostic mapping;
 - parser unit tests for internal seed `Expr` parser, field access and method-call AST foundation, assignment target ref foundation, ready/valid stream declarations, and serde-skipped parsed RHS/target fields; module AST JSON still stores raw RHS/LHS strings;
 - AST unit tests for internal `Expr` identifier reference traversal;
 - checker diagnostics tests for missing drives, empty reset values, invalid seq targets, duplicate symbols, enum declaration/reset/direct assignment diagnostics, enum-target ternary assignment typing, enum equality/inequality comparison typing, parsed `match` branch assignment, branch owner, direct/guarded branch memory acceptance and branch memory diagnostics, statement-level `.write` memory method sugar acceptance, parsed/fallback RHS symbol references, unsupported RHS field access, unsupported LHS field target, unsupported RHS method call, ready/valid stream field diagnostics including duplicate field drives and invalid `.fire` targets, one-level and nested seq `when` plus `else if` condition diagnostics, nested seq owner diagnostics, sync memory diagnostics, width helper shape/type/direction errors, direct helper-call result compatibility, binary arithmetic exact-match type inference, comparison operand and unsigned contextual literal checking, ternary condition/branch and unsigned contextual literal checking, boolean operator operand checking, direct integer literal fit, signed/unsigned decimal reset literal fit, simple identifier assignment compatibility, and clock/reset type errors;
@@ -39,12 +39,12 @@ Current automated seed coverage:
 - Python unittest coverage for `TOOLCHAIN.md` Docker host/container commands, Dockerfile install baseline, uv/provider-config guidance, ignore-file secret exclusions, and optional future hardware tools;
 - benchmark JSONL seed schema documented in `docs/benchmark_jsonl_schema.md`;
 - canonical source formatting golden and round-trip tests for counter-class, current limited gate examples, and limited `wire` / `comb` / `assert` source via `ravel-format`;
-- crate-local formatter coverage for module-scope `param NAME: type = literal;`
+- crate-local formatter coverage for module-scope `param NAME: type = const_expr;`
   skeleton output and statement-level `.write` memory method sugar
   canonicalization; checker/emitter have narrow coverage for memory-depth
-  `depth=PARAM` and decimal-literal param RHS references in the current parsed
+  `depth=PARAM` and evaluated param RHS references in the current parsed
   expression slice, but params are not generally constant-folded and do not make
-  FIFO a current gate;
+  FIFO arbitrary-depth;
 - SystemVerilog golden tests for `examples/counter.rvl`, `examples/saturating_add.rvl`, `examples/ready_valid_pass.rvl`, `examples/ready_valid_fire.rvl`, `examples/ready_valid_when.rvl`, `examples/ready_valid_register_slice.rvl`, `examples/ready_valid_two_slot_buffer.rvl`, `examples/seq_when_else.rvl`, `examples/seq_when_else_memory.rvl`, `examples/seq_else_if.rvl`, `examples/nested_seq_when.rvl`, `examples/deep_nested_seq_when.rvl`, `examples/nested_sync_memory.rvl`, `examples/fsm_minimal.rvl`, `examples/fsm_memory.rvl`, `examples/fsm_memory_guarded.rvl`, `examples/guarded_sync_memory.rvl`, `examples/dual_port_mem.rvl`, `examples/edge_detect.rvl`, `examples/fsm_3state.rvl`, `examples/fsm_traffic.rvl`, `examples/fsm_round_robin_arbiter_2.rvl`, `examples/pulse_stretch.rvl`, `examples/simple_adder.rvl`, `examples/single_port_read.rvl`, `examples/single_port_mem.rvl`, direct helper-call lowering, binary helper-call lowering, comparison lowering, ternary lowering, enum-target ternary lowering, boolean lowering, `emit-sv` file output and invalid checker/parse failure paths, `ast-json` current-gate goldens derived from `examples/status.json` plus parse failure path, and `format` current-gate stdout goldens derived from `examples/status.json` plus checker/parse failure paths;
 
 Formatter golden inventory is checked path-by-path:

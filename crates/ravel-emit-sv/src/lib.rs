@@ -1131,7 +1131,15 @@ fn param_values(module: &Module) -> HashMap<String, String> {
     module
         .params
         .iter()
-        .map(|param| (param.name.clone(), param.value.clone()))
+        .map(|param| {
+            (
+                param.name.clone(),
+                param
+                    .const_value
+                    .map(|value| value.to_string())
+                    .unwrap_or_else(|| param.value.clone()),
+            )
+        })
         .collect()
 }
 
@@ -1934,7 +1942,8 @@ endmodule
   input addr: u4;
   output y: u8;
 
-  param DEPTH: u32 = 16;
+  param BASE: u32 = 15;
+  param DEPTH: u32 = BASE + 1;
   reg rdata: u8 reset 0;
   memory ram: sync_mem<u8, depth=DEPTH, read_latency=1, ports=1>;
 
@@ -1987,7 +1996,8 @@ endmodule
   input count: u5;
   output ready: bit;
 
-  param DEPTH: u32 = 16;
+  param BASE: u32 = 15;
+  param DEPTH: u32 = BASE + 1;
 
   drive ready = count != DEPTH;
 }

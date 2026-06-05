@@ -28,7 +28,7 @@ module SyncFifo {
     }
   }
 
-  drive in.ready = count < 4 ? 1 : 0;
+  drive in.ready = count < DEPTH ? 1 : 0;
   drive out.valid = count != 0 ? 1 : 0;
   drive out.data = read_data_reg;
 }
