@@ -167,13 +167,17 @@ class ReleaseStatusConsistencyTest(unittest.TestCase):
         wrongly = self.advanced & refs
         self.assertEqual(wrongly, set(),
                          f"Advanced targets in v0.4 section 1: {sorted(wrongly)}")
-
     def test_v04_if_exists_no_current_in_section_advanced(self) -> None:
         if not self.v04_text:
             self.skipTest("v0.4 status doc not yet created")
         v04_s2 = _lines_between(self.v04_text, "## 2. ", "## 3. ")
         refs = _extract_example_refs(v04_s2)
         wrongly = self.current & refs
+        # Allow graduation notes (已毕业/graduated)
+        for example in list(wrongly):
+            for line in v04_s2.splitlines():
+                if example in line and ("已毕业" in line or "graduated" in line.lower() or "已从" in line):
+                    wrongly.discard(example)
         self.assertEqual(wrongly, set(),
                          f"Current gates in v0.4 advanced section: {sorted(wrongly)}")
 

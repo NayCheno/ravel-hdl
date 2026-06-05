@@ -1,6 +1,4 @@
 {
-  "schema": "ravel.file_list.v1",
-  "count": 528,
   "files": [
     ".codex/skills/git-commit/SKILL.md",
     ".codex/skills/git-commit/agents/openai.yaml",
@@ -99,6 +97,7 @@
     "docs/v0_4_baseline_audit_zh.md",
     "docs/v0_4_gate_graduation_policy_zh.md",
     "docs/v0_4_release_status_zh.md",
+    "docs/v0_4_semantic_boundary_zh.md",
     "examples/counter.rvl",
     "examples/deep_nested_seq_when.rvl",
     "examples/dual_port_mem.rvl",
@@ -242,9 +241,11 @@
     "prompts/ravel_repair_prompt_template.md",
     "pyproject.toml",
     "scripts/analyze_results.py",
+    "scripts/check_current_gate_artifacts.py",
     "scripts/llm_repair_loop.py",
     "scripts/run_benchmarks.py",
     "scripts/sv_lint_current_gates.py",
+    "scripts/sv_sim_current_gates.py",
     "tests/README.md",
     "tests/fixtures/repair_missing_drive_replay.json",
     "tests/golden/ast_counter.json",
@@ -525,10 +526,15 @@
     "tests/python/test_project_manifest.py",
     "tests/python/test_project_status.py",
     "tests/python/test_readme_status.py",
+    "tests/python/test_release_status.py",
     "tests/python/test_run_benchmarks.py",
     "tests/python/test_sv_lint_jsonl.py",
     "tests/python/test_toolchain_doc.py",
     "tests/python/test_validation_doc.py",
+    "tests/sim/ready_valid_pipeline_tb.sv",
+    "tests/sim/ready_valid_register_slice_tb.sv",
+    "tests/sim/sync_fifo_tb.sv",
     "uv.lock"
-  ]
+  ],
+  "count": 535
 }

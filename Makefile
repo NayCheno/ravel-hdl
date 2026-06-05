@@ -1,4 +1,4 @@
-.PHONY: fmt test lint validate sv-lint docker-build docker-validate
+.PHONY: fmt test lint validate sv-lint docker-sv-lint docker-build docker-validate evidence docker-evidence sim-smoke docker-sim-smoke artifact-check release-check docker-release-check
 
 DOCKER_IMAGE ?= ravel-hdl-dev:ubuntu24.04
 HOST_WORKDIR ?= $(shell pwd -W 2>/dev/null || pwd)
@@ -109,3 +109,19 @@ evidence: validate
 
 docker-evidence: docker-build
 	MSYS_NO_PATHCONV=1 docker run --rm --mount type=bind,source="$(HOST_WORKDIR)",target=//workspace -w //workspace $(DOCKER_IMAGE) make evidence
+
+sim-smoke: build
+	uv run python scripts/sv_sim_current_gates.py --jsonl build/evidence/sim_smoke.jsonl
+	uv run python -c "import json; from pathlib import Path; p = Path('build/evidence/sim_smoke.jsonl'); results = [json.loads(l) for l in p.read_text().splitlines() if l.strip()]; ok = sum(1 for r in results if r.get('run_ok')); total = len(results); print(f'sim-smoke: {ok}/{total} passed')"
+
+docker-sim-smoke: docker-build
+	MSYS_NO_PATHCONV=1 docker run --rm --mount type=bind,source="$(HOST_WORKDIR)",target=//workspace -w //workspace $(DOCKER_IMAGE) make sim-smoke
+
+artifact-check: build
+	uv run python scripts/check_current_gate_artifacts.py
+
+release-check: validate artifact-check evidence sim-smoke
+	uv run python -m unittest tests.python.test_release_status tests.python.test_project_status tests.python.test_example_status tests.python.test_validation_doc -v
+
+docker-release-check: docker-build
+	MSYS_NO_PATHCONV=1 docker run --rm --mount type=bind,source="$(HOST_WORKDIR)",target=//workspace -w //workspace $(DOCKER_IMAGE) make release-check

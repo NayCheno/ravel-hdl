@@ -1,55 +1,598 @@
 # RavelHDL v0.4 Release Status
 
-## Release Overview
+更新时间：2026-06-05。
 
-v0.4 graduates two advanced design targets to limited current gates:
+本文档记录 v0.4 发布包的编译器功能门控状态、追踪与证据产物、基准测试协议、语义边界和已知限制。所有状态数据以 `examples/status.json`（schema `ravel.examples.status.v1`）为单一事实来源。
 
-- `examples/sync_fifo.rvl` — memory-backed sync FIFO (fixed depth=4, two-port sync_mem, ready/valid)
-- `examples/ready_valid_pipeline.rvl` — single-stage ready/valid pipeline (explicit valid/data registers, backpressure)
+---
 
-Both gates use existing supported syntax only: no expression-level memory reads, no pipeline scheduling sugar.
+## 1. 当前门控（Current Gates）
 
-## Gate Status Summary
+`examples/` 下每个 `.rvl` 文件在 `status.json` 中标注为三种状态之一。v0.4 当前门控总计 33 个（1 个 phase0_mvp_gate + 32 个 limited_current_gate），另有 2 个 advanced_design_target。
 
-| Category | Count | Detail |
+### 1.1 Phase 0 MVP Gate
+
+编译器的 Phase 0 最小可行路径。覆盖从 parse → check → ast-json → SystemVerilog emission 的端到端基线。
+
+| 示例 | 验证命令 | 说明 |
 |---|---|---|
-| Current gates (phase0_mvp_gate + limited_current_gate) | 33 | All pass `make validate` |
-| Advanced design targets | 2 | fsm_arbiter.rvl, memory_accumulator.rvl |
-| Total examples | 35 | 33 current + 2 advanced |
+| `examples/counter.rvl` | check, ast-json, emit-sv | 计数器类 MVP 路径，包含 `module` / ports / `reg reset` / `seq on rising(clk) reset rst` / `drive` 核心语法 |
 
-## Advanced Targets (Not Graduated)
+### 1.2 Limited Current Gates
 
-| Example | Reason |
+当前有限支持门控。示例经过编译器 check + emit-sv，通过 SystemVerilog emission；功能范围受限于小切片（slice），不代表完整语法或语义。
+
+#### 表达式与运算
+
+| 示例 | 说明 |
 |---|---|
-| `memory_accumulator.rvl` | Expression-level `ram.read(addr)` unsupported; needs latency-aware expression model (E1-E3) |
-| `fsm_arbiter.rvl` | Chained ternary exceeds parser limits; needs parameterized request width (E1-E2) |
+| `examples/saturating_add.rvl` | 有限表达式和宽度辅助（`zext`/`sext`/`trunc`）小切片；支持的运算：`+`、`-` 二元、比较、三元、布尔运算 |
+| `examples/simple_adder.rvl` | 组合 8-bit 加法器 |
+| `examples/edge_detect.rvl` | 上升沿检测器，产生 1-cycle 脉冲输出 |
+| `examples/pulse_stretch.rvl` | 1-cycle 脉冲拉伸至 4 cycles |
+| `examples/single_port_read.rvl` | 单端口同步存储器读取地址 |
 
-Both have explicit v0.4 release decisions: `docs/v0_4_accumulator_graduation_decision_zh.md`, `docs/v0_4_arbiter_graduation_decision_zh.md`.
+#### ready/valid 协议
 
-## Evidence
+| 示例 | 说明 |
+|---|---|
+| `examples/ready_valid_pass.rvl` | 最小无寄存器 ready/valid 直通 |
+| `examples/ready_valid_fire.rvl` | RHS `.fire` helper 降级 |
+| `examples/ready_valid_when.rvl` | 一层 `seq when` guard + ready/valid helper |
+| `examples/ready_valid_register_slice.rvl` | 单条目 registered buffer；使用正则单赋值 next-state 逻辑。**非 FIFO**（见第 7 节） |
+| `examples/ready_valid_two_slot_buffer.rvl` | 双槽 registered buffer；显式寄存器和 canonical next-state 逻辑。**非 memory-backed FIFO**（见第 7 节） |
+| `examples/ready_valid_fifo4_register_seed.rvl` | 4-deep FIFO-like explicit register seed；无 sync_mem，使用 4 个 data reg + 移位寄存器 valid 逻辑 |
 
-- `make validate`: 274 Rust tests + 101 Python tests pass
+#### FIFO 与 Pipeline（有限门控）
 
-- `make docker-evidence`: 31 gates pre-collected, Icarus 30/31, Verilator 30/31 (2 new v0.4 gates pending Docker re-collection)
-## Known Limitations
+| 示例 | 说明 |
+|---|---|
+| `examples/sync_fifo.rvl` | **v0.4 新毕业**：固定深度 memory-backed 同步 FIFO，depth=4，two-port sync_mem，显式 rptr/wptr/count。非任意深度 full FIFO。 |
+| `examples/ready_valid_pipeline.rvl` | **v0.4 新毕业**：单级 ready/valid pipeline，显式 valid/data 寄存器和 backpressure hold。非多级/可变深度流水线。 |
 
-- No expression-level memory read (`ram.read(addr)` remains unsupported)
-- No pipeline scheduling sugar (explicit registers only)
-- No arbitrary-depth FIFO (fixed depth=4)
-- No formal proof (SVA assertions are smoke tests only)
-- No CIRCT/MLIR backend
-- No Yosys/synthesis gate
-- Optional SV lint evidence, not required for `make validate`
+> **注意**：以上两个示例在 v0.3 中为 `advanced_design_target`，v0.4 中已毕业为 `limited_current_gate`。毕业决策见 `docs/v0_4_gate_graduation_policy_zh.md`。
 
-## Acceptance
+#### 存储器累加器
+
+| 示例 | 说明 |
+|---|---|
+| `examples/memory_accumulator_seed.rvl` | 3-cycle FSM 存储器累加器 seed（read→compute→writeback），显式 addr/data reg + single-port sync_mem。非完整 multi-stage accumulator。 |
+
+#### 顺序控制流
+
+| 示例 | 说明 |
+|---|---|
+| `examples/seq_when_else.rvl` | 一层 `when/else` guard，分支互斥赋值 |
+| `examples/seq_when_else_memory.rvl` | 一层 `when/else` guard + 互斥同步存储器读写 |
+| `examples/seq_else_if.rvl` | `else if` 语法糖（canonicalize 为嵌套 `else { when ... }`） |
+| `examples/nested_seq_when.rvl` | 一层嵌套 `when` guard + 普通寄存器赋值 |
+| `examples/deep_nested_seq_when.rvl` | 递归嵌套 `when` guard + 普通寄存器赋值 |
+| `examples/nested_sync_memory.rvl` | 嵌套 `when` guard + 单端口同步存储器读写 |
+
+#### 同步存储器
+
+| 示例 | 说明 |
+|---|---|
+| `examples/single_port_mem.rvl` | 单端口 read-first 同步存储器核心小切片 |
+| `examples/guarded_sync_memory.rvl` | `when` guard 内单端口同步存储器操作 |
+| `examples/dual_port_mem.rvl` | 有限双端口同步存储器；`ports=2` 声明，两端口各自独立读写同一数组 |
+| `examples/read_method_sugar.rvl` | 语句级 `ram.read(addr) -> rdata;` 方法语法糖（canonicalize 为核心读语法） |
+
+#### FSM / 枚举状态机
+
+| 示例 | 说明 |
+|---|---|
+| `examples/fsm_minimal.rvl` | 最小枚举状态 `match`/FSM 小切片 |
+| `examples/fsm_memory.rvl` | `match` 分支内同步存储器读写小切片 |
+| `examples/fsm_memory_guarded.rvl` | 带 `when` guard 的 `match` 分支同步存储器操作 |
+| `examples/fsm_3state.rvl` | 3 状态 FSM：IDLE → BUSY → DONE → IDLE |
+| `examples/fsm_traffic.rvl` | 2 状态交通灯控制器 |
+| `examples/fsm_arbiter_match_seed.rvl` | 最小 2 请求仲裁器 FSM：`match/when/default` |
+| `examples/fsm_priority_arbiter_2.rvl` | 2 请求优先级仲裁器 FSM；req0 > req1 |
+| `examples/fsm_round_robin_arbiter_2.rvl` | 2 请求轮询仲裁器 FSM；旋转优先级，寄存器跟踪上次授权 |
+
+---
+
+## 2. 高级设计目标（Advanced Design Targets）
+
+以下示例存在于仓库中，约束路线图和论文叙事。**seed compiler 当前不支持它们**，不能作为已实现功能宣传。它们没有 `validation_commands`，check/emit-sv 预期产生 diagnostics 或失败。
+
+| 示例 | 说明 |
+|---|---|
+| `examples/fsm_arbiter.rvl` | 仲裁器级 FSM：chained ternary 超出 parser 能力；需参数化 request width。毕业决策见 `docs/v0_4_arbiter_graduation_decision_zh.md` |
+| `examples/memory_accumulator.rvl` | 存储器累加器：expression-level `ram.read(addr)` 不支持；需 latency-aware expression model。毕业决策见 `docs/v0_4_accumulator_graduation_decision_zh.md` |
+
+**以上两个示例保持为 `advanced_design_target` 状态，直至对应的 Phase 6+ 条目标准满足。**
+
+v0.4 毕业变化：
+
+- `sync_fifo.rvl`（固定深度 memory-backed FIFO）已从 `advanced_design_target` 毕业为 `limited_current_gate`。
+- `ready_valid_pipeline.rvl`（单级 pipeline）已从 `advanced_design_target` 毕业为 `limited_current_gate`。
+- 完整任意深度 full FIFO 与多级 full pipeline 仍是未来目标。
+
+---
+
+## 3. v0.4 语义边界
+
+详见 `docs/v0_4_semantic_boundary_zh.md`。本节为摘要。
+
+### 3.1 ready/valid 协议
+
+- `stream` 端口在 canonicalization 阶段展开为独立 `_valid`/`_data`/`_ready` 信号。
+- RHS `.fire` 定义为 `stream.valid && stream.ready`，仅在 RHS 位置合法。
+- 字段所有权：输出 stream 的 `.valid`/`.data` 由模块 `drive`，`.ready` 只读；输入 stream 相反。
+- 组合 `ready` 允许（直通/透传），编译器不检测组合环。
+- backpressure 保持规则：`valid && !ready ⇒ valid(t+1) && data(t+1) == data(t)`。编译器不形式化验证，lint/sim 作为行为证据。
+
+### 3.2 sync memory
+
+- read-first 语义：`read ram[addr] -> rdata;` 返回旧值，`rdata` 在下个 cycle 可见（read latency = 1）。
+- `ports=1`：同一 cycle 最多一对 read/write；`ports=2`：同一 cycle 允许两个同类操作。
+- 地址冲突行为未定义（同一 cycle 同地址 read/write 由仿真器调度决定）。
+- **不支持** expression-level memory read：`ram.read(addr)` 作为 RHS 触发 `RVL0605`。
+- `ram.write(addr, data)` 和 `ram.read(addr) -> rdata` 为 statement-level 语法糖。
+
+### 3.3 FIFO
+
+- 仅支持固定深度 `DEPTH = 4` 的 memory-backed 同步 FIFO。
+- 实现模式：显式 `rptr`/`wptr`/`count` register + `sync_mem<u32, depth=4, read_latency=1, ports=2>`。
+- full/empty 规则：`count == DEPTH` → full（`in.ready = 0`）；`count == 0` → empty（`out.valid = 0`）。
+- 同时 push/pop：`count` 不变，`wptr`/`rptr` 各自前进。
+- 代表 gate：`examples/sync_fifo.rvl`。
+
+### 3.4 pipeline
+
+- 仅支持单级 ready/valid pipeline。
+- 必须显式声明 hold/forward 寄存器（`valid_reg`/`data_reg`）。
+- backpressure 由显式 comb（`fire`/`stall`）+ seq（寄存器更新）逻辑管理。
+- **不支持**：`pipeline { }` 语法糖、多级 stage、retiming、stage scheduling。
+- 代表 gate：`examples/ready_valid_pipeline.rvl`。
+
+### 3.5 expressions
+
+- 支持：`+`、`-`、`==`、`!=`、`<`、`>`、`<=`、`>=`、`&&`、`||`、`!`、`&`、`|`、`^`、`~`、`?:`、`zext`/`sext`/`trunc`。
+- 不支持：expression-level memory read、位移（`<<`/`>>`）、乘除取模（`*`/`/`/`%`）、任意函数调用。
+- raw RHS 回退策略：v0.4 current gate 禁止依赖 raw RHS string fallback；所有 RHS 必须成功 parse 为 `Expr` AST。`RVL0630` 在检测到 operators 但 parse 失败时触发。
+
+---
+
+## 4. 追踪产物（Trace Artifacts）
+
+`ravel-ir` canonicalization pass 提供两类追踪输出，均通过 CLI 子命令暴露。
+
+### 4.1 Intent-Level Trace Map
 
 ```bash
-cargo fmt --all --check
-cargo test --workspace
-cargo clippy --workspace --all-targets -- -D warnings
-uv lock --check
-uv run python -m unittest discover -s tests/python
-make validate
-make docker-validate         # Docker-based validation
-make docker-evidence         # Docker-based SV lint evidence
+ravel trace-json <file.rvl>
 ```
+
+输出 JSON 包含 `schema: "ravel.trace_map.v1"` 和 `entries` 映射（IntentId → intent 元数据）。覆盖所有 intent-bearing 节点：module、port、reg、drive、seq assign、comb assign、memory write、memory read、match arm、seq when 等。
+
+Golden 测试覆盖代表性 gate 的 trace-json 输出。
+
+### 4.2 SV Line-Range Trace Sidecar
+
+```bash
+ravel sv-trace-json <file.rvl>
+```
+
+输出 JSON（schema `ravel.sv_trace.v1`）包含每个 intent kind 的 SV line range 映射：`sv_line_start`、`sv_line_end`、`sv_text_hash`。覆盖以下 intent kind：
+
+| Intent Kind | 覆盖状态 | 备注 |
+|---|---|---|
+| Module、Port、Reg、Wire、Memory、Enum | ✅ mapped | 声明级范围 |
+| Drive、CombBlock、CombAssign | ✅ mapped | 组合逻辑 |
+| SeqBlock、SeqAssign、SeqWhen、SeqMatch、MatchArm | ✅ mapped | 顺序逻辑 |
+| MemoryWrite、MemoryRead | ✅ mapped | 存储器操作 |
+| Assertion | ✅ mapped | SVA 断言行 |
+
+已知限制：stream 端口因 canonicalization 展开为多个单独信号而不产生单行 range；同一寄存器多次赋值只记录首次出现的 SeqAssign line range。
+
+### 4.3 v0.4 新增：sync_fifo 和 ready_valid_pipeline Trace 覆盖
+
+v0.4 新增两个 graduated gate 的 trace 覆盖：
+
+| Gate | trace-json | sv-trace-json | trace comments |
+|---|---|---|---|
+| `sync_fifo.rvl` | ✅ | ✅ | ✅ |
+| `ready_valid_pipeline.rvl` | ✅ | ✅ | ✅ |
+
+### 4.4 SV Trace Comments
+
+```bash
+ravel emit-sv --trace-comments <file.rvl>
+```
+
+在 emitted SV 中以注释形式嵌入 IntentId 追踪信息。
+
+---
+
+## 5. 证据产物（Evidence Artifacts）
+
+### 5.1 External SV Lint Evidence（继承 v0.3）
+
+`make evidence` 对所有 current gate 的 emitted SV 运行外部 lint 工具，在 `build/evidence/` 下产生证据产物：
+
+| 产物 | 格式 | Schema | 说明 |
+|---|---|---|---|
+| `build/evidence/iverilog.jsonl` | JSONL | — | Icarus Verilog `--lint-only` 逐 gate 结果 |
+| `build/evidence/verilator.jsonl` | JSONL | — | Verilator `--lint-only` 逐 gate 结果 |
+| `build/evidence/summary.json` | JSON | `ravel.evidence.summary.v1` | 摘要：gate 总数、各工具通过数、全部通过标志 |
+
+v0.4 lint 证据基线（33 gates）：
+
+| 工具 | 通过/总数 | 已知例外 |
+|---|---|---|
+| Icarus Verilog 12.0 | 32/33 | `ready_valid_register_slice.rvl` 发出含时钟 SVA，iverilog `--lint-only` 不接受（protocol-level syntax gap，非 compiler bug） |
+| Verilator 5 | 32/33 | `fsm_3state.rvl` case-default lint 警告（pre-existing） |
+
+### 5.2 SV Simulation Smoke Evidence（v0.4 新增）
+
+v0.4 引入 SV 仿真冒烟证据作为新增证据类别：
+
+```bash
+make sim-smoke          # 冒烟仿真（需 Icarus Verilog 在 PATH）
+make docker-sim-smoke   # Docker 内冒烟仿真
+```
+
+| 产物 | 格式 | 说明 |
+|---|---|---|
+| `build/evidence/sim_smoke.jsonl` | JSONL | 逐 gate 仿真冒烟结果（`run_ok` 字段） |
+
+仿真冒烟流程：
+
+1. 对每个 current gate 发射 SV。
+2. 使用 Icarus Verilog（`iverilog` + `vvp`）编译并执行最小仿真。
+3. 仿真执行 reset → 若干 cycle → 检查基本不变量。
+4. 不要求覆盖 corner case、不要求 functional coverage、不要求 protocol checker pass。
+5. 仅提供 "generated SV compiles and simulates without crash" 的证据。
+
+### 5.3 Evidence Summary v2 Schema（v0.4）
+
+`build/evidence/summary.json` 在 v0.4 使用扩展 schema `ravel.evidence.summary.v2`：
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `schema` | string | `"ravel.evidence.summary.v2"` |
+| `total_gates` | integer | 门控总数 |
+| `iverilog_ok` | integer | Icarus 通过数 |
+| `verilator_ok` | integer | Verilator 通过数 |
+| `sim_smoke_ok` | integer | **v0.4 新增**：仿真冒烟通过数 |
+| `sim_smoke_total` | integer | **v0.4 新增**：仿真冒烟覆盖 gate 数 |
+| `all_ok` | boolean | lint + sim 全部通过标志 |
+
+v1 schema（`ravel.evidence.summary.v1`，仅 `total_gates`/`iverilog_ok`/`verilator_ok`/`all_ok`）保持向后兼容读取。
+
+### 5.4 SV Lint 独立命令
+
+```bash
+# 仅 emit（无需外部工具）
+make sv-lint
+
+# 选择 lint 工具
+make sv-lint SV_LINT_ARGS="--lint iverilog"
+make sv-lint SV_LINT_ARGS="--lint verilator"
+make sv-lint SV_LINT_ARGS="--lint yosys --jsonl build/sv_lint.jsonl"
+```
+
+支持 `--jsonl` 输出 JSONL 格式证据文件，由 `scripts/sv_lint_current_gates.py` 实现。
+
+---
+
+## 6. 基准测试协议 v2（Benchmark Protocol v2）
+
+v0.4 基准测试协议从 v1 扩展至 v2。v1 JSONL 输出保持向后兼容。
+
+### 6.1 JSONL Schema（`ravel.benchmark.result.v2`）
+
+v2 schema 在 v1 公共字段基础上新增 per-stage 字段：
+
+#### 公共字段（同 v1）
+
+| 字段 | 类型 | 必需 | 说明 |
+|---|---|---|---|
+| `schema` | string | 是 | `"ravel.benchmark.result.v2"` |
+| `task_id` | string | 是 | 来自 seed_tasks.csv |
+| `status` | string | 是 | `todo` / `check_pass` / `check_failed` / `runner_failed` |
+| `category` | string | 是 | 来自 seed_tasks.csv |
+| `name` | string | 是 | 来自 seed_tasks.csv |
+| `target` | string | 是 | `ravel` 或 `systemverilog` |
+| `git_commit` | string | 是 | Git HEAD commit hash |
+| `compiler_version` | string | 是 | 编译器版本号 |
+
+#### v2 新增：per-stage 字段
+
+| 字段 | 类型 | 必需 | 说明 |
+|---|---|---|---|
+| `parse_ok` | boolean | ravel 目标 | `ravel check --json` parse 阶段通过 |
+| `check_ok` | boolean | ravel 目标 | `ravel check --json` check 阶段通过 |
+| `emit_ok` | boolean | ravel 目标 | `ravel emit-sv` 成功产出 SV |
+| `lint_ok` | boolean 或 null | `--lint` 时 | SV lint 通过（Icarus/Verilator） |
+| `lint_tool` | string 或 null | `--lint` 时 | `iverilog` / `verilator` |
+| `sim_ok` | boolean 或 null | `--sim` 时 | **v0.4 新增**：仿真冒烟通过 |
+| `sim_tool` | string 或 null | `--sim` 时 | **v0.4 新增**：`icarus` |
+
+#### v1 向后兼容
+
+v1 schema（`ravel.benchmark.result.v1`）的 JSONL 输出可被 v2 工具链读取。`parse_ok`/`check_ok`/`emit_ok`/`lint_ok`/`sim_ok` 字段缺失时视为 `null`。
+
+### 6.2 种子任务
+
+`benchmarks/seed_tasks.csv` 定义任务类别：
+
+| 类别 | 示例任务 | 主指标 |
+|---|---|---|
+| cold_start | comb、FSM、小顺序逻辑 | parse/static/sim 通过率 |
+| protocol | ready_valid、FIFO、skid buffer、arbiter | 协议断言通过率 |
+| memory | 单/双端口存储器、memory accumulator | 编译通过 + SV lint |
+| control | FSM、仲裁器、流水线 | parse/check 通过率 |
+| qor | 流水线算术、资源共享、存储器 | 约束满足率 |
+| traceability | 注入错误 | 定位/修复成功率 |
+
+### 6.3 Runner 模式
+
+| 模式 | 命令 | 行为 |
+|---|---|---|
+| `todo` | `uv run python scripts/run_benchmarks.py --mode todo` | 发出占位行（`status: "todo"`） |
+| `check` | `uv run python scripts/run_benchmarks.py --mode check` | 对每个任务的 `source_path` 运行 `ravel check --json` |
+| `live` | `uv run python scripts/run_benchmarks.py --mode live` | 调用 LLM 生成代码 → check → lint → sim |
+| `--repair-rounds N` | 与 `--repair` 联用 | 对 ravel target 任务进行多轮修复 |
+| `--replay` | `uv run python scripts/llm_repair_loop.py --replay <jsonl>` | 从 JSONL 确定性重放 diagnostics |
+
+### 6.4 分析工具
+
+```bash
+uv run python scripts/analyze_results.py <results.jsonl>
+```
+
+输出 JSON 摘要：状态计数、按 target 的通过率、模型统计。
+
+### 6.5 修复循环
+
+```bash
+uv run python scripts/llm_repair_loop.py --repair --replay <jsonl> --rounds 3
+```
+
+基于 stdlib OpenAI-compatible chat completions client，无第三方包依赖。支持 `--config` 解析脱敏 provider 配置。
+
+### 6.6 当前协议状态
+
+- v2 JSONL schema 已冻结，向后兼容 v1。
+- Runner 支持 `todo`/`check`/`live` 三个 mode。
+- 修复循环支持 deterministic `--replay` 和 live `--repair`。
+- v0.4 新增 sim-smoke 可选阶段（`--sim icarus`），不调用综合或形式验证。
+- **当前 benchmark 是 seed scale**：counter-class 和 `satadd_001` 作为 compiler validation gate；pipeline/FIFO/accumulator 等任务仅定义研究目标，不成为 Phase 0 pass/fail 门控。
+
+---
+
+## 7. 已知限制
+
+以下功能是设计目标或后续研究方向，**v0.4 未实现**，不得作为已支持能力宣传。
+
+### 7.1 FIFO 与 Pipeline
+
+- **有限固定深度 FIFO 已支持**：`sync_fifo.rvl` 是 limited current gate，depth=4，two-port sync_mem。完整任意深度 full FIFO（参数化深度、expression-level memory read）仍是未来目标。
+- **有限单级 pipeline 已支持**：`ready_valid_pipeline.rvl` 是 limited current gate，单级显式寄存器和 backpressure hold。多级/可变深度 full pipeline、pipeline stage scheduling、retiming 仍是未来目标。
+- `ready_valid_register_slice.rvl` 是显式单寄存器 slice，不代表 FIFO 语义或 memory-backed 队列。`ready_valid_two_slot_buffer.rvl` 是显式双寄存器 buffer，不代表多条目 FIFO。`ready_valid_fifo4_register_seed.rvl` 是 4-deep register-based seed，不代表 memory-backed FIFO。
+- 后续 FIFO 设计需要分别实现 arbitrary-depth FIFO、expression-level memory read latency 和 full FIFO review。
+
+### 7.2 形式验证
+
+- **无 formal assertion gate**：`assert` 目前支持 property-parsing SVA immediate assertion lowering（可 parse 的表达式 → `assert (expr);`），不可 parse 的 property（如 `never` 关键字）保留 comment fallback `// assert property;`。这不是 full formal assertion、assume/cover lowering 或 SVA property language 支持。
+- 无 Yosys formal 或 SymbiYosys 集成。
+- 当前 SVA 输出中 `ready_valid_register_slice.rvl` 包含的 clocked `assert property` 可用作协议验证冒烟测试，但不能作为形式验证覆盖。
+
+### 7.3 CIRCT/MLIR
+
+- **CIRCT/MLIR 集成已刻意推迟**。Docker 镜像不包含 `firtool`、`circt-opt` 或任何 CIRCT 工具链。
+- `circt-opt --version` 和 `firtool --version` 不是当前 validation gate。
+- 后续 MLIR 后端是 Phase 4+ 路线图内容。
+
+### 7.4 其他
+
+- **多模块 / 层次化实例化**：不支持。当前仅单 module 文件。
+- **完整参数系统**：`param` 目前只接受 decimal literal，只支持 `sync_mem` 的 `depth=PARAM` 常量引用和 parsed RHS 中的 decimal-literal param 引用。不做 general constant folding、参数表达式或前向引用，不生成 SV `parameter`/`localparam`。
+- **完整表达式语义**：无完整类型推导、位宽兼容检查、隐式/显式扩展规则。无位移（`<<`/`>>`）、乘除取模（`*`/`/`/`%`）操作符。
+- **Expression-level memory read**：`ram.read(addr)` 作为 RHS 表达式不支持，触发 `RVL0605`。仅支持 statement-level read 语法糖。
+- **Arbiter-scale FSM**：`fsm_arbiter.rvl` 是高级目标。当前 FSM 覆盖 2-request/3-state 规模；N-request generic 仲裁器不在 Phase 0 范围内。
+- **Memory accumulator**：`memory_accumulator.rvl` 是高级目标。`memory_accumulator_seed.rvl` 是 3-cycle limited seed，非完整 accumulator。
+- **Yosys 仿真/综合**：Yosys 不在 Docker 镜像内，不纳入门控。
+- **QoR 约束**：面积、Fmax、延迟、吞吐量约束在语法设计中预留，但未用于编译器决策或 SV 输出。
+
+---
+
+## 8. Release 命令速查
+
+### 8.1 快速本地门控
+
+```bash
+make validate           # fast local gate（fmt + test + clippy + check/emit-sv for all current gates + uv lock + Python tests）
+```
+
+`make validate` 执行：
+
+1. `cargo fmt --all --check`
+2. `cargo test --workspace`
+3. `cargo clippy --workspace --all-targets -- -D warnings`
+4. 对所有 33 个 current gate 运行 `check` + `emit-sv`（含 v0.4 新毕业的 `sync_fifo.rvl` 和 `ready_valid_pipeline.rvl`）
+5. 对 `counter.rvl` 额外运行 `ast-json`
+6. `uv lock --check`
+7. Python unittest discovery
+8. Python 脚本 `--help` smoke test
+
+### 8.2 证据收集
+
+```bash
+make evidence           # lint evidence（Icarus + Verilator）
+make sim-smoke          # simulation smoke（Icarus vvp）
+```
+
+`make evidence` 在 `make validate` 基础上增加：
+
+1. 对所有 current gates 运行 Icarus Verilog lint → `build/evidence/iverilog.jsonl`
+2. 对所有 current gates 运行 Verilator lint → `build/evidence/verilator.jsonl`
+3. 生成摘要 → `build/evidence/summary.json`（schema `ravel.evidence.summary.v2`）
+
+`make sim-smoke`（v0.4 新增）：
+
+1. 对所有 current gates 发射 SV
+2. 使用 Icarus Verilog 编译并执行最小仿真冒烟
+3. 输出 `build/evidence/sim_smoke.jsonl`
+
+### 8.3 产物覆盖检查
+
+```bash
+make artifact-check     # artifact coverage check
+```
+
+`make artifact-check`（v0.4 新增）检查所有 current gate 的：
+
+- Golden SV 文件存在
+- Golden AST JSON 文件存在
+- Golden trace JSON 文件存在
+- Golden SV trace JSON 文件存在
+- Golden format 文件存在
+- Golden typed-ast-json 文件存在
+
+### 8.4 完整发布门控
+
+```bash
+make release-check      # full release gate（validate + artifact-check + evidence + sim-smoke + release consistency tests）
+```
+
+`make release-check` 依次执行：
+
+1. `make validate`
+2. `make artifact-check`
+3. `make evidence`
+4. `make sim-smoke`
+5. Release status consistency tests（`test_release_status`、`test_example_status`、`test_project_status`、`test_validation_doc`）
+
+### 8.5 Docker 命令
+
+```bash
+make docker-build
+make docker-validate            # Docker-based validation
+make docker-evidence            # Docker-based lint evidence
+make docker-sim-smoke           # Docker-based simulation smoke
+make docker-release-check       # containerized release gate
+```
+
+### 8.6 可选 SV Lint
+
+```bash
+# 仅发射 SV
+make sv-lint
+
+# Icarus lint（需有 iverilog 在 PATH）
+make sv-lint SV_LINT_ARGS="--lint iverilog --jsonl build/sv_lint.jsonl"
+
+# Verilator lint
+make sv-lint SV_LINT_ARGS="--lint verilator --jsonl build/sv_lint.jsonl"
+
+# Docker 版
+make docker-sv-lint SV_LINT_ARGS="--lint iverilog"
+```
+
+### 8.7 Benchmark
+
+```bash
+# 占位模式
+uv run python scripts/run_benchmarks.py --mode todo
+
+# 本地 check 模式
+uv run python scripts/run_benchmarks.py --mode check
+
+# 分析已有 JSONL
+uv run python scripts/analyze_results.py results.jsonl
+
+# 修复循环（确定性重放）
+uv run python scripts/llm_repair_loop.py --replay results.jsonl
+```
+
+### 8.8 追踪
+
+```bash
+# Intent-level trace map
+cargo run -p ravel-cli -- trace-json examples/counter.rvl
+
+# SV line-range trace sidecar
+cargo run -p ravel-cli -- sv-trace-json examples/counter.rvl
+
+# SV with trace comments
+cargo run -p ravel-cli -- emit-sv --trace-comments examples/counter.rvl
+```
+
+---
+
+## 9. 产物清单（Artifact Inventory）
+
+### 9.1 源码
+
+| 产物 | 说明 |
+|---|---|
+| Source commit | `<git-commit-hash-placeholder>` |
+| `examples/*.rvl` (33 current gates) | RavelHDL 源文件 |
+
+### 9.2 Emitted SV
+
+对全部 33 个 current gate 的 `ravel emit-sv` 产物（`tests/golden/<name>.sv`），Golden 测试锁定输出契约。
+
+### 9.3 Golden JSON 文件
+
+| 产物 | Schema | 说明 |
+|---|---|---|
+| `tests/golden/ast_<name>.json` | `ravel.ast.v1` | AST JSON golden |
+| `tests/golden/typed_ast_<name>.json` | `ravel.typed_ast.v1` | Typed AST JSON golden |
+| `tests/golden/format_<name>.rvl` | — | Canonical format golden |
+
+### 9.4 Trace JSON
+
+| 产物 | Schema | 说明 |
+|---|---|---|
+| `tests/golden/trace_<name>.json` | `ravel.trace_map.v1` | Intent-level trace map |
+| `tests/golden/sv_trace_<name>.json` | `ravel.sv_trace.v1` | SV line-range trace sidecar |
+
+v0.4 新增覆盖：`sync_fifo.rvl` 和 `ready_valid_pipeline.rvl`。
+
+### 9.5 Evidence JSONL
+
+| 产物 | 说明 |
+|---|---|
+| `build/evidence/iverilog.jsonl` | Icarus Verilog lint 逐 gate 结果 |
+| `build/evidence/verilator.jsonl` | Verilator lint 逐 gate 结果 |
+| `build/evidence/sim_smoke.jsonl` | **v0.4 新增**：仿真冒烟逐 gate 结果 |
+
+### 9.6 Evidence Summary JSON
+
+| 产物 | Schema | 说明 |
+|---|---|---|
+| `build/evidence/summary.json` | `ravel.evidence.summary.v2` | Lint + sim 证据摘要 |
+
+### 9.7 Benchmark Results JSONL
+
+| 产物 | Schema | 说明 |
+|---|---|---|
+| `results.jsonl`（或自定义路径） | `ravel.benchmark.result.v2` | 基准测试运行结果 |
+
+### 9.8 Release Status
+
+| 产物 | 说明 |
+|---|---|
+| `docs/v0_4_release_status_zh.md` | 本文档 |
+| `docs/v0_4_semantic_boundary_zh.md` | 语义边界文档 |
+| `docs/v0_4_gate_graduation_policy_zh.md` | 门控毕业策略 |
+| `docs/v0_4_baseline_audit_zh.md` | Baseline 审计 |
+| `docs/v0_4_arbiter_graduation_decision_zh.md` | Arbiter 毕业决策 |
+| `docs/v0_4_accumulator_graduation_decision_zh.md` | Accumulator 毕业决策 |
+| `examples/status.json` | 机器可读示例状态索引（`ravel.examples.status.v1`） |
+| `PROJECT_MANIFEST.json` | 项目清单 |
+
+---
+
+## 变更记录
+
+| 版本 | 日期 | 变更 |
+|---|---|---|
+| v0.3 | 2026-06-04 | 初始 release status，29 current gates，4 advanced targets |
+| v0.4 | 2026-06-05 | sync_fifo 和 ready_valid_pipeline 毕业为 limited_current_gate（33 gates）；SV sim smoke evidence；artifact-check + release-check gate；evidence summary v2 schema；benchmark protocol v2；semantic boundary 文档 |

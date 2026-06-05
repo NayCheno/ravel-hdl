@@ -3,6 +3,8 @@
 *.sv
 !/tests/golden/
 !/tests/golden/*.sv
+!/tests/sim/
+!/tests/sim/*.sv
 *.vcd
 *.fst
 *.jsonl
