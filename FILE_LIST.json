@@ -86,6 +86,7 @@
     "docs/ready_valid_fifo_slice_plan_zh.md",
     "docs/ready_valid_pipeline_slice_plan_zh.md",
     "docs/ready_valid_slice_plan_zh.md",
+    "docs/repair_eval_protocol_v0_4_zh.md",
     "docs/seq_control_flow_semantics_zh.md",
     "docs/source_notes.md",
     "docs/sync_memory_slice_plan_zh.md",
@@ -618,5 +619,5 @@
     "tests/sim/sync_fifo_tb.sv",
     "uv.lock"
   ],
-  "count": 617
+  "count": 618
 }

@@ -1,0 +1,60 @@
+# RavelHDL v0.4 Protocol/FIFO Repair Eval
+
+更新时间：2026-06-05。
+
+本文冻结 v0.4 的 diagnostics-driven repair replay 评估口径。它不是 live LLM
+benchmark；目标是确保 protocol / FIFO 相关 diagnostics 可以稳定进入 repair
+prompt，并能被脚本批量统计。
+
+## 输入 Fixtures
+
+当前 protocol/FIFO replay fixtures 位于 `tests/fixtures/repair/`：
+
+| Fixture | Diagnostic | 场景 |
+|---|---|---|
+| `pipeline_missing_ready_drive.json` | `RVL0703` | ready/valid pipeline 缺少 module-owned stream field drive |
+| `fifo_read_target_not_reg.json` | `RVL0806` | sync memory read target 不是 register |
+
+每个 fixture 包含：
+
+- `task_id`
+- `spec`
+- `initial_source`
+- `diagnostics_json`
+- `model_response`
+
+## Replay 命令
+
+单 fixture replay 保持旧输出格式：
+
+```bash
+uv run python scripts/llm_repair_loop.py --replay tests/fixtures/repair_missing_drive_replay.json
+```
+
+目录 replay 输出 batch summary：
+
+```bash
+uv run python scripts/llm_repair_loop.py --replay tests/fixtures/repair
+```
+
+batch summary 使用 schema `ravel.repair_eval.v1`，包含：
+
+- `total_fixtures`
+- `first_pass_success`
+- `repaired_success`
+- `diagnostic_code_counts`
+- 每个 fixture 的 `task_id`、`iterations`、`diagnostic_codes`
+
+## 当前边界
+
+- replay 不调用模型 API。
+- replay 不验证 `model_response` 是否真的修复源码。
+- `first_pass_success` 在 replay fixtures 中固定为 0，因为 fixtures 表示
+  已失败并需要 repair 的样本。
+- `repaired_success` 在 replay mode 中为 `null`；live repair 才能统计真实修复率。
+
+## 验证
+
+```bash
+uv run python -m unittest tests.python.test_llm_repair_loop
+```

@@ -11,6 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts" / "llm_repair_loop.py"
 FIXTURE = ROOT / "tests" / "fixtures" / "repair_missing_drive_replay.json"
+REPAIR_FIXTURE_DIR = ROOT / "tests" / "fixtures" / "repair"
 EXAMPLE_CONFIG = ROOT / "config" / "llm_provider.example.toml"
 
 
@@ -153,6 +154,35 @@ class LlmRepairLoopTest(unittest.TestCase):
         self.assertIn("--repair", proc.stdout)
         self.assertIn("--replay", proc.stdout)
         self.assertIn("--config", proc.stdout)
+
+    def test_replay_directory_summarizes_protocol_and_fifo_fixtures(self) -> None:
+        proc = subprocess.run(
+            [sys.executable, str(SCRIPT), "--replay", str(REPAIR_FIXTURE_DIR)],
+            cwd=ROOT,
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            check=False,
+        )
+
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        payload = json.loads(proc.stdout)
+
+        self.assertEqual(payload["schema"], "ravel.repair_eval.v1")
+        self.assertEqual(payload["mode"], "replay_batch")
+        self.assertEqual(payload["total_fixtures"], 2)
+        self.assertEqual(payload["first_pass_success"], 0)
+        self.assertEqual(payload["diagnostic_code_counts"]["RVL0703"], 1)
+        self.assertEqual(payload["diagnostic_code_counts"]["RVL0806"], 1)
+
+        task_ids = {row["task_id"] for row in payload["fixtures"]}
+        self.assertEqual(
+            task_ids,
+            {
+                "repair-pipeline-missing-ready-drive",
+                "repair-fifo-read-target-not-reg",
+            },
+        )
 
 
 if __name__ == "__main__":

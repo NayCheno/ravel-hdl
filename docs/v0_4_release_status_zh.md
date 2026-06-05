@@ -344,7 +344,7 @@ v1 schema（`ravel.benchmark.result.v1`）的 JSONL 输出可被 v2 工具链读
 | `check` | `uv run python scripts/run_benchmarks.py --mode check` | 对每个任务的 `source_path` 运行 `ravel check --json` |
 | `live` | `uv run python scripts/run_benchmarks.py --mode live` | 调用 LLM 生成代码 → check → lint → sim |
 | `--repair-rounds N` | 与 `--repair` 联用 | 对 ravel target 任务进行多轮修复 |
-| `--replay` | `uv run python scripts/llm_repair_loop.py --replay <jsonl>` | 从 JSONL 确定性重放 diagnostics |
+| `--replay` | `uv run python scripts/llm_repair_loop.py --replay <fixture-or-dir>` | 确定性重放单 fixture 或 protocol/FIFO fixture 目录 |
 
 ### 6.4 分析工具
 
@@ -357,16 +357,19 @@ uv run python scripts/analyze_results.py <results.jsonl>
 ### 6.5 修复循环
 
 ```bash
-uv run python scripts/llm_repair_loop.py --repair --replay <jsonl> --rounds 3
+uv run python scripts/llm_repair_loop.py --replay tests/fixtures/repair
+uv run python scripts/llm_repair_loop.py --repair repair_task.json --max-iters 3
 ```
 
-基于 stdlib OpenAI-compatible chat completions client，无第三方包依赖。支持 `--config` 解析脱敏 provider 配置。
+基于 stdlib OpenAI-compatible chat completions client，无第三方包依赖。支持
+`--config` 解析脱敏 provider 配置。目录 replay 输出 schema
+`ravel.repair_eval.v1`，用于统计 protocol/FIFO diagnostic coverage。
 
 ### 6.6 当前协议状态
 
 - v2 JSONL schema 已冻结，向后兼容 v1。
 - Runner 支持 `todo`/`check`/`live` 三个 mode。
-- 修复循环支持 deterministic `--replay` 和 live `--repair`。
+- 修复循环支持 deterministic 单 fixture / 目录 `--replay` 和 live `--repair`。
 - v0.4 新增 sim-smoke 可选阶段（`--sim icarus`），不调用综合或形式验证。
 - **当前 benchmark 是 seed scale**：counter-class 和 `satadd_001` 作为 compiler validation gate；pipeline/FIFO/accumulator 等任务仅定义研究目标，不成为 Phase 0 pass/fail 门控。
 
@@ -593,6 +596,7 @@ v0.4 新增覆盖：`sync_fifo.rvl` 和 `ready_valid_pipeline.rvl`。
 | `docs/v0_4_baseline_audit_zh.md` | Baseline 审计 |
 | `docs/v0_4_arbiter_graduation_decision_zh.md` | Arbiter 毕业决策 |
 | `docs/v0_4_accumulator_graduation_decision_zh.md` | Accumulator 毕业决策 |
+| `docs/repair_eval_protocol_v0_4_zh.md` | protocol/FIFO repair replay 评估口径 |
 | `examples/status.json` | 机器可读示例状态索引（`ravel.examples.status.v1`） |
 | `PROJECT_MANIFEST.json` | 项目清单 |
 

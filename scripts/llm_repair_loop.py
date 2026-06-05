@@ -313,6 +313,33 @@ def run_replay_fixture(fixture_path: Path) -> dict[str, object]:
     }
 
 
+def run_replay_batch(replay_dir: Path) -> dict[str, object]:
+    fixtures = sorted(replay_dir.glob("*.json"))
+    rows = [run_replay_fixture(path) for path in fixtures]
+    code_counts: dict[str, int] = {}
+    for row in rows:
+        for code in row.get("diagnostic_codes", []):
+            if isinstance(code, str):
+                code_counts[code] = code_counts.get(code, 0) + 1
+    return {
+        "schema": "ravel.repair_eval.v1",
+        "mode": "replay_batch",
+        "fixture_dir": str(replay_dir),
+        "total_fixtures": len(rows),
+        "first_pass_success": 0,
+        "repaired_success": None,
+        "diagnostic_code_counts": code_counts,
+        "fixtures": [
+            {
+                "task_id": row["task_id"],
+                "iterations": row["iterations"],
+                "diagnostic_codes": row["diagnostic_codes"],
+            }
+            for row in rows
+        ],
+    }
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=(
@@ -389,7 +416,10 @@ def main() -> None:
         return
     if args.replay:
         try:
-            result = run_replay_fixture(args.replay)
+            if args.replay.is_dir():
+                result = run_replay_batch(args.replay)
+            else:
+                result = run_replay_fixture(args.replay)
         except (OSError, ValueError, json.JSONDecodeError) as exc:
             raise SystemExit(f"error: {exc}") from exc
         print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
