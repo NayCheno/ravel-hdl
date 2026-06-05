@@ -4,6 +4,13 @@ use ravel_ast::{BinaryOp, Direction, EnumDecl, Expr, Module, TargetRef, Type, Un
 use ravel_diagnostics::Diagnostic;
 use ravel_span::Span;
 
+mod ready_valid_protocol;
+
+use ready_valid_protocol::{
+    fields as ready_valid_fields, fire_stream as ready_valid_fire_stream,
+    is_fire_field as is_ready_valid_fire_field, module_owned_fields as module_owned_stream_fields,
+};
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum SymbolKind {
     Input,
@@ -3046,24 +3053,6 @@ fn is_rhs_builtin(ident: &str) -> bool {
     matches!(ident, "zext" | "sext" | "trunc" | "true" | "false")
 }
 
-fn ready_valid_fields(
-    direction: Direction,
-    payload_ty: &Type,
-) -> Vec<(&'static str, Direction, Type)> {
-    match direction {
-        Direction::Input => vec![
-            ("valid", Direction::Input, Type::Bit),
-            ("ready", Direction::Output, Type::Bit),
-            ("data", Direction::Input, payload_ty.clone()),
-        ],
-        Direction::Output => vec![
-            ("valid", Direction::Output, Type::Bit),
-            ("ready", Direction::Input, Type::Bit),
-            ("data", Direction::Output, payload_ty.clone()),
-        ],
-    }
-}
-
 fn mutually_exclusive_union(then_owners: &OwnerSet, else_owners: &OwnerSet) -> OwnerSet {
     let mut owners = OwnerSet::default();
     for (name, span) in then_owners.iter() {
@@ -3079,14 +3068,6 @@ fn merge_owner_sets_silently(owners: &mut OwnerSet, additions: &OwnerSet) {
     for (name, span) in additions.iter() {
         owners.insert_if_absent(name.to_string(), span.clone());
     }
-}
-
-fn module_owned_stream_fields(stream: &ravel_ast::StreamPort) -> Vec<String> {
-    ready_valid_fields(stream.direction, &stream.payload_ty)
-        .into_iter()
-        .filter(|(_, direction, _)| matches!(direction, Direction::Output))
-        .map(|(field, _, _)| format!("{}.{}", stream.name, field))
-        .collect()
 }
 
 fn is_width_helper(ident: &str) -> bool {
@@ -3149,16 +3130,6 @@ fn target_root_ident(target: &TargetRef) -> Option<&str> {
         TargetRef::Ident(name) => Some(name),
         TargetRef::FieldAccess { base, .. } => target_root_ident(base),
     }
-}
-
-fn ready_valid_fire_stream(label: &str) -> Option<&str> {
-    label
-        .strip_suffix(".fire")
-        .filter(|stream| !stream.is_empty())
-}
-
-fn is_ready_valid_fire_field(label: &str) -> bool {
-    ready_valid_fire_stream(label).is_some()
 }
 
 fn unsigned_target_width(ty: &Type) -> Option<u32> {
