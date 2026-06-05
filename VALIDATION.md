@@ -142,7 +142,11 @@ make docker-evidence
 # Evidence output: build/evidence/summary.json
 ```
 
-Latest evidence run (2026-06-04): 29 gates, Icarus 28/29, Verilator 28/29.
+`build/evidence/summary.json` uses schema `ravel.evidence.summary.v2` and
+summarizes lint plus any existing sim-smoke JSONL. `make sim-smoke` also writes
+`build/evidence/sim_summary.json`.
+
+Latest evidence run (2026-06-04): historical v1 baseline, 29 gates, Icarus 28/29, Verilator 28/29.
 Evidence is collected but not a CI gate; it is an optional protocol
 artifact for papers and reviews.
 - `make validate`: passed on the Windows host after status-derived golden coverage updates.

@@ -185,6 +185,9 @@ def main() -> None:
     )
     args = parser.parse_args()
 
+    if args.jsonl and args.jsonl.exists():
+        args.jsonl.unlink()
+
     iverilog = find_iverilog()
     if iverilog is None:
         print("ERROR: iverilog not found on PATH or in C:\\iverilog\\bin", file=sys.stderr)

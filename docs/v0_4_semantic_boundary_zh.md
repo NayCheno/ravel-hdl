@@ -273,8 +273,9 @@ make docker-evidence     # Docker 内收集
 
 | 阶段 | 状态 |
 |---|---|
-| sim smoke test runner infrastructure | v0.4 引入框架骨架 |
-| Icarus / Verilator 仿真 | 延迟至 v0.4 后续迭代 |
+| sim smoke test runner infrastructure | v0.4 已引入 |
+| Icarus 仿真 | v0.4 已支持 hand-written testbench smoke（`make sim-smoke` / `make docker-sim-smoke`） |
+| Verilator 仿真 | 延迟至 v0.5+；当前 Verilator 仅作为 lint evidence |
 | formal proof（Yosys-smtbmc / SymbiYosys） | 延迟至 v0.5+ |
 
 sim evidence 的初始目标：

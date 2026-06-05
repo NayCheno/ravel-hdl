@@ -217,7 +217,7 @@ ravel emit-sv --trace-comments <file.rvl>
 |---|---|---|---|
 | `build/evidence/iverilog.jsonl` | JSONL | — | Icarus Verilog `--lint-only` 逐 gate 结果 |
 | `build/evidence/verilator.jsonl` | JSONL | — | Verilator `--lint-only` 逐 gate 结果 |
-| `build/evidence/summary.json` | JSON | `ravel.evidence.summary.v1` | 摘要：gate 总数、各工具通过数、全部通过标志 |
+| `build/evidence/summary.json` | JSON | `ravel.evidence.summary.v2` | lint + sim 摘要和 known exceptions |
 
 v0.4 lint 证据基线（33 gates）：
 
@@ -238,6 +238,7 @@ make docker-sim-smoke   # Docker 内冒烟仿真
 | 产物 | 格式 | 说明 |
 |---|---|---|
 | `build/evidence/sim_smoke.jsonl` | JSONL | 逐 gate 仿真冒烟结果（`run_ok` 字段） |
+| `build/evidence/sim_summary.json` | JSON | 仿真冒烟摘要（`ravel.sim_smoke.summary.v1`） |
 
 仿真冒烟流程：
 
@@ -254,11 +255,17 @@ make docker-sim-smoke   # Docker 内冒烟仿真
 | 字段 | 类型 | 说明 |
 |---|---|---|
 | `schema` | string | `"ravel.evidence.summary.v2"` |
-| `total_gates` | integer | 门控总数 |
-| `iverilog_ok` | integer | Icarus 通过数 |
-| `verilator_ok` | integer | Verilator 通过数 |
-| `sim_smoke_ok` | integer | **v0.4 新增**：仿真冒烟通过数 |
-| `sim_smoke_total` | integer | **v0.4 新增**：仿真冒烟覆盖 gate 数 |
+| `lint.total_gates` | integer | lint 覆盖门控总数 |
+| `lint.iverilog_ok` | integer | Icarus 通过数 |
+| `lint.verilator_ok` | integer | Verilator 通过数 |
+| `lint.all_ok` | boolean | lint 全部通过标志 |
+| `sim.total_gates` | integer | sim-smoke JSONL 总行数 |
+| `sim.total_testbenches` | integer | 实际有 testbench 的 gate 数 |
+| `sim.ok` | integer | **v0.4 新增**：仿真冒烟通过数 |
+| `sim.failed` | integer | **v0.4 新增**：仿真冒烟失败数 |
+| `sim.skipped_gates` | integer | **v0.4 新增**：无 testbench 跳过数 |
+| `sim.all_ok` | boolean | 所有实际 testbench 通过标志 |
+| `known_exceptions` | array | lint/sim 已知失败或例外列表 |
 | `all_ok` | boolean | lint + sim 全部通过标志 |
 
 v1 schema（`ravel.evidence.summary.v1`，仅 `total_gates`/`iverilog_ok`/`verilator_ok`/`all_ok`）保持向后兼容读取。
@@ -438,6 +445,7 @@ make sim-smoke          # simulation smoke（Icarus vvp）
 1. 对所有 current gates 发射 SV
 2. 使用 Icarus Verilog 编译并执行最小仿真冒烟
 3. 输出 `build/evidence/sim_smoke.jsonl`
+4. 更新 `build/evidence/sim_summary.json` 和 `build/evidence/summary.json`
 
 ### 8.3 产物覆盖检查
 

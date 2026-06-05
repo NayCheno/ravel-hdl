@@ -249,6 +249,7 @@
     "scripts/check_current_gate_artifacts.py",
     "scripts/llm_repair_loop.py",
     "scripts/run_benchmarks.py",
+    "scripts/summarize_evidence.py",
     "scripts/sv_lint_current_gates.py",
     "scripts/sv_sim_current_gates.py",
     "tests/README.md",
@@ -617,5 +618,5 @@
     "tests/sim/sync_fifo_tb.sv",
     "uv.lock"
   ],
-  "count": 616
+  "count": 617
 }

@@ -41,12 +41,21 @@ class EvidenceGateTest(unittest.TestCase):
             self.skipTest("evidence not yet generated")
         summary = json.loads(summary_path.read_text(encoding="utf-8"))
         iver_rows = [json.loads(l) for l in iver_path.read_text(encoding="utf-8").splitlines() if l.strip()]
-        self.assertEqual(summary.get("schema"), "ravel.evidence.summary.v1",
+        if summary.get("schema") == "ravel.evidence.summary.v1":
+            self.skipTest("stale v1 evidence summary; rerun make evidence")
+        self.assertEqual(summary.get("schema"), "ravel.evidence.summary.v2",
             "summary.json must have schema field")
-        self.assertEqual(summary["total_gates"], len(iver_rows))
+        self.assertEqual(summary["lint"]["total_gates"], len(iver_rows))
         self.assertIsInstance(summary["all_ok"], bool)
-        self.assertGreaterEqual(summary["iverilog_ok"], 0)
-        self.assertGreaterEqual(summary["verilator_ok"], 0)
+        self.assertGreaterEqual(summary["lint"]["iverilog_ok"], 0)
+        self.assertGreaterEqual(summary["lint"]["verilator_ok"], 0)
+        self.assertIn("sim", summary)
+        self.assertIn("known_exceptions", summary)
+
+    def test_makefile_uses_v2_summary_script(self) -> None:
+        makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+        self.assertIn("scripts/summarize_evidence.py", makefile)
+        self.assertNotIn("ravel.evidence.summary.v1", makefile)
 
 
 if __name__ == "__main__":
