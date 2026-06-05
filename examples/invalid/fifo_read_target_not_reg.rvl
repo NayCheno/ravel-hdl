@@ -1,0 +1,20 @@
+//! FIFO reading sync_mem data directly into an output port (must be a register).
+module FifoReadTargetNotReg {
+  input clk: clock;
+  input rst: reset;
+
+  stream in: input ready_valid<u32>;
+  stream out: output ready_valid<u32>;
+  output y: u32;
+
+  memory data: sync_mem<u32, depth=4, read_latency=1, ports=1>;
+
+  seq on rising(clk) reset rst {
+    read data[0] -> y;
+  }
+
+  drive in.ready = 1;
+  drive out.valid = 1;
+  drive out.data = 0;
+  drive y = 0;
+}

@@ -1,0 +1,25 @@
+{
+  "task_id": "repair-fifo-read-target-not-reg",
+  "spec": "Generate a RavelHDL module with a sync memory and a memory read that targets a non-register symbol.",
+  "initial_source": "module FifoReadBadTarget {\n  input clk: clock;\n  input rst: reset;\n  input addr: u2;\n  input data_in: u8;\n  output y: u8;\n  sync_mem<u8, depth=4, read_latency=1, ports=1> ram;\n  seq on rising(clk) reset rst {\n    ram.write(addr, data_in);\n    ram.read(addr) -> y;\n  }\n}\n",
+  "model_response": "The memory read target `y` must be a register, not an output wire. Change to `reg y: u8 reset 0;` and add `drive out = y;`.",
+  "diagnostics_json": {
+    "diagnostics": [
+      {
+        "code": "RVL0806",
+        "hint": "Read sync memory data into a declared `reg`.",
+        "message": "memory read target `y` is not a register",
+        "severity": "Error",
+        "span": {
+          "column": 1,
+          "end": 0,
+          "file": "examples/invalid/fifo_read_target_not_reg.rvl",
+          "line": 13,
+          "start": 0
+        }
+      }
+    ],
+    "ok": false,
+    "phase": "check"
+  }
+}

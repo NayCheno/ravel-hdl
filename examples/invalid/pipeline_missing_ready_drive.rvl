@@ -1,0 +1,10 @@
+//! Pipeline stage missing drive of out.valid stream field.
+module PipelineMissingReadyDrive {
+  stream in: input ready_valid<u8>;
+  stream out: output ready_valid<u8>;
+
+  reg stage_data: u8 reset 0;
+
+  drive in.ready = 1;
+  drive out.data = stage_data;
+}

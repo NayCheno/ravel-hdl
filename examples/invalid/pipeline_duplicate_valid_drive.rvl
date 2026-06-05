@@ -1,0 +1,10 @@
+//! Pipeline stage with duplicate drive of in.ready stream field.
+module PipelineDuplicateValidDrive {
+  stream in: input ready_valid<u8>;
+  stream out: output ready_valid<u8>;
+
+  drive in.ready = 1;
+  drive in.ready = 0;
+  drive out.valid = 1;
+  drive out.data = 0;
+}

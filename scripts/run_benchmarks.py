@@ -239,24 +239,23 @@ def _find_linter(tool: str) -> bool:
 # ── benchmark row builders ─────────────────────────────────────────
 
 
-def _base_row(task: dict[str, str]) -> dict[str, object]:
+def _base_row(task: dict[str, str], schema: str = "v1") -> dict[str, object]:
+    schema_ver = "ravel.benchmark.result.v2" if schema == "v2" else "ravel.benchmark.result.v1"
     return {
-        "schema": "ravel.benchmark.result.v1",
+        "schema": schema_ver,
         "task_id": task["task_id"],
         "category": task.get("category", ""),
         "name": task.get("name", ""),
         "target": task.get("target", "ravel"),
     }
 
-
-def _todo_row(task: dict[str, str]) -> dict[str, object]:
-    row = _base_row(task)
+def _todo_row(task: dict[str, str], schema: str = "v1") -> dict[str, object]:
+    row = _base_row(task, schema)
     row["status"] = "todo"
     return row
 
-
-def _check_row(task: dict[str, str]) -> dict[str, object]:
-    row = _base_row(task)
+def _check_row(task: dict[str, str], schema: str = "v1") -> dict[str, object]:
+    row = _base_row(task, schema)
     source_path = task.get("source_path", "").strip()
 
     if not source_path:
@@ -294,8 +293,9 @@ def _live_generate_and_check(
     repair_rounds: int = 0,
     lint_sv: bool = False,
     lint_tool: str = "verilator",
-) -> dict[str, object]:
-    row = _base_row(task)
+    schema: str = "v1",
+ ) -> dict[str, object]:
+    row = _base_row(task, schema)
     target = task.get("target", "ravel")
     description = task.get("description", task.get("name", ""))
     t0 = time.monotonic()
@@ -421,6 +421,8 @@ def _live_generate_and_check(
 def _parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description="RavelHDL cold-start benchmark runner")
     p.add_argument("--mode", choices=["todo", "check", "live"], default="todo")
+    p.add_argument("--schema", choices=["v1", "v2"], default="v1",
+                   help="Benchmark schema version (v2 adds parse/emit/lint/sim fields)")
     p.add_argument("--target", choices=["ravel", "systemverilog"], default=None)
     p.add_argument("--tasks", type=Path, default=None,
                    help="Path to custom tasks CSV (default: benchmarks/seed_tasks.csv)")
@@ -459,9 +461,9 @@ def main() -> None:
     rows: list[dict[str, object]] = []
 
     if args.mode == "todo":
-        rows = [_todo_row(t) for t in tasks]
+        rows = [_todo_row(t, args.schema) for t in tasks]
     elif args.mode == "check":
-        rows = [_check_row(t) for t in tasks]
+        rows = [_check_row(t, args.schema) for t in tasks]
     elif args.mode == "live":
         config = ProviderConfig.from_env_or_config(args.config)
         if not config.configured:
@@ -473,6 +475,7 @@ def main() -> None:
                 repair_rounds=args.repair_rounds,
                 lint_sv=args.lint is not None,
                 lint_tool=args.lint or "verilator",
+                schema=args.schema,
             )
             rows.append(row)
             line = json.dumps(row, sort_keys=True)
