@@ -252,6 +252,7 @@
     "scripts/analyze_results.py",
     "scripts/check_current_gate_artifacts.py",
     "scripts/llm_repair_loop.py",
+    "scripts/render_example_status_tables.py",
     "scripts/run_benchmarks.py",
     "scripts/summarize_evidence.py",
     "scripts/sv_lint_current_gates.py",
@@ -615,6 +616,7 @@
     "tests/python/test_project_status.py",
     "tests/python/test_readme_status.py",
     "tests/python/test_release_status.py",
+    "tests/python/test_render_example_status_tables.py",
     "tests/python/test_run_benchmarks.py",
     "tests/python/test_sv_lint_jsonl.py",
     "tests/python/test_toolchain_doc.py",
@@ -624,5 +626,5 @@
     "tests/sim/sync_fifo_tb.sv",
     "uv.lock"
   ],
-  "count": 623
+  "count": 625
 }
