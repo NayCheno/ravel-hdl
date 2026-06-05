@@ -78,7 +78,9 @@ Phase 1：parser / AST hardening。
 
 - 为当前 MVP 语法补 parser unit tests。
 - 为 `ast-json examples/counter.rvl` 补 CLI 验证。
-- 继续约束 advanced syntax；ready/valid pipeline/FIFO 仍作为 unsupported target 测试记录。
+- 继续约束 advanced syntax；full pipeline / full FIFO 仍作为 unsupported target
+  测试记录，`ready_valid_pipeline.rvl` 和 `sync_fifo.rvl` 的 limited scope 以
+  `examples/status.json` 为准。
 
 Phase 2：checker hardening。
 
@@ -89,7 +91,7 @@ Phase 2：checker hardening。
 Phase 3：SystemVerilog emitter hardening。
 
 - 把 `examples/counter.rvl` 到 `tests/golden/counter.sv` 做成自动 golden test。
- 明确 `saturating_add`、`ready_valid_pass`、`ready_valid_fire`、`ready_valid_when`、`ready_valid_register_slice`、`ready_valid_two_slot_buffer`、`ready_valid_fifo4_register_seed`、`seq_when_else`、`seq_when_else_memory`、`seq_else_if`、`nested_seq_when`、`deep_nested_seq_when`、`nested_sync_memory`、`fsm_minimal`、`fsm_memory`、`fsm_memory_guarded`、`single_port_mem`、`guarded_sync_memory`、`dual_port_mem`、`read_method_sugar`、`fsm_arbiter_match_seed`、`fsm_priority_arbiter_2`、`fsm_round_robin_arbiter_2` 和 `memory_accumulator_seed` 已是 limited gates，但不能带动 pipeline、memory-backed/full FIFO、memory accumulator 或 arbiter-scale FSM 等 advanced examples 自动毕业。
+ 明确 `saturating_add`、`ready_valid_pass`、`ready_valid_fire`、`ready_valid_when`、`ready_valid_register_slice`、`ready_valid_two_slot_buffer`、`ready_valid_fifo4_register_seed`、`ready_valid_pipeline`、`seq_when_else`、`seq_when_else_memory`、`seq_else_if`、`nested_seq_when`、`deep_nested_seq_when`、`nested_sync_memory`、`fsm_minimal`、`fsm_memory`、`fsm_memory_guarded`、`single_port_mem`、`guarded_sync_memory`、`dual_port_mem`、`read_method_sugar`、`sync_fifo`、`fsm_arbiter_match_seed`、`fsm_priority_arbiter_2`、`fsm_round_robin_arbiter_2` 和 `memory_accumulator_seed` 已是 limited gates，但不能带动 full pipeline、full FIFO、memory accumulator 或 arbiter-scale FSM 等 advanced examples 自动毕业。
 - `wire` / `comb` 已冻结为 limited seed surface；`assert` 目前支持 property-parsing SVA immediate assertion lowering，不可 parse 的 property（如 `never` 关键字）保留 comment fallback。对应 emitter golden 已锁定当前输出契约，但不能暗示完整的 formal assertion 或 SVA property language 支持。
 
 ## Benchmark / Evaluation Scale

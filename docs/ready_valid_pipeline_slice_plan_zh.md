@@ -2,8 +2,9 @@
 
 更新时间：2026-06-04。
 
-本文冻结 `examples/ready_valid_pipeline.rvl` 的后续拆分方式。当前
-`pipeline` / `stage` / `valid(stage)` 仍是 advanced design target，不是 current
+本文冻结 `examples/ready_valid_pipeline.rvl` 的拆分方式。v0.4 已将该 example
+作为单级显式 register ready/valid pipeline limited gate 毕业；`pipeline` /
+`stage` / `valid(stage)` surface 仍是 advanced design target，不是 current
 compiler support。
 
 ## Current Status
@@ -41,7 +42,7 @@ pipeline surface”，同时不把 pipeline 语法升为 supported。
 
 ## Later Vertical Slice Checklist
 
-真正实现 pipeline primitive 前，必须用一个独立 PR 同时覆盖：
+真正实现 full pipeline primitive 前，必须用一个独立 PR 同时覆盖：
 
 - grammar：只接受一个最小 block shape，例如 `pipeline { stage s0 { ... } }`；
 - AST/parser：保留 stage order、optional guard 和 stage statements；
@@ -64,8 +65,8 @@ pipeline surface”，同时不把 pipeline 语法升为 supported。
 
 ## Graduation Rule
 
-`examples/ready_valid_pipeline.rvl` 只有在以下条件全部满足时才能从
-`advanced_design_target` 升为 current gate：
+`examples/ready_valid_pipeline.rvl` 已在 v0.4 以 limited scope 满足以下
+graduation 条件。后续 full pipeline / stage syntax 必须重新满足同等条件：
 
 - parser/checker/emitter/formatter 全部支持该 example 中实际使用的 syntax；
 - `cargo run -p ravel-cli -- check examples/ready_valid_pipeline.rvl` 通过；

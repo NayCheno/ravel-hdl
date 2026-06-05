@@ -18,9 +18,11 @@ Phase 6 开始前，当前支持能力仍以 `docs/project_status_zh.md` 为准�
   single-entry register slice gate 和 two-slot explicit-register buffer gate；
 - `ast-json` 仍暴露 raw RHS string，但 checker / emitter 已有 parsed RHS
   expression 小切片；
-- `examples/fsm_arbiter.rvl`、`examples/ready_valid_pipeline.rvl`、
-  `examples/sync_fifo.rvl`、`examples/memory_accumulator.rvl` 等 advanced
-  examples 仍是 design targets；`examples/ready_valid_pass.rvl`、
+- `examples/fsm_arbiter.rvl` 和 `examples/memory_accumulator.rvl` 仍是
+  advanced design targets；`examples/ready_valid_pipeline.rvl` 已是单级显式
+  register pipeline limited gate，`examples/sync_fifo.rvl` 已是固定深度
+  memory-backed FIFO limited gate；full pipeline / arbitrary-depth FIFO 仍是
+  design targets；`examples/ready_valid_pass.rvl`、
   `examples/ready_valid_fire.rvl`、`examples/ready_valid_when.rvl`、
   `examples/ready_valid_register_slice.rvl` 和
   `examples/ready_valid_two_slot_buffer.rvl` 是当前 limited ready/valid /

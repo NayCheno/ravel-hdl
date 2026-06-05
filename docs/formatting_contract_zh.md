@@ -23,7 +23,10 @@ formatter 的输入应是 parser 已经接受的 AST：
   numeric depth 后会输出为 `depth=N`。这不代表 general constant folding、
   前向引用、`log2ceil` 或 SystemVerilog parameter/localparam support。
 
-formatter 不负责接受 parser 不支持的 surface syntax。`ready_valid_pipeline.rvl`、`sync_fifo.rvl`、`memory_accumulator.rvl` 等 advanced examples 不是 Phase 4 初始 formatter gate。
+formatter 不负责接受 parser 不支持的 surface syntax。Phase 4 初始 contract
+早于 `ready_valid_pipeline.rvl` 和 `sync_fifo.rvl` 的 v0.4 limited-gate 毕业；
+当前 formatter gate 状态以 `examples/status.json` 为准，完整 pipeline/FIFO
+surface 和 `memory_accumulator.rvl` 仍不是 Phase 4 初始范围。
 
 ## 全局格式
 

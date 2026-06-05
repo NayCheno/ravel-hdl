@@ -8,9 +8,12 @@
 > `docs/v0_4_release_status_zh.md` 为准。后续 `sync_fifo.rvl` 与
 > `ready_valid_pipeline.rvl` 已从 advanced target 毕业为 limited current gate。
 
-## Historical Current Gates (31 gates)
+## Historical Current Gates
 
-All 31 current gates (phase0_mvp_gate + limited_current_gate) pass `make validate`.
+The historical current gates (phase0_mvp_gate + limited_current_gate) passed
+`make validate`. This section intentionally keeps the old qualitative baseline
+without repeating obsolete pass-count fractions; current evidence counts are
+owned by `docs/v0_4_release_status_zh.md`.
 
 ### Known lint exceptions (pre-existing, not regressions):
 
@@ -21,14 +24,14 @@ All 31 current gates (phase0_mvp_gate + limited_current_gate) pass `make validat
 
 Both are protocol-level syntax gaps, not compiler bugs.
 
-## Historical Advanced Targets (4 gates)
+## Historical Pre-v0.4 Design Targets
 
-| Example | Status | Blocker |
+| Example | Historical role | Blocker |
 |---|---|---|
-| `sync_fifo.rvl` | advanced | Expression-level memory read `ram.read(addr)` unsupported; param arithmetic needed |
-| `ready_valid_pipeline.rvl` | advanced | `pipeline` syntax unsupported; needs rewrite with explicit FSM |
-| `memory_accumulator.rvl` | advanced | Expression-level `ram.read(addr)` unsupported; accumulator seed exists |
-| `fsm_arbiter.rvl` | advanced | N-request parameterized arbiter; 2-request seeds exist |
+| `sync_fifo.rvl` | pre-v0.4 design target | Expression-level memory read `ram.read(addr)` unsupported; param arithmetic needed |
+| `ready_valid_pipeline.rvl` | pre-v0.4 design target | `pipeline` syntax unsupported; needs rewrite with explicit FSM |
+| `memory_accumulator.rvl` | design target | Expression-level `ram.read(addr)` unsupported; accumulator seed exists |
+| `fsm_arbiter.rvl` | design target | N-request parameterized arbiter; 2-request seeds exist |
 
 ## Current v0.4 Status
 
@@ -41,8 +44,8 @@ Both are protocol-level syntax gaps, not compiler bugs.
 
 ## Evidence baseline
 
-- Historical `build/evidence/summary.json`: schema `ravel.evidence.summary.v1`, 31 gates
-- Icarus Verilog: 30/31 pass
-- Verilator: 30/31 pass
+- Historical `build/evidence/summary.json`: schema `ravel.evidence.summary.v1`
+- Icarus Verilog: one known lint exception in the historical baseline
+- Verilator: one known lint exception in the historical baseline
 - Docker image: `ravel-hdl-dev:ubuntu24.04`
 - `make docker-validate` passes

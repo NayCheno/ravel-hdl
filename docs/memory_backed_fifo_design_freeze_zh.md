@@ -5,8 +5,9 @@
 
 ## 目标
 
-在实现 `examples/sync_fifo.rvl` 之前，冻结 memory-backed FIFO 的微架构语义边界。
-当前 `sync_fifo` 仍是 `advanced_design_target`，不是 current compiler gate。
+本文最初用于在实现 `examples/sync_fifo.rvl` 之前冻结 memory-backed FIFO 的
+微架构语义边界。v0.4 已将固定 depth=4 的 `sync_fifo.rvl` 毕业为
+`limited_current_gate`；本文仍用于记录 full/arbitrary-depth FIFO 的后续边界。
 
 本文档定义的 design freeze 覆盖以下具体实现后的 FIFO 行为，与
 `examples/ready_valid_two_slot_buffer.rvl`（显式寄存器）的 registered buffer gate
@@ -308,8 +309,9 @@ uv run python -m unittest tests.python.test_file_list tests.python.test_project_
 
 ### Subtask 7：Graduation review
 
-当以上所有 subtask 完成且 FIFO 每项设计决策均已实现，`examples/sync_fifo.rvl`
-才能从 `advanced_design_target` 升为 `limited_current_gate`。
+当以上所有 subtask 完成且 FIFO 每项设计决策均已实现，full/arbitrary-depth
+FIFO 才能从 future target 升为 current gate。固定 depth=4 的
+`examples/sync_fifo.rvl` 已在 v0.4 作为 limited gate 毕业。
 
 Graduation 后的 follow-up 方向（不在当前范围内）：
 

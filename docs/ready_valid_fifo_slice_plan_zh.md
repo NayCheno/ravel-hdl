@@ -119,7 +119,7 @@ liveness 或 scheduling。
     `examples/sync_fifo.rvl`）。
 
 每一步都必须独立更新 grammar/AST/parser/checker/emitter/formatter/CLI/golden/tests/docs；
-不能因为某个前置 slice 通过就把 `examples/sync_fifo.rvl` 加入 validation gate。
+不能因为某个前置 slice 通过就把 full/arbitrary-depth FIFO 写成 current gate。
 
 ## Single-Entry Register Slice Decision
 
@@ -158,8 +158,8 @@ route：每个 register 一个 next-state assignment，用 expression 表达 pri
   `tests/README.md` 同步。
 
 该 gate 不支持 memory、multi-entry FIFO、two-port RAM、pipeline/stage syntax 或
-same-register branch merge analysis；`examples/sync_fifo.rvl` 仍不是 current
-support。
+same-register branch merge analysis；v0.4 后续毕业的 `examples/sync_fifo.rvl`
+属于独立 fixed-depth memory-backed FIFO gate。
 
 ## Fixed-Depth FIFO-Like Buffer Boundary
 

@@ -1168,8 +1168,8 @@ make validate
 - `tests/golden/check_ready_valid_pass.json` 和
   `tests/golden/ast_ready_valid_pass.json` 锁定 JSON contracts。
 - CLI tests 覆盖 check/emit/format；diagnostics JSON tests 覆盖 `RVL070x`。
-- advanced `ready_valid_pipeline.rvl` / `sync_fifo.rvl` 仍作为 unsupported parse
-  diagnostics，不升级为 pass gate。
+- 该条目记录历史 Phase 4 状态；`ready_valid_pipeline.rvl` / `sync_fifo.rvl`
+  后续已在 v0.4 以 limited scope 毕业，完整 pipeline/FIFO 仍不在该条目范围。
 - project status、grammar、AST JSON schema、diagnostics taxonomy 和 ready/valid
   slice plan 同步当前 limited support。
 
@@ -1263,7 +1263,8 @@ make validate
   `tests/golden/format_single_port_mem.rvl` 锁定输出。
 - checker unit tests 覆盖 `RVL0801`-`RVL0807`。
 - CLI JSON golden 覆盖 `examples/invalid/bad_sync_memory.rvl`。
-- `memory_accumulator.rvl`、`sync_fifo.rvl` 仍作为 unsupported advanced targets。
+- `memory_accumulator.rvl` 仍作为 unsupported advanced target；`sync_fifo.rvl`
+  后续已在 v0.4 以固定深度 memory-backed FIFO limited scope 毕业。
 
 验证：
 

@@ -13,6 +13,18 @@ EXAMPLE_STATUS = ROOT / "examples" / "status.json"
 V0_3_STATUS = ROOT / "docs" / "v0_3_release_status_zh.md"
 V0_4_STATUS = ROOT / "docs" / "v0_4_release_status_zh.md"
 MAKEFILE = ROOT / "Makefile"
+DOCS = ROOT / "docs"
+
+STALE_STATUS_PHRASES = [
+    "本文把当前仍处于 `advanced_design_target` 的四个顶层 examples",
+    "`examples/ready_valid_pipeline.rvl` 仍是 `advanced_design_target`",
+    "`examples/sync_fifo.rvl` 仍是 `advanced_design_target`",
+    "`examples/sync_fifo.rvl` 继续是 `advanced_design_target`",
+    "`examples/sync_fifo.rvl` 仍不是 current",
+    "advanced `ready_valid_pipeline.rvl` / `sync_fifo.rvl` 仍作为 unsupported",
+    "`memory_accumulator.rvl`、`sync_fifo.rvl` 仍作为 unsupported advanced targets",
+    "`sync_fifo` 仍是 `advanced_design_target`",
+]
 
 
 def _load_example_entries() -> list[dict]:
@@ -180,6 +192,26 @@ class ReleaseStatusConsistencyTest(unittest.TestCase):
                     wrongly.discard(example)
         self.assertEqual(wrongly, set(),
                          f"Current gates in v0.4 advanced section: {sorted(wrongly)}")
+
+    def test_v04_docs_do_not_use_stale_lint_gate_count(self) -> None:
+        """A1: v0.4 docs must not retain the old 30/31 lint baseline."""
+        offenders: list[str] = []
+        for path in sorted(DOCS.glob("*.md")):
+            if "30/31" in path.read_text(encoding="utf-8"):
+                offenders.append(path.relative_to(ROOT).as_posix())
+
+        self.assertEqual(offenders, [], f"stale 30/31 evidence count in {offenders}")
+
+    def test_known_pipeline_fifo_status_phrases_are_not_stale(self) -> None:
+        """A1: graduated pipeline/FIFO gates must not be described as current advanced targets."""
+        offenders: list[tuple[str, str]] = []
+        for path in sorted(DOCS.glob("*.md")):
+            text = path.read_text(encoding="utf-8")
+            for phrase in STALE_STATUS_PHRASES:
+                if phrase in text:
+                    offenders.append((path.relative_to(ROOT).as_posix(), phrase))
+
+        self.assertEqual(offenders, [], f"stale gate status phrases: {offenders}")
 
 
 if __name__ == "__main__":

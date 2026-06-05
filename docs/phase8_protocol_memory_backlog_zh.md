@@ -2,11 +2,13 @@
 
 更新时间：2026-06-04。
 
-本文把当前仍处于 `advanced_design_target` 的四个顶层 examples 拆成后续
-issue-sized tasks：
+本文记录 Phase 8 对 protocol / memory / advanced FSM 顶层 examples 的拆分。
+其中 `ready_valid_pipeline.rvl` 和 `sync_fifo.rvl` 已在 v0.4 以 limited scope
+毕业；`memory_accumulator.rvl` 和 `fsm_arbiter.rvl` 仍是 advanced targets。
+后续 full pipeline / arbitrary-depth FIFO 继续拆成 issue-sized tasks：
 
-- `examples/ready_valid_pipeline.rvl`
-- `examples/sync_fifo.rvl`
+- full multi-stage pipeline（`examples/ready_valid_pipeline.rvl` 之外的 future surface）
+- full arbitrary-depth FIFO（`examples/sync_fifo.rvl` 之外的 future surface）
 - `examples/memory_accumulator.rvl`
 - `examples/fsm_arbiter.rvl`
 
@@ -19,9 +21,10 @@ advanced examples 提升为当前支持能力。
 进入本 backlog 前必须保持：
 
 - `make validate` 和 `make docker-validate` 在当前 baseline 通过；
-- `examples/status.json` 仍把 pipeline、FIFO、memory accumulator 和
-  arbiter-scale FSM 标为 `advanced_design_target`；small register-slice gates
-  不自动毕业 full FIFO；
+- `examples/status.json` 把 `ready_valid_pipeline.rvl` 和 `sync_fifo.rvl`
+  标为 limited gates，把 `memory_accumulator.rvl` 和 `fsm_arbiter.rvl`
+  标为 `advanced_design_target`；small register-slice / fixed-depth gates
+  不自动毕业 full FIFO 或 full pipeline；
 - current limited gates 的 check / emit-sv / format / ast-json / diagnostics
   goldens 继续从 `examples/status.json` 派生；
 - 不引入 CIRCT/MLIR、Verilator 或 Yosys 作为必需 gate；
@@ -29,8 +32,8 @@ advanced examples 提升为当前支持能力。
 
 ## Non-Goals
 
-- 不直接把 `examples/ready_valid_pipeline.rvl` 整体毕业为 compiler gate。
-- 不直接把 `examples/sync_fifo.rvl` 整体毕业为 compiler gate。
+- 不把单级 `examples/ready_valid_pipeline.rvl` 夸大为 full pipeline support。
+- 不把固定深度 `examples/sync_fifo.rvl` 夸大为 full FIFO support。
 - 不直接把 `examples/memory_accumulator.rvl` 整体毕业为 compiler gate。
 - 不直接把 `examples/fsm_arbiter.rvl` 整体毕业为 compiler gate。
 - 不在第一批切片中实现 scheduling/liveness/QoR 分析。
@@ -75,8 +78,8 @@ git diff --check
 验收：
 
 - 有明确 grammar / AST / checker / emitter / formatter / CLI/golden checklist。
-- `examples/ready_valid_pipeline.rvl` 仍保持 advanced design target，直到全部 gate
-  和文档完成。
+- v0.4 已将 `examples/ready_valid_pipeline.rvl` 作为单级 explicit-register
+  limited gate 毕业；full pipeline syntax 仍需单独 checklist。
 - 第一实现切片小到一个 PR 可 review，且不会自动毕业 FIFO。
 - `docs/ready_valid_pipeline_slice_plan_zh.md` 记录 first diagnostic slice、
   later vertical checklist、non-goals 和 graduation rule。
@@ -101,8 +104,9 @@ uv run python -m unittest tests.python.test_file_list
 
 验收：
 
-- FIFO 后续实现顺序不依赖一次性支持整个 example。
-- `examples/sync_fifo.rvl` 继续不作为 current pass gate。
+- FIFO 后续实现顺序不依赖一次性支持 full/arbitrary-depth FIFO。
+- `examples/sync_fifo.rvl` 后续已作为 fixed-depth limited gate 进入 current
+  pass gate；full FIFO 仍需独立 graduation。
 - 每个后续实现条目都能绑定单独 diagnostics/golden tests。
 - `docs/ready_valid_fifo_slice_plan_zh.md` 记录 first implementation slice、
   follow-up order、non-goals 和 graduation rule。
@@ -186,7 +190,8 @@ uv run python -m unittest tests.python.test_file_list
 - `docs/ready_valid_fifo_slice_plan_zh.md` 有 single-entry register slice 决策、
   non-goals、主要阻塞点和 future gate checklist；后续 P8E-10 已把该小 slice
   作为 limited current gate 落地。
-- `examples/sync_fifo.rvl` 仍不是 current validation gate。
+- v0.4 后续只毕业 fixed-depth `examples/sync_fifo.rvl`；larger FIFO 仍需单独
+  grammar/parser/checker/emitter/formatter/CLI/golden/docs。
 - 后续 larger FIFO 实现必须单独补齐 grammar/parser/checker/emitter/formatter/CLI/golden/docs。
 
 验证：
@@ -271,8 +276,8 @@ git diff --check
 
 - `docs/ready_valid_fifo_slice_plan_zh.md` 有 fixed-depth FIFO-like first gate 的
   state model、non-goals、expected tests 和 graduation boundary。
-- `examples/sync_fifo.rvl` 仍是 advanced design target；fixed-depth small gate
-  不自动允许 `ports=2` 或 expression-level memory read。
+- 当时 fixed-depth small gate 不自动允许 `ports=2` 或 expression-level memory
+  read；v0.4 后续只毕业 fixed-depth `sync_fifo.rvl`，full FIFO 仍是 future。
 - 后续 P8E-11 已作为独立 implementation issue 落地，未同时设计 two-port memory
   或 full FIFO correctness。
 
@@ -303,8 +308,9 @@ git diff --check
   port-count、operation、collision、diagnostics 和 non-goals 边界。
 - 后续 implementation issue 可以独立覆盖 checker/emitter/golden tests，不需要
   同时支持 `data.read(...)` 或 full FIFO。
-- `examples/sync_fifo.rvl` 仍首先作为 advanced target 留在 diagnostics/golden
-  contract 中，直到 memory read surface 和 FIFO semantics 也完成。
+- 当时 `examples/sync_fifo.rvl` 先留在 diagnostics/golden contract 中；v0.4
+  后续毕业 fixed-depth gate，read-side method surface 和 full FIFO semantics
+  仍需后续实现。
 
 验证：
 
@@ -387,9 +393,8 @@ git diff --check
 - parser unit tests 覆盖 module-scope param declaration。
 - parser 拒绝 expression-valued param value；当前仅接受 decimal literal。
 - formatter crate-local test 覆盖 canonical param declaration 输出。
-- `examples/sync_fifo.rvl` 仍是 `advanced_design_target`，其 unsupported
-  diagnostic 已越过 `param DEPTH` 阻塞并推进到 parameterized/two-port memory
-  declaration；`examples/status.json` 不变。
+- 该历史切片当时没有改变 `examples/status.json`；`sync_fifo.rvl` 的 diagnostic
+  已越过 `param DEPTH` 阻塞并推进到 parameterized/two-port memory declaration。
 
 验证：
 
@@ -470,7 +475,8 @@ git diff --check
 
 验收：
 
-- `examples/ready_valid_pipeline.rvl` 仍是 `advanced_design_target`。
+- 该历史切片当时保持 `examples/ready_valid_pipeline.rvl` 为 future surface；
+  v0.4 后续以 explicit-register rewrite 毕业为 limited gate。
 - repair harness 可以区分 unsupported pipeline surface 和 generic bad-line parse error。
 - `RVL0005` 纳入 parser diagnostics taxonomy。
 
@@ -495,7 +501,7 @@ git diff --check
 - 不支持 parameter expression、前向引用、general params as signal symbols、SV
   parameter/localparam emission、two-port memory、FIFO 或 method-call memory
   semantics。
-- `examples/sync_fifo.rvl` 继续是 `advanced_design_target`；它现在会越过
+- 该历史切片当时未毕业 `examples/sync_fifo.rvl`；它现在会越过
   `depth=DEPTH`，后续 P8E-07 会越过 `data.write(...)`，P8E-08 会越过
   RHS expression 中的 `DEPTH`，并在 checker phase 首先报告 two-port memory
   `RVL0801`。
@@ -571,8 +577,8 @@ git diff --check
 - checker unit test 覆盖 `.write` sugar no-diagnostics。
 - formatter unit test 覆盖 `.write` sugar canonicalizes to core-style write。
 - emitter snapshot-like test 覆盖 `.write` sugar lowers to existing memory write SV。
-- `examples/sync_fifo.rvl` 仍是 advanced target；其 JSON payload 进入 checker
-  phase 并首先报告 `ports=2` 的 `RVL0801`。
+- 该历史切片当时让 `examples/sync_fifo.rvl` 的 JSON payload 进入 checker
+  phase 并首先报告 `ports=2` 的 `RVL0801`；v0.4 后续已毕业 fixed-depth gate。
 
 验证：
 
@@ -606,8 +612,8 @@ git diff --check
 - checker unit test 覆盖 accepted decimal-param comparison。
 - checker unit test 覆盖 decimal-param comparison overflow 使用 `RVL0610`。
 - emitter snapshot-like test 覆盖 param RHS lower 为 literal。
-- `examples/sync_fifo.rvl` unsupported JSON payload 不再包含 `DEPTH` undeclared
-  diagnostic；它仍首先报告 `ports=2` 的 `RVL0801`，并继续报告
+- 该历史 unsupported JSON payload 不再包含 `DEPTH` undeclared diagnostic；
+  当时首先报告 `ports=2` 的 `RVL0801`，并继续报告
   expression-level `data.read(...)` 的 `RVL0605`。
 
 验证：
@@ -672,7 +678,7 @@ git diff --check
 - `cargo run -p ravel-cli -- check examples/ready_valid_register_slice.rvl` 通过。
 - `emit-sv`、`ast-json` 和 `format` goldens 进入 current-gate dynamic tests。
 - `make validate` 包含该 example 的 `check` 和 `emit-sv` gate。
-- `examples/sync_fifo.rvl` 仍是 advanced design target。
+- `examples/sync_fifo.rvl` 后续已在 v0.4 作为 fixed-depth limited gate 毕业。
 
 验证：
 
@@ -704,7 +710,7 @@ git diff --check
 - `cargo run -p ravel-cli -- check examples/ready_valid_two_slot_buffer.rvl` 通过。
 - `emit-sv`、`ast-json` 和 `format` goldens 进入 current-gate dynamic tests。
 - `make validate` 包含该 example 的 `check` 和 `emit-sv` gate。
-- `examples/sync_fifo.rvl` 仍是 advanced design target。
+- `examples/sync_fifo.rvl` 后续已在 v0.4 作为 fixed-depth limited gate 毕业。
 
 验证：
 
