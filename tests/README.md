@@ -109,6 +109,10 @@ AST JSON golden inventory is checked against the CLI `ast-json` golden tests
 and the path list in `docs/ast_json_schema.md`. Current gate artifact coverage
 also includes status-derived `trace-json`, `sv-trace-json`, and `typed-ast-json`
 goldens; `scripts/check_current_gate_artifacts.py` verifies the inventory.
+`tests/python/test_example_status.py` also audits those typed AST goldens so
+current-gate assignment, drive, and memory expression fields cannot fall back
+to `Raw`; assertion/property expression rawness remains a separate future
+policy item.
 
 Current `wire` / `comb` coverage proves only the limited seed surface: declared
 `assert` coverage proves parser/AST acceptance and SV comment preservation only;

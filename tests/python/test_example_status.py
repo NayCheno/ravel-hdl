@@ -125,6 +125,11 @@ def ast_json_golden_for(example_path: str) -> str:
     return f"tests/golden/ast_{stem}.json"
 
 
+def typed_ast_json_golden_for(example_path: str) -> str:
+    stem = Path(example_path).stem
+    return f"tests/golden/typed_ast_{stem}.json"
+
+
 def current_gate_ast_json_golden_paths() -> set[str]:
     goldens: set[str] = set()
     for entry in example_entries():
@@ -165,6 +170,14 @@ def checked_in_ast_json_golden_paths() -> set[str]:
         for path in (ROOT / "tests" / "golden").glob("ast_*.json")
         if path.is_file()
     }
+
+
+def current_gate_entries() -> list[dict[str, object]]:
+    return [
+        entry
+        for entry in example_entries()
+        if entry.get("status") in {"phase0_mvp_gate", "limited_current_gate"}
+    ]
 
 
 class ExampleStatusTest(unittest.TestCase):
@@ -400,6 +413,32 @@ class ExampleStatusTest(unittest.TestCase):
                 self.assertIn(f"`{golden}`", matrix)
             elif status == "advanced_design_target":
                 self.assertFalse((ROOT / golden).exists(), golden)
+
+    def test_current_gate_typed_ast_assignment_exprs_do_not_use_raw_fallback(self) -> None:
+        expression_sections = {
+            "assignments": ("rhs_expr_kind",),
+            "drives": ("lhs_expr_kind", "rhs_expr_kind"),
+            "memory_reads": ("addr_expr_kind",),
+            "memory_writes": ("addr_expr_kind", "data_expr_kind"),
+        }
+
+        for entry in current_gate_entries():
+            path = entry["path"]
+            assert isinstance(path, str)
+            golden = ROOT / typed_ast_json_golden_for(path)
+            self.assertTrue(golden.is_file(), golden.as_posix())
+            payload = json.loads(golden.read_text(encoding="utf-8"))
+
+            for section, kind_fields in expression_sections.items():
+                items = payload.get(section, [])
+                self.assertIsInstance(items, list, (path, section))
+                for index, item in enumerate(items):
+                    self.assertIsInstance(item, dict, (path, section, index))
+                    for field in kind_fields:
+                        self.assertIn(field, item, (path, section, index, field))
+                        value = item[field]
+                        self.assertIsInstance(value, str, (path, section, index, field))
+                        self.assertNotEqual(value, "Raw", (path, section, index, field))
 
 
 if __name__ == "__main__":
