@@ -25,13 +25,8 @@ pipeline 和 memory-backed/full FIFO examples 仍应作为 unsupported diagnosti
   `examples/seq_when_else.rvl`、`examples/seq_when_else_memory.rvl`、`examples/nested_seq_when.rvl`、
   `examples/deep_nested_seq_when.rvl` 和 `examples/nested_sync_memory.rvl` 是独立
   control-flow / memory gates，不升级 pipeline 或 memory-backed/full FIFO。
-- `examples/ready_valid_pipeline.rvl` 当前在 `pipeline latency ...` 行返回
-  parse-phase `RVL0005`；`examples/sync_fifo.rvl` 当前已越过
-  module-scope `param DEPTH: u32 = 16;` skeleton 和 constant-only
-  `depth=DEPTH` memory-depth reference，也已越过 `data.write(...)` statement
-  sugar，并已支持 `DEPTH` 在 comparison RHS 中作为 decimal-literal constant
-  reference；当前进入 checker phase，并首先在 `ports=2` 返回 `RVL0801`。
-  `data.read(...)` expression-level read 和 memory-backed/full FIFO 仍未支持。
+- `examples/ready_valid_pipeline.rvl` 已在 v0.4 毕业为 limited_current_gate（单级显式寄存器 pipeline，含 backpressure hold）。多级/可变深度 pipeline 仍是 advanced。
+- `examples/sync_fifo.rvl` 已在 v0.4 毕业为 limited_current_gate（固定深度 depth=4，two-port sync_mem）。完整任意深度 FIFO 仍是 advanced。
 - AST 已有 `StreamPort`，但只覆盖 `ready_valid<T>` stream port declaration。
 - checker 已注册 field-level symbols，并用 `RVL0701`-`RVL0706` 检查 unknown
   field、wrong direction/misplaced assignment、missing module-owned field drive、
@@ -150,6 +145,8 @@ foundation 之上接入 field-level symbols、checker 和 lowering 测试。
 - QoR hints；
 - simulation or synthesis gate；
 - CIRCT/MLIR backend。
+- 完整多级 pipeline（单级已毕业，多级仍是 non-goal）；
+- 任意深度 FIFO（固定 depth=4 已毕业，可变深度仍是 non-goal）。
 
 ## Implemented Tests
 
@@ -172,9 +169,10 @@ foundation 之上接入 field-level symbols、checker 和 lowering 测试。
   ready/valid fields、format/AST/SV/check goldens；
 - `docs/project_status_zh.md` update：只把该最小 slice 标为 supported，不宣传 FIFO/pipeline。
 
-## Graduation Rule
+## v0.4 毕业状态
 
-`examples/ready_valid_pipeline.rvl` 或 `examples/sync_fifo.rvl` 只有在对应
-pipeline / memory-backed full-FIFO 语义、SV golden 或 simulation gate、`docs/project_status_zh.md`
-更新和 diagnostics
-tests 都存在后，才能从 design target 升级为 current gate。
+`examples/ready_valid_pipeline.rvl`（单级 pipeline）和 `examples/sync_fifo.rvl`（固定深度 memory-backed FIFO，depth=4）已在 v0.4 从 advanced_design_target 毕业为 limited_current_gate。
+
+毕业不覆盖：多级 pipeline、任意深度 FIFO、pipeline stage scheduling、expression-level memory read、formal proof。
+
+这些 advanced 能力仍是 v0.5+ 目标，对应 example 保持 advanced_design_target 直到对应语义完整实现。
