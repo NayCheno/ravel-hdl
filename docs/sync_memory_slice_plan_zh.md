@@ -2,26 +2,31 @@
 
 更新时间：2026-06-04。
 
-本文记录 Phase 6 sync memory primitive 的第一垂直切片。当前已实现
-`memory ... sync_mem<..., depth=N, read_latency=1, ports=1>` 的 single-port
+本文记录 Phase 6 sync memory primitive 的第一垂直切片及 v0.4 limited two-port
+扩展。当前已实现
+`memory ... sync_mem<..., depth=N|PARAM, read_latency=1, ports=1|2>` 的
 read-first core syntax，并已用 `examples/single_port_mem.rvl` 和
 `examples/guarded_sync_memory.rvl`、`examples/seq_when_else_memory.rvl` 和
 `examples/nested_sync_memory.rvl`、`examples/fsm_memory_guarded.rvl` 锁定 flat seq、
 one-level guarded seq、one-level `when/else` branch、nested guarded seq 与
 guarded match branch 五种 gate；statement-level `ram.write(addr, data);`
-sugar 已作为 existing core write 的 frontend desugar 支持。
+sugar 和 statement-level `ram.read(addr) -> reg;` sugar 已作为 frontend desugar
+支持。`examples/dual_port_mem.rvl` 和 `examples/sync_fifo.rvl` 锁定 limited
+`ports=2` 使用边界。
 `examples/memory_accumulator.rvl` 当前仍是 design target，并已作为 unsupported
 diagnostics 测试锁定。
 
 ## 当前状态
 
 - 当前 parser / AST 接受 memory declaration、`write ram[addr] := data when en;`、
-  statement sugar `ram.write(addr, data);` 和 `read ram[addr] -> reg;`，并允许
+  statement sugar `ram.write(addr, data);`、`read ram[addr] -> reg;` 和
+  statement sugar `ram.read(addr) -> reg;`，并允许
   这些 memory statements 出现在当前一层 seq `when`、`when/else` guard 或 nested
   `when` guard 内。
 - 当前 checker 使用 `RVL0801`-`RVL0807` 检查 depth/latency/ports、operation
-  target、address width、write data、write enable、read target 和单端口重复
-  operation。
+  target、address width、write data、write enable、read target 和 per-port
+  duplicate operation。`ports=2` 是 limited gate，不表示完整 memory controller
+  或 collision policy。
 - 当前 emitter 生成 module-local unpacked array 和 `always_ff` read/write pattern。
 - 当前 formatter 支持 canonical rendering，并把 `.write` sugar 输出为 core-style
   `write ram[addr] := data;`。
@@ -70,7 +75,7 @@ frontend sugar 支持，并 canonicalize 为 `write ram[addr] := data;`。
 
 第一切片固定以下语义：
 
-- `ports=1` only；
+- `ports=1|2` only；`ports=2` 允许有限双端口 read/write pattern；
 - `read_latency=1` only；
 - synchronous read；
 - optional synchronous write；
@@ -112,7 +117,9 @@ Checker 最少需要：
 - write data expression type exact match；
 - write enable 是 `bit` / `bool` / `u1`；
 - read target 是 declared register，且遵守现有 seq single-assignment 规则；
-- 每个 memory 每个 seq block 最多一个 read 和一个 write，直到 port model 扩展。
+- `ports=1` 时每个 memory 每个 seq block 最多一个 read 和一个 write；
+- `ports=2` 时允许有限两个同类 operation，但不做 port role 命名、仲裁或
+  same-address collision diagnostic。
 
 建议 memory diagnostics 使用 `RVL0801`-`RVL0899`，不要复用 protocol 或 raw RHS
 diagnostics 范围。
@@ -161,7 +168,7 @@ logic [31:0] ram [0:15];
   statement-level `.write(addr, data)` sugar；
 - `memory_accumulator` as a pass gate；
 - ready/valid memory request/response ports；
-- multiple ports；
+- `ports > 2`、独立端口命名、仲裁、collision forwarding；
 - `read_latency > 1`；
 - memory initialization；
 - byte enable；

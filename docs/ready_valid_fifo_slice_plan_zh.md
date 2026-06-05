@@ -2,12 +2,13 @@
 
 更新时间：2026-06-04。
 
-本文冻结 `examples/sync_fifo.rvl` 的后续拆分顺序。当前 `sync_fifo` 仍是
-`advanced_design_target`，不是 current compiler gate。
+本文冻结 `examples/sync_fifo.rvl` 的拆分顺序和 v0.4 毕业边界。v0.4 已将
+固定 depth=4 的 `sync_fifo.rvl` 升级为 `limited_current_gate`；完整任意深度
+FIFO 仍是 `advanced_design_target`。
 
-## Current Blocking Points
+## v0.4 Current Boundary
 
-`examples/sync_fifo.rvl` 当前已接受以下 module metadata skeleton：
+`examples/sync_fifo.rvl` 当前使用以下 module metadata skeleton：
 
 ```ravel
 param DEPTH: u32 = 16;
@@ -19,19 +20,19 @@ param DEPTH: u32 = 16;
 memory data: sync_mem<u32, depth=DEPTH, read_latency=1, ports=2>;
 ```
 
-`depth=DEPTH` 会解析为 `DEPTH` 的 decimal literal 值；这不代表完整参数系统。
-RHS expression 中的 `DEPTH` 也会作为 decimal-literal constant reference 处理并
-lower 为 literal；这不代表 parameter expression evaluation 或完整 constant
-propagation。
-`data.write(...)` statement sugar 也已 desugar 到现有 core write。完整 FIFO
-当前进入 checker phase，并首先在 `ports=2` 返回 `RVL0801`；后续至少还依赖
-以下未实现能力：
+`depth=DEPTH` 会解析为 `DEPTH` 的 decimal literal 值；RHS expression 中的
+`DEPTH` 也会作为 decimal-literal constant reference 处理并 lower 为 literal。
+这不代表 parameter expression evaluation 或完整 constant propagation。
+`data.write(...)` statement sugar 已 desugar 到现有 core write，`ports=2` 的
+limited two-port memory gate 已支持。v0.4 的 `sync_fifo.rvl` 使用 fixed-depth、
+explicit-register/pointer/count pattern 毕业为 current gate。
 
-- two-port sync memory；
+完整 FIFO（L5）仍至少依赖以下未实现能力：
+
 - expression-level / read-side memory method surface，例如 `data.read(...)`；
-- memory-backed/full FIFO buffering policy beyond explicit-register small gates；
-- count update 中的 protocol arithmetic；
-- full/empty correctness and liveness reasoning。
+- arbitrary-depth / parameterized memory-backed FIFO；
+- FIFO-specific structural checker for full/empty/count/pointer invariants；
+- formal 或更强 simulation coverage for full/empty correctness and liveness reasoning。
 
 ## Completed Frontend Slices
 
@@ -113,7 +114,8 @@ liveness 或 scheduling。
    single-port memory gate 已存在就接受 `ports=2`。
 9. Expression-level / read-side memory method design；必须先冻结 latency / target
    register policy，再考虑 `data.read(...)`。
-10. Full `examples/sync_fifo.rvl` graduation review。
+10. Full arbitrary-depth FIFO graduation review（v0.4 只毕业 fixed-depth
+    `examples/sync_fifo.rvl`）。
 
 每一步都必须独立更新 grammar/AST/parser/checker/emitter/formatter/CLI/golden/tests/docs；
 不能因为某个前置 slice 通过就把 `examples/sync_fifo.rvl` 加入 validation gate。
@@ -210,9 +212,9 @@ expression-level read，则说明该 fixture 超出 first gate，必须拆回 de
 - FIFO full/empty correctness；
 - vendor-specific RAM inference attributes。
 
-two-port memory gate 完成后，`examples/sync_fifo.rvl` 仍不能自动毕业：它还依赖
-read-side method surface、ready/valid FIFO state update 和 full FIFO graduation
-review。
+two-port memory gate 完成后，fixed-depth `examples/sync_fifo.rvl` 已在 v0.4
+毕业；这仍不自动毕业完整任意深度 FIFO，因为它还依赖 read-side method surface、
+FIFO-specific structural checker 和 full FIFO graduation review。
 
 ## Non-Goals For The First Slice
 
@@ -220,7 +222,7 @@ review。
 - 不支持 param 前向引用、SystemVerilog parameter/localparam emission 或完整
   constant propagation；当前仅有 memory-depth 和 parsed RHS expression
   decimal-literal reference slices。
-- 不支持 multi-port memory。
+- 不支持 `ports > 2` 或独立端口命名/仲裁。
 - 不支持 expression-level memory read 或 method-call read surface。
 - 不实现 full/empty correctness checks。
 - 不生成 FIFO-specific SystemVerilog。
@@ -228,12 +230,13 @@ review。
 
 ## Graduation Rule
 
-`examples/sync_fifo.rvl` 只有在以下条件全部满足时才能从
-`advanced_design_target` 升为 current gate：
+完整任意深度 FIFO 只有在以下条件全部满足时才能从 future target 升为
+current gate：
 
 - `param DEPTH` declaration 和 `depth=DEPTH` policy 已实现并测试；
 - memory surface、ports、read/write latency 和 data width policy 已实现并测试；
 - ready/valid `in.ready` / `out.valid` / `.fire` usage 全部通过 checker；
+- FIFO full/empty/count/pointer 结构性检查和 invalid fixtures 已实现；
 - SystemVerilog emitter 有 golden，并明确 RAM/register behavior；
 - `check`、`ast-json`、`format` 和 `emit-sv` goldens 全部存在；
 - `examples/status.json`、`docs/project_status_zh.md`、`tests/README.md` 和
