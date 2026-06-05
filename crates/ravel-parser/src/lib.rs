@@ -1626,6 +1626,130 @@ mod tests {
         Box::new(expr)
     }
 
+    fn assert_seq_when_exprs_are_parsed(when: &SeqWhen) {
+        assert!(
+            when.condition_expr.is_some(),
+            "seq when condition `{}` should carry parsed Expr",
+            when.condition
+        );
+        for assign in &when.assigns {
+            assert!(
+                assign.rhs_expr.is_some(),
+                "seq when assignment `{}` RHS `{}` should carry parsed Expr",
+                assign.lhs,
+                assign.rhs
+            );
+        }
+        for assign in &when.else_assigns {
+            assert!(
+                assign.rhs_expr.is_some(),
+                "seq when else assignment `{}` RHS `{}` should carry parsed Expr",
+                assign.lhs,
+                assign.rhs
+            );
+        }
+        for write in &when.memory_writes {
+            assert!(
+                write.addr_expr.is_some(),
+                "memory write `{}` addr `{}` should carry parsed Expr",
+                write.memory,
+                write.addr
+            );
+            assert!(
+                write.data_expr.is_some(),
+                "memory write `{}` data `{}` should carry parsed Expr",
+                write.memory,
+                write.data
+            );
+            if write.enable.is_some() {
+                assert!(
+                    write.enable_expr.is_some(),
+                    "memory write `{}` enable should carry parsed Expr",
+                    write.memory
+                );
+            }
+        }
+        for write in &when.else_memory_writes {
+            assert!(
+                write.addr_expr.is_some() && write.data_expr.is_some(),
+                "else memory write `{}` should carry parsed addr/data Exprs",
+                write.memory
+            );
+            if write.enable.is_some() {
+                assert!(
+                    write.enable_expr.is_some(),
+                    "else memory write `{}` enable should carry parsed Expr",
+                    write.memory
+                );
+            }
+        }
+        for read in &when.memory_reads {
+            assert!(
+                read.addr_expr.is_some(),
+                "memory read `{}` addr `{}` should carry parsed Expr",
+                read.memory,
+                read.addr
+            );
+        }
+        for read in &when.else_memory_reads {
+            assert!(
+                read.addr_expr.is_some(),
+                "else memory read `{}` addr `{}` should carry parsed Expr",
+                read.memory,
+                read.addr
+            );
+        }
+        for nested in &when.whens {
+            assert_seq_when_exprs_are_parsed(nested);
+        }
+        for nested in &when.else_whens {
+            assert_seq_when_exprs_are_parsed(nested);
+        }
+    }
+
+    fn assert_seq_exprs_are_parsed(seq: &SeqBlock) {
+        for assign in &seq.assigns {
+            assert!(
+                assign.rhs_expr.is_some(),
+                "seq assignment `{}` RHS `{}` should carry parsed Expr",
+                assign.lhs,
+                assign.rhs
+            );
+        }
+        for write in &seq.memory_writes {
+            assert!(
+                write.addr_expr.is_some(),
+                "memory write `{}` addr `{}` should carry parsed Expr",
+                write.memory,
+                write.addr
+            );
+            assert!(
+                write.data_expr.is_some(),
+                "memory write `{}` data `{}` should carry parsed Expr",
+                write.memory,
+                write.data
+            );
+            if write.enable.is_some() {
+                assert!(
+                    write.enable_expr.is_some(),
+                    "memory write `{}` enable should carry parsed Expr",
+                    write.memory
+                );
+            }
+        }
+        for read in &seq.memory_reads {
+            assert!(
+                read.addr_expr.is_some(),
+                "memory read `{}` addr `{}` should carry parsed Expr",
+                read.memory,
+                read.addr
+            );
+        }
+        for when in &seq.whens {
+            assert_seq_when_exprs_are_parsed(when);
+        }
+    }
+
     #[test]
     fn parses_counter_mvp_subset() {
         let module = parse_module(
@@ -1793,6 +1917,139 @@ mod tests {
             }
             other => panic!("expected BadLine for unknown param depth, got {other:?}"),
         }
+    }
+
+    #[test]
+    fn parses_ready_valid_pipeline_current_gate_surface() {
+        let module = parse_module(
+            include_str!("../../../examples/ready_valid_pipeline.rvl"),
+            "examples/ready_valid_pipeline.rvl",
+        )
+        .expect("ready_valid_pipeline current gate should parse");
+
+        assert_eq!(module.name, "ReadyValidPipeline");
+        assert_eq!(module.streams.len(), 2);
+        assert_eq!(module.streams[0].name, "in");
+        assert_eq!(module.streams[0].direction, Direction::Input);
+        assert_eq!(module.streams[0].payload_ty, Type::UInt(32));
+        assert_eq!(module.streams[1].name, "out");
+        assert_eq!(module.streams[1].direction, Direction::Output);
+        assert_eq!(module.streams[1].payload_ty, Type::UInt(32));
+        assert_eq!(
+            module
+                .regs
+                .iter()
+                .map(|reg| reg.name.as_str())
+                .collect::<Vec<_>>(),
+            vec!["valid_reg", "data_reg"]
+        );
+        assert_eq!(
+            module
+                .wires
+                .iter()
+                .map(|wire| wire.name.as_str())
+                .collect::<Vec<_>>(),
+            vec!["fire", "stall"]
+        );
+
+        let comb = &module.combs[0];
+        assert_eq!(comb.assigns.len(), 2);
+        assert!(comb.assigns.iter().all(|assign| assign.rhs_expr.is_some()));
+        assert_eq!(comb.assigns[0].lhs, "fire");
+        assert_eq!(comb.assigns[0].rhs, "in.valid ? in.ready : 0");
+        assert_eq!(comb.assigns[1].lhs, "stall");
+        assert_eq!(comb.assigns[1].rhs, "out.valid ? (out.ready ? 0 : 1) : 0");
+        assert!(
+            matches!(comb.assigns[1].rhs_expr, Some(Expr::Ternary { .. })),
+            "stall expression should parse as nested ternary"
+        );
+
+        let seq = &module.seqs[0];
+        assert_eq!(seq.assigns.len(), 2);
+        assert_eq!(seq.assigns[0].lhs, "valid_reg");
+        assert_eq!(seq.assigns[0].rhs, "fire ? 1 : (stall ? valid_reg : 0)");
+        assert_eq!(seq.assigns[1].lhs, "data_reg");
+        assert_eq!(seq.assigns[1].rhs, "fire ? in.data : data_reg");
+        assert_seq_exprs_are_parsed(seq);
+
+        assert_eq!(
+            module
+                .drives
+                .iter()
+                .map(|drive| drive.lhs.as_str())
+                .collect::<Vec<_>>(),
+            vec!["in.ready", "out.valid", "out.data"]
+        );
+        assert!(module.drives.iter().all(|drive| drive.lhs_target.is_some()));
+        assert!(module.drives.iter().all(|drive| drive.rhs_expr.is_some()));
+    }
+
+    #[test]
+    fn parses_sync_fifo_current_gate_surface() {
+        let module = parse_module(
+            include_str!("../../../examples/sync_fifo.rvl"),
+            "examples/sync_fifo.rvl",
+        )
+        .expect("sync_fifo current gate should parse");
+
+        assert_eq!(module.name, "SyncFifo");
+        assert_eq!(module.streams.len(), 2);
+        assert_eq!(module.params.len(), 1);
+        assert_eq!(module.params[0].name, "DEPTH");
+        assert_eq!(module.params[0].value, "4");
+        assert_eq!(module.memories.len(), 1);
+        assert_eq!(module.memories[0].name, "data");
+        assert_eq!(module.memories[0].elem_ty, Type::UInt(32));
+        assert_eq!(module.memories[0].depth, 4);
+        assert_eq!(module.memories[0].read_latency, 1);
+        assert_eq!(module.memories[0].ports, 2);
+        assert_eq!(
+            module
+                .regs
+                .iter()
+                .map(|reg| reg.name.as_str())
+                .collect::<Vec<_>>(),
+            vec![
+                "rptr",
+                "wptr",
+                "count",
+                "full_reg",
+                "empty_reg",
+                "read_data_reg"
+            ]
+        );
+
+        assert_eq!(
+            module
+                .drives
+                .iter()
+                .map(|drive| drive.lhs.as_str())
+                .collect::<Vec<_>>(),
+            vec!["in.ready", "out.valid", "out.data"]
+        );
+        assert!(module.drives.iter().all(|drive| drive.lhs_target.is_some()));
+        assert!(module.drives.iter().all(|drive| drive.rhs_expr.is_some()));
+
+        let seq = &module.seqs[0];
+        assert_eq!(seq.whens.len(), 2);
+        assert_eq!(seq.whens[0].condition, "in.fire");
+        assert_eq!(seq.whens[1].condition, "out.fire");
+        assert_eq!(seq.whens[0].memory_writes.len(), 1);
+        assert_eq!(seq.whens[0].memory_writes[0].memory, "data");
+        assert_eq!(seq.whens[0].memory_writes[0].addr, "wptr");
+        assert_eq!(seq.whens[0].memory_writes[0].data, "in.data");
+        assert_eq!(seq.whens[0].assigns[0].lhs, "wptr");
+        assert_eq!(seq.whens[1].assigns[0].lhs, "rptr");
+        assert_eq!(seq.assigns.len(), 1);
+        assert_eq!(
+            seq.assigns[0].rhs,
+            "count + (in.fire ? 1 : 0) - (out.fire ? 1 : 0)"
+        );
+        assert_eq!(seq.memory_reads.len(), 1);
+        assert_eq!(seq.memory_reads[0].memory, "data");
+        assert_eq!(seq.memory_reads[0].addr, "rptr");
+        assert_eq!(seq.memory_reads[0].target_reg, "read_data_reg");
+        assert_seq_exprs_are_parsed(seq);
     }
 
     #[test]
