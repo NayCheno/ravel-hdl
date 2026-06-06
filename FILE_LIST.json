@@ -1,5 +1,5 @@
 {
-  "count": 757,
+  "count": 759,
   "files": [
     ".codex/skills/git-commit/SKILL.md",
     ".codex/skills/git-commit/agents/openai.yaml",
@@ -298,6 +298,8 @@
     "tests/fixtures/protocol_monitor_cases/memory_latency_pass.sv",
     "tests/fixtures/protocol_monitor_cases/pipeline_latency_pass.json",
     "tests/fixtures/protocol_monitor_cases/pipeline_latency_pass.sv",
+    "tests/fixtures/protocol_monitor_cases/ready_valid_hold_pass.json",
+    "tests/fixtures/protocol_monitor_cases/ready_valid_hold_pass.sv",
     "tests/fixtures/protocol_mutants/arbiter_fairness_repeat_grant.json",
     "tests/fixtures/protocol_mutants/arbiter_fairness_repeat_grant.sv",
     "tests/fixtures/protocol_mutants/fifo_pop_when_empty.json",

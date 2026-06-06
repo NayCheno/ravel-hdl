@@ -149,14 +149,19 @@ class ProtocolEvidenceTest(unittest.TestCase):
             self.assertEqual(statuses, {"skipped_no_simulator"})
 
         monitor_cases = payload["monitor_cases"]
-        self.assertEqual(len(monitor_cases), 3)
+        self.assertEqual(len(monitor_cases), 4)
         self.assertEqual(
             {entry["name"] for entry in monitor_cases},
-            {"arbiter_fairness_pass", "memory_latency_pass", "pipeline_latency_pass"},
+            {
+                "arbiter_fairness_pass",
+                "memory_latency_pass",
+                "pipeline_latency_pass",
+                "ready_valid_hold_pass",
+            },
         )
         self.assertEqual({entry["expected_result"] for entry in monitor_cases}, {"pass"})
         monitor_case_results = payload["monitor_case_results"]
-        self.assertEqual(len(monitor_case_results), 3)
+        self.assertEqual(len(monitor_case_results), 4)
         case_statuses = {entry["status"] for entry in monitor_case_results}
         self.assertTrue(case_statuses <= {"passed", "skipped_no_simulator"})
         if case_statuses == {"passed"}:
@@ -209,7 +214,7 @@ class ProtocolEvidenceTest(unittest.TestCase):
     def test_protocol_monitor_case_manifests_are_stable(self) -> None:
         fixture_dir = ROOT / "tests" / "fixtures" / "protocol_monitor_cases"
         manifests = sorted(fixture_dir.glob("*.json"))
-        self.assertEqual(len(manifests), 3)
+        self.assertEqual(len(manifests), 4)
 
         for manifest in manifests:
             payload = json.loads(manifest.read_text(encoding="utf-8"))
