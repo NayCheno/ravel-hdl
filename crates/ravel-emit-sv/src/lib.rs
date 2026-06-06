@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use ravel_ast::{BinaryOp, Direction, Expr, Module, Type, UnaryOp};
 use ravel_diagnostics::Diagnostic;
@@ -431,19 +431,57 @@ struct EnumEmitInfo {
     variants: Vec<String>,
 }
 
+#[derive(Default)]
+struct SvNameAllocator {
+    used: HashSet<String>,
+}
+
+impl SvNameAllocator {
+    fn allocate(&mut self, preferred: String) -> String {
+        let base = if preferred.is_empty() {
+            "_".to_string()
+        } else {
+            preferred
+        };
+        let mut candidate = base.clone();
+        let mut suffix = 2;
+        while !self.used.insert(candidate.clone()) {
+            candidate = format!("{base}_rvl{suffix}");
+            suffix += 1;
+        }
+        candidate
+    }
+}
+
+#[derive(Clone, Debug, Default)]
+struct LocalNameMaps {
+    signal_names: HashMap<String, String>,
+    enum_variant_names: HashMap<(String, String), String>,
+    instance_names: HashMap<String, String>,
+}
+
 #[derive(Clone, Debug)]
 struct EmitContext {
     symbols: HashMap<String, Type>,
     params: HashMap<String, String>,
     enums: HashMap<String, EnumEmitInfo>,
+    module_names: HashMap<String, String>,
+    signal_names: HashMap<String, String>,
+    enum_variant_names: HashMap<(String, String), String>,
+    instance_names: HashMap<String, String>,
 }
 
 impl EmitContext {
-    fn new(module: &Module) -> Self {
+    fn with_module_names(module: &Module, module_names: &HashMap<String, String>) -> Self {
+        let local_names = local_name_maps(module);
         Self {
             symbols: symbol_types(module),
             params: param_values(module),
             enums: enum_emit_info(module),
+            module_names: module_names.clone(),
+            signal_names: local_names.signal_names,
+            enum_variant_names: local_names.enum_variant_names,
+            instance_names: local_names.instance_names,
         }
     }
 
@@ -477,12 +515,265 @@ impl EmitContext {
     }
 
     fn enum_variant_label(&self, enum_name: &str, variant: &str) -> String {
-        format!("{enum_name}_{variant}")
+        self.enum_variant_names
+            .get(&(enum_name.to_string(), variant.to_string()))
+            .cloned()
+            .unwrap_or_else(|| sanitize_sv_ident_base(&format!("{enum_name}_{variant}")))
+    }
+
+    fn sv_module_name(&self, name: &str) -> String {
+        self.module_names
+            .get(name)
+            .cloned()
+            .unwrap_or_else(|| sanitize_sv_ident_base(name))
+    }
+
+    fn sv_signal_label(&self, label: &str) -> String {
+        self.signal_names
+            .get(label)
+            .cloned()
+            .unwrap_or_else(|| sanitize_sv_flat_label(label))
+    }
+
+    fn sv_instance_name(&self, name: &str) -> String {
+        self.instance_names
+            .get(name)
+            .cloned()
+            .unwrap_or_else(|| sanitize_sv_ident_base(name))
     }
 
     fn param_value(&self, name: &str) -> Option<&str> {
         self.params.get(name).map(String::as_str)
     }
+}
+
+fn module_name_map<'a>(modules: impl IntoIterator<Item = &'a Module>) -> HashMap<String, String> {
+    let mut allocator = SvNameAllocator::default();
+    let mut names = HashMap::new();
+    for module in modules {
+        let preferred = sanitize_sv_ident_base(&module.name);
+        let emitted = allocator.allocate(preferred);
+        names.insert(module.name.clone(), emitted);
+    }
+    names
+}
+
+fn local_name_maps(module: &Module) -> LocalNameMaps {
+    let mut allocator = SvNameAllocator::default();
+    let mut maps = LocalNameMaps::default();
+
+    for label in emitted_signal_labels(module) {
+        let preferred = sanitize_sv_flat_label(&label);
+        maps.signal_names
+            .insert(label, allocator.allocate(preferred));
+    }
+
+    for enum_decl in &module.enums {
+        for variant in &enum_decl.variants {
+            let preferred = sanitize_sv_ident_base(&format!("{}_{}", enum_decl.name, variant.name));
+            maps.enum_variant_names.insert(
+                (enum_decl.name.clone(), variant.name.clone()),
+                allocator.allocate(preferred),
+            );
+        }
+    }
+
+    for instance in &module.instances {
+        let preferred = sanitize_sv_ident_base(&instance.name);
+        maps.instance_names
+            .insert(instance.name.clone(), allocator.allocate(preferred));
+    }
+
+    maps
+}
+
+fn emitted_signal_labels(module: &Module) -> Vec<String> {
+    let mut labels = Vec::new();
+    labels.extend(module.ports.iter().map(|port| port.name.clone()));
+    for stream in &module.streams {
+        for (field, _, _) in ready_valid_fields(stream.direction, &stream.payload_ty) {
+            labels.push(format!("{}.{}", stream.name, field));
+        }
+    }
+    labels.extend(module.wires.iter().map(|wire| wire.name.clone()));
+    labels.extend(module.regs.iter().map(|reg| reg.name.clone()));
+    labels.extend(module.memories.iter().map(|memory| memory.name.clone()));
+    labels
+}
+
+fn sanitize_sv_flat_label(label: &str) -> String {
+    let joined = label
+        .split('.')
+        .map(sanitize_sv_ident_base)
+        .collect::<Vec<_>>()
+        .join("_");
+    sanitize_sv_ident_base(&joined)
+}
+
+fn sanitize_sv_ident_base(name: &str) -> String {
+    let mut out = String::new();
+    for ch in name.chars() {
+        if ch.is_ascii_alphanumeric() || ch == '_' {
+            out.push(ch);
+        } else {
+            out.push('_');
+        }
+    }
+    if out.is_empty() {
+        out.push('_');
+    }
+    if out.chars().next().is_some_and(|ch| ch.is_ascii_digit()) {
+        out.insert(0, '_');
+    }
+    if is_systemverilog_keyword(&out) {
+        out.push_str("_rvl");
+    }
+    out
+}
+
+fn is_systemverilog_keyword(name: &str) -> bool {
+    matches!(
+        name,
+        "alias"
+            | "always"
+            | "always_comb"
+            | "always_ff"
+            | "always_latch"
+            | "and"
+            | "assert"
+            | "assign"
+            | "assume"
+            | "automatic"
+            | "begin"
+            | "bit"
+            | "case"
+            | "casex"
+            | "casez"
+            | "cell"
+            | "class"
+            | "clocking"
+            | "config"
+            | "const"
+            | "constraint"
+            | "cover"
+            | "covergroup"
+            | "coverpoint"
+            | "default"
+            | "defparam"
+            | "design"
+            | "disable"
+            | "edge"
+            | "else"
+            | "end"
+            | "endcase"
+            | "endclass"
+            | "endclocking"
+            | "endconfig"
+            | "endfunction"
+            | "endgenerate"
+            | "endmodule"
+            | "endpackage"
+            | "endprimitive"
+            | "endprogram"
+            | "endproperty"
+            | "endspecify"
+            | "endsequence"
+            | "endtable"
+            | "endtask"
+            | "enum"
+            | "event"
+            | "final"
+            | "for"
+            | "force"
+            | "foreach"
+            | "forever"
+            | "fork"
+            | "function"
+            | "generate"
+            | "genvar"
+            | "if"
+            | "iff"
+            | "initial"
+            | "inout"
+            | "input"
+            | "inside"
+            | "int"
+            | "integer"
+            | "interface"
+            | "join"
+            | "join_any"
+            | "join_none"
+            | "large"
+            | "liblist"
+            | "localparam"
+            | "logic"
+            | "macromodule"
+            | "medium"
+            | "module"
+            | "nand"
+            | "negedge"
+            | "new"
+            | "nor"
+            | "not"
+            | "or"
+            | "output"
+            | "package"
+            | "parameter"
+            | "posedge"
+            | "primitive"
+            | "program"
+            | "property"
+            | "pull0"
+            | "pull1"
+            | "pulldown"
+            | "pullup"
+            | "rcmos"
+            | "real"
+            | "realtime"
+            | "ref"
+            | "reg"
+            | "release"
+            | "repeat"
+            | "return"
+            | "scalared"
+            | "sequence"
+            | "shortint"
+            | "signed"
+            | "small"
+            | "specify"
+            | "specparam"
+            | "static"
+            | "string"
+            | "strong0"
+            | "strong1"
+            | "supply0"
+            | "supply1"
+            | "table"
+            | "task"
+            | "time"
+            | "tri"
+            | "tri0"
+            | "tri1"
+            | "triand"
+            | "trior"
+            | "trireg"
+            | "typedef"
+            | "union"
+            | "unsigned"
+            | "uwire"
+            | "vectored"
+            | "void"
+            | "wait"
+            | "wand"
+            | "weak0"
+            | "weak1"
+            | "while"
+            | "wire"
+            | "with"
+            | "wor"
+            | "xnor"
+            | "xor"
+    )
 }
 
 /// Emit SystemVerilog with trace map comment header.
@@ -830,36 +1121,52 @@ fn single_line_range(id: u64, line: usize, lines: &[&str]) -> SvLineRange {
     }
 }
 pub fn emit_systemverilog_compile_unit(modules: &[Module]) -> String {
+    let module_names = module_name_map(modules);
     let mut out = String::new();
     for (index, module) in modules.iter().enumerate() {
         if index > 0 {
             out.push('\n');
         }
-        out.push_str(&emit_systemverilog_module_in_compile_unit(module, modules));
+        out.push_str(&emit_systemverilog_module_in_compile_unit_with_names(
+            module,
+            modules,
+            &module_names,
+        ));
     }
     out
 }
 
 pub fn emit_systemverilog_module_in_compile_unit(module: &Module, modules: &[Module]) -> String {
+    let module_names = module_name_map(modules);
+    emit_systemverilog_module_in_compile_unit_with_names(module, modules, &module_names)
+}
+
+fn emit_systemverilog_module_in_compile_unit_with_names(
+    module: &Module,
+    modules: &[Module],
+    module_names: &HashMap<String, String>,
+) -> String {
     let modules_by_name = modules
         .iter()
         .map(|module| (module.name.as_str(), module))
         .collect::<HashMap<_, _>>();
-    emit_systemverilog_with_modules(module, &modules_by_name)
+    emit_systemverilog_with_modules(module, &modules_by_name, module_names)
 }
 
 pub fn emit_systemverilog(module: &Module) -> String {
-    emit_systemverilog_with_modules(module, &HashMap::new())
+    let module_names = module_name_map(std::slice::from_ref(module));
+    emit_systemverilog_with_modules(module, &HashMap::new(), &module_names)
 }
 
 fn emit_systemverilog_with_modules(
     module: &Module,
     modules_by_name: &HashMap<&str, &Module>,
+    module_names: &HashMap<String, String>,
 ) -> String {
-    let ctx = EmitContext::new(module);
+    let ctx = EmitContext::with_module_names(module, module_names);
     let mut out = String::new();
-    out.push_str(&format!("module {} (\n", module.name));
-    let port_lines = emit_port_lines(module);
+    out.push_str(&format!("module {} (\n", ctx.sv_module_name(&module.name)));
+    let port_lines = emit_port_lines(module, &ctx);
     for (i, port) in port_lines.iter().enumerate() {
         let comma = if i + 1 == port_lines.len() { "" } else { "," };
         out.push_str(&format!("    {port}{comma}\n"));
@@ -877,17 +1184,21 @@ fn emit_systemverilog_with_modules(
         out.push_str(&format!(
             "  {} {};\n",
             ctx.sv_logic_decl(&wire.ty),
-            wire.name
+            ctx.sv_signal_label(&wire.name)
         ));
     }
     for reg in &module.regs {
-        out.push_str(&format!("  {} {};\n", ctx.sv_logic_decl(&reg.ty), reg.name));
+        out.push_str(&format!(
+            "  {} {};\n",
+            ctx.sv_logic_decl(&reg.ty),
+            ctx.sv_signal_label(&reg.name)
+        ));
     }
     for memory in &module.memories {
         out.push_str(&format!(
             "  {} {} [0:{}];\n",
             ctx.sv_logic_decl(&memory.elem_ty),
-            memory.name,
+            ctx.sv_signal_label(&memory.name),
             memory.depth.saturating_sub(1)
         ));
     }
@@ -920,12 +1231,18 @@ fn emit_systemverilog_with_modules(
     }
 
     for seq in &module.seqs {
-        out.push_str(&format!("  always_ff @(posedge {}) begin\n", seq.clock));
-        out.push_str(&format!("    if ({}) begin\n", seq.reset));
+        out.push_str(&format!(
+            "  always_ff @(posedge {}) begin\n",
+            ctx.sv_signal_label(&seq.clock)
+        ));
+        out.push_str(&format!(
+            "    if ({}) begin\n",
+            ctx.sv_signal_label(&seq.reset)
+        ));
         for reg in &module.regs {
             out.push_str(&format!(
                 "      {} <= {};\n",
-                reg.name,
+                ctx.sv_signal_label(&reg.name),
                 lower_reset_value(reg, &ctx)
             ));
         }
@@ -964,14 +1281,14 @@ fn emit_systemverilog_with_modules(
         .ports
         .iter()
         .find(|p| p.ty == Type::Clock)
-        .map(|p| p.name.as_str())
-        .unwrap_or("clk");
+        .map(|p| ctx.sv_signal_label(&p.name))
+        .unwrap_or_else(|| "clk".to_string());
     let reset_name = module
         .ports
         .iter()
         .find(|p| p.ty == Type::Reset)
-        .map(|p| p.name.as_str())
-        .unwrap_or("rst");
+        .map(|p| ctx.sv_signal_label(&p.name))
+        .unwrap_or_else(|| "rst".to_string());
 
     if module
         .assertions
@@ -1004,10 +1321,14 @@ fn emit_instance(
     child_module: Option<&Module>,
     ctx: &EmitContext,
 ) {
+    let child_ctx =
+        child_module.map(|module| EmitContext::with_module_names(module, &ctx.module_names));
+    let module_name = ctx.sv_module_name(&instance.module);
+    let instance_name = ctx.sv_instance_name(&instance.name);
     if instance.param_overrides.is_empty() {
-        out.push_str(&format!("  {} {} (\n", instance.module, instance.name));
+        out.push_str(&format!("  {module_name} {instance_name} (\n"));
     } else {
-        out.push_str(&format!("  {} #(\n", instance.module));
+        out.push_str(&format!("  {module_name} #(\n"));
         for (index, param) in instance.param_overrides.iter().enumerate() {
             let comma = if index + 1 == instance.param_overrides.len() {
                 ""
@@ -1016,15 +1337,15 @@ fn emit_instance(
             };
             out.push_str(&format!(
                 "    .{}({}){}\n",
-                param.name,
+                sanitize_sv_flat_label(&param.name),
                 lower_assignment_expr(param.value_expr.as_ref(), &param.value, ctx),
                 comma
             ));
         }
-        out.push_str(&format!("  ) {} (\n", instance.name));
+        out.push_str(&format!("  ) {instance_name} (\n"));
     }
 
-    let connections = emit_instance_connections(instance, child_module, ctx);
+    let connections = emit_instance_connections(instance, child_module, child_ctx.as_ref(), ctx);
     for (index, (child, parent)) in connections.iter().enumerate() {
         let comma = if index + 1 == connections.len() {
             ""
@@ -1039,6 +1360,7 @@ fn emit_instance(
 fn emit_instance_connections(
     instance: &ravel_ast::ModuleInstance,
     child_module: Option<&Module>,
+    child_ctx: Option<&EmitContext>,
     ctx: &EmitContext,
 ) -> Vec<(String, String)> {
     let mut connections = Vec::new();
@@ -1053,13 +1375,19 @@ fn emit_instance_connections(
                 ready_valid_fields(child_stream.direction, &child_stream.payload_ty)
             {
                 connections.push((
-                    lower_field_label(&format!("{}.{}", connection.port, field)),
-                    lower_field_label(&format!("{}.{}", connection.signal, field)),
+                    child_ctx
+                        .map(|ctx| ctx.sv_signal_label(&format!("{}.{}", connection.port, field)))
+                        .unwrap_or_else(|| {
+                            sanitize_sv_flat_label(&format!("{}.{}", connection.port, field))
+                        }),
+                    ctx.sv_signal_label(&format!("{}.{}", connection.signal, field)),
                 ));
             }
         } else {
             connections.push((
-                connection.port.clone(),
+                child_ctx
+                    .map(|ctx| ctx.sv_signal_label(&connection.port))
+                    .unwrap_or_else(|| sanitize_sv_flat_label(&connection.port)),
                 lower_assignment_target(connection.signal_target.as_ref(), &connection.signal, ctx),
             ));
         }
@@ -1141,7 +1469,10 @@ fn emit_seq_match(
     indent: &str,
 ) {
     let subject_ty = ctx.symbols.get(&seq_match.subject);
-    out.push_str(&format!("{indent}case ({})\n", seq_match.subject));
+    out.push_str(&format!(
+        "{indent}case ({})\n",
+        ctx.sv_signal_label(&seq_match.subject)
+    ));
     for arm in &seq_match.arms {
         let label = match (arm.is_default, subject_ty) {
             (true, _) => "default".to_string(),
@@ -1167,28 +1498,39 @@ fn emit_seq_match(
     out.push_str(&format!("{indent}endcase\n"));
 }
 
-fn emit_port_lines(module: &Module) -> Vec<String> {
+fn emit_port_lines(module: &Module, ctx: &EmitContext) -> Vec<String> {
     let mut lines = Vec::new();
     for port in &module.ports {
-        lines.push(emit_port(port));
+        lines.push(emit_port(port, ctx));
     }
     for stream in &module.streams {
         for (field, direction, ty) in ready_valid_fields(stream.direction, &stream.payload_ty) {
-            lines.push(emit_stream_port(&stream.name, field, direction, &ty));
+            lines.push(emit_stream_port(&stream.name, field, direction, &ty, ctx));
         }
     }
     lines
 }
 
-fn emit_port(port: &ravel_ast::Port) -> String {
+fn emit_port(port: &ravel_ast::Port, ctx: &EmitContext) -> String {
     let dir = match port.direction {
         Direction::Input => "input",
         Direction::Output => "output",
     };
-    format!("{} {} {}", dir, sv_logic_decl(&port.ty), port.name)
+    format!(
+        "{} {} {}",
+        dir,
+        sv_logic_decl(&port.ty),
+        ctx.sv_signal_label(&port.name)
+    )
 }
 
-fn emit_stream_port(name: &str, field: &str, direction: Direction, ty: &Type) -> String {
+fn emit_stream_port(
+    name: &str,
+    field: &str,
+    direction: Direction,
+    ty: &Type,
+    ctx: &EmitContext,
+) -> String {
     let dir = match direction {
         Direction::Input => "input",
         Direction::Output => "output",
@@ -1197,7 +1539,7 @@ fn emit_stream_port(name: &str, field: &str, direction: Direction, ty: &Type) ->
         "{} {} {}",
         dir,
         sv_logic_decl(ty),
-        lower_field_label(&format!("{name}.{field}"))
+        ctx.sv_signal_label(&format!("{name}.{field}"))
     )
 }
 
@@ -1229,13 +1571,17 @@ fn emit_memory_write(
         out.push_str(&format!("{indent}if ({enable}) begin\n"));
         out.push_str(&format!(
             "{indent}  {}[{}] <= {};\n",
-            write.memory, addr, data
+            ctx.sv_signal_label(&write.memory),
+            addr,
+            data
         ));
         out.push_str(&format!("{indent}end\n"));
     } else {
         out.push_str(&format!(
             "{indent}{}[{}] <= {};\n",
-            write.memory, addr, data
+            ctx.sv_signal_label(&write.memory),
+            addr,
+            data
         ));
     }
 }
@@ -1249,7 +1595,9 @@ fn emit_memory_read(
     let addr = lower_assignment_expr(read.addr_expr.as_ref(), &read.addr, ctx);
     out.push_str(&format!(
         "{indent}{} <= {}[{}];\n",
-        read.target_reg, read.memory, addr
+        ctx.sv_signal_label(&read.target_reg),
+        ctx.sv_signal_label(&read.memory),
+        addr
     ));
 }
 
@@ -1376,10 +1724,10 @@ fn lower_assignment_target(
     if let Some(target) = lhs_target {
         let label = target.label();
         if ctx.symbols.contains_key(&label) {
-            return lower_field_label(&label);
+            return ctx.sv_signal_label(&label);
         }
     }
-    raw_lhs.to_string()
+    ctx.sv_signal_label(raw_lhs.trim())
 }
 
 fn lower_assignment_expr(rhs_expr: Option<&Expr>, raw_rhs: &str, ctx: &EmitContext) -> String {
@@ -1431,7 +1779,7 @@ fn lower_parsed_expr(expr: &Expr, ctx: &EmitContext) -> Option<String> {
         Expr::Ident(name) => Some(
             ctx.param_value(name)
                 .map(str::to_string)
-                .unwrap_or_else(|| name.clone()),
+                .unwrap_or_else(|| ctx.sv_signal_label(name)),
         ),
         Expr::IntLiteral(value) => Some(value.clone()),
         Expr::BoolLiteral(value) => Some(bool_literal_label(*value).to_string()),
@@ -1521,23 +1869,23 @@ fn lower_ternary_expr(
 
 fn lower_field_access(base: &Expr, field: &str, ctx: &EmitContext) -> Option<String> {
     let label = field_access_label(base, field)?;
-    if let Some(lowered) = lower_ready_valid_fire(&label, &ctx.symbols) {
+    if let Some(lowered) = lower_ready_valid_fire(&label, ctx) {
         return Some(lowered);
     }
     ctx.symbols
         .contains_key(&label)
-        .then(|| lower_field_label(&label))
+        .then(|| ctx.sv_signal_label(&label))
 }
 
-fn lower_ready_valid_fire(label: &str, symbols: &HashMap<String, Type>) -> Option<String> {
+fn lower_ready_valid_fire(label: &str, ctx: &EmitContext) -> Option<String> {
     let stream = label.strip_suffix(".fire")?;
     let valid = format!("{stream}.valid");
     let ready = format!("{stream}.ready");
-    (symbols.contains_key(&valid) && symbols.contains_key(&ready)).then(|| {
+    (ctx.symbols.contains_key(&valid) && ctx.symbols.contains_key(&ready)).then(|| {
         format!(
             "({} && {})",
-            lower_field_label(&valid),
-            lower_field_label(&ready)
+            ctx.sv_signal_label(&valid),
+            ctx.sv_signal_label(&ready)
         )
     })
 }
@@ -1551,10 +1899,6 @@ fn field_access_label(base: &Expr, field: &str) -> Option<String> {
         } => field_access_label(base, parent).map(|base| format!("{base}.{field}")),
         _ => None,
     }
-}
-
-fn lower_field_label(label: &str) -> String {
-    label.replace('.', "_")
 }
 
 fn is_supported_binary_op(op: BinaryOp) -> bool {
@@ -1591,11 +1935,12 @@ fn lower_width_helper(callee: &str, args: &[Expr], ctx: &EmitContext) -> Option<
     if let Some(value) = ctx.param_value(name) {
         return Some(value.to_string());
     }
+    let name = ctx.sv_signal_label(name);
 
     match callee {
-        "zext" => lower_zero_extend(name, source_width, target_width),
-        "sext" => lower_sign_extend(name, source_width, target_width),
-        "trunc" => lower_truncate(name, source_width, target_width),
+        "zext" => lower_zero_extend(&name, source_width, target_width),
+        "sext" => lower_sign_extend(&name, source_width, target_width),
+        "trunc" => lower_truncate(&name, source_width, target_width),
         _ => None,
     }
 }
@@ -1836,6 +2181,79 @@ module Top {
         assert!(sv.contains(".out_valid(out_valid)"), "sv:\n{sv}");
         assert!(sv.contains(".out_ready(out_ready)"), "sv:\n{sv}");
         assert!(sv.contains(".out_data(out_data)"), "sv:\n{sv}");
+    }
+
+    #[test]
+    fn sanitizes_systemverilog_keywords_and_flattened_name_collisions() {
+        let modules = ravel_parser::parse_modules(
+            r#"module logic {
+  input logic: bit;
+  output logic_rvl: bit;
+
+  drive logic_rvl = logic;
+}
+
+module always_ff {
+  input logic: bit;
+  output out: bit;
+
+  instance assign: logic {
+    connect logic = logic;
+    connect logic_rvl = out;
+  }
+}
+
+module StreamNames {
+  stream wire: input ready_valid<bit>;
+  output wire_rvl_valid: bit;
+
+  drive wire.ready = wire_rvl_valid;
+  drive wire_rvl_valid = wire.valid;
+}
+"#,
+            "sv_keyword_names.rvl",
+        )
+        .expect("SV keyword name source should parse");
+        let diagnostics = ravel_check::check_compile_unit(&modules);
+        assert!(
+            diagnostics.is_empty(),
+            "expected checked keyword-name compile unit before emission, got {diagnostics:#?}"
+        );
+
+        assert_eq!(
+            emit_systemverilog_compile_unit(&modules),
+            r#"module logic_rvl (
+    input logic logic_rvl,
+    output logic logic_rvl_rvl2
+);
+
+  assign logic_rvl_rvl2 = logic_rvl;
+endmodule
+
+module always_ff_rvl (
+    input logic logic_rvl,
+    output logic out
+);
+
+  logic_rvl assign_rvl (
+    .logic_rvl(logic_rvl),
+    .logic_rvl_rvl2(out)
+  );
+
+endmodule
+
+module StreamNames (
+    output logic wire_rvl_valid,
+    input logic wire_rvl_valid_rvl2,
+    output logic wire_rvl_ready,
+    input logic wire_rvl_data
+);
+
+  assign wire_rvl_ready = wire_rvl_valid;
+  assign wire_rvl_valid = wire_rvl_valid_rvl2;
+endmodule
+"#
+        );
     }
 
     #[test]

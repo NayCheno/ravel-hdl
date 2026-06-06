@@ -131,6 +131,8 @@ instances; it is not automatic pipeline scheduling or stage insertion.
 `examples/fifo_wrapper.rvl` covers a C1 wrapper around the fixed-depth FIFO core
 using ready/valid stream instance connections and flattened SystemVerilog port
 binding; parameter override lowering remains unsupported.
+The SystemVerilog backend deterministically sanitizes emitted identifiers that
+would collide with SystemVerilog keywords or flattened ready/valid names.
 `examples/seq_when_else.rvl` covers the one-level sequential `when/else` slice.
 `examples/seq_when_else_memory.rvl` covers core-style sync memory read/write
 inside mutually exclusive `when/else` branches.
