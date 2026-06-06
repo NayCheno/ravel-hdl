@@ -1,4 +1,4 @@
-.PHONY: fmt test lint validate sv-lint docker-sv-lint docker-build docker-validate evidence docker-evidence sim-smoke docker-sim-smoke protocol-evidence fifo-depth-evidence fifo-formal-smoke arbiter-formal-smoke formal-smoke docker-formal-smoke build artifact-check release-check docker-release-check
+.PHONY: fmt test lint validate sv-lint docker-sv-lint docker-build docker-validate evidence docker-evidence sim-smoke docker-sim-smoke protocol-evidence fifo-depth-evidence fifo-formal-smoke arbiter-formal-smoke protocol-fsm-formal-smoke formal-smoke docker-formal-smoke build artifact-check release-check docker-release-check
 
 DOCKER_IMAGE ?= ravel-hdl-dev:ubuntu24.04
 HOST_WORKDIR ?= $(shell pwd -W 2>/dev/null || pwd)
@@ -146,7 +146,10 @@ fifo-formal-smoke:
 arbiter-formal-smoke:
 	uv run python scripts/arbiter_bounded_formal.py
 
-formal-smoke: fifo-formal-smoke arbiter-formal-smoke
+protocol-fsm-formal-smoke:
+	uv run python scripts/protocol_fsm_bounded_formal.py
+
+formal-smoke: fifo-formal-smoke arbiter-formal-smoke protocol-fsm-formal-smoke
 	uv run python scripts/formal_smoke_summary.py
 
 docker-formal-smoke: docker-build

@@ -35,7 +35,8 @@ The image installs:
 - Icarus Verilog 12.0 and Verilator 5 (for optional `make docker-sv-lint`).
 
 Optional Docker formal-smoke entrypoint: `make docker-formal-smoke` runs the
-current Python bounded formal-smoke summary flow inside the image.
+current FIFO, arbiter, ready/valid, and FSM Python bounded formal-smoke summary
+flow inside the image.
 
 CIRCT/MLIR and Yosys are intentionally not required for Phase 0 validation.
 Icarus and Verilator are installed but only used as optional SV syntax gates,

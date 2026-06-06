@@ -18,6 +18,7 @@ SCHEMA = "ravel.formal_smoke.summary.v1"
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_FIFO = ROOT / "build" / "evidence" / "fifo_bounded_formal.json"
 DEFAULT_ARBITER = ROOT / "build" / "evidence" / "arbiter_bounded_formal.json"
+DEFAULT_PROTOCOL_FSM = ROOT / "build" / "evidence" / "protocol_fsm_bounded_formal.json"
 DEFAULT_SUMMARY = ROOT / "build" / "evidence" / "formal_summary.json"
 
 
@@ -53,10 +54,15 @@ def load_gate(name: str, path: Path, expected_schema: str) -> dict[str, Any]:
     }
 
 
-def build_summary(fifo: Path, arbiter: Path) -> dict[str, Any]:
+def build_summary(fifo: Path, arbiter: Path, protocol_fsm: Path) -> dict[str, Any]:
     gates = [
         load_gate("fifo_bounded_formal", fifo, "ravel.fifo_bounded_formal.v1"),
         load_gate("arbiter_bounded_formal", arbiter, "ravel.arbiter_bounded_formal.v1"),
+        load_gate(
+            "protocol_fsm_bounded_formal",
+            protocol_fsm,
+            "ravel.protocol_fsm_bounded_formal.v1",
+        ),
     ]
     return {
         "schema": SCHEMA,
@@ -76,13 +82,14 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Aggregate formal-smoke summaries")
     parser.add_argument("--fifo", type=Path, default=DEFAULT_FIFO)
     parser.add_argument("--arbiter", type=Path, default=DEFAULT_ARBITER)
+    parser.add_argument("--protocol-fsm", type=Path, default=DEFAULT_PROTOCOL_FSM)
     parser.add_argument("--summary", type=Path, default=DEFAULT_SUMMARY)
     return parser.parse_args()
 
 
 def main() -> None:
     args = parse_args()
-    payload = build_summary(args.fifo, args.arbiter)
+    payload = build_summary(args.fifo, args.arbiter, args.protocol_fsm)
     args.summary.parent.mkdir(parents=True, exist_ok=True)
     args.summary.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     print(

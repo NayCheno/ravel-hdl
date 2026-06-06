@@ -293,11 +293,12 @@ sim evidence 的初始目标：
 | 类别 | v0.4 状态 |
 |---|---|
 | SVA assertion lowering | immediate assertion 支持（`assert (expr);`）；clocked `assert property` 部分支持 |
-| formal proof integration | **无** |
+| bounded formal-smoke summary | `make formal-smoke` 聚合 Python bounded state-space checks；非外部 proof flow |
+| formal proof integration | **无 Yosys/SymbiYosys proof flow** |
 | assume/cover | **无** |
 | Yosys formal / SymbiYosys | **不在 Docker 镜像中** |
 
-当前 SVA 输出仅提供仿真级断言冒烟，不构成 formal verification evidence。
+当前 SVA 输出仅提供仿真级断言冒烟；`make formal-smoke` 覆盖 FIFO ordering、ready/valid hold、arbiter mutual exclusion/rotation 和 simple FSM reachability 的 Python bounded state-space smoke evidence，但不构成 Yosys/SymbiYosys formal verification。
 
 ---
 
@@ -347,7 +348,7 @@ sim evidence 的初始目标：
 
 ### 8.3 形式验证
 
-- 无 formal proof gate。
+- 无 Yosys/SymbiYosys formal proof gate；当前只有 `make formal-smoke` 的 Python bounded state-space smoke summary。
 - SVA smoke assertions 仅仿真级，不构成 formal verification。
 - 无 Yosys formal / SymbiYosys 集成。
 

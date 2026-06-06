@@ -241,6 +241,23 @@ covering mutual exclusion, req0 priority/handoff, and N=2 round-robin rotation.
 This is bounded state-space smoke evidence for fixed seed FSMs, not a
 Yosys/SymbiYosys proof flow.
 
+Ready/valid hold and simple FSM reachability bounded state-space evidence is
+generated separately:
+
+```bash
+make protocol-fsm-formal-smoke
+```
+
+`make protocol-fsm-formal-smoke` writes
+`build/evidence/protocol_fsm_bounded_formal.json` with schema
+`ravel.protocol_fsm_bounded_formal.v1`. It exhaustively checks bounded input
+sequences over Python transition models for
+`examples/ready_valid_register_slice.rvl` and `examples/fsm_3state.rvl`,
+covering valid/data hold under backpressure, full-stall ready behavior, no
+spurious empty consume, accepted output data consistency, replacement
+push/pop, declared-state reachability, and fixed transition progress. This is
+bounded state-space smoke evidence, not a Yosys/SymbiYosys proof flow.
+
 Unified bounded formal-smoke evidence is generated separately:
 
 ```bash
@@ -248,8 +265,9 @@ make formal-smoke
 make docker-formal-smoke
 ```
 
-`make formal-smoke` runs the FIFO and fixed-arbiter bounded state-space checks
-and writes `build/evidence/formal_summary.json` with schema
+`make formal-smoke` runs the FIFO, fixed-arbiter, ready/valid hold, and simple
+FSM reachability bounded state-space checks and writes
+`build/evidence/formal_summary.json` with schema
 `ravel.formal_smoke.summary.v1`. The summary records the aggregated gate count,
 property count, per-gate source summaries, and `all_ok`. This is the current
 paper/artifact formal-smoke entrypoint; it is a Python bounded-state-space

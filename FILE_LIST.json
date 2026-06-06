@@ -1,5 +1,5 @@
 {
-  "count": 763,
+  "count": 765,
   "files": [
     ".codex/skills/git-commit/SKILL.md",
     ".codex/skills/git-commit/agents/openai.yaml",
@@ -287,6 +287,7 @@
     "scripts/formal_smoke_summary.py",
     "scripts/llm_repair_loop.py",
     "scripts/protocol_evidence.py",
+    "scripts/protocol_fsm_bounded_formal.py",
     "scripts/render_example_status_tables.py",
     "scripts/run_benchmarks.py",
     "scripts/summarize_evidence.py",
@@ -749,6 +750,7 @@
     "tests/python/test_project_manifest.py",
     "tests/python/test_project_status.py",
     "tests/python/test_protocol_evidence.py",
+    "tests/python/test_protocol_fsm_bounded_formal.py",
     "tests/python/test_readme_status.py",
     "tests/python/test_release_consistency_script.py",
     "tests/python/test_release_status.py",
