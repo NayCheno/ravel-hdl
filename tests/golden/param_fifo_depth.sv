@@ -40,7 +40,7 @@ module ParamFifoDepth (
     end
   end
 
-  assign in_ready = ((count < DEPTH) ? 1 : 0);
-  assign out_valid = ((count != 0) ? 1 : 0);
+  assign in_ready = ((32'(count) < DEPTH) ? 1 : 0);
+  assign out_valid = ((count != 3'(0)) ? 1 : 0);
   assign out_data = read_data_reg;
 endmodule

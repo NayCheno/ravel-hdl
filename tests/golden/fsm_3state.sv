@@ -25,6 +25,8 @@ module Fsm3State (
         State_Done: begin
           state <= State_Idle;
         end
+        default: begin
+        end
       endcase
     end
   end

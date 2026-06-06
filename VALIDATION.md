@@ -135,10 +135,10 @@ Latest result: passed in Docker Ubuntu 24.04.
 Observed latest run:
 
 - `make docker-validate`: passed.
-- `make docker-evidence`: evidence collected. 29 gates linted:
-  - Icarus Verilog: 28/29 pass (ready_valid_register_slice.rvl emits clocked SVA; pre-existing)
-  - Verilator: 28/29 pass (fsm_3state.rvl case-default lint; pre-existing)
-  - fsm_round_robin_arbiter_2.rvl passes both Icarus and Verilator
+- `make docker-evidence`: evidence collected. 42 gates linted:
+  - Icarus Verilog: 42/42 pass with `-gsupported-assertions`.
+  - Verilator: 42/42 pass.
+  - `param_instance_override.rvl` passes both Icarus and Verilator.
 - Latest Docker rerun covered the status-derived golden coverage baseline.
 - `docker build -t ravel-hdl-dev:ubuntu24.04 .`: passed.
 - `docker run --rm --mount type=bind,source="<repo>",target=//workspace -w //workspace ravel-hdl-dev:ubuntu24.04 make validate`: passed.
@@ -324,7 +324,7 @@ metadata, commit hash, tool versions, and the pinned Docker base digest from
 `Dockerfile`. `make docker-artifact` runs the same flow inside the Docker
 image.
 
-Latest evidence run (2026-06-04): historical v1 baseline, 29 gates, Icarus 28/29, Verilator 28/29.
+Latest evidence run (2026-06-06): current v2 baseline, 42 gates, Icarus 42/42, Verilator 42/42.
 Evidence is collected but not a CI gate; it is an optional protocol
 artifact for papers and reviews.
 - `make validate`: passed on the Windows host after status-derived golden coverage updates.
@@ -335,9 +335,9 @@ Known validation gaps:
 - Rust tests are seed-scale only; parser/checker/emitter coverage is focused on Phase 0 behavior and is not exhaustive.
 - CLI integration tests cover the Phase 0 happy path, JSON diagnostics, AST JSON, and SV emission, but not every failure mode yet.
 - Verilator and Icarus are installed in the Docker image for optional SV lint (`make docker-sv-lint`). They are optional debugging gates, not required for `make validate`. Yosys, CIRCT, and MLIR tools are not installed and are not required gates.
-- `ready_valid_register_slice.rvl` emits clocked SVA assertions that iverilog does not accept (`--lint-only`); the generated SV passes Verilator lint. This is a protocol-level syntax gap, not a compiler bug.
-- `fsm_3state.rvl` emits a case-default construct that verilator warns about; the generated SV passes Icarus Verilog lint. Re-evaluate when assertion SVA policy is finalized.
-- `ready_valid_register_slice.rvl` includes protocol invariants emitted as clocked SVA `assert property` assertions. The generated SV passes Verilator `--lint-only`. This is protocol verification smoke, not formal proof coverage.
+- Icarus lint uses `-gsupported-assertions` so current clocked SVA `assert property` output is parsed by the Docker lint evidence profile.
+- Icarus-backed simulation flows may still use `-gno-assertions` where a testbench needs executable simulation rather than SVA syntax lint.
+- `ready_valid_register_slice.rvl` includes protocol invariants emitted as clocked SVA `assert property` assertions. This is protocol verification smoke, not formal proof coverage.
 
 Optional SV lint validation:
 

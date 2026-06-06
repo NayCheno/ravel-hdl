@@ -27,12 +27,12 @@ module ReadyValidTwoSlotBuffer (
       data1 <= 0;
     end else begin
       count <= (push ? (pop ? count : (count + 1)) : (pop ? (count - 1) : count));
-      data0 <= (pop ? ((count == 2) ? data1 : (push ? in_data : data0)) : ((push && (count == 0)) ? in_data : data0));
-      data1 <= (push ? ((count == 2) ? (pop ? in_data : data1) : ((count == 1) ? in_data : data1)) : data1);
+      data0 <= (pop ? ((count == 2) ? data1 : (push ? in_data : data0)) : ((push && (count == 2'(0))) ? in_data : data0));
+      data1 <= (push ? ((count == 2) ? (pop ? in_data : data1) : ((count == 2'(1)) ? in_data : data1)) : data1);
     end
   end
 
   assign in_ready = ((count == 2) ? out_ready : 1);
-  assign out_valid = (count != 0);
+  assign out_valid = (count != 2'(0));
   assign out_data = data0;
 endmodule

@@ -37,7 +37,7 @@ module MemoryAccumulator (
             idx <= 0;
             acc <= 0;
             result_reg <= 0;
-            state <= ((length == 0) ? AccState_Done : AccState_Read);
+            state <= ((length == 16'(0)) ? AccState_Done : AccState_Read);
           end
         end
         AccState_Read: begin

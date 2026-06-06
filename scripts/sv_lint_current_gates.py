@@ -76,9 +76,18 @@ def emit_sv(example_path: str, output_path: Path) -> bool:
 
 
 def lint_with_iverilog(sv_path: Path) -> tuple[bool, list[str]]:
-    """Check SV syntax with iverilog -g2012."""
+    """Check SV syntax with iverilog -g2012 and supported SVA parsing."""
     result = subprocess.run(
-        ["iverilog", "-g2012", "-t", "null", "-o", os.devnull, str(sv_path)],
+        [
+            "iverilog",
+            "-g2012",
+            "-gsupported-assertions",
+            "-t",
+            "null",
+            "-o",
+            os.devnull,
+            str(sv_path),
+        ],
         capture_output=True,
         text=True,
     )

@@ -261,8 +261,8 @@ v0.4 的 current gate 禁止依赖 raw RHS string fallback：
 
 | 工具 | 命令 | 产物 | 覆盖 |
 |---|---|---|---|
-| Icarus Verilog 12.0 | `iverilog --lint-only` | `build/evidence/iverilog.jsonl` | 历史 v0.4 baseline 为 32/33 gates（1 个 clocked SVA 例外）；后续 current-gate additions 由 `make evidence` 按 `examples/status.json` 重算 |
-| Verilator 5 | `verilator --lint-only` | `build/evidence/verilator.jsonl` | 历史 v0.4 baseline 为 32/33 gates（1 个 case-default 警告例外）；后续 current-gate additions 由 `make evidence` 按 `examples/status.json` 重算 |
+| Icarus Verilog 12.0 | `iverilog -g2012 -gsupported-assertions` | `build/evidence/iverilog.jsonl` | 当前 Docker baseline 为 42/42 gates；由 `make evidence` 按 `examples/status.json` 重算 |
+| Verilator 5 | `verilator --lint-only` | `build/evidence/verilator.jsonl` | 当前 Docker baseline 为 42/42 gates；由 `make evidence` 按 `examples/status.json` 重算 |
 
 lint 证据收集命令：
 

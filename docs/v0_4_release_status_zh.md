@@ -232,16 +232,16 @@ ravel emit-sv --trace-comments <file.rvl>
 
 | 产物 | 格式 | Schema | 说明 |
 |---|---|---|---|
-| `build/evidence/iverilog.jsonl` | JSONL | — | Icarus Verilog `--lint-only` 逐 gate 结果 |
+| `build/evidence/iverilog.jsonl` | JSONL | — | Icarus Verilog `-g2012 -gsupported-assertions` 逐 gate lint 结果 |
 | `build/evidence/verilator.jsonl` | JSONL | — | Verilator `--lint-only` 逐 gate 结果 |
 | `build/evidence/summary.json` | JSON | `ravel.evidence.summary.v2` | lint + sim 摘要和 known exceptions |
 
-历史 v0.4 lint 证据基线（33 gates，后续 current-gate additions 由 `make evidence` 按 `examples/status.json` 重算）：
+当前 Docker lint 证据基线（42 gates，由 `make evidence` 按 `examples/status.json` 重算）：
 
 | 工具 | 通过/总数 | 已知例外 |
 |---|---|---|
-| Icarus Verilog 12.0 | 32/33 | `ready_valid_register_slice.rvl` 发出含时钟 SVA，iverilog `--lint-only` 不接受（protocol-level syntax gap，非 compiler bug） |
-| Verilator 5 | 32/33 | `fsm_3state.rvl` case-default lint 警告（pre-existing） |
+| Icarus Verilog 12.0 | 42/42 | 使用 `-gsupported-assertions` 解析 current-gate clocked SVA |
+| Verilator 5 | 42/42 | FIFO width-compare lowering 和 enum match default lowering 已消除当前 warning |
 
 ### 5.2 SV Simulation Smoke Evidence（v0.4 新增）
 

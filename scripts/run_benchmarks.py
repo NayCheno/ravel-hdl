@@ -235,7 +235,16 @@ def _sv_lint(sv_path: Path, tool: str = "verilator") -> tuple[bool, list[str]]:
         )
     elif tool == "iverilog":
         proc = subprocess.run(
-            ["iverilog", "-g2012", "-t", "null", "-o", os.devnull, str(sv_path)],
+            [
+                "iverilog",
+                "-g2012",
+                "-gsupported-assertions",
+                "-t",
+                "null",
+                "-o",
+                os.devnull,
+                str(sv_path),
+            ],
             capture_output=True, text=True, timeout=60,
         )
     else:

@@ -16,14 +16,18 @@ The historical current gates (phase0_mvp_gate + limited_current_gate) passed
 without repeating obsolete pass-count fractions; current evidence counts are
 owned by `docs/v0_4_release_status_zh.md`.
 
-### Known lint exceptions (pre-existing, not regressions):
+### Historical lint exceptions (pre-existing at audit time, now resolved):
 
 | Example | Tool | Issue |
 |---|---|---|
 | `ready_valid_register_slice.rvl` | Icarus | Emits clocked SVA assertion; Icarus `--lint-only` rejects the syntax |
 | `fsm_3state.rvl` | Verilator | Emits case-default construct that triggers Verilator warning |
 
-Both are protocol-level syntax gaps, not compiler bugs.
+Both were protocol-level/tooling gaps in the historical audit baseline, not
+compiler bugs. The current 2026-06-06 Docker lint baseline is 42/42 for both
+Icarus and Verilator; Icarus lint uses `-gsupported-assertions`, and the SV
+emitter now lowers enum matches and width-mismatched comparisons without the
+old Verilator warnings.
 
 ## Historical Pre-v0.4 Design Targets
 
@@ -46,7 +50,7 @@ Both are protocol-level syntax gaps, not compiler bugs.
 ## Evidence baseline
 
 - Historical `build/evidence/summary.json`: schema `ravel.evidence.summary.v1`
-- Icarus Verilog: one known lint exception in the historical baseline
-- Verilator: one known lint exception in the historical baseline
+- Icarus Verilog: historical baseline had one known lint exception; current baseline is 42/42
+- Verilator: historical baseline had one known lint exception; current baseline is 42/42
 - Docker image: `ravel-hdl-dev:ubuntu24.04`
 - `make docker-validate` passes

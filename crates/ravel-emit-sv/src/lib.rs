@@ -2,6 +2,10 @@ use std::collections::{HashMap, HashSet};
 
 use ravel_ast::{BinaryOp, Direction, Expr, Module, Type, UnaryOp};
 use ravel_diagnostics::Diagnostic;
+use ravel_ir::{
+    expr_path, int_literal_width, integer_width, is_integer_type, merge_integer_types,
+    parse_int_literal,
+};
 
 /// Conservative backend support check: traverses the Module AST and flags
 /// expressions / constructs that the emitter cannot lower deterministically.
@@ -542,6 +546,23 @@ impl EmitContext {
             .then(|| enum_name.clone())
     }
 
+    fn enum_name_for_label(&self, label: &str) -> Option<&str> {
+        let Type::Custom(enum_name) = self.symbols.get(label)? else {
+            return None;
+        };
+        self.enums
+            .contains_key(enum_name)
+            .then_some(enum_name.as_str())
+    }
+
+    fn enum_has_unused_encodings(&self, enum_name: &str) -> bool {
+        let Some(info) = self.enums.get(enum_name) else {
+            return false;
+        };
+        let encodings = 1u128.checked_shl(info.width.min(127)).unwrap_or(u128::MAX);
+        (info.variants.len() as u128) < encodings
+    }
+
     fn enum_variant_label(&self, enum_name: &str, variant: &str) -> String {
         self.enum_variant_names
             .get(&(enum_name.to_string(), variant.to_string()))
@@ -575,6 +596,93 @@ impl EmitContext {
             .get(name)
             .cloned()
             .unwrap_or_else(|| sanitize_sv_ident_base(name))
+    }
+
+    fn infer_expr_type(&self, expr: &Expr) -> Option<Type> {
+        match expr {
+            Expr::Ident(name) => self.symbols.get(name).cloned(),
+            Expr::IntLiteral(value) => parse_int_literal(value).map(|literal| {
+                let width = int_literal_width(value);
+                if literal.signed || literal.is_negative {
+                    Type::Int(width)
+                } else {
+                    Type::UInt(width)
+                }
+            }),
+            Expr::BoolLiteral(_) => Some(Type::Bool),
+            Expr::Unary { op, expr } => match op {
+                UnaryOp::Not => Some(Type::Bool),
+                UnaryOp::BitNot => self.infer_expr_type(expr),
+            },
+            Expr::Binary { op, lhs, rhs } => match op {
+                BinaryOp::Add | BinaryOp::Sub | BinaryOp::Mul | BinaryOp::Div | BinaryOp::Mod => {
+                    self.infer_numeric_binary_type(lhs, rhs)
+                }
+                BinaryOp::Shl | BinaryOp::Shr => self.infer_expr_type(lhs),
+                BinaryOp::BitAnd | BinaryOp::BitOr | BinaryOp::BitXor => {
+                    self.infer_bitwise_binary_type(lhs, rhs)
+                }
+                BinaryOp::Eq
+                | BinaryOp::NotEq
+                | BinaryOp::Lt
+                | BinaryOp::Le
+                | BinaryOp::Gt
+                | BinaryOp::Ge => Some(Type::Bit),
+                BinaryOp::And | BinaryOp::Or => Some(Type::Bool),
+            },
+            Expr::Ternary {
+                when_true,
+                when_false,
+                ..
+            } => self.infer_branch_type(when_true, when_false),
+            Expr::FieldAccess { .. } => {
+                expr_path(expr).and_then(|path| self.symbols.get(&path).cloned())
+            }
+            Expr::Call { callee, args } if is_width_helper(callee) => infer_width_helper_type(args),
+            _ => None,
+        }
+    }
+
+    fn infer_numeric_binary_type(&self, lhs: &Expr, rhs: &Expr) -> Option<Type> {
+        let lhs_ty = self.infer_expr_type(lhs)?;
+        let rhs_ty = self.infer_expr_type(rhs)?;
+        if lhs_ty == rhs_ty {
+            return Some(lhs_ty);
+        }
+        if let Some(merged) = merge_integer_types(&lhs_ty, &rhs_ty) {
+            return Some(merged);
+        }
+        if matches!(lhs, Expr::IntLiteral(_)) && is_integer_type(&rhs_ty) {
+            return Some(rhs_ty);
+        }
+        if matches!(rhs, Expr::IntLiteral(_)) && is_integer_type(&lhs_ty) {
+            return Some(lhs_ty);
+        }
+        None
+    }
+
+    fn infer_bitwise_binary_type(&self, lhs: &Expr, rhs: &Expr) -> Option<Type> {
+        let lhs_ty = self.infer_expr_type(lhs)?;
+        let rhs_ty = self.infer_expr_type(rhs)?;
+        merge_integer_types(&lhs_ty, &rhs_ty).or_else(|| (lhs_ty == rhs_ty).then_some(lhs_ty))
+    }
+
+    fn infer_branch_type(&self, when_true: &Expr, when_false: &Expr) -> Option<Type> {
+        let true_ty = self.infer_expr_type(when_true)?;
+        let false_ty = self.infer_expr_type(when_false)?;
+        if true_ty == false_ty {
+            return Some(true_ty);
+        }
+        if let Some(merged) = merge_integer_types(&true_ty, &false_ty) {
+            return Some(merged);
+        }
+        if matches!(when_true, Expr::IntLiteral(_)) && is_integer_type(&false_ty) {
+            return Some(false_ty);
+        }
+        if matches!(when_false, Expr::IntLiteral(_)) && is_integer_type(&true_ty) {
+            return Some(true_ty);
+        }
+        None
     }
 }
 
@@ -1634,6 +1742,14 @@ fn emit_seq_match(
         );
         out.push_str(&format!("{indent}  end\n"));
     }
+    if !seq_match.arms.iter().any(|arm| arm.is_default) {
+        if let Some(enum_name) = ctx.enum_name_for_label(&seq_match.subject) {
+            if ctx.enum_has_unused_encodings(enum_name) {
+                out.push_str(&format!("{indent}  default: begin\n"));
+                out.push_str(&format!("{indent}  end\n"));
+            }
+        }
+    }
     out.push_str(&format!("{indent}endcase\n"));
 }
 
@@ -1989,9 +2105,51 @@ fn lower_binary_expr(op: BinaryOp, lhs: &Expr, rhs: &Expr, ctx: &EmitContext) ->
         }
     }
 
-    let lhs = lower_parsed_expr(lhs, ctx)?;
-    let rhs = lower_parsed_expr(rhs, ctx)?;
+    let lhs_sv = lower_parsed_expr(lhs, ctx)?;
+    let rhs_sv = lower_parsed_expr(rhs, ctx)?;
+    if is_comparison_op(op) {
+        let lhs_ty = ctx.infer_expr_type(lhs);
+        let rhs_ty = ctx.infer_expr_type(rhs);
+        let (lhs_sv, rhs_sv) =
+            cast_comparison_operands(lhs_sv, rhs_sv, lhs_ty.as_ref(), rhs_ty.as_ref());
+        return Some(format!("({lhs_sv} {} {rhs_sv})", binary_op_label(op)));
+    }
+    let lhs = lhs_sv;
+    let rhs = rhs_sv;
     Some(format!("({lhs} {} {rhs})", binary_op_label(op)))
+}
+
+fn cast_comparison_operands(
+    lhs: String,
+    rhs: String,
+    lhs_ty: Option<&Type>,
+    rhs_ty: Option<&Type>,
+) -> (String, String) {
+    let (Some(lhs_ty), Some(rhs_ty)) = (lhs_ty, rhs_ty) else {
+        return (lhs, rhs);
+    };
+    if !is_integer_type(lhs_ty) || !is_integer_type(rhs_ty) {
+        return (lhs, rhs);
+    }
+    let (Some(lhs_width), Some(rhs_width)) = (integer_width(lhs_ty), integer_width(rhs_ty)) else {
+        return (lhs, rhs);
+    };
+    if lhs_width == rhs_width {
+        return (lhs, rhs);
+    }
+    let target_width = lhs_width.max(rhs_width);
+    (
+        maybe_size_cast(lhs, lhs_width, target_width),
+        maybe_size_cast(rhs, rhs_width, target_width),
+    )
+}
+
+fn maybe_size_cast(expr: String, source_width: u32, target_width: u32) -> String {
+    if source_width == target_width {
+        expr
+    } else {
+        format!("{target_width}'({expr})")
+    }
 }
 
 fn lower_ternary_expr(
@@ -2062,6 +2220,30 @@ fn is_supported_binary_op(op: BinaryOp) -> bool {
             | BinaryOp::And
             | BinaryOp::Or
     )
+}
+
+fn is_comparison_op(op: BinaryOp) -> bool {
+    matches!(
+        op,
+        BinaryOp::Eq | BinaryOp::NotEq | BinaryOp::Lt | BinaryOp::Le | BinaryOp::Gt | BinaryOp::Ge
+    )
+}
+
+fn infer_width_helper_type(args: &[Expr]) -> Option<Type> {
+    let [source, Expr::IntLiteral(width)] = args else {
+        return None;
+    };
+    let width = width.parse::<u32>().ok()?;
+    match source {
+        Expr::IntLiteral(value) => parse_int_literal(value).map(|literal| {
+            if literal.signed || literal.is_negative {
+                Type::Int(width)
+            } else {
+                Type::UInt(width)
+            }
+        }),
+        _ => Some(Type::UInt(width)),
+    }
 }
 
 fn lower_width_helper(callee: &str, args: &[Expr], ctx: &EmitContext) -> Option<String> {
@@ -3000,7 +3182,7 @@ endmodule
   localparam logic [31:0] BASE = 15;
   localparam logic [31:0] DEPTH = (BASE + 1);
 
-  assign ready = (count != DEPTH);
+  assign ready = (32'(count) != DEPTH);
 endmodule
 "#
         );
@@ -3038,7 +3220,7 @@ endmodule
   localparam logic [31:0] DEPTH = 16;
   localparam logic [31:0] ADDR_W = $clog2(DEPTH);
 
-  assign ready = (count == ADDR_W);
+  assign ready = (32'(count) == ADDR_W);
 endmodule
 "#
         );

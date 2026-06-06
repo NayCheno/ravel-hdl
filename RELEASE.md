@@ -20,23 +20,12 @@ counts must match `examples/status.json`.
     "current_total": 42,
     "all_examples": 42
   },
-  "known_exceptions": [
-    {
-      "artifact": "build/evidence/iverilog.jsonl",
-      "gate": "examples/ready_valid_register_slice.rvl",
-      "reason": "Icarus lint does not accept the emitted clocked SVA assertion slice."
-    },
-    {
-      "artifact": "build/evidence/verilator.jsonl",
-      "gate": "examples/fsm_3state.rvl",
-      "reason": "Verilator reports the pre-existing case-default lint warning."
-    }
-  ],
+  "known_exceptions": [],
   "evidence_summary": {
     "validate": "make validate",
     "artifact_check": "make artifact-check",
     "release_check": "make release-check",
-    "lint": "build/evidence/summary.json records current-gate Icarus and Verilator results with known exceptions.",
+    "lint": "build/evidence/summary.json records current-gate Icarus and Verilator results; the current Docker baseline is 42/42 for both tools.",
     "sim_smoke": "build/evidence/sim_summary.json records simulation smoke output when make sim-smoke is run.",
     "protocol_evidence": "build/evidence/protocol_summary.json records ready/valid monitor skeleton coverage when make protocol-evidence is run.",
     "formal_smoke": "build/evidence/formal_summary.json records bounded FIFO, arbiter, ready/valid, and FSM formal-smoke summaries when make formal-smoke is run.",

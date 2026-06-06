@@ -13,8 +13,8 @@ module PulseStretch (
       count <= 0;
       active <= 0;
     end else begin
-      active <= ((sig == 1) ? 1 : ((count == 0) ? 0 : active));
-      count <= ((sig == 1) ? 4 : ((count == 0) ? 0 : (count - 1)));
+      active <= ((sig == 1) ? 1 : ((count == 4'(0)) ? 0 : active));
+      count <= ((sig == 1) ? 4 : ((count == 4'(0)) ? 0 : (count - 1)));
     end
   end
 

@@ -146,16 +146,16 @@ def check_record_metadata(record: dict[str, Any], errors: list[str]) -> None:
         fail(f"v0.4 release record commit_hash does not exist in git: {commit}", errors)
 
     known = record.get("known_exceptions")
-    if not isinstance(known, list) or len(known) < 2:
-        fail("v0.4 release record must contain known evidence exceptions", errors)
+    if not isinstance(known, list):
+        fail("v0.4 release record must contain known_exceptions list", errors)
     else:
-        gates = {entry.get("gate") for entry in known if isinstance(entry, dict)}
-        for expected_gate in {
-            "examples/ready_valid_register_slice.rvl",
-            "examples/fsm_3state.rvl",
-        }:
-            if expected_gate not in gates:
-                fail(f"known_exceptions missing {expected_gate}", errors)
+        for index, entry in enumerate(known):
+            if not isinstance(entry, dict):
+                fail(f"known_exceptions[{index}] must be an object", errors)
+                continue
+            for key in ("artifact", "gate", "reason"):
+                if not isinstance(entry.get(key), str) or not entry.get(key):
+                    fail(f"known_exceptions[{index}] missing non-empty {key}", errors)
 
     evidence = record.get("evidence_summary")
     if not isinstance(evidence, dict):

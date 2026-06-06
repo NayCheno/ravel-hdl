@@ -6,9 +6,9 @@
       "name": "Fsm3State",
       "source_file": "examples/fsm_3state.rvl",
       "source_line": 1,
-      "sv_line_end": 33,
+      "sv_line_end": 35,
       "sv_line_start": 1,
-      "sv_text_hash": "6c15e636bab68033"
+      "sv_text_hash": "e5d3c301b1e1c7cc"
     },
     {
       "intent_id": 1,
@@ -76,9 +76,9 @@
       "name": "seq_block",
       "source_file": "examples/fsm_3state.rvl",
       "source_line": 15,
-      "sv_line_end": 30,
+      "sv_line_end": 32,
       "sv_line_start": 14,
-      "sv_text_hash": "ef30a0a3b5ead4d7"
+      "sv_text_hash": "9933639e5a780336"
     },
     {
       "intent_id": 8,
@@ -86,9 +86,9 @@
       "name": "match_state",
       "source_file": "examples/fsm_3state.rvl",
       "source_line": 16,
-      "sv_line_end": 28,
+      "sv_line_end": 30,
       "sv_line_start": 18,
-      "sv_text_hash": "a250d3766b59e66a"
+      "sv_text_hash": "d38adc3e868477a9"
     },
     {
       "intent_id": 9,
@@ -156,8 +156,8 @@
       "name": "drive_state_val",
       "source_file": "examples/fsm_3state.rvl",
       "source_line": 29,
-      "sv_line_end": 32,
-      "sv_line_start": 32,
+      "sv_line_end": 34,
+      "sv_line_start": 34,
       "sv_text_hash": "14147ddd15e95e20"
     }
   ],

@@ -9,7 +9,7 @@ module TernaryLowering (
 
   always_comb begin
     sum = ({{1{1'b0}}, a} + {{1{1'b0}}, b});
-    overflow = (sum > 255);
+    overflow = (sum > 9'(255));
   end
 
   assign y = (overflow ? 255 : sum[7:0]);

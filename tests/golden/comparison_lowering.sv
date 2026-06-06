@@ -10,5 +10,5 @@ module ComparisonLowering (
     sum = ({{1{1'b0}}, a} + {{1{1'b0}}, b});
   end
 
-  assign y = (sum > 255);
+  assign y = (sum > 9'(255));
 endmodule

@@ -8,7 +8,7 @@
       "source_line": 1,
       "sv_line_end": 20,
       "sv_line_start": 1,
-      "sv_text_hash": "72c66bee31ecfd34"
+      "sv_text_hash": "2ffabc6985a586b2"
     },
     {
       "intent_id": 1,
@@ -68,7 +68,7 @@
       "source_line": 9,
       "sv_line_end": 16,
       "sv_line_start": 10,
-      "sv_text_hash": "42744cdb895e3e32"
+      "sv_text_hash": "b8f30a55b3a96ff8"
     },
     {
       "intent_id": 7,
@@ -78,7 +78,7 @@
       "source_line": 10,
       "sv_line_end": 14,
       "sv_line_start": 14,
-      "sv_text_hash": "a2625bfb5e1caaa7"
+      "sv_text_hash": "1ab08b055cf55721"
     },
     {
       "intent_id": 8,
@@ -88,7 +88,7 @@
       "source_line": 13,
       "sv_line_end": 18,
       "sv_line_start": 18,
-      "sv_text_hash": "3c820d6cf901f3e1"
+      "sv_text_hash": "5997436d7f440f4b"
     },
     {
       "intent_id": 9,
@@ -98,7 +98,7 @@
       "source_line": 14,
       "sv_line_end": 19,
       "sv_line_start": 19,
-      "sv_text_hash": "ae2f90af151385fd"
+      "sv_text_hash": "7e26d69489b54b87"
     }
   ],
   "schema": "ravel.sv_trace.v1",
