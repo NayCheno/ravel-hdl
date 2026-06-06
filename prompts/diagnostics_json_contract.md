@@ -81,6 +81,8 @@ Current Phase 0 code taxonomy:
 | `RVL0614` | checker | ternary condition is not bool or one-bit |
 | `RVL0615` | checker | ternary branches do not have matching scalar or enum types |
 | `RVL0616` | checker | boolean operator operands are not bool or one-bit |
+| `RVL0617` | checker | bitwise operator operands are not matching integer signal types |
+| `RVL0618` | checker | shift lhs is not integer-like or shift amount is not unsigned integer-like |
 | `RVL0620` | checker | identifier, helper-result, binary arithmetic result, comparison result, ternary result, or boolean result assignment type or width incompatibility |
 | `RVL0630` | checker | non-trivial RHS did not parse and would require raw fallback |
 | `RVL0701` | checker | ready/valid stream field name is unknown |

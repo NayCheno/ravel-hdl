@@ -1,0 +1,7 @@
+module ShiftAmountMismatch {
+  input a: u8;
+  input sh: i3;
+  output y: u8;
+
+  drive y = a << sh;
+}

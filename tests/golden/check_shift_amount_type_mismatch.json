@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0618",
+      "hint": "Use bit/uN/iN for the shifted value and bit/uN for the shift amount.",
+      "message": "shift `<<` requires an integer lhs and unsigned integer shift amount, got u8 and i3",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/shift_amount_type_mismatch.rvl",
+        "line": 6,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}

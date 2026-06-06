@@ -515,6 +515,14 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_binary_arithmetic_operand_mismatch.json"),
         ),
         (
+            "examples/invalid/bitwise_operand_mismatch.rvl",
+            include_str!("../../../tests/golden/check_bitwise_operand_mismatch.json"),
+        ),
+        (
+            "examples/invalid/shift_amount_type_mismatch.rvl",
+            include_str!("../../../tests/golden/check_shift_amount_type_mismatch.json"),
+        ),
+        (
             "examples/invalid/comparison_operand_mismatch.rvl",
             include_str!("../../../tests/golden/check_comparison_operand_mismatch.json"),
         ),
@@ -1737,6 +1745,62 @@ fn binary_arithmetic_operand_mismatch_json_preserves_assignment_span_and_hint() 
 }
 
 #[test]
+fn bitwise_operand_mismatch_json_preserves_assignment_span_and_hint() {
+    let payload = payload_for(workspace_path(
+        "examples/invalid/bitwise_operand_mismatch.rvl",
+    ));
+
+    assert_check_payload_contract(&payload, false);
+    let diagnostic = &payload["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "RVL0617");
+    assert_eq!(diagnostic["severity"], "Error");
+    assert_eq!(
+        diagnostic["message"],
+        "bitwise `&` operands must have matching integer types, got u8 and u4"
+    );
+    assert_eq!(
+        diagnostic["hint"],
+        "Use matching bit/uN/iN operands or explicit width conversion."
+    );
+
+    let span = &diagnostic["span"];
+    assert!(span.is_object(), "RVL0617 should include a source span");
+    assert!(
+        normalized_path(&span["file"]).ends_with("examples/invalid/bitwise_operand_mismatch.rvl")
+    );
+    assert_eq!(span["line"], 6);
+    assert_eq!(span["column"], 1);
+}
+
+#[test]
+fn shift_amount_type_mismatch_json_preserves_assignment_span_and_hint() {
+    let payload = payload_for(workspace_path(
+        "examples/invalid/shift_amount_type_mismatch.rvl",
+    ));
+
+    assert_check_payload_contract(&payload, false);
+    let diagnostic = &payload["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "RVL0618");
+    assert_eq!(diagnostic["severity"], "Error");
+    assert_eq!(
+        diagnostic["message"],
+        "shift `<<` requires an integer lhs and unsigned integer shift amount, got u8 and i3"
+    );
+    assert_eq!(
+        diagnostic["hint"],
+        "Use bit/uN/iN for the shifted value and bit/uN for the shift amount."
+    );
+
+    let span = &diagnostic["span"];
+    assert!(span.is_object(), "RVL0618 should include a source span");
+    assert!(
+        normalized_path(&span["file"]).ends_with("examples/invalid/shift_amount_type_mismatch.rvl")
+    );
+    assert_eq!(span["line"], 6);
+    assert_eq!(span["column"], 1);
+}
+
+#[test]
 fn comparison_operand_mismatch_json_preserves_assignment_span_and_hint() {
     let payload = payload_for(workspace_path(
         "examples/invalid/comparison_operand_mismatch.rvl",
@@ -2375,6 +2439,8 @@ fn checker_json_covers_current_code_taxonomy() {
             "examples/invalid/boolean_binary_operand_mismatch.rvl",
             "RVL0616",
         ),
+        ("examples/invalid/bitwise_operand_mismatch.rvl", "RVL0617"),
+        ("examples/invalid/shift_amount_type_mismatch.rvl", "RVL0618"),
         ("examples/invalid/identifier_width_mismatch.rvl", "RVL0620"),
         (
             "examples/invalid/helper_result_width_mismatch.rvl",

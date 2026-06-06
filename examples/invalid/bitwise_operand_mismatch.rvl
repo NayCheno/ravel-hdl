@@ -1,0 +1,7 @@
+module BitwiseOperandMismatch {
+  input a: u8;
+  input b: u4;
+  output y: u8;
+
+  drive y = a & b;
+}
