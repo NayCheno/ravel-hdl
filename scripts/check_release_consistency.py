@@ -43,6 +43,7 @@ REQUIRED_BUNDLE_ITEMS = {
     "build/evidence/sim_summary.json",
     "build/evidence/protocol_summary.json",
     "build/evidence/formal_summary.json",
+    "build/evidence/synthesis_qor_summary.json",
     "build/paper/tables/",
     "build/paper/figures/",
     "build/release_artifacts/MANIFEST.json",
@@ -168,6 +169,7 @@ def check_record_metadata(record: dict[str, Any], errors: list[str]) -> None:
             "sim_smoke",
             "protocol_evidence",
             "formal_smoke",
+            "synthesis_qor",
             "paper_tables",
             "artifact_bundle",
         ):
@@ -236,7 +238,14 @@ def check_makefile_hook(errors: list[str]) -> None:
         fail("release-check target must run scripts/check_release_consistency.py", errors)
     if "protocol-evidence" not in release_block:
         fail("release-check target must depend on protocol-evidence", errors)
-    for target in ("artifact:", "paper-tables:", "paper-figures:", "docker-artifact:"):
+    for target in (
+        "artifact:",
+        "paper-tables:",
+        "paper-figures:",
+        "synthesis-qor-smoke:",
+        "docker-synthesis-qor-smoke:",
+        "docker-artifact:",
+    ):
         if target not in text:
             fail(f"Makefile missing {target.rstrip(':')} target", errors)
 

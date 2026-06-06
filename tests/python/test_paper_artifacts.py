@@ -26,6 +26,18 @@ class PaperArtifactTest(unittest.TestCase):
                 ),
                 encoding="utf-8",
             )
+            (evidence / "synthesis_qor_summary.json").write_text(
+                json.dumps(
+                    {
+                        "schema": "ravel.synthesis_qor_smoke.v1",
+                        "all_ok": True,
+                        "target_count": 5,
+                        "synthesis_runs": 0,
+                        "synthesis_skipped": 5,
+                    }
+                ),
+                encoding="utf-8",
+            )
 
             tables_dir = temp / "tables"
             figures_dir = temp / "figures"
@@ -74,8 +86,15 @@ class PaperArtifactTest(unittest.TestCase):
             for row in table_summary["evidence"]
             if row["artifact"].endswith("formal_summary.json")
         ]
+        synthesis_rows = [
+            row
+            for row in table_summary["evidence"]
+            if row["artifact"].endswith("synthesis_qor_summary.json")
+        ]
         self.assertEqual(formal_rows[0]["status"], "present")
         self.assertIn("property_count=33", formal_rows[0]["metric"])
+        self.assertEqual(synthesis_rows[0]["status"], "present")
+        self.assertIn("target_count=5", synthesis_rows[0]["metric"])
         self.assertEqual(figure_summary["schema"], "ravel.paper_figures.v1")
         self.assertEqual(figure_summary["figures"][0]["format"], "mermaid")
 
@@ -89,6 +108,10 @@ class PaperArtifactTest(unittest.TestCase):
             paper.mkdir()
             (evidence / "formal_summary.json").write_text(
                 json.dumps({"schema": "ravel.formal_smoke.summary.v1", "all_ok": True}),
+                encoding="utf-8",
+            )
+            (evidence / "synthesis_qor_summary.json").write_text(
+                json.dumps({"schema": "ravel.synthesis_qor_smoke.v1", "all_ok": True}),
                 encoding="utf-8",
             )
             (paper / "table.md").write_text("| A | B |\n", encoding="utf-8")
@@ -120,6 +143,10 @@ class PaperArtifactTest(unittest.TestCase):
         self.assertIn(str((output / "CONTRIBUTING.md").as_posix()), copied_paths)
         self.assertIn(str((output / "SECURITY.md").as_posix()), copied_paths)
         self.assertIn(str((output / "CITATION.cff").as_posix()), copied_paths)
+        self.assertIn(
+            str((output / "build" / "evidence" / "synthesis_qor_summary.json").as_posix()),
+            copied_paths,
+        )
         self.assertIn(
             str((output / ".github" / "ISSUE_TEMPLATE").as_posix()),
             copied_paths,

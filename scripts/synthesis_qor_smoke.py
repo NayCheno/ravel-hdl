@@ -1,0 +1,218 @@
+#!/usr/bin/env python3
+"""Generate synthesis/QoR smoke evidence for representative current gates.
+
+The script always emits deterministic structural proxy metrics from generated
+SystemVerilog. If Yosys is available on PATH, it also runs a small synthesis
+smoke pass. When Yosys is unavailable, the summary is explicit about the skip
+and marks QoR claims as unsupported by synthesis data.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import shutil
+import subprocess
+import time
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+
+ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_OUT = ROOT / "build" / "evidence" / "synthesis_qor_summary.json"
+DEFAULT_SV_DIR = ROOT / "build" / "evidence" / "synthesis_qor" / "sv"
+DEFAULT_TARGETS = [
+    "examples/simple_adder.rvl",
+    "examples/ready_valid_pipeline.rvl",
+    "examples/param_fifo_depth.rvl",
+    "examples/fsm_priority_arbiter_8.rvl",
+    "examples/memory_accumulator.rvl",
+]
+
+
+@dataclass(frozen=True)
+class Target:
+    path: str
+    category: str
+    top_module: str
+
+
+def module_name(example_path: str) -> str:
+    return "".join(part.capitalize() for part in Path(example_path).stem.split("_"))
+
+
+def target_category(example_path: str) -> str:
+    stem = Path(example_path).stem
+    if "pipeline" in stem:
+        return "pipeline_latency"
+    if "fifo" in stem:
+        return "fifo_depth_tradeoff"
+    if "arbiter" in stem:
+        return "arbiter_area_scaling"
+    if "memory" in stem:
+        return "memory_area_tradeoff"
+    return "pipelined_arithmetic"
+
+
+def build_targets(paths: list[str]) -> list[Target]:
+    return [
+        Target(path=path, category=target_category(path), top_module=module_name(path))
+        for path in paths
+    ]
+
+
+def relative(path: Path) -> str:
+    try:
+        return path.resolve().relative_to(ROOT).as_posix()
+    except ValueError:
+        return path.as_posix()
+
+
+def run(command: list[str], timeout: int = 120) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        command,
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+        check=False,
+    )
+
+
+def emit_sv(target: Target, sv_dir: Path) -> tuple[Path, subprocess.CompletedProcess[str]]:
+    sv_path = sv_dir / f"{Path(target.path).stem}.sv"
+    sv_path.parent.mkdir(parents=True, exist_ok=True)
+    result = run(
+        [
+            "cargo",
+            "run",
+            "-p",
+            "ravel-cli",
+            "--",
+            "emit-sv",
+            target.path,
+            "-o",
+            str(sv_path),
+        ],
+        timeout=180,
+    )
+    return sv_path, result
+
+
+def structural_metrics(sv_text: str) -> dict[str, int]:
+    lines = sv_text.splitlines()
+    return {
+        "line_count": len(lines),
+        "nonempty_line_count": sum(1 for line in lines if line.strip()),
+        "module_count": len(re.findall(r"^\s*module\s+", sv_text, re.MULTILINE)),
+        "always_ff_count": len(re.findall(r"\balways_ff\b", sv_text)),
+        "always_comb_count": len(re.findall(r"\balways_comb\b", sv_text)),
+        "assign_count": len(re.findall(r"^\s*assign\s+", sv_text, re.MULTILINE)),
+        "localparam_count": len(re.findall(r"^\s*localparam\b", sv_text, re.MULTILINE)),
+        "assertion_count": len(re.findall(r"\bassert\b", sv_text)),
+    }
+
+
+def run_yosys(yosys: str, sv_path: Path, top_module: str) -> tuple[bool, str, str, int]:
+    start = time.perf_counter()
+    command = [
+        yosys,
+        "-q",
+        "-p",
+        f"read_verilog -sv {sv_path.as_posix()}; hierarchy -check -top {top_module}; synth -top {top_module}; stat",
+    ]
+    result = run(command, timeout=240)
+    elapsed_ms = int((time.perf_counter() - start) * 1000)
+    output = "\n".join(part for part in (result.stdout, result.stderr) if part.strip())
+    return result.returncode == 0, output[-4000:], result.args[-1], elapsed_ms
+
+
+def target_result(target: Target, sv_dir: Path, yosys: str | None) -> dict[str, Any]:
+    sv_path, emit_result = emit_sv(target, sv_dir)
+    row: dict[str, Any] = {
+        "target": target.path,
+        "category": target.category,
+        "top_module": target.top_module,
+        "sv_path": relative(sv_path),
+        "emit_ok": emit_result.returncode == 0,
+        "synth_status": "not_run",
+        "synth_ok": None,
+        "elapsed_ms": None,
+        "structural_metrics": {},
+        "yosys_command": None,
+        "diagnostics": "",
+    }
+    if emit_result.returncode != 0:
+        row["synth_status"] = "emit_failed"
+        row["synth_ok"] = False
+        row["diagnostics"] = (emit_result.stderr or emit_result.stdout)[-4000:]
+        return row
+
+    sv_text = sv_path.read_text(encoding="utf-8")
+    row["structural_metrics"] = structural_metrics(sv_text)
+    if yosys is None:
+        row["synth_status"] = "skipped_no_yosys"
+        return row
+
+    ok, output, command, elapsed_ms = run_yosys(yosys, sv_path, target.top_module)
+    row["synth_status"] = "passed" if ok else "failed"
+    row["synth_ok"] = ok
+    row["elapsed_ms"] = elapsed_ms
+    row["yosys_command"] = command
+    row["diagnostics"] = output
+    return row
+
+
+def build_summary(targets: list[Target], sv_dir: Path) -> dict[str, Any]:
+    yosys = shutil.which("yosys")
+    rows = [target_result(target, sv_dir, yosys) for target in targets]
+    synthesis_runs = sum(1 for row in rows if row["synth_status"] in {"passed", "failed"})
+    synthesis_passed = sum(1 for row in rows if row["synth_status"] == "passed")
+    synthesis_failed = sum(1 for row in rows if row["synth_status"] == "failed")
+    synthesis_skipped = sum(1 for row in rows if row["synth_status"] == "skipped_no_yosys")
+    all_emit_ok = all(row["emit_ok"] is True for row in rows)
+    return {
+        "schema": "ravel.synthesis_qor_smoke.v1",
+        "target_count": len(rows),
+        "yosys_available": yosys is not None,
+        "synthesis_runs": synthesis_runs,
+        "synthesis_passed": synthesis_passed,
+        "synthesis_failed": synthesis_failed,
+        "synthesis_skipped": synthesis_skipped,
+        "qor_claim_status": (
+            "synthesis_smoke_available"
+            if synthesis_runs and synthesis_failed == 0
+            else "not_claimed_without_synthesis"
+        ),
+        "all_ok": all_emit_ok and synthesis_failed == 0,
+        "results": rows,
+    }
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Generate synthesis/QoR smoke evidence")
+    parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    parser.add_argument("--sv-dir", type=Path, default=DEFAULT_SV_DIR)
+    parser.add_argument("--targets", nargs="*", default=DEFAULT_TARGETS)
+    return parser.parse_args()
+
+
+def main() -> None:
+    args = parse_args()
+    summary = build_summary(build_targets(args.targets), args.sv_dir)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    print(
+        "Synthesis/QoR smoke: "
+        f"{summary['target_count']} targets, "
+        f"yosys_available={summary['yosys_available']}, "
+        f"passed={summary['synthesis_passed']}, "
+        f"skipped={summary['synthesis_skipped']}, "
+        f"summary {args.out}"
+    )
+
+
+if __name__ == "__main__":
+    main()

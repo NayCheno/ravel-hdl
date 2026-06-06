@@ -28,6 +28,7 @@ EVIDENCE_FILES = [
     "arbiter_bounded_formal.json",
     "protocol_fsm_bounded_formal.json",
     "formal_summary.json",
+    "synthesis_qor_summary.json",
 ]
 
 
@@ -95,6 +96,10 @@ def summarize_evidence_file(evidence_dir: Path, name: str) -> dict[str, object]:
         "property_count",
         "mutant_fixture_count",
         "monitor_case_count",
+        "target_count",
+        "synthesis_runs",
+        "synthesis_passed",
+        "synthesis_skipped",
     ):
         value = payload.get(key)
         if isinstance(value, (int, float, str)):

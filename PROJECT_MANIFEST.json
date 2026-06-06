@@ -59,7 +59,8 @@
     "examples/ready_valid_pipeline.rvl is a single-stage pipeline gate with explicit valid and data registers plus ready/valid handshake I/O; this is a single-stage gate, not a multi-stage or variable-depth pipeline",
     "examples/two_module_counter_top.rvl is a C1 limited hierarchy gate covering a same-file child module instance with named port connections and multi-module SystemVerilog emission; it is not package/import support",
     "examples/rv_pipeline_two_stage_by_instance.rvl is a C1 limited hierarchy gate covering two child module instances connected through internal ready/valid-shaped plain wires; it is not pipeline scheduling sugar or automatic stage insertion",
-    "examples/fifo_wrapper.rvl is a C1 limited hierarchy gate wrapping the fixed-depth SyncFifoCore with ready/valid stream instance connections and flattened SystemVerilog port binding; parameter override lowering remains unsupported"
+    "examples/fifo_wrapper.rvl is a C1 limited hierarchy gate wrapping the fixed-depth SyncFifoCore with ready/valid stream instance connections and flattened SystemVerilog port binding; parameter override lowering remains unsupported",
+    "scripts/synthesis_qor_smoke.py provides a representative synthesis/QoR smoke evidence entrypoint for current-gate SystemVerilog, records structural proxy metrics, and runs Yosys only when available; QoR improvement claims remain unsupported without synthesis data"
   ],
   "development_baseline": {
     "host": "Windows host with Docker Desktop is recommended",

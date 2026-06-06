@@ -385,7 +385,9 @@ uv run python scripts/llm_repair_loop.py --repair repair_task.json --max-iters 3
 - v2 JSONL schema 已冻结，向后兼容 v1。
 - Runner 支持 `todo`/`check`/`live` 三个 mode。
 - 修复循环支持 deterministic 单 fixture / 目录 `--replay` 和 live `--repair`。
-- v0.4 新增 sim-smoke 可选阶段（`--sim icarus`），不调用综合或形式验证。
+- v0.4 新增 sim-smoke 可选阶段（`--sim icarus`）；综合/QoR 只通过
+  `make synthesis-qor-smoke` 记录代表性 smoke summary，Yosys 不可用时显式
+  `skipped_no_yosys`，不作为 QoR 改善结论。
 - **当前 benchmark 是 seed scale**：counter-class 和 `satadd_001` 作为 compiler validation gate；pipeline/FIFO/accumulator 等任务仅定义研究目标，不成为 Phase 0 pass/fail 门控。
 
 ---
@@ -421,7 +423,9 @@ uv run python scripts/llm_repair_loop.py --repair repair_task.json --max-iters 3
 - **Expression-level memory read**：`ram.read(addr)` 作为 RHS 表达式不支持，触发 `RVL0605`。仅支持 statement-level read 语法糖。
 - **Arbiter-scale FSM**：`fsm_arbiter.rvl` 仅覆盖 C3 有限 2-request canonical priority arbiter；N-request generic 仲裁器不在 Phase 0 范围内。
 - **Memory accumulator**：`memory_accumulator.rvl` 是 D4 有限 current gate；`memory_accumulator_seed.rvl` 是 3-cycle limited seed。expression-level memory read、ready-valid memory integration 和 full/generic accumulator scheduling 仍是未来目标。
-- **Yosys 仿真/综合**：Yosys 不在 Docker 镜像内，不纳入门控。
+- **Yosys 仿真/综合**：Yosys 不在 Docker 镜像内，不作为 Phase 0 必需工具；
+  `make synthesis-qor-smoke` 只记录可复现 smoke 状态和 structural proxy
+  metrics，Yosys 不可用时不产生 synthesis-derived QoR claim。
 - **QoR 约束**：面积、Fmax、延迟、吞吐量约束在语法设计中预留，但未用于编译器决策或 SV 输出。
 
 ---
@@ -485,7 +489,7 @@ make artifact-check     # artifact coverage check
 ### 8.4 完整发布门控
 
 ```bash
-make release-check      # full release gate（validate + artifact-check + protocol/formal/fifo evidence + evidence + sim-smoke + release consistency tests）
+make release-check      # full release gate（validate + artifact-check + protocol/formal/fifo/synthesis-QoR evidence + evidence + sim-smoke + release consistency tests）
 ```
 
 `make release-check` 依次执行：
@@ -495,9 +499,10 @@ make release-check      # full release gate（validate + artifact-check + protoc
 3. `make protocol-evidence`
 4. `make fifo-depth-evidence`
 5. `make formal-smoke`
-6. `make evidence`
-7. `make sim-smoke`
-8. Release status consistency tests（`test_release_status`、`test_example_status`、`test_project_status`、`test_validation_doc`）
+6. `make synthesis-qor-smoke`
+7. `make evidence`
+8. `make sim-smoke`
+9. Release status consistency tests（`test_release_status`、`test_example_status`、`test_project_status`、`test_validation_doc`）
 
 ### 8.5 Paper / Artifact 输出
 
@@ -507,7 +512,7 @@ make paper-figures      # 生成 build/paper/figures/
 make artifact           # release-check + paper outputs + build/release_artifacts/MANIFEST.json
 ```
 
-`make artifact` 会生成 paper-facing Markdown tables、Mermaid figure source 和 release artifact manifest。`build/release_artifacts/MANIFEST.json` 使用 `ravel.release_artifact_manifest.v1` schema，记录复制的 source truth files、docs snapshot、goldens、evidence summaries、paper outputs、commit hash 和工具版本。
+`make artifact` 会生成 paper-facing Markdown tables、Mermaid figure source 和 release artifact manifest。`build/release_artifacts/MANIFEST.json` 使用 `ravel.release_artifact_manifest.v1` schema，记录复制的 source truth files、docs snapshot、goldens、evidence summaries、synthesis/QoR smoke summary、paper outputs、commit hash、Docker digest 和工具版本。
 
 ### 8.6 Docker 命令
 
@@ -516,6 +521,7 @@ make docker-build
 make docker-validate            # Docker-based validation
 make docker-evidence            # Docker-based lint evidence
 make docker-sim-smoke           # Docker-based simulation smoke
+make docker-synthesis-qor-smoke # Docker-based synthesis/QoR smoke summary
 make docker-release-check       # containerized release gate
 make docker-artifact            # containerized artifact bundle generation
 ```
@@ -614,6 +620,7 @@ v0.4 新增覆盖：`sync_fifo.rvl`、`param_fifo_depth.rvl`、`ready_valid_pipe
 |---|---|---|
 | `build/evidence/summary.json` | `ravel.evidence.summary.v2` | Lint + sim 证据摘要 |
 | `build/evidence/protocol_summary.json` | `ravel.protocol_evidence.v1` | ready/valid monitor skeleton、bind skeleton、checker invalid fixture、FIFO property skeleton 和 mutant fixture 摘要 |
+| `build/evidence/synthesis_qor_summary.json` | `ravel.synthesis_qor_smoke.v1` | representative synthesis/QoR smoke 状态；Yosys 不可用时记录 `skipped_no_yosys` |
 
 ### 9.7 Benchmark Results JSONL
 

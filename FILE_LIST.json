@@ -1,5 +1,5 @@
 {
-  "count": 780,
+  "count": 782,
   "files": [
     ".codex/skills/git-commit/SKILL.md",
     ".codex/skills/git-commit/agents/openai.yaml",
@@ -305,6 +305,7 @@
     "scripts/summarize_evidence.py",
     "scripts/sv_lint_current_gates.py",
     "scripts/sv_sim_current_gates.py",
+    "scripts/synthesis_qor_smoke.py",
     "tests/README.md",
     "tests/fixtures/protocol_monitor_cases/arbiter_fairness_pass.json",
     "tests/fixtures/protocol_monitor_cases/arbiter_fairness_pass.sv",
@@ -772,6 +773,7 @@
     "tests/python/test_render_example_status_tables.py",
     "tests/python/test_run_benchmarks.py",
     "tests/python/test_sv_lint_jsonl.py",
+    "tests/python/test_synthesis_qor_smoke.py",
     "tests/python/test_toolchain_doc.py",
     "tests/python/test_validation_doc.py",
     "tests/sim/fifo_randomized_tb.sv",

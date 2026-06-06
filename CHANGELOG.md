@@ -14,6 +14,9 @@ derived from `examples/status.json`; do not edit counts by hand without running
   and GitHub issue reporting, and included it in the release artifact bundle.
 - Pinned the Docker Ubuntu 24.04 base image by digest and record that digest in
   generated release artifact manifests.
+- Added `make synthesis-qor-smoke` and release artifact wiring for
+  synthesis/QoR smoke evidence without claiming QoR results when Yosys is not
+  available.
 
 ## v0.4 Artifact Baseline - 2026-06-05
 

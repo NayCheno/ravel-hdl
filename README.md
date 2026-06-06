@@ -92,6 +92,10 @@ make docker-artifact
 make paper-tables
 ```
 
+`make synthesis-qor-smoke` records representative synthesis/QoR smoke evidence
+under `build/evidence/synthesis_qor_summary.json`; without Yosys it records
+`skipped_no_yosys` and does not support QoR improvement claims.
+
 The included Rust compiler skeleton is intentionally small. It supports a narrow subset of RavelHDL for bootstrapping:
 
 ```ravel

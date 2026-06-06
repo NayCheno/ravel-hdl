@@ -355,8 +355,10 @@ sim evidence 的初始目标：
 ### 8.4 后端
 
 - 无 CIRCT/MLIR 集成。
-- 无 synthesis gate。
-- 无 Yosys 仿真或综合流程。
+- 无 production synthesis gate 或 QoR 改善结论。
+- `make synthesis-qor-smoke` 仅生成代表性 synthesis/QoR smoke summary：
+  Yosys 可用时运行小型综合冒烟；不可用时记录 `skipped_no_yosys` 和
+  structural proxy metrics。
 
 ### 8.5 其他
 

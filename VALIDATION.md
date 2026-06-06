@@ -274,6 +274,23 @@ property count, per-gate source summaries, and `all_ok`. This is the current
 paper/artifact formal-smoke entrypoint; it is a Python bounded-state-space
 equivalent, not an external Yosys/SymbiYosys proof flow.
 
+Synthesis/QoR smoke evidence is generated separately:
+
+```bash
+make synthesis-qor-smoke
+make docker-synthesis-qor-smoke
+```
+
+`make synthesis-qor-smoke` writes
+`build/evidence/synthesis_qor_summary.json` with schema
+`ravel.synthesis_qor_smoke.v1`. It emits representative current-gate
+SystemVerilog and records deterministic structural proxy metrics for
+pipelined arithmetic, FIFO depth, arbiter scaling, and memory tradeoff tasks.
+If Yosys is available on PATH, the script also runs a small synthesis smoke
+pass; otherwise it records `skipped_no_yosys` and `qor_claim_status:
+not_claimed_without_synthesis`. This keeps QoR claims tied to actual synthesis
+data.
+
 Paper and release artifact outputs are generated separately:
 
 ```bash

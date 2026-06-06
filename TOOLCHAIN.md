@@ -43,6 +43,11 @@ Optional Docker formal-smoke entrypoint: `make docker-formal-smoke` runs the
 current FIFO, arbiter, ready/valid, and FSM Python bounded formal-smoke summary
 flow inside the image.
 
+Optional Docker synthesis/QoR entrypoint: `make docker-synthesis-qor-smoke`
+runs the representative synthesis/QoR smoke summary flow inside the image.
+Yosys is not installed in the Phase 0 image, so the summary records
+`skipped_no_yosys` rather than claiming synthesis-derived QoR results.
+
 Optional Docker artifact entrypoint: `make docker-artifact` runs the full
 release gate, paper table/figure generation, and release bundle manifest flow
 inside the image, including open-source metadata files used for contribution,
