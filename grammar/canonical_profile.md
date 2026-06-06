@@ -50,9 +50,12 @@ counter-class subset: `module`, ports, `reg reset`, `seq`, and `drive`.
   references, and `+` / `-` constant expressions for `sync_mem depth=PARAM`,
   `uWIDTH` / `iWIDTH` vector widths, `log2ceil` / `clog2`, and current parsed
   RHS expressions. The SystemVerilog emitter materializes module params as
-  module-local `localparam` declarations. It does not support forward references
-  or SV `parameter` override lowering. Do not generate params by default unless
-  the task explicitly targets these narrow param slices.
+  module-local `localparam` declarations unless a same-file child instance
+  overrides that scalar param, in which case the child declaration is emitted as
+  an SV `parameter` and the instance receives `#(...)` bindings. It does not
+  support forward references, parameterized port-width recomputation, or
+  symbolic memory depth lowering. Do not generate params by default unless the
+  task explicitly targets these narrow param slices.
 - Function-style expressions such as `zext(...)`, `sext(...)`, and `trunc(...)`
   are the current limited expression style, not a full expression language. The
   current checker validates their call shape, operand types, and
@@ -141,10 +144,11 @@ counter-class validation examples unless a temporary wire is necessary.
 
 - No shorthand assignments.
 - No implicit declarations.
-- Multiple top-level modules are accepted by `ravel check`; non-parameterized
-  instance connections can be emitted to multi-module SystemVerilog, and
-  compile-unit trace artifacts include instance intents. Stream scheduling and
-  parameterized backend lowering remain outside the current supported profile.
+- Multiple top-level modules are accepted by `ravel check`; same-file instance
+  connections, including scalar child parameter overrides, can be emitted to
+  multi-module SystemVerilog, and compile-unit trace artifacts include instance
+  intents. Stream scheduling and parameterized backend lowering beyond that
+  scalar override slice remain outside the current supported profile.
 - No inferred reset.
 - No implicit truncation or sign extension.
 - No arbitrary host-language computation.

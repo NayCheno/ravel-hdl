@@ -48,7 +48,7 @@
 | 示例 | 说明 |
 |---|---|
 | `examples/sync_fifo.rvl` | **limited current gate**：固定深度 memory-backed 同步 FIFO，depth=4，two-port sync_mem，显式 rptr/wptr/count。非任意深度 full FIFO。 |
-| `examples/param_fifo_depth.rvl` | **limited current gate**：compile-time parameterized FIFO depth slice，使用 `DATA_W`、`BASE_DEPTH -> DEPTH`、`log2ceil` 派生地址宽度、param vector width 和 two-port sync_mem。非 runtime parameter override 或任意深度 full FIFO。 |
+| `examples/param_fifo_depth.rvl` | **limited current gate**：compile-time parameterized FIFO depth slice，使用 `DATA_W`、`BASE_DEPTH -> DEPTH`、`log2ceil` 派生地址宽度、param vector width 和 two-port sync_mem。非 runtime FIFO depth selection 或任意深度 full FIFO。 |
 | `examples/ready_valid_pipeline.rvl` | **limited current gate**：单级 ready/valid pipeline，显式寄存器和 backpressure hold。非多级/可变深度流水线。 |
 
 #### C1 多模块与实例化（有限门控）
@@ -57,7 +57,8 @@
 |---|---|
 | `examples/two_module_counter_top.rvl` | **limited current gate**：同一文件内 child counter instance，named port connection，多 module SV emission。 |
 | `examples/rv_pipeline_two_stage_by_instance.rvl` | **limited current gate**：两个 ready/valid-shaped plain-port stage instance 通过内部 wire 连接；非自动 pipeline scheduling。 |
-| `examples/fifo_wrapper.rvl` | **limited current gate**：fixed-depth FIFO core 的 stream instance wrapper，flattened ready/valid SV binding；无 parameter override lowering。 |
+| `examples/fifo_wrapper.rvl` | **limited current gate**：fixed-depth FIFO core 的 stream instance wrapper，flattened ready/valid SV binding；不使用 parameter override。 |
+| `examples/param_instance_override.rvl` | **limited current gate**：同一 compile unit 内 scalar child param override，lower 为 SV `parameter` / `#(...)` binding；非完整参数系统。 |
 
 #### 存储器累加器
 
@@ -114,7 +115,7 @@
 
 **当前没有顶层示例保持为 `advanced_design_target` 状态。**
 
-注意：`memory_accumulator.rvl`（D4 latency-aware FSM accumulator）、`sync_fifo.rvl`（固定深度 memory-backed FIFO）、`param_fifo_depth.rvl`（compile-time parameterized FIFO depth slice）、`ready_valid_pipeline.rvl`（单级 pipeline）、`fsm_arbiter.rvl`（2-request canonical priority arbiter FSM）以及 `fsm_priority_arbiter_4.rvl` / `fsm_priority_arbiter_8.rvl`（fixed-size priority arbiter benchmark variants）已升级/补齐为 limited current gate（见 §1.2）。完整任意深度 full FIFO、多级 full pipeline、expression-level memory-read accumulator scheduling 与 generic/arbitrary-N arbiter 仍是未来目标。
+注意：`memory_accumulator.rvl`（D4 latency-aware FSM accumulator）、`sync_fifo.rvl`（固定深度 memory-backed FIFO）、`param_fifo_depth.rvl`（compile-time parameterized FIFO depth slice）、`param_instance_override.rvl`（scalar same-file parameter override slice）、`ready_valid_pipeline.rvl`（单级 pipeline）、`fsm_arbiter.rvl`（2-request canonical priority arbiter FSM）以及 `fsm_priority_arbiter_4.rvl` / `fsm_priority_arbiter_8.rvl`（fixed-size priority arbiter benchmark variants）已升级/补齐为 limited current gate（见 §1.2）。完整任意深度 full FIFO、多级 full pipeline、expression-level memory-read accumulator scheduling、完整参数系统与 generic/arbitrary-N arbiter 仍是未来目标。
 ---
 
 ## 3. 追踪产物（Trace Artifacts）
@@ -255,7 +256,7 @@ uv run python scripts/llm_repair_loop.py --repair --replay <jsonl> --rounds 3
 
 ### 6.1 FIFO 与 Pipeline
 
-- **有限固定深度 FIFO 已支持**：`sync_fifo.rvl` 和 `param_fifo_depth.rvl` 是 limited current gates，均使用 compile-time numeric depth 和 two-port sync_mem。完整任意深度 full FIFO（runtime parameter override、expression-level memory read）仍是未来目标。
+- **有限固定深度 FIFO 已支持**：`sync_fifo.rvl` 和 `param_fifo_depth.rvl` 是 limited current gates，均使用 compile-time numeric depth 和 two-port sync_mem。完整任意深度 full FIFO（runtime FIFO depth selection、expression-level memory read）仍是未来目标。
 - **有限单级 pipeline 已支持**：`ready_valid_pipeline.rvl` 是 limited current gate，单级显式寄存器和 backpressure hold。多级/可变深度 full pipeline、pipeline stage scheduling、retiming 仍是未来目标。
 - `ready_valid_register_slice.rvl` 是显式单寄存器 slice，不代表 FIFO 语义或 memory-backed 队列。`ready_valid_two_slot_buffer.rvl` 是显式双寄存器 buffer，不代表多条目 FIFO。
 - 后续 FIFO 设计需要分别实现 arbitrary-depth FIFO、expression-level memory read latency 和 full FIFO review。
@@ -274,8 +275,8 @@ uv run python scripts/llm_repair_loop.py --repair --replay <jsonl> --rounds 3
 
 ### 6.4 其他
 
-- **多模块 / 层次化实例化**：不支持。当前仅单 module 文件。
-- **完整参数系统**：`param` 目前只接受 decimal literal，只支持 `sync_mem` 的 `depth=PARAM` 常量引用和 parsed RHS 中的 decimal-literal param 引用。不做 general constant folding、参数表达式或前向引用，不生成 SV `parameter`/`localparam`。
+- **多模块 / 层次化实例化**：同一 compile unit 内 named instance、stream flattening wrapper 和 scalar child param override 已有 limited gates；跨 module stream scheduling、package/import 和更完整 backend parameterization 仍不支持。
+- **完整参数系统**：`param` 目前支持 decimal literal、此前声明 param reference、`+`/`-` 常量表达式和 `log2ceil` / `clog2` 单参 helper；支持 `sync_mem` 的 `depth=PARAM`、`uWIDTH` / `iWIDTH` vector width、parsed RHS 中的 param 引用，以及同一 compile unit 内 scalar child param override 的 SV `parameter` / `#(...)` lowering。不做 general constant folding、前向引用、symbolic memory depth ranges 或 scalar override 之外的 SV parameterized backend lowering。
 - **完整表达式语义**：无完整类型推导、位宽兼容检查、隐式/显式扩展规则。
 - **完整 memory method-call surface**：仅支持 statement-level `.write` 和 `ram.read(addr) -> rdata;` 语法糖。expression-level memory read 和完整 read-side method-call 未实现。
 - **Arbiter-scale FSM**：`fsm_arbiter.rvl` 仅覆盖 C3 有限 2-request canonical priority arbiter；N-request generic 仲裁器不在 Phase 0 范围内。

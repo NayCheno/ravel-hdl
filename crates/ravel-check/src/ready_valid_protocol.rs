@@ -59,6 +59,7 @@ mod tests {
             name: "out".to_string(),
             direction: Direction::Output,
             payload_ty: Type::UInt(8),
+            payload_type_param_refs: Vec::new(),
             span: ravel_span::Span::line("test.rvl", 1),
         };
 

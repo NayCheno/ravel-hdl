@@ -12,20 +12,16 @@ pub fn check_emit_supported(module: &Module) -> Vec<Diagnostic> {
     diags
 }
 
-fn check_module(module: &Module, diags: &mut Vec<Diagnostic>) {
-    for instance in &module.instances {
-        for param in &instance.param_overrides {
-            diags.push(backend_diag(
-                "RVL0913",
-                format!(
-                    "instance `{}` parameter override `{}` cannot be emitted before SV parameter lowering is enabled",
-                    instance.name, param.name
-                ),
-                Some(param.span.clone()),
-                Some("Remove the override for the current emitter slice, or enable parameterized backend lowering first.".into()),
-            ));
-        }
+pub fn check_emit_supported_compile_unit(modules: &[Module]) -> Vec<Diagnostic> {
+    let mut diags = Vec::new();
+    for module in modules {
+        check_module(module, &mut diags);
     }
+    check_instance_param_override_support(modules, &mut diags);
+    diags
+}
+
+fn check_module(module: &Module, diags: &mut Vec<Diagnostic>) {
     for drive in &module.drives {
         check_expr_opt(&drive.rhs_expr, &drive.rhs, &drive.span, "drive RHS", diags);
         check_target_ref_opt(
@@ -57,6 +53,60 @@ fn check_module(module: &Module, diags: &mut Vec<Diagnostic>) {
     for seq in &module.seqs {
         check_seq_block(seq, diags);
     }
+}
+
+fn check_instance_param_override_support(modules: &[Module], diags: &mut Vec<Diagnostic>) {
+    let structural_refs = structural_param_refs_by_module(modules);
+    for module in modules {
+        for instance in &module.instances {
+            let Some(child_structural_refs) = structural_refs.get(&instance.module) else {
+                continue;
+            };
+            for param in &instance.param_overrides {
+                if child_structural_refs.contains(&param.name) {
+                    diags.push(backend_diag(
+                        "RVL0913",
+                        format!(
+                            "instance `{}` parameter override `{}` cannot be emitted because the child parameter is used in a structural width or memory depth",
+                            instance.name, param.name
+                        ),
+                        Some(param.span.clone()),
+                        Some("Only scalar same-file parameter overrides that do not require port-width, stream-payload, register, wire, or memory-depth recomputation are supported.".into()),
+                    ));
+                }
+            }
+        }
+    }
+}
+
+fn structural_param_refs_by_module(modules: &[Module]) -> HashMap<String, HashSet<String>> {
+    modules
+        .iter()
+        .map(|module| (module.name.clone(), collect_structural_param_refs(module)))
+        .collect()
+}
+
+fn collect_structural_param_refs(module: &Module) -> HashSet<String> {
+    let mut refs = HashSet::new();
+    for port in &module.ports {
+        refs.extend(port.type_param_refs.iter().cloned());
+    }
+    for stream in &module.streams {
+        refs.extend(stream.payload_type_param_refs.iter().cloned());
+    }
+    for reg in &module.regs {
+        refs.extend(reg.type_param_refs.iter().cloned());
+    }
+    for wire in &module.wires {
+        refs.extend(wire.type_param_refs.iter().cloned());
+    }
+    for memory in &module.memories {
+        refs.extend(memory.elem_type_param_refs.iter().cloned());
+        if let Some(name) = &memory.depth_param_ref {
+            refs.insert(name.clone());
+        }
+    }
+    refs
 }
 
 fn check_seq_block(seq: &ravel_ast::SeqBlock, diags: &mut Vec<Diagnostic>) {
@@ -831,7 +881,7 @@ fn locate_intent_in_sv(lines: &[&str], entry: &ravel_ir::TraceEntry) -> Option<S
         }
         IntentKind::Port => find_port_line(lines, name).map(|ln| single_line_range(id, ln, lines)),
         IntentKind::Param => {
-            find_localparam_line(lines, name).map(|ln| single_line_range(id, ln, lines))
+            find_param_decl_line(lines, name).map(|ln| single_line_range(id, ln, lines))
         }
         IntentKind::Enum => {
             let first = lines
@@ -992,13 +1042,15 @@ fn find_decl_line(lines: &[&str], name: &str) -> Option<usize> {
         .map(|i| i + 1)
 }
 
-fn find_localparam_line(lines: &[&str], name: &str) -> Option<usize> {
+fn find_param_decl_line(lines: &[&str], name: &str) -> Option<usize> {
     let pattern = format!(" {name} =");
     lines
         .iter()
         .position(|l| {
             let t = l.trim();
-            t.starts_with("localparam") && t.contains(&pattern) && t.ends_with(';')
+            (t.starts_with("localparam") || t.starts_with("parameter"))
+                && t.contains(&pattern)
+                && t.ends_with(';')
         })
         .map(|i| i + 1)
 }
@@ -1123,6 +1175,7 @@ fn single_line_range(id: u64, line: usize, lines: &[&str]) -> SvLineRange {
 }
 pub fn emit_systemverilog_compile_unit(modules: &[Module]) -> String {
     let module_names = module_name_map(modules);
+    let overridden_params = overridden_params_by_module(modules);
     let mut out = String::new();
     for (index, module) in modules.iter().enumerate() {
         if index > 0 {
@@ -1132,6 +1185,7 @@ pub fn emit_systemverilog_compile_unit(modules: &[Module]) -> String {
             module,
             modules,
             &module_names,
+            &overridden_params,
         ));
     }
     out
@@ -1139,30 +1193,42 @@ pub fn emit_systemverilog_compile_unit(modules: &[Module]) -> String {
 
 pub fn emit_systemverilog_module_in_compile_unit(module: &Module, modules: &[Module]) -> String {
     let module_names = module_name_map(modules);
-    emit_systemverilog_module_in_compile_unit_with_names(module, modules, &module_names)
+    let overridden_params = overridden_params_by_module(modules);
+    emit_systemverilog_module_in_compile_unit_with_names(
+        module,
+        modules,
+        &module_names,
+        &overridden_params,
+    )
 }
 
 fn emit_systemverilog_module_in_compile_unit_with_names(
     module: &Module,
     modules: &[Module],
     module_names: &HashMap<String, String>,
+    overridden_params: &HashMap<String, HashSet<String>>,
 ) -> String {
     let modules_by_name = modules
         .iter()
         .map(|module| (module.name.as_str(), module))
         .collect::<HashMap<_, _>>();
-    emit_systemverilog_with_modules(module, &modules_by_name, module_names)
+    let override_names = overridden_params
+        .get(&module.name)
+        .cloned()
+        .unwrap_or_default();
+    emit_systemverilog_with_modules(module, &modules_by_name, module_names, &override_names)
 }
 
 pub fn emit_systemverilog(module: &Module) -> String {
     let module_names = module_name_map(std::slice::from_ref(module));
-    emit_systemverilog_with_modules(module, &HashMap::new(), &module_names)
+    emit_systemverilog_with_modules(module, &HashMap::new(), &module_names, &HashSet::new())
 }
 
 fn emit_systemverilog_with_modules(
     module: &Module,
     modules_by_name: &HashMap<&str, &Module>,
     module_names: &HashMap<String, String>,
+    parameterized_params: &HashSet<String>,
 ) -> String {
     let ctx = EmitContext::with_module_names(module, module_names);
     let mut out = String::new();
@@ -1175,7 +1241,12 @@ fn emit_systemverilog_with_modules(
     out.push_str(");\n\n");
 
     for param in &module.params {
-        emit_param_localparam(&mut out, param, &ctx);
+        emit_param_decl(
+            &mut out,
+            param,
+            &ctx,
+            parameterized_params.contains(&param.name),
+        );
     }
     for enum_decl in &module.enums {
         emit_enum_localparams(&mut out, enum_decl, &ctx);
@@ -1399,9 +1470,19 @@ fn emit_instance_connections(
     connections
 }
 
-fn emit_param_localparam(out: &mut String, param: &ravel_ast::ParamDecl, ctx: &EmitContext) {
+fn emit_param_decl(
+    out: &mut String,
+    param: &ravel_ast::ParamDecl,
+    ctx: &EmitContext,
+    is_parameter: bool,
+) {
+    let keyword = if is_parameter {
+        "parameter"
+    } else {
+        "localparam"
+    };
     out.push_str(&format!(
-        "  localparam {} {} = {};\n",
+        "  {keyword} {} {} = {};\n",
         ctx.sv_logic_decl(&param.ty),
         ctx.sv_param_label(&param.name),
         lower_param_const_expr(param.value_expr.as_ref(), &param.value, ctx)
@@ -1411,6 +1492,26 @@ fn emit_param_localparam(out: &mut String, param: &ravel_ast::ParamDecl, ctx: &E
 fn lower_param_const_expr(expr: Option<&Expr>, raw: &str, ctx: &EmitContext) -> String {
     expr.and_then(|expr| lower_parsed_param_const_expr(expr, ctx))
         .unwrap_or_else(|| lower_expr(raw))
+}
+
+fn overridden_params_by_module(modules: &[Module]) -> HashMap<String, HashSet<String>> {
+    let module_names = modules
+        .iter()
+        .map(|module| module.name.as_str())
+        .collect::<HashSet<_>>();
+    let mut overridden: HashMap<String, HashSet<String>> = HashMap::new();
+    for module in modules {
+        for instance in &module.instances {
+            if !module_names.contains(instance.module.as_str()) {
+                continue;
+            }
+            let names = overridden.entry(instance.module.clone()).or_default();
+            for param in &instance.param_overrides {
+                names.insert(param.name.clone());
+            }
+        }
+    }
+    overridden
 }
 
 fn lower_parsed_param_const_expr(expr: &Expr, ctx: &EmitContext) -> Option<String> {
@@ -2098,6 +2199,7 @@ mod tests {
                 name: "s".into(),
                 direction,
                 payload_ty: payload_ty.clone(),
+                payload_type_param_refs: Vec::new(),
                 span: span.clone(),
             };
             let exp = ravel_ir::expand_stream(&stream, &span);
@@ -2312,7 +2414,7 @@ endmodule
     }
 
     #[test]
-    fn backend_check_rejects_instance_param_override_until_parameter_lowering() {
+    fn emits_instance_param_override_as_sv_parameter_override() {
         let modules = ravel_parser::parse_modules(
             r#"module Child {
   param WIDTH: u8 = 8;
@@ -2337,7 +2439,68 @@ module Top {
         )
         .expect("param override compile unit should parse");
 
-        let diagnostics = check_emit_supported(&modules[1]);
+        let diagnostics = check_emit_supported_compile_unit(&modules);
+        assert!(
+            diagnostics.is_empty(),
+            "parameter override should be emit-supported: {diagnostics:#?}"
+        );
+        assert_eq!(
+            emit_systemverilog_compile_unit(&modules),
+            r#"module Child (
+    input logic [7:0] x,
+    output logic [7:0] y
+);
+
+  parameter logic [7:0] WIDTH = 8;
+
+  assign y = x;
+endmodule
+
+module Top (
+    input logic [7:0] x,
+    output logic [7:0] y
+);
+
+  Child #(
+    .WIDTH(8)
+  ) child0 (
+    .x(x),
+    .y(y)
+  );
+
+endmodule
+"#
+        );
+    }
+
+    #[test]
+    fn backend_check_rejects_structural_param_override() {
+        let modules = ravel_parser::parse_modules(
+            r#"module Child {
+  param WIDTH: u32 = 8;
+
+  input x: uWIDTH;
+  output y: uWIDTH;
+
+  drive y = x;
+}
+
+module Top {
+  input x: u8;
+  output y: u8;
+
+  instance child0: Child {
+    param WIDTH = 4;
+    connect x = x;
+    connect y = y;
+  }
+}"#,
+            "param-width-override.rvl",
+        )
+        .expect("structural param override compile unit should parse");
+
+        let diagnostics = check_emit_supported_compile_unit(&modules);
+        assert_eq!(diagnostics.len(), 1);
         assert_eq!(diagnostics[0].code, "RVL0913");
     }
 
@@ -2402,10 +2565,7 @@ module Top {
                 diagnostics.is_empty(),
                 "expected checked {path} before emission, got {diagnostics:#?}"
             );
-            let emit_diagnostics = modules
-                .iter()
-                .flat_map(check_emit_supported)
-                .collect::<Vec<_>>();
+            let emit_diagnostics = check_emit_supported_compile_unit(&modules);
             assert!(emit_diagnostics.is_empty(), "expected {path} emit support");
             assert_eq!(
                 emit_systemverilog_compile_unit(&modules),
@@ -3151,13 +3311,10 @@ endmodule
                 &path,
             )
             .unwrap_or_else(|e| panic!("{path} should parse: {e:?}"));
-            let diags = modules
-                .iter()
-                .flat_map(check_emit_supported)
-                .collect::<Vec<_>>();
+            let diags = check_emit_supported_compile_unit(&modules);
             assert!(
                 diags.is_empty(),
-                "check_emit_supported should return empty for current gate {path}, got {diags:#?}"
+                "check_emit_supported_compile_unit should return empty for current gate {path}, got {diags:#?}"
             );
         }
     }

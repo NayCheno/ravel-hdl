@@ -48,6 +48,7 @@ tests/golden/ast_ready_valid_pipeline.json
 tests/golden/ast_two_module_counter_top.json
 tests/golden/ast_rv_pipeline_two_stage_by_instance.json
 tests/golden/ast_fifo_wrapper.json
+tests/golden/ast_param_instance_override.json
 ```
 
 The validating CLI test is:

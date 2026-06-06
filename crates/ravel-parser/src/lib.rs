@@ -1791,10 +1791,12 @@ fn parse_port(
             text: line.to_string(),
         });
     }
+    let (ty, type_param_refs) = parse_type_with_param_refs(ty, params, line, line_no)?;
     Ok(Some(Port {
         name: name.to_string(),
         direction,
-        ty: parse_type_with_params(ty, params, line, line_no)?,
+        ty,
+        type_param_refs,
         span: Span::line(file, line_no),
     }))
 }
@@ -1835,17 +1837,19 @@ fn parse_stream(
             text: line.to_string(),
         });
     };
-    let payload_ty = parse_ready_valid_payload(ty, params, line, line_no)?.ok_or_else(|| {
-        ParseError::BadLine {
-            line: line_no,
-            text: line.to_string(),
-        }
-    })?;
+    let (payload_ty, payload_type_param_refs) =
+        parse_ready_valid_payload(ty, params, line, line_no)?.ok_or_else(|| {
+            ParseError::BadLine {
+                line: line_no,
+                text: line.to_string(),
+            }
+        })?;
 
     Ok(Some(StreamPort {
         name: name.to_string(),
         direction,
         payload_ty,
+        payload_type_param_refs,
         span: Span::line(file, line_no),
     }))
 }
@@ -1980,12 +1984,12 @@ fn param_const_value(name: &str, params: &[ParamDecl]) -> Option<u32> {
         })
 }
 
-fn parse_type_with_params(
+fn parse_type_with_param_refs(
     raw: &str,
     params: &[ParamDecl],
     line: &str,
     line_no: usize,
-) -> Result<Type, ParseError> {
+) -> Result<(Type, Vec<String>), ParseError> {
     let raw = raw.trim();
     if let Some((signed, name)) = param_width_ref(raw) {
         let Some(width) = param_const_value(name, params) else {
@@ -2003,13 +2007,14 @@ fn parse_type_with_params(
                 value: width,
             });
         }
-        return Ok(if signed {
+        let ty = if signed {
             Type::Int(width)
         } else {
             Type::UInt(width)
-        });
+        };
+        return Ok((ty, vec![name.to_string()]));
     }
-    Ok(Type::parse(raw))
+    Ok((Type::parse(raw), Vec::new()))
 }
 
 fn param_width_ref(raw: &str) -> Option<(bool, &str)> {
@@ -2054,7 +2059,7 @@ fn parse_ready_valid_payload(
     params: &[ParamDecl],
     line: &str,
     line_no: usize,
-) -> Result<Option<Type>, ParseError> {
+) -> Result<Option<(Type, Vec<String>)>, ParseError> {
     let Some(payload) = ty
         .trim()
         .strip_prefix("ready_valid<")
@@ -2062,7 +2067,7 @@ fn parse_ready_valid_payload(
     else {
         return Ok(None);
     };
-    Ok(Some(parse_type_with_params(
+    Ok(Some(parse_type_with_param_refs(
         payload, params, line, line_no,
     )?))
 }
@@ -2097,9 +2102,11 @@ fn parse_reg(
             text: line.to_string(),
         });
     }
+    let (ty, type_param_refs) = parse_type_with_param_refs(ty, params, line, line_no)?;
     Ok(Some(Reg {
         name: name.to_string(),
-        ty: parse_type_with_params(ty, params, line, line_no)?,
+        ty,
+        type_param_refs,
         reset: reset.trim().to_string(),
         span: Span::line(file, line_no),
     }))
@@ -2129,9 +2136,11 @@ fn parse_wire(
             text: line.to_string(),
         });
     }
+    let (ty, type_param_refs) = parse_type_with_param_refs(ty, params, line, line_no)?;
     Ok(Some(Wire {
         name: name.to_string(),
-        ty: parse_type_with_params(ty, params, line, line_no)?,
+        ty,
+        type_param_refs,
         span: Span::line(file, line_no),
     }))
 }
@@ -2161,20 +2170,31 @@ fn parse_memory(
         });
     }
 
-    let (elem_ty, depth, read_latency, ports) = parse_sync_mem_type(ty, params, line, line_no)?
-        .ok_or_else(|| ParseError::BadLine {
+    let parsed_ty =
+        parse_sync_mem_type(ty, params, line, line_no)?.ok_or_else(|| ParseError::BadLine {
             line: line_no,
             text: line.to_string(),
         })?;
 
     Ok(Some(MemoryDecl {
         name: name.to_string(),
-        elem_ty,
-        depth,
-        read_latency,
-        ports,
+        elem_ty: parsed_ty.elem_ty,
+        elem_type_param_refs: parsed_ty.elem_type_param_refs,
+        depth: parsed_ty.depth,
+        depth_param_ref: parsed_ty.depth_param_ref,
+        read_latency: parsed_ty.read_latency,
+        ports: parsed_ty.ports,
         span: Span::line(file, line_no),
     }))
+}
+
+struct ParsedSyncMemType {
+    elem_ty: Type,
+    elem_type_param_refs: Vec<String>,
+    depth: u32,
+    depth_param_ref: Option<String>,
+    read_latency: u32,
+    ports: u32,
 }
 
 fn parse_sync_mem_type(
@@ -2182,7 +2202,7 @@ fn parse_sync_mem_type(
     params: &[ParamDecl],
     line: &str,
     line_no: usize,
-) -> Result<Option<(Type, u32, u32, u32)>, ParseError> {
+) -> Result<Option<ParsedSyncMemType>, ParseError> {
     let Some(body) = ty
         .trim()
         .strip_prefix("sync_mem<")
@@ -2194,8 +2214,9 @@ fn parse_sync_mem_type(
     let Some(elem) = parts.next() else {
         return Ok(None);
     };
-    let elem_ty = parse_type_with_params(elem, params, line, line_no)?;
+    let (elem_ty, elem_type_param_refs) = parse_type_with_param_refs(elem, params, line, line_no)?;
     let mut depth = None;
+    let mut depth_param_ref = None;
     let mut read_latency = None;
     let mut ports = None;
 
@@ -2207,20 +2228,23 @@ fn parse_sync_mem_type(
         let value = value.trim();
         match key {
             "depth" => {
-                depth = Some(parse_sync_mem_depth_value(value, params).ok_or_else(|| {
-                    if is_ident(value) {
-                        ParseError::UnknownParamReference {
-                            line: line_no,
-                            text: line.to_string(),
-                            name: value.to_string(),
+                let (parsed_depth, parsed_depth_param_ref) =
+                    parse_sync_mem_depth_value(value, params).ok_or_else(|| {
+                        if is_ident(value) {
+                            ParseError::UnknownParamReference {
+                                line: line_no,
+                                text: line.to_string(),
+                                name: value.to_string(),
+                            }
+                        } else {
+                            ParseError::BadLine {
+                                line: line_no,
+                                text: line.to_string(),
+                            }
                         }
-                    } else {
-                        ParseError::BadLine {
-                            line: line_no,
-                            text: line.to_string(),
-                        }
-                    }
-                })?)
+                    })?;
+                depth = Some(parsed_depth);
+                depth_param_ref = parsed_depth_param_ref;
             }
             "read_latency" => {
                 let Some(value) = value.parse::<u32>().ok() else {
@@ -2247,17 +2271,24 @@ fn parse_sync_mem_type(
     let Some(ports) = ports else {
         return Ok(None);
     };
-    Ok(Some((elem_ty, depth, read_latency, ports)))
+    Ok(Some(ParsedSyncMemType {
+        elem_ty,
+        elem_type_param_refs,
+        depth,
+        depth_param_ref,
+        read_latency,
+        ports,
+    }))
 }
 
-fn parse_sync_mem_depth_value(value: &str, params: &[ParamDecl]) -> Option<u32> {
+fn parse_sync_mem_depth_value(value: &str, params: &[ParamDecl]) -> Option<(u32, Option<String>)> {
     if let Ok(depth) = value.parse::<u32>() {
-        return Some(depth);
+        return Some((depth, None));
     }
     if !is_ident(value) {
         return None;
     }
-    param_const_value(value, params)
+    param_const_value(value, params).map(|depth| (depth, Some(value.to_string())))
 }
 
 fn parse_drive(line: &str, file: &str, line_no: usize) -> Result<Option<Drive>, ParseError> {

@@ -51,8 +51,9 @@ Current automated seed coverage:
 - crate-local formatter coverage for module-scope `param NAME: type = const_expr;`
   skeleton output and statement-level `.write` memory method sugar
   canonicalization; checker/emitter have narrow coverage for memory-depth
-  `depth=PARAM`, module-local SV `localparam` emission, and supported param RHS
-  references in the current parsed expression slice, but params are not
+  `depth=PARAM`, module-local SV `localparam` emission, same-file scalar child
+  parameter override lowering to SV `parameter` / `#(...)`, and supported param
+  RHS references in the current parsed expression slice, but params are not
   generally constant-folded, memory depth ranges still use evaluated numeric
   depths, and FIFO is not arbitrary-depth;
 - SystemVerilog golden tests for `examples/counter.rvl`, `examples/saturating_add.rvl`, `examples/ready_valid_pass.rvl`, `examples/ready_valid_fire.rvl`, `examples/ready_valid_when.rvl`, `examples/ready_valid_register_slice.rvl`, `examples/ready_valid_two_slot_buffer.rvl`, `examples/seq_when_else.rvl`, `examples/seq_when_else_memory.rvl`, `examples/seq_else_if.rvl`, `examples/nested_seq_when.rvl`, `examples/deep_nested_seq_when.rvl`, `examples/nested_sync_memory.rvl`, `examples/fsm_minimal.rvl`, `examples/fsm_memory.rvl`, `examples/fsm_memory_guarded.rvl`, `examples/guarded_sync_memory.rvl`, `examples/dual_port_mem.rvl`, `examples/edge_detect.rvl`, `examples/fsm_3state.rvl`, `examples/fsm_traffic.rvl`, `examples/fsm_round_robin_arbiter_2.rvl`, `examples/pulse_stretch.rvl`, `examples/simple_adder.rvl`, `examples/single_port_read.rvl`, `examples/single_port_mem.rvl`, direct helper-call lowering, binary helper-call lowering, comparison lowering, ternary lowering, enum-target ternary lowering, boolean lowering, crate-local SystemVerilog identifier sanitizer coverage, `emit-sv` file output and invalid checker/parse failure paths, `ast-json` current-gate goldens derived from `examples/status.json` plus parse failure path, and `format` current-gate stdout goldens derived from `examples/status.json` plus checker/parse failure paths;
@@ -96,10 +97,11 @@ Formatter golden inventory is checked path-by-path:
 `tests/golden/format_ready_valid_fifo4_register_seed.rvl`,
 `tests/golden/format_sync_fifo.rvl`,
 `tests/golden/format_param_fifo_depth.rvl`,
-`tests/golden/format_ready_valid_pipeline.rvl`.
+`tests/golden/format_ready_valid_pipeline.rvl`,
 `tests/golden/format_two_module_counter_top.rvl`,
-`tests/golden/format_rv_pipeline_two_stage_by_instance.rvl`, and
-`tests/golden/format_fifo_wrapper.rvl`.
+`tests/golden/format_rv_pipeline_two_stage_by_instance.rvl`,
+`tests/golden/format_fifo_wrapper.rvl`, and
+`tests/golden/format_param_instance_override.rvl`.
 
 SV golden inventory is checked path-by-path:
 `tests/golden/edge_detect.sv`,
@@ -122,8 +124,9 @@ SV golden inventory is checked path-by-path:
 `tests/golden/param_fifo_depth.sv`,
 `tests/golden/ready_valid_pipeline.sv`,
 `tests/golden/two_module_counter_top.sv`,
-`tests/golden/rv_pipeline_two_stage_by_instance.sv`, and
-`tests/golden/fifo_wrapper.sv`.
+`tests/golden/rv_pipeline_two_stage_by_instance.sv`,
+`tests/golden/fifo_wrapper.sv`, and
+`tests/golden/param_instance_override.sv`.
 
 Trace SV goldens (--trace-comments) are at:
 `tests/golden/trace_counter.sv`,

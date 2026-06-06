@@ -23,8 +23,8 @@ derived from `examples/status.json`; do not edit counts by hand without running
 ## v0.4 Artifact Baseline - 2026-06-05
 
 - Commit hash: `b706f92`.
-- Gate count: 41 current gates from `examples/status.json`:
-  1 `phase0_mvp_gate` and 40 `limited_current_gate`.
+- Gate count: 42 current gates from `examples/status.json`:
+  1 `phase0_mvp_gate` and 41 `limited_current_gate`.
 - Advanced design targets: 0 top-level examples remain outside the current compiler gate.
 - Evidence summary: `make validate`, `make artifact-check`,
   `make release-check`, lint evidence in `build/evidence/summary.json`,

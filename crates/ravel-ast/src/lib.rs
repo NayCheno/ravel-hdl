@@ -179,6 +179,8 @@ pub struct Port {
     pub name: String,
     pub direction: Direction,
     pub ty: Type,
+    #[serde(skip)]
+    pub type_param_refs: Vec<String>,
     pub span: Span,
 }
 
@@ -187,6 +189,8 @@ pub struct StreamPort {
     pub name: String,
     pub direction: Direction,
     pub payload_ty: Type,
+    #[serde(skip)]
+    pub payload_type_param_refs: Vec<String>,
     pub span: Span,
 }
 
@@ -219,6 +223,8 @@ pub struct ParamDecl {
 pub struct Reg {
     pub name: String,
     pub ty: Type,
+    #[serde(skip)]
+    pub type_param_refs: Vec<String>,
     pub reset: String,
     pub span: Span,
 }
@@ -227,6 +233,8 @@ pub struct Reg {
 pub struct Wire {
     pub name: String,
     pub ty: Type,
+    #[serde(skip)]
+    pub type_param_refs: Vec<String>,
     pub span: Span,
 }
 
@@ -234,7 +242,11 @@ pub struct Wire {
 pub struct MemoryDecl {
     pub name: String,
     pub elem_ty: Type,
+    #[serde(skip)]
+    pub elem_type_param_refs: Vec<String>,
     pub depth: u32,
+    #[serde(skip)]
+    pub depth_param_ref: Option<String>,
     pub read_latency: u32,
     pub ports: u32,
     pub span: Span,

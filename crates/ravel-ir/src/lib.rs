@@ -409,18 +409,21 @@ pub fn expand_stream(stream: &StreamPort, span: &Span) -> StreamExpansion {
             name: format!("{}_valid", stream.name),
             direction: valid_dir,
             ty: Type::Bit,
+            type_param_refs: Vec::new(),
             span: span.clone(),
         },
         ready: Port {
             name: format!("{}_ready", stream.name),
             direction: ready_dir,
             ty: Type::Bit,
+            type_param_refs: Vec::new(),
             span: span.clone(),
         },
         data: Port {
             name: format!("{}_data", stream.name),
             direction: stream.direction,
             ty: stream.payload_ty.clone(),
+            type_param_refs: stream.payload_type_param_refs.clone(),
             span: span.clone(),
         },
     }
@@ -1023,11 +1026,13 @@ mod tests {
             name: "clk".into(),
             direction: Direction::Input,
             ty: Type::Clock,
+            type_param_refs: Vec::new(),
             span: mk_span(),
         });
         module.regs.push(Reg {
             name: "count".into(),
             ty: Type::UInt(8),
+            type_param_refs: Vec::new(),
             reset: "0".into(),
             span: mk_span(),
         });
@@ -1064,12 +1069,15 @@ mod tests {
             name: "in".into(),
             direction: Direction::Input,
             payload_ty: Type::UInt(8),
+            payload_type_param_refs: Vec::new(),
             span: mk_span(),
         });
         module.memories.push(MemoryDecl {
             name: "ram".into(),
             elem_ty: Type::UInt(8),
+            elem_type_param_refs: Vec::new(),
             depth: 16,
+            depth_param_ref: None,
             read_latency: 1,
             ports: 1,
             span: mk_span(),
@@ -1107,6 +1115,7 @@ mod tests {
             name: "rx".into(),
             direction: Direction::Input,
             payload_ty: Type::UInt(32),
+            payload_type_param_refs: Vec::new(),
             span: mk_span(),
         };
         let exp = expand_stream(&stream, &mk_span());
@@ -1129,6 +1138,7 @@ mod tests {
             name: "tx".into(),
             direction: Direction::Output,
             payload_ty: Type::UInt(16),
+            payload_type_param_refs: Vec::new(),
             span: mk_span(),
         };
         let exp = expand_stream(&stream, &mk_span());
@@ -1144,12 +1154,14 @@ mod tests {
             name: "clk".into(),
             direction: Direction::Input,
             ty: Type::Clock,
+            type_param_refs: Vec::new(),
             span: mk_span(),
         });
         module.streams.push(StreamPort {
             name: "in".into(),
             direction: Direction::Input,
             payload_ty: Type::UInt(8),
+            payload_type_param_refs: Vec::new(),
             span: mk_span(),
         });
 
@@ -1169,6 +1181,7 @@ mod tests {
             name: "s".into(),
             direction: Direction::Input,
             payload_ty: Type::UInt(8),
+            payload_type_param_refs: Vec::new(),
             span: mk_span(),
         });
         assert_eq!(module.streams.len(), 1);
@@ -1230,6 +1243,7 @@ mod tests {
             name: "in".into(),
             direction: Direction::Input,
             payload_ty: Type::UInt(8),
+            payload_type_param_refs: Vec::new(),
             span: mk_span(),
         });
         module.enums.push(ravel_ast::EnumDecl {
@@ -1267,12 +1281,14 @@ mod tests {
             name: "a".into(),
             direction: Direction::Input,
             ty: Type::UInt(8),
+            type_param_refs: Vec::new(),
             span: mk_span(),
         });
         module.ports.push(Port {
             name: "b".into(),
             direction: Direction::Input,
             ty: Type::UInt(8),
+            type_param_refs: Vec::new(),
             span: mk_span(),
         });
         let scope = TypedScope::from_module(&module);
@@ -1302,18 +1318,21 @@ mod tests {
             name: "a".into(),
             direction: Direction::Input,
             ty: Type::UInt(8),
+            type_param_refs: Vec::new(),
             span: mk_span(),
         });
         module.ports.push(Port {
             name: "b".into(),
             direction: Direction::Input,
             ty: Type::UInt(8),
+            type_param_refs: Vec::new(),
             span: mk_span(),
         });
         module.ports.push(Port {
             name: "sh".into(),
             direction: Direction::Input,
             ty: Type::UInt(3),
+            type_param_refs: Vec::new(),
             span: mk_span(),
         });
         let scope = TypedScope::from_module(&module);

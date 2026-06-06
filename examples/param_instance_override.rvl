@@ -1,0 +1,19 @@
+module ParamThreshold {
+  param LIMIT: u8 = 8;
+
+  input value: u8;
+  output high: bit;
+
+  drive high = value > LIMIT;
+}
+
+module ParamOverrideTop {
+  input value: u8;
+  output high: bit;
+
+  instance threshold0: ParamThreshold {
+    param LIMIT = 4;
+    connect value = value;
+    connect high = high;
+  }
+}

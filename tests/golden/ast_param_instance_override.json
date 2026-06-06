@@ -1,0 +1,175 @@
+{
+  "modules": [
+    {
+      "assertions": [],
+      "combs": [],
+      "drives": [
+        {
+          "lhs": "high",
+          "rhs": "value > LIMIT",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/param_instance_override.rvl",
+            "line": 7,
+            "start": 0
+          }
+        }
+      ],
+      "memories": [],
+      "name": "ParamThreshold",
+      "params": [
+        {
+          "name": "LIMIT",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/param_instance_override.rvl",
+            "line": 2,
+            "start": 0
+          },
+          "ty": {
+            "UInt": 8
+          },
+          "value": "8"
+        }
+      ],
+      "ports": [
+        {
+          "direction": "Input",
+          "name": "value",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/param_instance_override.rvl",
+            "line": 4,
+            "start": 0
+          },
+          "ty": {
+            "UInt": 8
+          }
+        },
+        {
+          "direction": "Output",
+          "name": "high",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/param_instance_override.rvl",
+            "line": 5,
+            "start": 0
+          },
+          "ty": "Bit"
+        }
+      ],
+      "regs": [],
+      "seqs": [],
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/param_instance_override.rvl",
+        "line": 1,
+        "start": 0
+      },
+      "streams": [],
+      "wires": []
+    },
+    {
+      "assertions": [],
+      "combs": [],
+      "drives": [],
+      "instances": [
+        {
+          "connections": [
+            {
+              "port": "value",
+              "signal": "value",
+              "span": {
+                "column": 1,
+                "end": 0,
+                "file": "examples/param_instance_override.rvl",
+                "line": 16,
+                "start": 0
+              }
+            },
+            {
+              "port": "high",
+              "signal": "high",
+              "span": {
+                "column": 1,
+                "end": 0,
+                "file": "examples/param_instance_override.rvl",
+                "line": 17,
+                "start": 0
+              }
+            }
+          ],
+          "module": "ParamThreshold",
+          "name": "threshold0",
+          "param_overrides": [
+            {
+              "name": "LIMIT",
+              "span": {
+                "column": 1,
+                "end": 0,
+                "file": "examples/param_instance_override.rvl",
+                "line": 15,
+                "start": 0
+              },
+              "value": "4"
+            }
+          ],
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/param_instance_override.rvl",
+            "line": 14,
+            "start": 0
+          }
+        }
+      ],
+      "memories": [],
+      "name": "ParamOverrideTop",
+      "ports": [
+        {
+          "direction": "Input",
+          "name": "value",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/param_instance_override.rvl",
+            "line": 11,
+            "start": 0
+          },
+          "ty": {
+            "UInt": 8
+          }
+        },
+        {
+          "direction": "Output",
+          "name": "high",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/param_instance_override.rvl",
+            "line": 12,
+            "start": 0
+          },
+          "ty": "Bit"
+        }
+      ],
+      "regs": [],
+      "seqs": [],
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/param_instance_override.rvl",
+        "line": 10,
+        "start": 0
+      },
+      "streams": [],
+      "wires": []
+    }
+  ],
+  "schema": "ravel.ast_compile_unit.v1"
+}

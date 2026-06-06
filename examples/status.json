@@ -33,7 +33,16 @@
         "check",
         "emit-sv"
       ],
-      "notes": "C1 same-file hierarchy gate wrapping the fixed-depth SyncFifoCore with ready/valid stream instance connections; no parameter override lowering."
+      "notes": "C1 same-file hierarchy gate wrapping the fixed-depth SyncFifoCore with ready/valid stream instance connections; no parameter override is used."
+    },
+    {
+      "path": "examples/param_instance_override.rvl",
+      "status": "limited_current_gate",
+      "validation_commands": [
+        "check",
+        "emit-sv"
+      ],
+      "notes": "C1 same-file hierarchy gate with a scalar child parameter override lowered to SystemVerilog #(...) parameter binding."
     },
     {
       "path": "examples/dual_port_mem.rvl",

@@ -23,9 +23,10 @@ formatter 的输入应是 parser 已经接受的 AST：
   `iWIDTH` vector width 经 parser 解析为 numeric value 后会输出为 `depth=N`
   和 `uN` / `iN`。`log2ceil` / `clog2` 在 parser const_expr 求值后也遵循该
   numeric 输出策略；这不代表 general constant folding、前向引用、
-  SystemVerilog `parameter` override lowering 或 symbolic width/depth formatting。
-  SystemVerilog emitter 会为 module params 生成 module-local `localparam`，这是
-  backend 行为而非 formatter 行为。
+  parameterized port-width recomputation 或 symbolic width/depth formatting。
+  SystemVerilog emitter 会为 module params 生成 module-local `localparam`；
+  同一 compile unit 内被 child instance override 的 scalar param 会生成 SV
+  `parameter` / `#(...)` binding。这是 backend 行为而非 formatter 行为。
 
 formatter 不负责接受 parser 不支持的 surface syntax。Phase 4 初始 contract
 早于 `ready_valid_pipeline.rvl` 和 `sync_fifo.rvl` 的 v0.4 limited-gate 毕业；

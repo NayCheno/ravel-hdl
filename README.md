@@ -139,7 +139,7 @@ read target register, and ternary-based flow control; it is not a full FIFO gate
 `examples/param_fifo_depth.rvl` covers the B4 compile-time parameterized FIFO
 depth slice using `DATA_W`, `BASE_DEPTH -> DEPTH`, `log2ceil`-derived address
 width, param vector widths, and dual-port sync memory; it is not runtime
-parameter override lowering or arbitrary-depth full FIFO support.
+FIFO depth selection or arbitrary-depth full FIFO support.
 `examples/two_module_counter_top.rvl` covers a C1 same-file hierarchy gate with
 one child counter instance, named port connections, and multi-module
 SystemVerilog emission.
@@ -148,10 +148,16 @@ ready/valid-shaped plain-port composition using internal wires and two child
 instances; it is not automatic pipeline scheduling or stage insertion.
 `examples/fifo_wrapper.rvl` covers a C1 wrapper around the fixed-depth FIFO core
 using ready/valid stream instance connections and flattened SystemVerilog port
-binding; parameter override lowering remains unsupported.
+binding; it does not use parameter override.
+`examples/param_instance_override.rvl` covers a C1 same-file hierarchy gate with
+a scalar child parameter override lowered to SystemVerilog `#(...)` binding; it
+is not parameterized port-width recomputation, symbolic memory depth lowering,
+or a complete parameter system gate.
 Module-scope `param` declarations emit deterministic module-local SystemVerilog
-`localparam` declarations and supported RHS references use those localparam
-names; memory array ranges still use evaluated numeric depths.
+`localparam` declarations unless a same-file child instance overrides that param,
+in which case the child declaration is emitted as `parameter`; supported RHS
+references use those param names, and memory array ranges still use evaluated
+numeric depths.
 The SystemVerilog backend deterministically sanitizes emitted identifiers that
 would collide with SystemVerilog keywords or flattened ready/valid names.
 `examples/seq_when_else.rvl` covers the one-level sequential `when/else` slice.

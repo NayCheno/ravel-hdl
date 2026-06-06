@@ -91,10 +91,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
                 }
                 std::process::exit(1);
             }
-            let diagnostics = modules
-                .iter()
-                .flat_map(ravel_emit_sv::check_emit_supported)
-                .collect::<Vec<_>>();
+            let diagnostics = ravel_emit_sv::check_emit_supported_compile_unit(&modules);
             if !diagnostics.is_empty() {
                 for diagnostic in &diagnostics {
                     eprintln!("{}\n", diagnostic.render_text());

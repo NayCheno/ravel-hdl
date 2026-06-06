@@ -120,6 +120,8 @@ cargo run -p ravel-cli -- check examples/rv_pipeline_two_stage_by_instance.rvl
 cargo run -p ravel-cli -- emit-sv examples/rv_pipeline_two_stage_by_instance.rvl
 cargo run -p ravel-cli -- check examples/fifo_wrapper.rvl
 cargo run -p ravel-cli -- emit-sv examples/fifo_wrapper.rvl
+cargo run -p ravel-cli -- check examples/param_instance_override.rvl
+cargo run -p ravel-cli -- emit-sv examples/param_instance_override.rvl
 uv lock --check
 uv run python -m unittest discover -s tests/python
 uv run python scripts/run_benchmarks.py --help

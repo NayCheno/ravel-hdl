@@ -1,0 +1,53 @@
+{
+  "modules": [
+    {
+      "assertions": [],
+      "assignments": [],
+      "conditions": [],
+      "drives": [
+        {
+          "assignment_policy": "exact",
+          "lhs": "high",
+          "lhs_expr_kind": "Ident",
+          "lhs_type": "bit",
+          "rhs": "value > LIMIT",
+          "rhs_expr": {
+            "constant": null,
+            "kind": "Binary",
+            "signedness": "unsigned",
+            "type": "bit",
+            "width": 1
+          },
+          "rhs_expr_kind": "Binary",
+          "rhs_type": "bit"
+        }
+      ],
+      "match_subjects": [],
+      "memory_reads": [],
+      "memory_writes": [],
+      "module": "ParamThreshold",
+      "param_dependencies": [
+        {
+          "const_value": 8,
+          "depends_on": [],
+          "name": "LIMIT",
+          "type": "u8",
+          "value": "8"
+        }
+      ],
+      "schema": "ravel.typed_ast_summary.v1"
+    },
+    {
+      "assertions": [],
+      "assignments": [],
+      "conditions": [],
+      "drives": [],
+      "match_subjects": [],
+      "memory_reads": [],
+      "memory_writes": [],
+      "module": "ParamOverrideTop",
+      "schema": "ravel.typed_ast_summary.v1"
+    }
+  ],
+  "schema": "ravel.typed_ast_compile_unit_summary.v1"
+}

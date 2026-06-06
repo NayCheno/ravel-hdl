@@ -182,6 +182,7 @@ Non-Error Payloads。同一个 `tests/golden/check_*.json` 只能登记在一个
 | C1 two-module counter hierarchy ok check payload | `examples/two_module_counter_top.rvl` | `tests/golden/check_two_module_counter_top.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
 | C1 two-stage instance pipeline ok check payload | `examples/rv_pipeline_two_stage_by_instance.rvl` | `tests/golden/check_rv_pipeline_two_stage_by_instance.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
 | C1 FIFO stream wrapper ok check payload | `examples/fifo_wrapper.rvl` | `tests/golden/check_fifo_wrapper.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
+| C1 parameter override hierarchy ok check payload | `examples/param_instance_override.rvl` | `tests/golden/check_param_instance_override.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
 
 ## Known Coverage Notes
 
