@@ -8,7 +8,7 @@
 
 ## 1. 当前门控（Current Gates）
 
-`examples/` 下每个 `.rvl` 文件在 `status.json` 中标注为三种状态之一。当前门控总计 39 个（1 个 phase0_mvp_gate + 38 个 limited_current_gate），另有 0 个 advanced_design_target。
+`examples/` 下每个 `.rvl` 文件在 `status.json` 中标注为三种状态之一。当前门控总计 41 个（1 个 phase0_mvp_gate + 40 个 limited_current_gate），另有 0 个 advanced_design_target。
 
 ### 1.1 Phase 0 MVP Gate
 
@@ -100,6 +100,8 @@
 | `examples/fsm_arbiter.rvl` | C3 有限 2 请求优先级仲裁器 FSM：canonical enum/match 形式，grant mutual exclusion 结构化保持；非 generic N-request arbiter |
 | `examples/fsm_arbiter_match_seed.rvl` | 最小 2 请求仲裁器 FSM：`match/when/default` |
 | `examples/fsm_priority_arbiter_2.rvl` | 2 请求优先级仲裁器 FSM；req0 > req1 |
+| `examples/fsm_priority_arbiter_4.rvl` | 4 请求优先级仲裁器 FSM benchmark variant；显式 match/when/default 和 pairwise grant mutual-exclusion assertions |
+| `examples/fsm_priority_arbiter_8.rvl` | 8 请求优先级仲裁器 FSM benchmark variant；显式 match/when/default 和 pairwise grant mutual-exclusion assertions |
 | `examples/fsm_round_robin_arbiter_2.rvl` | 2 请求轮询仲裁器 FSM；旋转优先级，寄存器跟踪上次授权 |
 
 ---
@@ -559,7 +561,7 @@ cargo run -p ravel-cli -- emit-sv --trace-comments examples/counter.rvl
 | 产物 | 说明 |
 |---|---|
 | Source commit | `<git-commit-hash-placeholder>` |
-| `examples/*.rvl` (39 current gates) | RavelHDL 源文件 |
+| `examples/*.rvl` (41 current gates) | RavelHDL 源文件 |
 
 ### 9.2 Emitted SV
 
@@ -627,4 +629,4 @@ v0.4 新增覆盖：`sync_fifo.rvl`、`param_fifo_depth.rvl`、`ready_valid_pipe
 | 版本 | 日期 | 变更 |
 |---|---|---|
 | v0.3 | 2026-06-04 | 初始 release status，29 current gates，4 advanced targets |
-| v0.4 | 2026-06-05 | sync_fifo、param_fifo_depth、ready_valid_pipeline、fsm_arbiter 和 memory_accumulator 毕业/补齐为 limited_current_gate（39 gates）；SV sim smoke evidence；artifact-check + release-check gate；evidence summary v2 schema；benchmark protocol v2；semantic boundary 文档 |
+| v0.4 | 2026-06-05 | sync_fifo、param_fifo_depth、ready_valid_pipeline、fsm_arbiter、fsm_priority_arbiter_4、fsm_priority_arbiter_8 和 memory_accumulator 毕业/补齐为 limited_current_gate（41 gates）；SV sim smoke evidence；artifact-check + release-check gate；evidence summary v2 schema；benchmark protocol v2；semantic boundary 文档 |

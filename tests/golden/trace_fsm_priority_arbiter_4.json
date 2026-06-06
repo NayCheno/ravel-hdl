@@ -1,0 +1,845 @@
+{
+  "entries": {
+    "0": {
+      "id": 0,
+      "kind": "Module",
+      "name": "FsmPriorityArbiter4",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 1,
+        "column": 1
+      }
+    },
+    "1": {
+      "id": 1,
+      "kind": "Port",
+      "name": "clk",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 2,
+        "column": 1
+      }
+    },
+    "2": {
+      "id": 2,
+      "kind": "Port",
+      "name": "rst",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 3,
+        "column": 1
+      }
+    },
+    "3": {
+      "id": 3,
+      "kind": "Port",
+      "name": "req0",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 4,
+        "column": 1
+      }
+    },
+    "4": {
+      "id": 4,
+      "kind": "Port",
+      "name": "req1",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 5,
+        "column": 1
+      }
+    },
+    "5": {
+      "id": 5,
+      "kind": "Port",
+      "name": "req2",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 6,
+        "column": 1
+      }
+    },
+    "6": {
+      "id": 6,
+      "kind": "Port",
+      "name": "req3",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 7,
+        "column": 1
+      }
+    },
+    "7": {
+      "id": 7,
+      "kind": "Port",
+      "name": "gnt0",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 8,
+        "column": 1
+      }
+    },
+    "8": {
+      "id": 8,
+      "kind": "Port",
+      "name": "gnt1",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 9,
+        "column": 1
+      }
+    },
+    "9": {
+      "id": 9,
+      "kind": "Port",
+      "name": "gnt2",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 10,
+        "column": 1
+      }
+    },
+    "10": {
+      "id": 10,
+      "kind": "Port",
+      "name": "gnt3",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 11,
+        "column": 1
+      }
+    },
+    "11": {
+      "id": 11,
+      "kind": "Enum",
+      "name": "ArbState",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 13,
+        "column": 1
+      }
+    },
+    "12": {
+      "id": 12,
+      "kind": "Reg",
+      "name": "state",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 21,
+        "column": 1
+      }
+    },
+    "13": {
+      "id": 13,
+      "kind": "Reg",
+      "name": "g0",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 22,
+        "column": 1
+      }
+    },
+    "14": {
+      "id": 14,
+      "kind": "Reg",
+      "name": "g1",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 23,
+        "column": 1
+      }
+    },
+    "15": {
+      "id": 15,
+      "kind": "Reg",
+      "name": "g2",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 24,
+        "column": 1
+      }
+    },
+    "16": {
+      "id": 16,
+      "kind": "Reg",
+      "name": "g3",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 25,
+        "column": 1
+      }
+    },
+    "17": {
+      "id": 17,
+      "kind": "SeqBlock",
+      "name": "seq_block",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 27,
+        "column": 1
+      },
+      "description": "clock=clk reset=rst"
+    },
+    "18": {
+      "id": 18,
+      "kind": "SeqMatch",
+      "name": "match_state",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 28,
+        "column": 1
+      }
+    },
+    "19": {
+      "id": 19,
+      "kind": "MatchArm",
+      "name": "arm_Idle",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 29,
+        "column": 1
+      }
+    },
+    "20": {
+      "id": 20,
+      "kind": "SeqAssign",
+      "name": "seq_assign_g0",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 30,
+        "column": 1
+      }
+    },
+    "21": {
+      "id": 21,
+      "kind": "SeqAssign",
+      "name": "seq_assign_g1",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 31,
+        "column": 1
+      }
+    },
+    "22": {
+      "id": 22,
+      "kind": "SeqAssign",
+      "name": "seq_assign_g2",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 32,
+        "column": 1
+      }
+    },
+    "23": {
+      "id": 23,
+      "kind": "SeqAssign",
+      "name": "seq_assign_g3",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 33,
+        "column": 1
+      }
+    },
+    "24": {
+      "id": 24,
+      "kind": "SeqWhen",
+      "name": "when_req0 == 1",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 34,
+        "column": 1
+      }
+    },
+    "25": {
+      "id": 25,
+      "kind": "SeqAssign",
+      "name": "seq_assign_state",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 35,
+        "column": 1
+      }
+    },
+    "26": {
+      "id": 26,
+      "kind": "MatchArm",
+      "name": "arm_Grant0",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 50,
+        "column": 1
+      }
+    },
+    "27": {
+      "id": 27,
+      "kind": "SeqAssign",
+      "name": "seq_assign_g0",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 51,
+        "column": 1
+      }
+    },
+    "28": {
+      "id": 28,
+      "kind": "SeqAssign",
+      "name": "seq_assign_g1",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 52,
+        "column": 1
+      }
+    },
+    "29": {
+      "id": 29,
+      "kind": "SeqAssign",
+      "name": "seq_assign_g2",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 53,
+        "column": 1
+      }
+    },
+    "30": {
+      "id": 30,
+      "kind": "SeqAssign",
+      "name": "seq_assign_g3",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 54,
+        "column": 1
+      }
+    },
+    "31": {
+      "id": 31,
+      "kind": "SeqWhen",
+      "name": "when_req0 == 0",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 55,
+        "column": 1
+      }
+    },
+    "32": {
+      "id": 32,
+      "kind": "SeqAssign",
+      "name": "seq_assign_state",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 56,
+        "column": 1
+      }
+    },
+    "33": {
+      "id": 33,
+      "kind": "MatchArm",
+      "name": "arm_Grant1",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 59,
+        "column": 1
+      }
+    },
+    "34": {
+      "id": 34,
+      "kind": "SeqAssign",
+      "name": "seq_assign_g0",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 60,
+        "column": 1
+      }
+    },
+    "35": {
+      "id": 35,
+      "kind": "SeqAssign",
+      "name": "seq_assign_g1",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 61,
+        "column": 1
+      }
+    },
+    "36": {
+      "id": 36,
+      "kind": "SeqAssign",
+      "name": "seq_assign_g2",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 62,
+        "column": 1
+      }
+    },
+    "37": {
+      "id": 37,
+      "kind": "SeqAssign",
+      "name": "seq_assign_g3",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 63,
+        "column": 1
+      }
+    },
+    "38": {
+      "id": 38,
+      "kind": "SeqWhen",
+      "name": "when_req1 == 0",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 64,
+        "column": 1
+      }
+    },
+    "39": {
+      "id": 39,
+      "kind": "SeqAssign",
+      "name": "seq_assign_state",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 65,
+        "column": 1
+      }
+    },
+    "40": {
+      "id": 40,
+      "kind": "MatchArm",
+      "name": "arm_Grant2",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 68,
+        "column": 1
+      }
+    },
+    "41": {
+      "id": 41,
+      "kind": "SeqAssign",
+      "name": "seq_assign_g0",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 69,
+        "column": 1
+      }
+    },
+    "42": {
+      "id": 42,
+      "kind": "SeqAssign",
+      "name": "seq_assign_g1",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 70,
+        "column": 1
+      }
+    },
+    "43": {
+      "id": 43,
+      "kind": "SeqAssign",
+      "name": "seq_assign_g2",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 71,
+        "column": 1
+      }
+    },
+    "44": {
+      "id": 44,
+      "kind": "SeqAssign",
+      "name": "seq_assign_g3",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 72,
+        "column": 1
+      }
+    },
+    "45": {
+      "id": 45,
+      "kind": "SeqWhen",
+      "name": "when_req2 == 0",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 73,
+        "column": 1
+      }
+    },
+    "46": {
+      "id": 46,
+      "kind": "SeqAssign",
+      "name": "seq_assign_state",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 74,
+        "column": 1
+      }
+    },
+    "47": {
+      "id": 47,
+      "kind": "MatchArm",
+      "name": "arm_Grant3",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 77,
+        "column": 1
+      }
+    },
+    "48": {
+      "id": 48,
+      "kind": "SeqAssign",
+      "name": "seq_assign_g0",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 78,
+        "column": 1
+      }
+    },
+    "49": {
+      "id": 49,
+      "kind": "SeqAssign",
+      "name": "seq_assign_g1",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 79,
+        "column": 1
+      }
+    },
+    "50": {
+      "id": 50,
+      "kind": "SeqAssign",
+      "name": "seq_assign_g2",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 80,
+        "column": 1
+      }
+    },
+    "51": {
+      "id": 51,
+      "kind": "SeqAssign",
+      "name": "seq_assign_g3",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 81,
+        "column": 1
+      }
+    },
+    "52": {
+      "id": 52,
+      "kind": "SeqWhen",
+      "name": "when_req3 == 0",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 82,
+        "column": 1
+      }
+    },
+    "53": {
+      "id": 53,
+      "kind": "SeqAssign",
+      "name": "seq_assign_state",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 83,
+        "column": 1
+      }
+    },
+    "54": {
+      "id": 54,
+      "kind": "MatchArm",
+      "name": "arm_default",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 86,
+        "column": 1
+      }
+    },
+    "55": {
+      "id": 55,
+      "kind": "SeqAssign",
+      "name": "seq_assign_state",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 87,
+        "column": 1
+      }
+    },
+    "56": {
+      "id": 56,
+      "kind": "SeqAssign",
+      "name": "seq_assign_g0",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 88,
+        "column": 1
+      }
+    },
+    "57": {
+      "id": 57,
+      "kind": "SeqAssign",
+      "name": "seq_assign_g1",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 89,
+        "column": 1
+      }
+    },
+    "58": {
+      "id": 58,
+      "kind": "SeqAssign",
+      "name": "seq_assign_g2",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 90,
+        "column": 1
+      }
+    },
+    "59": {
+      "id": 59,
+      "kind": "SeqAssign",
+      "name": "seq_assign_g3",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 91,
+        "column": 1
+      }
+    },
+    "60": {
+      "id": 60,
+      "kind": "Drive",
+      "name": "drive_gnt0",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 96,
+        "column": 1
+      }
+    },
+    "61": {
+      "id": 61,
+      "kind": "Drive",
+      "name": "drive_gnt1",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 97,
+        "column": 1
+      }
+    },
+    "62": {
+      "id": 62,
+      "kind": "Drive",
+      "name": "drive_gnt2",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 98,
+        "column": 1
+      }
+    },
+    "63": {
+      "id": 63,
+      "kind": "Drive",
+      "name": "drive_gnt3",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 99,
+        "column": 1
+      }
+    },
+    "64": {
+      "id": 64,
+      "kind": "Assertion",
+      "name": "assert",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 101,
+        "column": 1
+      }
+    },
+    "65": {
+      "id": 65,
+      "kind": "Assertion",
+      "name": "assert",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 102,
+        "column": 1
+      }
+    },
+    "66": {
+      "id": 66,
+      "kind": "Assertion",
+      "name": "assert",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 103,
+        "column": 1
+      }
+    },
+    "67": {
+      "id": 67,
+      "kind": "Assertion",
+      "name": "assert",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 104,
+        "column": 1
+      }
+    },
+    "68": {
+      "id": 68,
+      "kind": "Assertion",
+      "name": "assert",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 105,
+        "column": 1
+      }
+    },
+    "69": {
+      "id": 69,
+      "kind": "Assertion",
+      "name": "assert",
+      "span": {
+        "file": "examples/fsm_priority_arbiter_4.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 106,
+        "column": 1
+      }
+    }
+  }
+}

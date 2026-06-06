@@ -342,6 +342,24 @@
       "notes": "2-request priority arbiter with explicit match/when/default and grant mutual exclusion (req0 > req1)."
     },
     {
+      "path": "examples/fsm_priority_arbiter_4.rvl",
+      "status": "limited_current_gate",
+      "validation_commands": [
+        "check",
+        "emit-sv"
+      ],
+      "notes": "4-request priority arbiter benchmark variant with explicit match/when/default and pairwise grant mutual-exclusion assertions."
+    },
+    {
+      "path": "examples/fsm_priority_arbiter_8.rvl",
+      "status": "limited_current_gate",
+      "validation_commands": [
+        "check",
+        "emit-sv"
+      ],
+      "notes": "8-request priority arbiter benchmark variant with explicit match/when/default and pairwise grant mutual-exclusion assertions."
+    },
+    {
       "path": "examples/fsm_round_robin_arbiter_2.rvl",
       "status": "limited_current_gate",
       "validation_commands": [

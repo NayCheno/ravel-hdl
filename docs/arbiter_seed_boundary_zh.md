@@ -2,23 +2,26 @@
 
 更新时间：2026-06-04。
 关联示例：`examples/fsm_arbiter.rvl`、`examples/fsm_arbiter_match_seed.rvl`、`examples/fsm_priority_arbiter_2.rvl`、
-`examples/fsm_round_robin_arbiter_2.rvl`。
+`examples/fsm_priority_arbiter_4.rvl`、`examples/fsm_priority_arbiter_8.rvl`、`examples/fsm_round_robin_arbiter_2.rvl`。
 
 ## 当前支持范围
 
-当前 RavelHDL 支持四类 2-request arbiter seeds，均限制为 explicit enum state +
-explicit match/when/default 编程模型：
+当前 RavelHDL 支持四类 2-request arbiter seeds，以及 4-request / 8-request
+fixed-size priority arbiter benchmark variants。所有 gate 均限制为 explicit enum
+state + explicit match/when/default 编程模型：
 
 | 示例 | 类型 | 状态 | 互斥断言 |
 |---|---|---|---|
 | `fsm_arbiter.rvl` | canonical priority arbiter（C3 gate） | `limited_current_gate` | `assert never g0 == 1 && g1 == 1` |
 | `fsm_arbiter_match_seed.rvl` | match seed（基础 FSM 骨架） | `limited_current_gate` | per-state assign |
 | `fsm_priority_arbiter_2.rvl` | priority arbiter（req0 > req1） | `limited_current_gate` | per-state assign |
+| `fsm_priority_arbiter_4.rvl` | fixed 4-request priority arbiter | `limited_current_gate` | pairwise `assert never` |
+| `fsm_priority_arbiter_8.rvl` | fixed 8-request priority arbiter | `limited_current_gate` | pairwise `assert never` |
 | `fsm_round_robin_arbiter_2.rvl` | round-robin arbiter（旋转优先级） | `limited_current_gate` | `assert never g0 == 1 && g1 == 1` |
 
-所有 seeds 的共同约束：
-- 2-request only
-- Explicit enum state（Idle, Grant0, Grant1）
+所有 seeds / variants 的共同约束：
+- fixed request count only（当前 priority benchmark variants 覆盖 N=2、4、8；round-robin 仍只覆盖 N=2）
+- Explicit enum state（Idle, Grant0, Grant1, ...）
 - Explicit `match state { Arm => { ... } }` 编程模型
 - 不使用紧凑链式 ternary（compact chained ternary）
 - 不使用 multi-request 可扩展语法（no parameterized request vector）
@@ -29,8 +32,8 @@ explicit match/when/default 编程模型：
 
 以下能力不在当前 gate 内，不应被解读为 supported：
 
-- ❌ **Full arbiter-scale FSM**：`examples/fsm_arbiter.rvl` 只代表 2-request
-  canonical priority arbiter gate；arbitrary N-request 通用仲裁器当前不支持。
+- ❌ **Full arbiter-scale FSM**：当前只代表 fixed-size explicit benchmark gates；
+  arbitrary / parameterized N-request 通用仲裁器当前不支持。
 - ❌ **Parameterized request width**：不支持 `input req: logic [N-1:0]` 和 loop-based grant。
 - ❌ **Compact chained ternary**：多级嵌套 ternary expression 不在 parser 支持范围内。
 - ❌ **Multi-line boolean expression**：复杂 condition expression chain（如
@@ -55,10 +58,10 @@ explicit match/when/default 编程模型：
 - 实现：添加 stable_grant 寄存器、hold 状态
 - Gate：`examples/fsm_stable_grant_arbiter_2.rvl`
 
-### Slice 2：3-request priority arbiter seed
-- 目标：验证 enum 扩展至 4 状态不影响 FSM lowering
-- 实现：添加 Grant2 state、req2 input/gnt2 output
-- Gate：`examples/fsm_priority_arbiter_3.rvl`
+### Slice 2：round-robin 4/8 variants
+- 目标：验证 rotating priority 在 N=4 / N=8 下的显式 FSM 写法和 evidence 成本
+- 实现：添加固定状态/last pointer，不引入 parameterized request vector
+- Gate：`examples/fsm_round_robin_arbiter_4.rvl` / `examples/fsm_round_robin_arbiter_8.rvl`
 
 ### Slice 3：Fixed grant encoding helper
 - 目标：提取 grant assignment 到 named helper，减少重复代码
@@ -93,11 +96,13 @@ Generic / full arbiter 只有在以下全部条件满足后才能从 future targ
 ## 验收
 
 ```bash
-cargo run -p ravel-cli -- check examples/fsm_round_robin_arbiter_2.rvl
-cargo run -p ravel-cli -- emit-sv examples/fsm_round_robin_arbiter_2.rvl
+cargo run -p ravel-cli -- check examples/fsm_priority_arbiter_4.rvl
+cargo run -p ravel-cli -- emit-sv examples/fsm_priority_arbiter_4.rvl
+cargo run -p ravel-cli -- check examples/fsm_priority_arbiter_8.rvl
+cargo run -p ravel-cli -- emit-sv examples/fsm_priority_arbiter_8.rvl
 make validate
 git diff --check
 ```
 
-当前 `examples/fsm_arbiter.rvl` 是 2-request limited current gate；generic
-N-request arbiter 仍是 future target。
+当前 priority arbiter benchmark variants 覆盖 fixed N=2/4/8；generic /
+parameterized N-request arbiter 仍是 future target。

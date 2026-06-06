@@ -26,7 +26,7 @@ Current automated seed coverage:
 - diagnostics coverage matrix documented in `docs/diagnostics_coverage_zh.md`;
 - diagnostics coverage matrix consistency checked by Python unittest for explicit fixture/golden paths, matrix fixture/golden pair registration in the CLI golden test, all checked-in `check_*.json` goldens, golden diagnostic codes, parser/checker/non-error payload grouping, parse-error/check-error filename suffix phase consistency, group uniqueness, prompt-contract taxonomy coverage, required backticked CLI owner test names, non-error ok payload rows, and checker taxonomy smoke coverage;
 - diagnostics code stability policy documented in `prompts/diagnostics_json_contract.md`, with new-code updates tied to owning tests and JSON goldens;
-- advanced design target examples covered as unsupported parse/check diagnostics; `examples/fsm_minimal.rvl`, `examples/fsm_memory.rvl`, `examples/fsm_memory_guarded.rvl`, and `examples/fsm_arbiter.rvl` are now limited `match` / FSM gates, while generic N-request arbiter FSMs remain future targets;
+- advanced design target examples covered as unsupported parse/check diagnostics; `examples/fsm_minimal.rvl`, `examples/fsm_memory.rvl`, `examples/fsm_memory_guarded.rvl`, `examples/fsm_arbiter.rvl`, `examples/fsm_priority_arbiter_4.rvl`, and `examples/fsm_priority_arbiter_8.rvl` are now limited `match` / FSM gates, while generic/arbitrary-N arbiter FSMs remain future targets;
 - Python unittest coverage for benchmark JSONL harness placeholder output, no-model compiler-check rows, repair-loop replay prompt assembly, redacted provider config parsing, checked example provider config metadata, and analysis status summaries;
 - Python unittest coverage for protocol evidence skeleton generation, per-stream ready/valid monitor bind skeletons, explicit clock/reset coverage accounting, ready/valid checker invalid fixture/golden evidence for `RVL0701`-`RVL0708`, protocol mutant manifest discovery, and three expected-failing ready/valid/FIFO seed fixtures used by future monitor/formal flows;
 - Python unittest coverage for `FILE_LIST.json` consistency against `git ls-files`;
@@ -69,6 +69,8 @@ Formatter golden inventory is checked path-by-path:
 `tests/golden/format_fsm_arbiter.rvl`,
 `tests/golden/format_fsm_arbiter_match_seed.rvl`,
 `tests/golden/format_fsm_priority_arbiter_2.rvl`,
+`tests/golden/format_fsm_priority_arbiter_4.rvl`,
+`tests/golden/format_fsm_priority_arbiter_8.rvl`,
 `tests/golden/format_fsm_round_robin_arbiter_2.rvl`,
 `tests/golden/format_guarded_sync_memory.rvl`,
 `tests/golden/format_dual_port_mem.rvl`,
@@ -100,6 +102,8 @@ SV golden inventory is checked path-by-path:
 `tests/golden/fsm_3state.sv`, and
 `tests/golden/fsm_arbiter.sv`,
 `tests/golden/fsm_priority_arbiter_2.sv`,
+`tests/golden/fsm_priority_arbiter_4.sv`,
+`tests/golden/fsm_priority_arbiter_8.sv`,
 `tests/golden/fsm_round_robin_arbiter_2.sv`,
 `tests/golden/fsm_arbiter_match_seed.sv`,
 `tests/golden/fsm_traffic.sv`,
@@ -137,8 +141,11 @@ property; `tests/golden/limited_wire_comb_assert.sv` is not formal proof
 coverage or a synthesizable advanced-example gate.
 Minimal enum-state `match` lowering is covered by
 `tests/golden/fsm_minimal.sv`; match branch sync-memory lowering is covered by
-`tests/golden/fsm_memory.sv`; larger arbiter-style FSMs remain outside the
-current gate.
+`tests/golden/fsm_memory.sv`; fixed-size priority arbiter variants are covered
+by `tests/golden/fsm_priority_arbiter_2.sv`,
+`tests/golden/fsm_priority_arbiter_4.sv`, and
+`tests/golden/fsm_priority_arbiter_8.sv`; generic/arbitrary-N arbiter-style FSMs
+remain outside the current gate.
 `tests/golden/direct_helper_lowering.sv` covers direct `zext` / `sext` /
 `trunc(identifier, width)` lowering only. `tests/golden/binary_helper_lowering.sv`
 covers supported `+` / `-` binary helper expressions only.

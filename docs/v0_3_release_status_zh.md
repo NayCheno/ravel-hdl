@@ -98,6 +98,8 @@
 | `examples/fsm_arbiter.rvl` | C3 有限 2 请求优先级仲裁器 FSM：canonical enum/match 形式 |
 | `examples/fsm_arbiter_match_seed.rvl` | 最小 2 请求仲裁器 FSM：`match/when/default` |
 | `examples/fsm_priority_arbiter_2.rvl` | 2 请求优先级仲裁器 FSM；req0 > req1 |
+| `examples/fsm_priority_arbiter_4.rvl` | 4 请求优先级仲裁器 FSM benchmark variant；显式 match/when/default 和 pairwise grant mutual-exclusion assertions |
+| `examples/fsm_priority_arbiter_8.rvl` | 8 请求优先级仲裁器 FSM benchmark variant；显式 match/when/default 和 pairwise grant mutual-exclusion assertions |
 | `examples/fsm_round_robin_arbiter_2.rvl` | 2 请求轮询仲裁器 FSM；旋转优先级，寄存器跟踪上次授权 |
 
 ---
@@ -112,7 +114,7 @@
 
 **当前没有顶层示例保持为 `advanced_design_target` 状态。**
 
-注意：`memory_accumulator.rvl`（D4 latency-aware FSM accumulator）、`sync_fifo.rvl`（固定深度 memory-backed FIFO）、`param_fifo_depth.rvl`（compile-time parameterized FIFO depth slice）、`ready_valid_pipeline.rvl`（单级 pipeline）和 `fsm_arbiter.rvl`（2-request canonical priority arbiter FSM）已升级/补齐为 limited current gate（见 §1.2）。完整任意深度 full FIFO、多级 full pipeline、expression-level memory-read accumulator scheduling 与 generic N-request arbiter 仍是未来目标。
+注意：`memory_accumulator.rvl`（D4 latency-aware FSM accumulator）、`sync_fifo.rvl`（固定深度 memory-backed FIFO）、`param_fifo_depth.rvl`（compile-time parameterized FIFO depth slice）、`ready_valid_pipeline.rvl`（单级 pipeline）、`fsm_arbiter.rvl`（2-request canonical priority arbiter FSM）以及 `fsm_priority_arbiter_4.rvl` / `fsm_priority_arbiter_8.rvl`（fixed-size priority arbiter benchmark variants）已升级/补齐为 limited current gate（见 §1.2）。完整任意深度 full FIFO、多级 full pipeline、expression-level memory-read accumulator scheduling 与 generic/arbitrary-N arbiter 仍是未来目标。
 ---
 
 ## 3. 追踪产物（Trace Artifacts）

@@ -155,18 +155,20 @@ operations inside match branches. `examples/fsm_memory_guarded.rvl` covers
 guarded sync memory operations inside match branches.
 `examples/fsm_arbiter_match_seed.rvl` is a minimal 2-request arbiter FSM gate
 covering match/when/default state transitions with per-state grant assertion;
-larger arbiter/control examples remain design targets.
+generic/arbitrary-N arbiter/control examples remain design targets.
 `examples/fsm_arbiter.rvl` is a C3 limited 2-request priority arbiter FSM gate
 in canonical enum/match form with structural grant mutual exclusion; generic
 N-request arbitration remains a design target.
-`examples/fsm_priority_arbiter_2.rvl` is a 2-request priority arbiter FSM gate
-with explicit match/when/default state transitions and ternary-based priority
-grant assignment; req0 has priority over req1 using conditional grant logic in
-the Idle state; larger arbiter/control examples remain design targets.
+`examples/fsm_priority_arbiter_2.rvl`, `examples/fsm_priority_arbiter_4.rvl`,
+and `examples/fsm_priority_arbiter_8.rvl` are explicit priority arbiter FSM
+benchmark variants with match/when/default state transitions, pairwise grant
+mutual-exclusion assertions, and fixed request counts; generic/arbitrary-N
+arbitration remains a design target.
 `examples/fsm_round_robin_arbiter_2.rvl` is a 2-request round-robin arbiter FSM gate
 with explicit match/when/default state transitions and nested when-based rotating
 priority; a last-grant register tracks fair round-robin scheduling;
-larger arbiter/control examples remain design targets.
+larger round-robin and generic/arbitrary-N arbiter/control examples remain
+design targets.
 `examples/memory_accumulator.rvl` covers a D4 limited latency-aware memory
 accumulator FSM using explicit core sync memory reads, accumulator/result
 registers, and enum-state match control; expression-level memory reads and

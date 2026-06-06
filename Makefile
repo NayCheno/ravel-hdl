@@ -75,6 +75,10 @@ validate: fmt test lint
 	cargo run -p ravel-cli -- emit-sv examples/read_method_sugar.rvl
 	cargo run -p ravel-cli -- check examples/fsm_priority_arbiter_2.rvl
 	cargo run -p ravel-cli -- emit-sv examples/fsm_priority_arbiter_2.rvl
+	cargo run -p ravel-cli -- check examples/fsm_priority_arbiter_4.rvl
+	cargo run -p ravel-cli -- emit-sv examples/fsm_priority_arbiter_4.rvl
+	cargo run -p ravel-cli -- check examples/fsm_priority_arbiter_8.rvl
+	cargo run -p ravel-cli -- emit-sv examples/fsm_priority_arbiter_8.rvl
 	cargo run -p ravel-cli -- check examples/fsm_round_robin_arbiter_2.rvl
 	cargo run -p ravel-cli -- emit-sv examples/fsm_round_robin_arbiter_2.rvl
 	cargo run -p ravel-cli -- check examples/memory_accumulator.rvl
