@@ -1185,6 +1185,40 @@ fn typed_ast_json_current_seed_examples_match_goldens() {
     }
 }
 
+#[test]
+fn typed_ast_json_reports_folded_integer_constants() {
+    let temp_dir = temp_dir("typed-ast-json-const-fold");
+    let source_path = temp_dir.join("const_fold_typed.rvl");
+    std::fs::write(
+        &source_path,
+        r#"module ConstFoldTyped {
+  param BASE: u32 = 4;
+  output out: u32;
+  wire folded: u32;
+
+  comb {
+    folded = BASE + 1;
+  }
+
+  drive out = folded;
+}
+"#,
+    )
+    .expect("source fixture should be written");
+
+    let output = run("ravel", &["typed-ast-json", source_path.to_str().unwrap()]);
+    assert_succeeded_with_empty_stderr(&output);
+    let payload: Value =
+        serde_json::from_str(&stdout(&output)).expect("typed-ast-json should be valid JSON");
+
+    assert_eq!(payload["assignments"][0]["rhs_expr"]["kind"], "Binary");
+    assert_eq!(payload["assignments"][0]["rhs_expr"]["type"], "u32");
+    assert_eq!(payload["assignments"][0]["rhs_expr"]["constant"], "5");
+    assert!(payload["drives"][0]["rhs_expr"]["constant"].is_null());
+
+    let _ = std::fs::remove_dir_all(temp_dir);
+}
+
 // ── trace-comments alignment ────────────────────────────────────────
 
 #[test]

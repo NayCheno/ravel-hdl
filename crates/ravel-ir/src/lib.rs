@@ -637,6 +637,36 @@ impl TypedScope {
             Expr::Ident(name) => self.symbol(name).and_then(|symbol| symbol.constant.clone()),
             Expr::IntLiteral(value) => Some(value.clone()),
             Expr::BoolLiteral(value) => Some(value.to_string()),
+            Expr::Binary { op, lhs, rhs } => self
+                .fold_binary_int_constant(*op, lhs, rhs)
+                .map(|value| value.to_string()),
+            Expr::Call { callee, args } => self
+                .fold_int_constant_call(callee, args)
+                .map(|value| value.to_string()),
+            _ => None,
+        }
+    }
+
+    fn infer_expr_int_constant(&self, expr: &Expr) -> Option<i128> {
+        parse_int_literal(&self.infer_expr_constant(expr)?)?.signed_value()
+    }
+
+    fn fold_binary_int_constant(&self, op: BinaryOp, lhs: &Expr, rhs: &Expr) -> Option<i128> {
+        let lhs = self.infer_expr_int_constant(lhs)?;
+        let rhs = self.infer_expr_int_constant(rhs)?;
+        match op {
+            BinaryOp::Add => lhs.checked_add(rhs),
+            BinaryOp::Sub => lhs.checked_sub(rhs),
+            BinaryOp::Mul => lhs.checked_mul(rhs),
+            BinaryOp::Div => (rhs != 0).then(|| lhs.checked_div(rhs)).flatten(),
+            BinaryOp::Mod => (rhs != 0).then(|| lhs.checked_rem(rhs)).flatten(),
+            _ => None,
+        }
+    }
+
+    fn fold_int_constant_call(&self, callee: &str, args: &[Expr]) -> Option<i128> {
+        match (callee, args) {
+            ("log2ceil" | "clog2", [arg]) => log2ceil(self.infer_expr_int_constant(arg)?),
             _ => None,
         }
     }
@@ -924,6 +954,14 @@ fn signed_negated_magnitude(magnitude: u128) -> Option<i128> {
     }
 }
 
+fn log2ceil(value: i128) -> Option<i128> {
+    if value <= 0 {
+        return None;
+    }
+    let value = u128::try_from(value).ok()?;
+    Some((u128::BITS - (value - 1).leading_zeros()).into())
+}
+
 fn is_power_of_two(value: u128) -> bool {
     value != 0 && (value & (value - 1)) == 0
 }
@@ -1047,6 +1085,22 @@ mod tests {
 
     fn mk_span() -> Span {
         Span::line("test.rvl", 1)
+    }
+
+    fn ident(name: &str) -> Expr {
+        Expr::Ident(name.into())
+    }
+
+    fn int(value: &str) -> Expr {
+        Expr::IntLiteral(value.into())
+    }
+
+    fn binary(op: BinaryOp, lhs: Expr, rhs: Expr) -> Expr {
+        Expr::Binary {
+            op,
+            lhs: Box::new(lhs),
+            rhs: Box::new(rhs),
+        }
     }
 
     #[test]
@@ -1413,6 +1467,71 @@ mod tests {
         };
 
         assert_eq!(scope.infer_expr_type(&shift), Some(Type::UInt(8)));
+    }
+
+    #[test]
+    fn typed_scope_folds_simple_integer_constants() {
+        let mut module = Module::new("ConstFold", mk_span());
+        module.params.push(ravel_ast::ParamDecl {
+            name: "BASE".into(),
+            ty: Type::UInt(32),
+            value: "4".into(),
+            value_expr: Some(int("4")),
+            const_value: Some(4),
+            span: mk_span(),
+        });
+        module.params.push(ravel_ast::ParamDecl {
+            name: "DEPTH".into(),
+            ty: Type::UInt(32),
+            value: "16".into(),
+            value_expr: Some(int("16")),
+            const_value: Some(16),
+            span: mk_span(),
+        });
+        let scope = TypedScope::from_module(&module);
+
+        let arithmetic = binary(
+            BinaryOp::Mul,
+            binary(BinaryOp::Add, ident("BASE"), int("3")),
+            int("2"),
+        );
+        assert_eq!(scope.infer_expr_constant(&arithmetic), Some("14".into()));
+
+        let log2 = Expr::Call {
+            callee: "clog2".into(),
+            args: vec![ident("DEPTH")],
+        };
+        assert_eq!(scope.infer_expr_constant(&log2), Some("4".into()));
+
+        let raw_literal = int("8'hff");
+        assert_eq!(
+            scope.infer_expr_constant(&raw_literal),
+            Some("8'hff".into())
+        );
+    }
+
+    #[test]
+    fn typed_scope_keeps_unsafe_constant_folds_unknown() {
+        let scope = TypedScope::default();
+
+        let div_by_zero = binary(BinaryOp::Div, int("8"), int("0"));
+        assert_eq!(scope.infer_expr_constant(&div_by_zero), None);
+
+        let mod_by_zero = binary(BinaryOp::Mod, int("8"), int("0"));
+        assert_eq!(scope.infer_expr_constant(&mod_by_zero), None);
+
+        let overflow = binary(
+            BinaryOp::Add,
+            int("170141183460469231731687303715884105727"),
+            int("1"),
+        );
+        assert_eq!(scope.infer_expr_constant(&overflow), None);
+
+        let zero_log2 = Expr::Call {
+            callee: "log2ceil".into(),
+            args: vec![int("0")],
+        };
+        assert_eq!(scope.infer_expr_constant(&zero_log2), None);
     }
 
     #[test]
