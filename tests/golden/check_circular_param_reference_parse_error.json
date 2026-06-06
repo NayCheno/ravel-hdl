@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0011",
+      "hint": "Parameter constant expressions cannot reference themselves; split the expression into earlier acyclic parameters.",
+      "message": "circular parameter constant expression at line 2: parameter `DEPTH` references itself in `param DEPTH: u32 = DEPTH + 1;`",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/circular_param_reference.rvl",
+        "line": 2,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "parse"
+}

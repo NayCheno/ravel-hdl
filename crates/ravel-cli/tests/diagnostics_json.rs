@@ -429,6 +429,10 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_forward_param_reference_parse_error.json"),
         ),
         (
+            "examples/invalid/circular_param_reference.rvl",
+            include_str!("../../../tests/golden/check_circular_param_reference_parse_error.json"),
+        ),
+        (
             "examples/invalid/unsupported_field_access.rvl",
             include_str!("../../../tests/golden/check_unsupported_field_access.json"),
         ),
@@ -2268,6 +2272,32 @@ fn forward_param_reference_json_reports_parse_phase_diagnostic() {
     assert!(span.is_object(), "RVL0011 should include a source span");
     assert!(
         normalized_path(&span["file"]).ends_with("examples/invalid/forward_param_reference.rvl")
+    );
+    assert_eq!(span["line"], 2);
+    assert_eq!(span["column"], 1);
+}
+
+#[test]
+fn circular_param_reference_json_reports_parse_phase_diagnostic() {
+    let payload = payload_for_relative("examples/invalid/circular_param_reference.rvl");
+
+    assert_parse_payload_contract(&payload);
+    let diagnostic = &payload["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "RVL0011");
+    assert_eq!(diagnostic["severity"], "Error");
+    assert_eq!(
+        diagnostic["message"],
+        "circular parameter constant expression at line 2: parameter `DEPTH` references itself in `param DEPTH: u32 = DEPTH + 1;`"
+    );
+    assert_eq!(
+        diagnostic["hint"],
+        "Parameter constant expressions cannot reference themselves; split the expression into earlier acyclic parameters."
+    );
+
+    let span = &diagnostic["span"];
+    assert!(span.is_object(), "RVL0011 should include a source span");
+    assert!(
+        normalized_path(&span["file"]).ends_with("examples/invalid/circular_param_reference.rvl")
     );
     assert_eq!(span["line"], 2);
     assert_eq!(span["column"], 1);

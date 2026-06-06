@@ -11,6 +11,12 @@ pub enum ParseError {
     BadLine { line: usize, text: String },
     #[error("unsupported parameter constant expression at line {line}: {text}")]
     UnsupportedParamExpression { line: usize, text: String },
+    #[error("circular parameter constant expression at line {line}: {text}")]
+    UnsupportedParamCycle {
+        line: usize,
+        text: String,
+        name: String,
+    },
     #[error("pipeline blocks are not supported at line {line}: {text}")]
     UnsupportedPipeline { line: usize, text: String },
     #[error("unsupported sequential `else` form at line {line}: {text}")]
@@ -1039,6 +1045,15 @@ impl ParseError {
                 Some(Span::line(file, *line)),
                 "Parameter values may use decimal literals, earlier parameters, +, -, log2ceil, or clog2; forward references are not supported.",
             ),
+            ParseError::UnsupportedParamCycle { line, text, name } => diagnostic_with_hint(
+                "RVL0011",
+                format!(
+                    "circular parameter constant expression at line {}: parameter `{}` references itself in `{}`",
+                    line, name, text
+                ),
+                Some(Span::line(file, *line)),
+                "Parameter constant expressions cannot reference themselves; split the expression into earlier acyclic parameters.",
+            ),
             ParseError::UnsupportedPipeline { line, text } => diagnostic_with_hint(
                 "RVL0005",
                 format!("pipeline blocks are not supported at line {}: {}", line, text),
@@ -1813,6 +1828,16 @@ fn parse_param(
         });
     }
     let value_expr = parse_expr(value).ok();
+    if value_expr
+        .as_ref()
+        .is_some_and(|expr| expr.identifier_refs().contains(&name))
+    {
+        return Err(ParseError::UnsupportedParamCycle {
+            line: line_no,
+            text: line.to_string(),
+            name: name.to_string(),
+        });
+    }
     let const_value = value_expr
         .as_ref()
         .and_then(|expr| eval_const_param_expr(expr, params));
@@ -4034,6 +4059,27 @@ module BadMatchSubject {
         assert!(matches!(
             err,
             ParseError::UnsupportedParamExpression { line: 2, .. }
+        ));
+    }
+
+    #[test]
+    fn rejects_self_referential_param_expression_decl() {
+        let err = parse_module(
+            r#"module ParamSkeleton {
+  param DEPTH: u32 = DEPTH + 1;
+}
+"#,
+            "param_skeleton.rvl",
+        )
+        .expect_err("param expressions should reject self references");
+
+        assert!(matches!(
+            err,
+            ParseError::UnsupportedParamCycle {
+                line: 2,
+                ref name,
+                ..
+            } if name == "DEPTH"
         ));
     }
 

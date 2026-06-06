@@ -1,0 +1,6 @@
+module CircularParamReference {
+  param DEPTH: u32 = DEPTH + 1;
+  output y: bit;
+
+  drive y = 0;
+}
