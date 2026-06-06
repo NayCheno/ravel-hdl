@@ -192,21 +192,38 @@ replay-repair 模式输出单条 JSON 对象（非 JSONL）：
 
 | 字段 | 类型 | 必需 | 说明 |
 | --- | --- | --- | --- |
+| `schema` | string | 是 | 固定为 `"ravel.repair_replay.v2"` |
 | `mode` | string | 是 | 固定为 `"replay"` |
 | `task_id` | string | 是 | 来自 fixture |
-| `ok` | boolean | 是 | 修复后是否通过检查 |
 | `iterations` | integer | 是 | 实际迭代次数 |
+| `repair_iters` | integer | 是 | `iterations` 的 paper-facing alias |
+| `parse_ok` / `check_ok` | boolean | 是 | 从 fixture diagnostics JSON 推导的 replay stage status |
+| `emit_ok` / `lint_ok` / `sim_ok` | null | 是 | replay 不执行这些阶段 |
+| `protocol_ok` / `formal_ok` / `synth_ok` | null | 是 | replay 不执行这些阶段 |
+| `model` | null | 是 | replay 不调用模型 |
+| `token_budget` / `wall_time_ms` / `seed` | number | 是 | deterministic replay metadata |
+| `diagnostics_count` | integer | 是 | diagnostics JSON 中的诊断数量 |
 | `diagnostic_codes` | array[string] | 是 | 最终诊断 code 列表 |
-| `source` | string | 是 | 修复后的完整源码 |
+| `prompt` | string | 是 | 从 spec/source/diagnostics 组装出的 repair prompt |
+| `model_response` | string | 是 | fixture 中记录的模拟模型响应；replay 不验证其修复效果 |
 
 ### 3.5 live 修复循环输出字段（`llm_repair_loop.py --repair`）
 
 | 字段 | 类型 | 必需 | 说明 |
 | --- | --- | --- | --- |
+| `schema` | string | 是 | 固定为 `"ravel.repair_result.v2"` |
 | `mode` | string | 是 | 固定为 `"repair"` |
 | `task_id` | string | 是 | 来自修复任务文件 |
 | `ok` | boolean | 是 | 修复后是否通过检查 |
+| `phase` | string or null | 是 | 最后一轮 check phase |
 | `iterations` | integer | 是 | 实际迭代次数 |
+| `repair_iters` | integer | 是 | `iterations` 的 paper-facing alias |
+| `parse_ok` / `check_ok` | boolean | 是 | live repair 最后一轮 compiler stage status |
+| `emit_ok` / `lint_ok` / `sim_ok` | null | 是 | 当前 repair harness 不执行这些阶段 |
+| `protocol_ok` / `formal_ok` / `synth_ok` | null | 是 | 当前 repair harness 不执行这些阶段 |
+| `model` | string or null | 是 | 来自 provider config；无 config 时为 null |
+| `token_budget` / `wall_time_ms` / `seed` | number or null | 是 | repair metadata；当前 token budget 为 0 |
+| `diagnostics_count` | integer | 是 | 最后一轮 diagnostics 数量 |
 | `diagnostic_codes` | array[string] | 是 | 最终诊断 code 列表 |
 | `source` | string | 是 | 修复后的完整源码 |
 

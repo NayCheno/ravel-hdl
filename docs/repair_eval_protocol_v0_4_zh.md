@@ -25,7 +25,7 @@ prompt，并能被脚本批量统计。
 
 ## Replay 命令
 
-单 fixture replay 保持旧输出格式：
+单 fixture replay 输出单条 JSON 对象：
 
 ```bash
 uv run python scripts/llm_repair_loop.py --replay tests/fixtures/repair_missing_drive_replay.json
@@ -37,21 +37,46 @@ uv run python scripts/llm_repair_loop.py --replay tests/fixtures/repair_missing_
 uv run python scripts/llm_repair_loop.py --replay tests/fixtures/repair
 ```
 
-batch summary 使用 schema `ravel.repair_eval.v1`，包含：
+single-fixture replay 使用 schema `ravel.repair_replay.v2`，除旧字段外还记录：
+
+- `parse_ok`
+- `check_ok`
+- `emit_ok`
+- `lint_ok`
+- `sim_ok`
+- `protocol_ok`
+- `formal_ok`
+- `synth_ok`
+- `repair_iters`
+- `token_budget`
+- `wall_time_ms`
+- `model`
+- `seed`
+- `trace_available`
+- `diagnostics_count`
+
+batch summary 使用 schema `ravel.repair_eval.v2`，包含：
 
 - `total_fixtures`
 - `first_pass_success`
 - `repaired_success`
+- `stage_counts`
 - `diagnostic_code_counts`
-- 每个 fixture 的 `task_id`、`iterations`、`diagnostic_codes`
+- 每个 fixture 的 `task_id`、`iterations`、`repair_iters`、stage fields、
+  `diagnostics_count`、`diagnostic_codes`
 
 ## 当前边界
 
 - replay 不调用模型 API。
+- replay 的 `model` 固定为 `null`；live repair 在提供 provider config 时记录
+  config 中的模型名。
 - replay 不验证 `model_response` 是否真的修复源码。
 - `first_pass_success` 在 replay fixtures 中固定为 0，因为 fixtures 表示
   已失败并需要 repair 的样本。
 - `repaired_success` 在 replay mode 中为 `null`；live repair 才能统计真实修复率。
+- `emit_ok`、`lint_ok`、`sim_ok`、`protocol_ok`、`formal_ok`、`synth_ok` 在
+  replay mode 中为 `null` 或 0-count；这些字段只为与 benchmark v2 / paper
+  table schema 对齐，不代表 replay 已执行这些阶段。
 
 ## 验证
 

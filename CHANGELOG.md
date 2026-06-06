@@ -43,6 +43,8 @@ derived from `examples/status.json`; do not edit counts by hand without running
   and summaries alongside registry-smoke rows.
 - Added paper table generation for benchmark artifact summaries and ordered
   `make artifact` so benchmark artifacts are generated before paper tables.
+- Added v2 stage metadata to deterministic repair replay and live repair
+  result JSON outputs.
 
 ## v0.4 Artifact Baseline - 2026-06-05
 

@@ -31,8 +31,18 @@ class LlmRepairLoopTest(unittest.TestCase):
         prompt = payload["prompt"]
 
         self.assertEqual(payload["mode"], "replay")
+        self.assertEqual(payload["schema"], "ravel.repair_replay.v2")
         self.assertEqual(payload["task_id"], "missing_drive_replay")
         self.assertEqual(payload["iterations"], 1)
+        self.assertEqual(payload["repair_iters"], 1)
+        self.assertEqual(payload["parse_ok"], True)
+        self.assertEqual(payload["check_ok"], False)
+        self.assertEqual(payload["emit_ok"], None)
+        self.assertEqual(payload["protocol_ok"], None)
+        self.assertEqual(payload["formal_ok"], None)
+        self.assertEqual(payload["synth_ok"], None)
+        self.assertEqual(payload["token_budget"], 0)
+        self.assertEqual(payload["diagnostics_count"], 1)
         self.assertEqual(payload["diagnostic_codes"], ["RVL0201"])
         self.assertIn("Diagnostics JSON:", prompt)
         self.assertIn('"phase": "check"', prompt)
@@ -168,10 +178,13 @@ class LlmRepairLoopTest(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         payload = json.loads(proc.stdout)
 
-        self.assertEqual(payload["schema"], "ravel.repair_eval.v1")
+        self.assertEqual(payload["schema"], "ravel.repair_eval.v2")
         self.assertEqual(payload["mode"], "replay_batch")
         self.assertEqual(payload["total_fixtures"], 2)
         self.assertEqual(payload["first_pass_success"], 0)
+        self.assertEqual(payload["stage_counts"]["parse_ok"], 2)
+        self.assertEqual(payload["stage_counts"]["check_ok"], 0)
+        self.assertEqual(payload["stage_counts"]["emit_ok"], 0)
         self.assertEqual(payload["diagnostic_code_counts"]["RVL0703"], 1)
         self.assertEqual(payload["diagnostic_code_counts"]["RVL0806"], 1)
 
@@ -183,6 +196,17 @@ class LlmRepairLoopTest(unittest.TestCase):
                 "repair-fifo-read-target-not-reg",
             },
         )
+        for row in payload["fixtures"]:
+            self.assertEqual(row["repair_iters"], 1)
+            self.assertEqual(row["parse_ok"], True)
+            self.assertEqual(row["check_ok"], False)
+            self.assertEqual(row["emit_ok"], None)
+            self.assertEqual(row["lint_ok"], None)
+            self.assertEqual(row["sim_ok"], None)
+            self.assertEqual(row["diagnostics_count"], 1)
+            self.assertEqual(row["token_budget"], 0)
+            self.assertEqual(row["wall_time_ms"], 0)
+            self.assertEqual(row["seed"], 0)
 
 
 if __name__ == "__main__":

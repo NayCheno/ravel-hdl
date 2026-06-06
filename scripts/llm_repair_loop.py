@@ -50,6 +50,7 @@ class CheckResult:
 class RepairResult:
     task_id: str
     ok: bool
+    phase: str | None
     iterations: int
     source: str
     diagnostics: list[dict]
@@ -261,13 +262,13 @@ def repair_loop(
         check = run_ravel_check(ravelc, source_path)
         diagnostics = check.diagnostics
         if check.ok:
-            return RepairResult(task_id, True, iteration, source, diagnostics)
+            return RepairResult(task_id, True, check.phase, iteration, source, diagnostics)
         if iteration == max_iters:
             break
         prompt = build_repair_prompt(spec, source, check.payload())
         source = model_fn(prompt)
 
-    return RepairResult(task_id, False, max_iters, source, diagnostics)
+    return RepairResult(task_id, False, check.phase, max_iters, source, diagnostics)
 
 
 def diagnostic_codes(diagnostics_json: dict[str, object]) -> list[str]:
@@ -279,6 +280,59 @@ def diagnostic_codes(diagnostics_json: dict[str, object]) -> list[str]:
         for diagnostic in diagnostics
         if isinstance(diagnostic, dict) and isinstance(diagnostic.get("code"), str)
     ]
+
+
+def replay_stage_fields(
+    diagnostics_json: dict[str, object],
+    *,
+    iterations: int,
+) -> dict[str, object]:
+    diagnostics = diagnostics_json.get("diagnostics", [])
+    if not isinstance(diagnostics, list):
+        diagnostics = []
+    phase = diagnostics_json.get("phase")
+    check_ok = bool(diagnostics_json.get("ok"))
+    return {
+        "status": "check_pass" if check_ok else "check_failed",
+        "parse_ok": phase == "check" or check_ok,
+        "check_ok": check_ok,
+        "emit_ok": None,
+        "lint_ok": None,
+        "sim_ok": None,
+        "protocol_ok": None,
+        "formal_ok": None,
+        "synth_ok": None,
+        "repair_rounds": iterations,
+        "repair_iters": iterations,
+        "token_budget": 0,
+        "wall_time_ms": 0,
+        "model": None,
+        "seed": 0,
+        "trace_available": None,
+        "diagnostics_count": len(diagnostics),
+    }
+
+
+def repair_result_stage_fields(result: RepairResult) -> dict[str, object]:
+    return {
+        "status": "check_pass" if result.ok else "check_failed",
+        "parse_ok": result.phase == "check" or result.ok,
+        "check_ok": result.ok,
+        "emit_ok": None,
+        "lint_ok": None,
+        "sim_ok": None,
+        "protocol_ok": None,
+        "formal_ok": None,
+        "synth_ok": None,
+        "repair_rounds": result.iterations,
+        "repair_iters": result.iterations,
+        "token_budget": 0,
+        "wall_time_ms": None,
+        "model": None,
+        "seed": 0,
+        "trace_available": None,
+        "diagnostics_count": len(result.diagnostics),
+    }
 
 
 def required_string(payload: dict[str, object], field: str) -> str:
@@ -303,7 +357,8 @@ def run_replay_fixture(fixture_path: Path) -> dict[str, object]:
     model_response = required_string(payload, "model_response")
     prompt = build_repair_prompt(spec, initial_source, diagnostics_json)
 
-    return {
+    result = {
+        "schema": "ravel.repair_replay.v2",
         "mode": "replay",
         "task_id": task_id,
         "iterations": 1,
@@ -311,6 +366,8 @@ def run_replay_fixture(fixture_path: Path) -> dict[str, object]:
         "prompt": prompt,
         "model_response": model_response,
     }
+    result.update(replay_stage_fields(diagnostics_json, iterations=1))
+    return result
 
 
 def run_replay_batch(replay_dir: Path) -> dict[str, object]:
@@ -321,18 +378,43 @@ def run_replay_batch(replay_dir: Path) -> dict[str, object]:
         for code in row.get("diagnostic_codes", []):
             if isinstance(code, str):
                 code_counts[code] = code_counts.get(code, 0) + 1
+    stage_counts = {
+        "parse_ok": sum(1 for row in rows if row.get("parse_ok") is True),
+        "check_ok": sum(1 for row in rows if row.get("check_ok") is True),
+        "emit_ok": sum(1 for row in rows if row.get("emit_ok") is True),
+        "lint_ok": sum(1 for row in rows if row.get("lint_ok") is True),
+        "sim_ok": sum(1 for row in rows if row.get("sim_ok") is True),
+        "protocol_ok": sum(1 for row in rows if row.get("protocol_ok") is True),
+        "formal_ok": sum(1 for row in rows if row.get("formal_ok") is True),
+        "synth_ok": sum(1 for row in rows if row.get("synth_ok") is True),
+    }
     return {
-        "schema": "ravel.repair_eval.v1",
+        "schema": "ravel.repair_eval.v2",
         "mode": "replay_batch",
         "fixture_dir": str(replay_dir),
         "total_fixtures": len(rows),
         "first_pass_success": 0,
         "repaired_success": None,
+        "stage_counts": stage_counts,
         "diagnostic_code_counts": code_counts,
         "fixtures": [
             {
                 "task_id": row["task_id"],
                 "iterations": row["iterations"],
+                "repair_iters": row["repair_iters"],
+                "parse_ok": row["parse_ok"],
+                "check_ok": row["check_ok"],
+                "emit_ok": row["emit_ok"],
+                "lint_ok": row["lint_ok"],
+                "sim_ok": row["sim_ok"],
+                "protocol_ok": row["protocol_ok"],
+                "formal_ok": row["formal_ok"],
+                "synth_ok": row["synth_ok"],
+                "token_budget": row["token_budget"],
+                "wall_time_ms": row["wall_time_ms"],
+                "seed": row["seed"],
+                "trace_available": row["trace_available"],
+                "diagnostics_count": row["diagnostics_count"],
                 "diagnostic_codes": row["diagnostic_codes"],
             }
             for row in rows
@@ -446,23 +528,22 @@ def main() -> None:
             )
         except RuntimeError as exc:
             raise SystemExit(f"error: repair failed: {exc}") from exc
-        print(
-            json.dumps(
-                {
-                    "mode": "repair",
-                    "task_id": result.task_id,
-                    "ok": result.ok,
-                    "iterations": result.iterations,
-                    "diagnostic_codes": [
-                        d.get("code") for d in result.diagnostics if isinstance(d, dict)
-                    ],
-                    "source": result.source,
-                },
-                ensure_ascii=False,
-                indent=2,
-                sort_keys=True,
-            )
-        )
+        output = {
+            "schema": "ravel.repair_result.v2",
+            "mode": "repair",
+            "task_id": result.task_id,
+            "ok": result.ok,
+            "phase": result.phase,
+            "iterations": result.iterations,
+            "diagnostic_codes": [
+                d.get("code") for d in result.diagnostics if isinstance(d, dict)
+            ],
+            "source": result.source,
+        }
+        output.update(repair_result_stage_fields(result))
+        if provider_config is not None:
+            output["model"] = provider_config.model
+        print(json.dumps(output, ensure_ascii=False, indent=2, sort_keys=True))
         return
     # No mode selected — print a minimal status line for health checks
     config_status = "configured" if provider_config else "unconfigured"
