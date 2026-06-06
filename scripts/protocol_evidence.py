@@ -13,6 +13,62 @@ ROOT = Path(__file__).resolve().parents[1]
 STATUS_JSON = ROOT / "examples" / "status.json"
 MUTANTS_DIR = ROOT / "tests" / "fixtures" / "protocol_mutants"
 MUTANT_SCHEMA = "ravel.protocol_mutant_fixture.v1"
+PROTOCOL_CHECKER_FIXTURES = [
+    (
+        "field_name",
+        "examples/invalid/unknown_ready_valid_field.rvl",
+        "tests/golden/check_unknown_ready_valid_field.json",
+        "RVL0701",
+    ),
+    (
+        "field_direction",
+        "examples/invalid/ready_valid_wrong_direction_drive.rvl",
+        "tests/golden/check_ready_valid_wrong_direction_drive.json",
+        "RVL0702",
+    ),
+    (
+        "missing_drive",
+        "examples/invalid/missing_ready_valid_drive.rvl",
+        "tests/golden/check_missing_ready_valid_drive.json",
+        "RVL0703",
+    ),
+    (
+        "bare_stream_rhs",
+        "examples/invalid/bare_ready_valid_stream_rhs.rvl",
+        "tests/golden/check_bare_ready_valid_stream_rhs.json",
+        "RVL0704",
+    ),
+    (
+        "duplicate_drive",
+        "examples/invalid/duplicate_ready_valid_drive.rvl",
+        "tests/golden/check_duplicate_ready_valid_drive.json",
+        "RVL0705",
+    ),
+    (
+        "fire_target",
+        "examples/invalid/unsupported_ready_valid_fire.rvl",
+        "tests/golden/check_unsupported_ready_valid_fire.json",
+        "RVL0706",
+    ),
+    (
+        "registered_hold",
+        "examples/invalid/ready_valid_pipeline_data_not_held.rvl",
+        "tests/golden/check_ready_valid_pipeline_data_not_held.json",
+        "RVL0707",
+    ),
+    (
+        "registered_hold",
+        "examples/invalid/ready_valid_pipeline_valid_not_held.rvl",
+        "tests/golden/check_ready_valid_pipeline_valid_not_held.json",
+        "RVL0707",
+    ),
+    (
+        "ready_cycle",
+        "examples/invalid/ready_valid_ready_cycle.rvl",
+        "tests/golden/check_ready_valid_ready_cycle.json",
+        "RVL0708",
+    ),
+]
 STREAM_RE = re.compile(
     r"^\s*stream\s+(\w+)\s*:\s*(input|output)\s+ready_valid<([^>]+)>;",
     re.MULTILINE,
@@ -285,6 +341,49 @@ def load_mutant_fixtures(mutants_dir: Path) -> list[dict[str, str]]:
     return fixtures
 
 
+def load_checker_fixture_evidence() -> list[dict[str, str]]:
+    fixtures: list[dict[str, str]] = []
+    for category, source, golden, expected_code in PROTOCOL_CHECKER_FIXTURES:
+        source_path = ROOT / source
+        if not source_path.exists():
+            raise ValueError(f"protocol checker fixture does not exist: {source}")
+
+        golden_path = ROOT / golden
+        if not golden_path.exists():
+            raise ValueError(f"protocol checker golden does not exist: {golden}")
+
+        payload = json.loads(golden_path.read_text(encoding="utf-8"))
+        diagnostics = payload.get("diagnostics")
+        if (
+            payload.get("ok") is not False
+            or payload.get("phase") != "check"
+            or not isinstance(diagnostics, list)
+            or not diagnostics
+            or not isinstance(diagnostics[0], dict)
+        ):
+            raise ValueError(f"{golden}: expected a check-error JSON payload")
+
+        observed_code = diagnostics[0].get("code")
+        if observed_code != expected_code:
+            raise ValueError(
+                f"{golden}: expected first diagnostic {expected_code}, got {observed_code}"
+            )
+
+        fixtures.append(
+            {
+                "category": category,
+                "source": source,
+                "golden": golden,
+                "expected_code": expected_code,
+                "observed_code": str(observed_code),
+                "expected_result": "check_error",
+                "status": "checker_error_golden",
+            }
+        )
+
+    return fixtures
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Generate protocol evidence skeletons")
     parser.add_argument("--out-dir", type=Path, default=Path("build/evidence/protocol"))
@@ -327,6 +426,7 @@ def main() -> None:
     if not mutants_dir.is_absolute():
         mutants_dir = ROOT / mutants_dir
     mutant_fixtures = load_mutant_fixtures(mutants_dir)
+    checker_fixtures = load_checker_fixture_evidence()
 
     ready_valid_monitor = out_dir / "ready_valid_hold_monitor.sv"
     fifo_properties = out_dir / "fifo_property_skeleton.sv"
@@ -360,6 +460,7 @@ def main() -> None:
             }
         ],
         "mutant_fixtures": mutant_fixtures,
+        "checker_fixtures": checker_fixtures,
         "formal_status": "not_run",
     }
     args.summary.parent.mkdir(parents=True, exist_ok=True)
@@ -371,6 +472,7 @@ def main() -> None:
         "monitor binds, "
         f"{len(fifo_candidates)} FIFO candidates, "
         f"{len(mutant_fixtures)} mutant fixtures, "
+        f"{len(checker_fixtures)} checker fixtures, "
         f"summary {args.summary.as_posix()}"
     )
 

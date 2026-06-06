@@ -594,7 +594,7 @@ v0.4 新增覆盖：`sync_fifo.rvl`、`ready_valid_pipeline.rvl` 和 `memory_acc
 | 产物 | Schema | 说明 |
 |---|---|---|
 | `build/evidence/summary.json` | `ravel.evidence.summary.v2` | Lint + sim 证据摘要 |
-| `build/evidence/protocol_summary.json` | `ravel.protocol_evidence.v1` | ready/valid monitor skeleton、bind skeleton、FIFO property skeleton 和 mutant fixture 摘要 |
+| `build/evidence/protocol_summary.json` | `ravel.protocol_evidence.v1` | ready/valid monitor skeleton、bind skeleton、checker invalid fixture、FIFO property skeleton 和 mutant fixture 摘要 |
 
 ### 9.7 Benchmark Results JSONL
 

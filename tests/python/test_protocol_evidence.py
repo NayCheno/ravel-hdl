@@ -110,6 +110,32 @@ class ProtocolEvidenceTest(unittest.TestCase):
             self.assertTrue((ROOT / entry["manifest"]).exists(), entry["manifest"])
             self.assertTrue((ROOT / entry["source"]).exists(), entry["source"])
 
+        checker_fixtures = payload["checker_fixtures"]
+        self.assertEqual(len(checker_fixtures), 9)
+        self.assertEqual(
+            {entry["expected_code"] for entry in checker_fixtures},
+            {
+                "RVL0701",
+                "RVL0702",
+                "RVL0703",
+                "RVL0704",
+                "RVL0705",
+                "RVL0706",
+                "RVL0707",
+                "RVL0708",
+            },
+        )
+        self.assertIn(
+            "examples/invalid/ready_valid_ready_cycle.rvl",
+            {entry["source"] for entry in checker_fixtures},
+        )
+        for entry in checker_fixtures:
+            self.assertEqual(entry["status"], "checker_error_golden")
+            self.assertEqual(entry["expected_result"], "check_error")
+            self.assertEqual(entry["observed_code"], entry["expected_code"])
+            self.assertTrue((ROOT / entry["source"]).exists(), entry["source"])
+            self.assertTrue((ROOT / entry["golden"]).exists(), entry["golden"])
+
     def test_protocol_mutant_fixture_manifests_are_stable(self) -> None:
         fixture_dir = ROOT / "tests" / "fixtures" / "protocol_mutants"
         manifests = sorted(fixture_dir.glob("*.json"))
