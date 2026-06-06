@@ -124,6 +124,36 @@ pub fn format_module(module: &Module) -> String {
     write_group(
         &mut out,
         &mut wrote_group,
+        !module.instances.is_empty(),
+        |out| {
+            for instance in &module.instances {
+                out.push_str(&format!(
+                    "  instance {}: {} {{\n",
+                    instance.name.trim(),
+                    instance.module.trim()
+                ));
+                for param in &instance.param_overrides {
+                    out.push_str(&format!(
+                        "    param {} = {};\n",
+                        param.name.trim(),
+                        param.value.trim()
+                    ));
+                }
+                for connection in &instance.connections {
+                    out.push_str(&format!(
+                        "    connect {} = {};\n",
+                        connection.port.trim(),
+                        connection.signal.trim()
+                    ));
+                }
+                out.push_str("  }\n");
+            }
+        },
+    );
+
+    write_group(
+        &mut out,
+        &mut wrote_group,
         !module.combs.is_empty(),
         |out| {
             for (index, comb) in module.combs.iter().enumerate() {
@@ -503,6 +533,48 @@ mod tests {
   param DEPTH: u32 = 16;
 
   drive y = 0;
+}
+"#
+        );
+    }
+
+    #[test]
+    fn formats_module_instance_surface() {
+        let module = ravel_parser::parse_module(
+            r#"module InstanceSurface {
+  input clk: clock;
+  input rst: reset;
+  stream in: input ready_valid<u8>;
+  stream out: output ready_valid<u8>;
+  instance stage0: Stage {
+    connect out = out;
+    param WIDTH = 8;
+    connect clk = clk;
+    connect rst = rst;
+    connect in = in;
+  }
+}
+"#,
+            "instance_surface.rvl",
+        )
+        .expect("instance surface source should parse");
+
+        assert_eq!(
+            format_module(&module),
+            r#"module InstanceSurface {
+  input clk: clock;
+  input rst: reset;
+
+  stream in: input ready_valid<u8>;
+  stream out: output ready_valid<u8>;
+
+  instance stage0: Stage {
+    param WIDTH = 8;
+    connect out = out;
+    connect clk = clk;
+    connect rst = rst;
+    connect in = in;
+  }
 }
 "#
         );

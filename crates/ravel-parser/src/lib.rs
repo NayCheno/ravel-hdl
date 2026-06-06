@@ -114,6 +114,7 @@ pub enum BlockKind {
     Else,
     Match,
     MatchArm,
+    Instance,
     Property,
     Qor,
     Pipeline,
@@ -476,6 +477,7 @@ fn classify_block(header: &[Token]) -> BlockKind {
         "when" => BlockKind::When,
         "else" => BlockKind::Else,
         "match" => BlockKind::Match,
+        "instance" => BlockKind::Instance,
         "property" => BlockKind::Property,
         "qor" => BlockKind::Qor,
         "pipeline" => BlockKind::Pipeline,
@@ -490,6 +492,7 @@ fn block_name(kind: BlockKind, header: &[Token]) -> Option<String> {
     match kind {
         BlockKind::Module
         | BlockKind::Enum
+        | BlockKind::Instance
         | BlockKind::Match
         | BlockKind::Property
         | BlockKind::Stage => header.get(1).map(|token| token.text.clone()),
@@ -525,6 +528,8 @@ fn is_keyword(text: &str) -> bool {
             | "depth"
             | "read_latency"
             | "ports"
+            | "instance"
+            | "connect"
             | "drive"
             | "comb"
             | "seq"
@@ -1177,6 +1182,7 @@ pub fn parse_module_legacy(src: &str, file: &str) -> Result<Module, ParseError> 
     let mut pending_when: Option<SeqWhen> = None;
     let mut current_comb: Option<CombBlock> = None;
     let mut current_enum: Option<EnumDecl> = None;
+    let mut current_instance: Option<ModuleInstance> = None;
     let mut module_closed = false;
 
     for (idx, raw_line) in src.lines().enumerate() {
@@ -1213,6 +1219,37 @@ pub fn parse_module_legacy(src: &str, file: &str) -> Result<Module, ParseError> 
                 .variants
                 .push(variant);
             continue;
+        }
+
+        if current_instance.is_some() {
+            if line == "}" {
+                module.as_mut().unwrap().instances.push(
+                    current_instance
+                        .take()
+                        .expect("current_instance checked above"),
+                );
+                continue;
+            }
+            if let Some(param) = parse_instance_param_override(&line, file, line_no)? {
+                current_instance
+                    .as_mut()
+                    .expect("current_instance checked above")
+                    .param_overrides
+                    .push(param);
+                continue;
+            }
+            if let Some(connection) = parse_instance_connection(&line, file, line_no)? {
+                current_instance
+                    .as_mut()
+                    .expect("current_instance checked above")
+                    .connections
+                    .push(connection);
+                continue;
+            }
+            return Err(ParseError::BadLine {
+                line: line_no,
+                text: line,
+            });
         }
 
         if let Some(mut when) = pending_when.take() {
@@ -1483,6 +1520,14 @@ pub fn parse_module_legacy(src: &str, file: &str) -> Result<Module, ParseError> 
             m.wires.push(wire);
         } else if let Some(memory) = parse_memory(&line, file, line_no, &m.params)? {
             m.memories.push(memory);
+        } else if let Some((name, module_name)) = parse_instance_header(&line) {
+            current_instance = Some(ModuleInstance {
+                name: name.to_string(),
+                module: module_name.to_string(),
+                param_overrides: Vec::new(),
+                connections: Vec::new(),
+                span: Span::line(file, line_no),
+            });
         } else if let Some(drive) = parse_drive(&line, file, line_no)? {
             m.drives.push(drive);
         } else if let Some(assertion) = parse_assert(&line, file, line_no)? {
@@ -1513,6 +1558,9 @@ pub fn parse_module_legacy(src: &str, file: &str) -> Result<Module, ParseError> 
 
     if current_enum.is_some() {
         return Err(ParseError::UnterminatedEnum);
+    }
+    if current_instance.is_some() {
+        return Err(ParseError::UnterminatedModule);
     }
     if current_seq.is_some()
         || current_match.is_some()
@@ -1983,6 +2031,81 @@ fn parse_drive(line: &str, file: &str, line_no: usize) -> Result<Option<Drive>, 
         lhs_target: parse_target_ref(lhs),
         rhs: rhs.to_string(),
         rhs_expr: parse_module_rhs_expr(rhs),
+        span: Span::line(file, line_no),
+    }))
+}
+
+fn parse_instance_header(line: &str) -> Option<(&str, &str)> {
+    let rest = line.strip_prefix("instance ")?.strip_suffix(" {")?;
+    let (name, module) = rest.split_once(':')?;
+    let name = name.trim();
+    let module = module.trim();
+    (is_ident(name) && is_ident(module)).then_some((name, module))
+}
+
+fn parse_instance_param_override(
+    line: &str,
+    file: &str,
+    line_no: usize,
+) -> Result<Option<InstanceParamOverride>, ParseError> {
+    let Some(rest) = line.strip_prefix("param ") else {
+        return Ok(None);
+    };
+    let rest = rest.strip_suffix(';').ok_or_else(|| ParseError::BadLine {
+        line: line_no,
+        text: line.to_string(),
+    })?;
+    let (name, value) = rest.split_once('=').ok_or_else(|| ParseError::BadLine {
+        line: line_no,
+        text: line.to_string(),
+    })?;
+    let name = name.trim();
+    let value = value.trim();
+    if !is_ident(name) || value.is_empty() {
+        return Err(ParseError::BadLine {
+            line: line_no,
+            text: line.to_string(),
+        });
+    }
+
+    Ok(Some(InstanceParamOverride {
+        name: name.to_string(),
+        value: value.to_string(),
+        value_expr: parse_module_rhs_expr(value),
+        span: Span::line(file, line_no),
+    }))
+}
+
+fn parse_instance_connection(
+    line: &str,
+    file: &str,
+    line_no: usize,
+) -> Result<Option<InstanceConnection>, ParseError> {
+    let Some(rest) = line.strip_prefix("connect ") else {
+        return Ok(None);
+    };
+    let rest = rest.strip_suffix(';').ok_or_else(|| ParseError::BadLine {
+        line: line_no,
+        text: line.to_string(),
+    })?;
+    let (port, signal) = rest.split_once('=').ok_or_else(|| ParseError::BadLine {
+        line: line_no,
+        text: line.to_string(),
+    })?;
+    let port = port.trim();
+    let signal = signal.trim();
+    let signal_target = parse_target_ref(signal);
+    if !is_ident(port) || signal_target.is_none() {
+        return Err(ParseError::BadLine {
+            line: line_no,
+            text: line.to_string(),
+        });
+    }
+
+    Ok(Some(InstanceConnection {
+        port: port.to_string(),
+        signal: signal.to_string(),
+        signal_target,
         span: Span::line(file, line_no),
     }))
 }
@@ -2572,6 +2695,9 @@ module Blocks {
   qor {
     target_fmax: 200;
   }
+  instance stage0: Stage {
+    connect clk = clk;
+  }
   pipeline latency 2 initiation 1 {
     stage s0 when in.fire {
       x = in.data;
@@ -2596,7 +2722,11 @@ module Blocks {
         assert!(module_kinds.contains(&BlockKind::Seq));
         assert!(module_kinds.contains(&BlockKind::Property));
         assert!(module_kinds.contains(&BlockKind::Qor));
+        assert!(module_kinds.contains(&BlockKind::Instance));
         assert!(module_kinds.contains(&BlockKind::Pipeline));
+
+        let instance = child_block(module, BlockKind::Instance);
+        assert_eq!(instance.name.as_deref(), Some("stage0"));
 
         let seq = child_block(module, BlockKind::Seq);
         let seq_kinds: Vec<BlockKind> = child_blocks(seq).iter().map(|block| block.kind).collect();
@@ -2998,6 +3128,49 @@ module Broken {
         assert_eq!(module.memories[0].depth, 16);
         assert_eq!(module.memories[0].read_latency, 1);
         assert_eq!(module.memories[0].ports, 1);
+    }
+
+    #[test]
+    fn parses_module_instance_surface() {
+        let module = parse_module(
+            r#"module Top {
+  input clk: clock;
+  input rst: reset;
+  stream in: input ready_valid<u8>;
+  stream out: output ready_valid<u8>;
+
+  instance stage0: Stage {
+    param WIDTH = 8;
+    connect clk = clk;
+    connect rst = rst;
+    connect in = in;
+    connect out = out;
+  }
+}
+"#,
+            "instance_surface.rvl",
+        )
+        .expect("instance surface should parse");
+
+        assert_eq!(module.instances.len(), 1);
+        let instance = &module.instances[0];
+        assert_eq!(instance.name, "stage0");
+        assert_eq!(instance.module, "Stage");
+        assert_eq!(instance.span.line, 7);
+        assert_eq!(instance.param_overrides.len(), 1);
+        assert_eq!(instance.param_overrides[0].name, "WIDTH");
+        assert_eq!(instance.param_overrides[0].value, "8");
+        assert_eq!(
+            instance.param_overrides[0].value_expr,
+            Some(Expr::IntLiteral("8".to_string()))
+        );
+        assert_eq!(instance.connections.len(), 4);
+        assert_eq!(instance.connections[2].port, "in");
+        assert_eq!(instance.connections[2].signal, "in");
+        assert_eq!(
+            instance.connections[2].signal_target,
+            Some(TargetRef::Ident("in".to_string()))
+        );
     }
 
     #[test]

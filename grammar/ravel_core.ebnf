@@ -1,7 +1,7 @@
 (* RavelHDL v0.1 core EBNF draft *)
 
 module      = "module" ident "{" item* "}" ;
-item        = port_decl | stream_decl | enum_decl | param_decl | reg_decl | wire_decl | memory_decl | comb_block | seq_block | drive_decl | assert_decl | future_item ;
+item        = port_decl | stream_decl | enum_decl | param_decl | reg_decl | wire_decl | memory_decl | instance_decl | comb_block | seq_block | drive_decl | assert_decl | future_item ;
 future_item = property_decl | qor_block | pipeline_block | tune_block ;
 (* future_item productions document the language roadmap; the Phase 0 parser rejects most of them unless a limited slice is explicitly implemented. *)
 
@@ -22,6 +22,12 @@ memory_decl = "memory" ident ":" "sync_mem" "<" type "," "depth" "=" const_depth
 const_depth = digit+ | ident ;
 (* ident const_depth is limited to a prior module-scope param with evaluable const_expr. *)
 (* ports=2 is a limited current gate; there is no independent port object or port naming syntax; it only allows up to two same-kind operations on the shared array. *)
+
+instance_decl = "instance" ident ":" ident "{" instance_item* "}" ;
+instance_item = instance_param_override | instance_connection ;
+instance_param_override = "param" ident "=" const_expr ";" ;
+instance_connection = "connect" ident "=" target_ref ";" ;
+(* Whole ready_valid stream connections use the same named connection form. *)
 
 drive_decl  = "drive" target_ref "=" expr ";" ;
 

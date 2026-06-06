@@ -241,6 +241,34 @@ pub struct MemoryDecl {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct InstanceParamOverride {
+    pub name: String,
+    pub value: String,
+    #[serde(skip)]
+    pub value_expr: Option<Expr>,
+    pub span: Span,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct InstanceConnection {
+    pub port: String,
+    pub signal: String,
+    #[serde(skip)]
+    pub signal_target: Option<TargetRef>,
+    pub span: Span,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ModuleInstance {
+    pub name: String,
+    pub module: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub param_overrides: Vec<InstanceParamOverride>,
+    pub connections: Vec<InstanceConnection>,
+    pub span: Span,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Drive {
     pub lhs: String,
     #[serde(skip)]
@@ -395,6 +423,8 @@ pub struct Module {
     pub wires: Vec<Wire>,
     #[serde(default)]
     pub memories: Vec<MemoryDecl>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub instances: Vec<ModuleInstance>,
     pub combs: Vec<CombBlock>,
     pub seqs: Vec<SeqBlock>,
     pub drives: Vec<Drive>,
@@ -413,6 +443,7 @@ impl Module {
             regs: Vec::new(),
             wires: Vec::new(),
             memories: Vec::new(),
+            instances: Vec::new(),
             combs: Vec::new(),
             seqs: Vec::new(),
             drives: Vec::new(),

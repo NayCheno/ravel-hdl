@@ -125,6 +125,7 @@ fn collect_block_tree_shape(items: &[BlockItem], shape: &mut BlockTreeShape) {
             BlockKind::Unknown => shape.unknowns += 1,
             BlockKind::When
             | BlockKind::Else
+            | BlockKind::Instance
             | BlockKind::Property
             | BlockKind::Qor
             | BlockKind::Pipeline
