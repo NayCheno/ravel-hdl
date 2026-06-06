@@ -1338,6 +1338,10 @@ fn lower_unary_expr(op: UnaryOp, expr: &Expr, ctx: &EmitContext) -> Option<Strin
             let expr = lower_parsed_expr(expr, ctx)?;
             Some(format!("(!{expr})"))
         }
+        UnaryOp::BitNot => {
+            let expr = lower_parsed_expr(expr, ctx)?;
+            Some(format!("(~{expr})"))
+        }
     }
 }
 
@@ -1417,6 +1421,14 @@ fn is_supported_binary_op(op: BinaryOp) -> bool {
         op,
         BinaryOp::Add
             | BinaryOp::Sub
+            | BinaryOp::Mul
+            | BinaryOp::Div
+            | BinaryOp::Mod
+            | BinaryOp::Shl
+            | BinaryOp::Shr
+            | BinaryOp::BitAnd
+            | BinaryOp::BitOr
+            | BinaryOp::BitXor
             | BinaryOp::Eq
             | BinaryOp::NotEq
             | BinaryOp::Lt
@@ -1504,6 +1516,14 @@ fn binary_op_label(op: BinaryOp) -> &'static str {
     match op {
         BinaryOp::Add => "+",
         BinaryOp::Sub => "-",
+        BinaryOp::Mul => "*",
+        BinaryOp::Div => "/",
+        BinaryOp::Mod => "%",
+        BinaryOp::Shl => "<<",
+        BinaryOp::Shr => ">>",
+        BinaryOp::BitAnd => "&",
+        BinaryOp::BitOr => "|",
+        BinaryOp::BitXor => "^",
         BinaryOp::Eq => "==",
         BinaryOp::NotEq => "!=",
         BinaryOp::Lt => "<",
@@ -2143,6 +2163,48 @@ endmodule
         assert_eq!(
             emit_systemverilog(&module),
             include_str!("../../../tests/golden/boolean_lowering.sv")
+        );
+    }
+
+    #[test]
+    fn emits_extended_operator_lowering_contract() {
+        let module = ravel_parser::parse_module(
+            r#"module ExtendedOperatorLowering {
+  input a: u8;
+  input b: u8;
+  input c: u8;
+  input sh: u3;
+  output y: u8;
+  output z: u8;
+
+  drive y = (a * b) / c % b;
+  drive z = (~(a & b) | c) << sh;
+}
+"#,
+            "extended_operator_lowering.rvl",
+        )
+        .expect("extended operator lowering source should parse");
+        let diagnostics = ravel_check::check_module(&module);
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected checked extended operator lowering before emission, got {diagnostics:#?}"
+        );
+        assert_eq!(
+            emit_systemverilog(&module),
+            r#"module ExtendedOperatorLowering (
+    input logic [7:0] a,
+    input logic [7:0] b,
+    input logic [7:0] c,
+    input logic [2:0] sh,
+    output logic [7:0] y,
+    output logic [7:0] z
+);
+
+  assign y = (((a * b) / c) % b);
+  assign z = (((~(a & b)) | c) << sh);
+endmodule
+"#
         );
     }
 

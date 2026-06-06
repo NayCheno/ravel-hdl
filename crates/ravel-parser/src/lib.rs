@@ -798,7 +798,19 @@ impl ExprParser {
     }
 
     fn parse_and(&mut self) -> Result<Expr, ExprParseError> {
-        self.parse_binary(Self::parse_equality, &[("&&", BinaryOp::And)])
+        self.parse_binary(Self::parse_bit_or, &[("&&", BinaryOp::And)])
+    }
+
+    fn parse_bit_or(&mut self) -> Result<Expr, ExprParseError> {
+        self.parse_binary(Self::parse_bit_xor, &[("|", BinaryOp::BitOr)])
+    }
+
+    fn parse_bit_xor(&mut self) -> Result<Expr, ExprParseError> {
+        self.parse_binary(Self::parse_bit_and, &[("^", BinaryOp::BitXor)])
+    }
+
+    fn parse_bit_and(&mut self) -> Result<Expr, ExprParseError> {
+        self.parse_binary(Self::parse_equality, &[("&", BinaryOp::BitAnd)])
     }
 
     fn parse_equality(&mut self) -> Result<Expr, ExprParseError> {
@@ -810,7 +822,7 @@ impl ExprParser {
 
     fn parse_comparison(&mut self) -> Result<Expr, ExprParseError> {
         self.parse_binary(
-            Self::parse_additive,
+            Self::parse_shift,
             &[
                 ("<", BinaryOp::Lt),
                 ("<=", BinaryOp::Le),
@@ -820,10 +832,28 @@ impl ExprParser {
         )
     }
 
+    fn parse_shift(&mut self) -> Result<Expr, ExprParseError> {
+        self.parse_binary(
+            Self::parse_additive,
+            &[("<<", BinaryOp::Shl), (">>", BinaryOp::Shr)],
+        )
+    }
+
     fn parse_additive(&mut self) -> Result<Expr, ExprParseError> {
         self.parse_binary(
-            Self::parse_unary,
+            Self::parse_multiplicative,
             &[("+", BinaryOp::Add), ("-", BinaryOp::Sub)],
+        )
+    }
+
+    fn parse_multiplicative(&mut self) -> Result<Expr, ExprParseError> {
+        self.parse_binary(
+            Self::parse_unary,
+            &[
+                ("*", BinaryOp::Mul),
+                ("/", BinaryOp::Div),
+                ("%", BinaryOp::Mod),
+            ],
         )
     }
 
@@ -853,6 +883,12 @@ impl ExprParser {
         if self.take_symbol("!") {
             return Ok(Expr::Unary {
                 op: UnaryOp::Not,
+                expr: Box::new(self.parse_unary()?),
+            });
+        }
+        if self.take_symbol("~") {
+            return Ok(Expr::Unary {
+                op: UnaryOp::BitNot,
                 expr: Box::new(self.parse_unary()?),
             });
         }
@@ -3831,7 +3867,7 @@ module BadMatchSubject {
 
     #[test]
     fn expression_report_recovers_trailing_operator_with_span() {
-        let report = parse_expr_report("a * b", "bad_expr.rvl");
+        let report = parse_expr_report("a := b", "bad_expr.rvl");
 
         assert!(report.expr.is_none());
         assert_eq!(report.diagnostics.len(), 1);
@@ -3839,7 +3875,7 @@ module BadMatchSubject {
         assert_eq!(diagnostic.code, "RVL_EXPR_TRAILING_TOKEN");
         assert_eq!(diagnostic.span.line, 1);
         assert_eq!(diagnostic.span.column, 3);
-        assert!(diagnostic.message.contains("`*`"));
+        assert!(diagnostic.message.contains("`:=`"));
     }
 
     #[test]
@@ -3928,6 +3964,44 @@ module BadMatchSubject {
                     }),
                 }),
                 rhs: boxed(Expr::Ident("done".to_string())),
+            }
+        );
+    }
+
+    #[test]
+    fn parses_arithmetic_shift_and_bitwise_precedence() {
+        let expr = parse_expr("~a & b | c ^ d << 1 + e * 2")
+            .expect("extended operator expression should parse");
+
+        assert_eq!(
+            expr,
+            Expr::Binary {
+                op: BinaryOp::BitOr,
+                lhs: boxed(Expr::Binary {
+                    op: BinaryOp::BitAnd,
+                    lhs: boxed(Expr::Unary {
+                        op: UnaryOp::BitNot,
+                        expr: boxed(Expr::Ident("a".to_string())),
+                    }),
+                    rhs: boxed(Expr::Ident("b".to_string())),
+                }),
+                rhs: boxed(Expr::Binary {
+                    op: BinaryOp::BitXor,
+                    lhs: boxed(Expr::Ident("c".to_string())),
+                    rhs: boxed(Expr::Binary {
+                        op: BinaryOp::Shl,
+                        lhs: boxed(Expr::Ident("d".to_string())),
+                        rhs: boxed(Expr::Binary {
+                            op: BinaryOp::Add,
+                            lhs: boxed(Expr::IntLiteral("1".to_string())),
+                            rhs: boxed(Expr::Binary {
+                                op: BinaryOp::Mul,
+                                lhs: boxed(Expr::Ident("e".to_string())),
+                                rhs: boxed(Expr::IntLiteral("2".to_string())),
+                            }),
+                        }),
+                    }),
+                }),
             }
         );
     }

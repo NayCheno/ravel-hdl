@@ -2027,6 +2027,7 @@ impl Checker {
     fn infer_unary_expr_type(&mut self, op: UnaryOp, expr: &Expr, span: &Span) -> Option<Type> {
         match op {
             UnaryOp::Not => self.infer_unary_boolean_type(expr, span),
+            UnaryOp::BitNot => self.infer_unary_bitwise_type(expr, span),
         }
     }
 
@@ -2048,6 +2049,27 @@ impl Checker {
         None
     }
 
+    fn infer_unary_bitwise_type(&mut self, expr: &Expr, span: &Span) -> Option<Type> {
+        let operand_ty = self.infer_expr_type(expr, span)?;
+        if matches!(
+            type_family(&operand_ty),
+            Some(TypeFamily::SingleBit | TypeFamily::UInt(_) | TypeFamily::Int(_))
+        ) {
+            return Some(operand_ty);
+        }
+
+        self.error(
+            "RVL0617",
+            format!(
+                "bitwise `~` operand must be an integer signal, got type {}",
+                type_label(&operand_ty)
+            ),
+            Some(span.clone()),
+        )
+        .with_hint("Use `~` on bit/uN/iN values, or `!` for boolean negation.");
+        None
+    }
+
     fn infer_binary_expr_type(
         &mut self,
         op: BinaryOp,
@@ -2056,7 +2078,13 @@ impl Checker {
         span: &Span,
     ) -> Option<Type> {
         match op {
-            BinaryOp::Add | BinaryOp::Sub => self.infer_binary_arithmetic_type(op, lhs, rhs, span),
+            BinaryOp::Add | BinaryOp::Sub | BinaryOp::Mul | BinaryOp::Div | BinaryOp::Mod => {
+                self.infer_binary_arithmetic_type(op, lhs, rhs, span)
+            }
+            BinaryOp::Shl | BinaryOp::Shr => self.infer_shift_type(op, lhs, rhs, span),
+            BinaryOp::BitAnd | BinaryOp::BitOr | BinaryOp::BitXor => {
+                self.infer_binary_bitwise_type(op, lhs, rhs, span)
+            }
             BinaryOp::Eq
             | BinaryOp::NotEq
             | BinaryOp::Lt
@@ -2094,6 +2122,62 @@ impl Checker {
         .with_hint(
             "Use explicit `zext`/`sext`/`trunc` so both operands have the same signedness and width.",
         );
+        None
+    }
+
+    fn infer_binary_bitwise_type(
+        &mut self,
+        op: BinaryOp,
+        lhs: &Expr,
+        rhs: &Expr,
+        span: &Span,
+    ) -> Option<Type> {
+        let lhs_ty = self.infer_expr_type(lhs, span)?;
+        let rhs_ty = self.infer_expr_type(rhs, span)?;
+
+        if let Some(result_ty) = bitwise_result_type(&lhs_ty, &rhs_ty) {
+            return Some(result_ty);
+        }
+
+        self.error(
+            "RVL0617",
+            format!(
+                "bitwise `{}` operands must have matching integer types, got {} and {}",
+                binary_op_label(op),
+                type_label(&lhs_ty),
+                type_label(&rhs_ty)
+            ),
+            Some(span.clone()),
+        )
+        .with_hint("Use matching bit/uN/iN operands or explicit width conversion.");
+        None
+    }
+
+    fn infer_shift_type(
+        &mut self,
+        op: BinaryOp,
+        lhs: &Expr,
+        rhs: &Expr,
+        span: &Span,
+    ) -> Option<Type> {
+        let lhs_ty = self.infer_expr_type(lhs, span)?;
+        let rhs_ty = self.infer_expr_type(rhs, span)?;
+
+        if is_integer_operand_type(&lhs_ty) && is_unsigned_shift_amount_type(&rhs_ty) {
+            return Some(lhs_ty);
+        }
+
+        self.error(
+            "RVL0618",
+            format!(
+                "shift `{}` requires an integer lhs and unsigned integer shift amount, got {} and {}",
+                binary_op_label(op),
+                type_label(&lhs_ty),
+                type_label(&rhs_ty)
+            ),
+            Some(span.clone()),
+        )
+        .with_hint("Use bit/uN/iN for the shifted value and bit/uN for the shift amount.");
         None
     }
 
@@ -3282,6 +3366,29 @@ fn arithmetic_result_type(lhs: &Type, rhs: &Type) -> Option<Type> {
     }
 }
 
+fn bitwise_result_type(lhs: &Type, rhs: &Type) -> Option<Type> {
+    match (type_family(lhs)?, type_family(rhs)?) {
+        (TypeFamily::SingleBit, TypeFamily::SingleBit) => Some(Type::Bit),
+        (TypeFamily::UInt(lhs), TypeFamily::UInt(rhs)) if lhs == rhs => Some(Type::UInt(lhs)),
+        (TypeFamily::Int(lhs), TypeFamily::Int(rhs)) if lhs == rhs => Some(Type::Int(lhs)),
+        _ => None,
+    }
+}
+
+fn is_integer_operand_type(ty: &Type) -> bool {
+    matches!(
+        type_family(ty),
+        Some(TypeFamily::SingleBit | TypeFamily::UInt(_) | TypeFamily::Int(_))
+    )
+}
+
+fn is_unsigned_shift_amount_type(ty: &Type) -> bool {
+    matches!(
+        type_family(ty),
+        Some(TypeFamily::SingleBit | TypeFamily::UInt(_))
+    )
+}
+
 fn comparable_operand_types(lhs: &Type, rhs: &Type) -> bool {
     match (type_family(lhs), type_family(rhs)) {
         (Some(TypeFamily::SingleBit), Some(TypeFamily::SingleBit)) => true,
@@ -3320,6 +3427,14 @@ fn binary_op_label(op: BinaryOp) -> &'static str {
     match op {
         BinaryOp::Add => "+",
         BinaryOp::Sub => "-",
+        BinaryOp::Mul => "*",
+        BinaryOp::Div => "/",
+        BinaryOp::Mod => "%",
+        BinaryOp::Shl => "<<",
+        BinaryOp::Shr => ">>",
+        BinaryOp::BitAnd => "&",
+        BinaryOp::BitOr => "|",
+        BinaryOp::BitXor => "^",
         BinaryOp::Eq => "==",
         BinaryOp::NotEq => "!=",
         BinaryOp::Lt => "<",
@@ -5581,6 +5696,89 @@ module BinaryArithmeticOperandMismatch {
         assert!(
             codes(&diagnostics).contains(&"RVL0612"),
             "expected binary arithmetic operand mismatch, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn accepts_extended_arithmetic_operator_assignments() {
+        let diagnostics = diagnostics_for(
+            r#"
+module ExtendedArithmeticOk {
+  input a: u8;
+  input b: u8;
+  input c: u8;
+  output y: u8;
+
+  drive y = (a * b) / c % b;
+}
+"#,
+        );
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected extended arithmetic operators to pass, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn accepts_bitwise_and_shift_operator_assignments() {
+        let diagnostics = diagnostics_for(
+            r#"
+module BitwiseShiftOk {
+  input a: u8;
+  input b: u8;
+  input c: u8;
+  input sh: u3;
+  output y: u8;
+
+  drive y = (~(a & b) | c) << sh;
+}
+"#,
+        );
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected bitwise and shift operators to pass, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_bitwise_operand_mismatch() {
+        let diagnostics = diagnostics_for(
+            r#"
+module BitwiseOperandMismatch {
+  input a: u8;
+  input b: u4;
+  output y: u8;
+
+  drive y = a & b;
+}
+"#,
+        );
+
+        assert!(
+            codes(&diagnostics).contains(&"RVL0617"),
+            "expected bitwise operand mismatch, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_shift_amount_type_mismatch() {
+        let diagnostics = diagnostics_for(
+            r#"
+module ShiftAmountMismatch {
+  input a: u8;
+  input sh: i3;
+  output y: u8;
+
+  drive y = a << sh;
+}
+"#,
+        );
+
+        assert!(
+            codes(&diagnostics).contains(&"RVL0618"),
+            "expected shift amount mismatch, got {diagnostics:#?}"
         );
     }
 

@@ -1507,7 +1507,7 @@ fn raw_rhs_operator_fallback_json_preserves_assignment_span_and_hint() {
     assert_eq!(diagnostic["severity"], "Error");
     assert_eq!(
         diagnostic["message"],
-        "unsupported raw RHS expression in assignment to `y`: `a * b`; parsed expression is not available and would require raw string fallback"
+        "unsupported raw RHS expression in assignment to `y`: `a ** b`; parsed expression is not available and would require raw string fallback"
     );
     assert_eq!(
         diagnostic["hint"],

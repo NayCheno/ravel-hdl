@@ -552,11 +552,18 @@ impl TypedScope {
                 }
             }),
             Expr::BoolLiteral(_) => Some(Type::Bool),
-            Expr::Unary { op, .. } => match op {
+            Expr::Unary { op, expr } => match op {
                 UnaryOp::Not => Some(Type::Bool),
+                UnaryOp::BitNot => self.infer_expr_type(expr),
             },
             Expr::Binary { op, lhs, rhs } => match op {
-                BinaryOp::Add | BinaryOp::Sub => self.infer_numeric_binary_type(lhs, rhs),
+                BinaryOp::Add | BinaryOp::Sub | BinaryOp::Mul | BinaryOp::Div | BinaryOp::Mod => {
+                    self.infer_numeric_binary_type(lhs, rhs)
+                }
+                BinaryOp::Shl | BinaryOp::Shr => self.infer_shift_type(lhs, rhs),
+                BinaryOp::BitAnd | BinaryOp::BitOr | BinaryOp::BitXor => {
+                    self.infer_bitwise_binary_type(lhs, rhs)
+                }
                 BinaryOp::Eq
                 | BinaryOp::NotEq
                 | BinaryOp::Lt
@@ -603,6 +610,18 @@ impl TypedScope {
             return Some(lhs_ty);
         }
         None
+    }
+
+    fn infer_bitwise_binary_type(&self, lhs: &Expr, rhs: &Expr) -> Option<Type> {
+        let lhs_ty = self.infer_expr_type(lhs)?;
+        let rhs_ty = self.infer_expr_type(rhs)?;
+        merge_integer_types(&lhs_ty, &rhs_ty).or_else(|| (lhs_ty == rhs_ty).then_some(lhs_ty))
+    }
+
+    fn infer_shift_type(&self, lhs: &Expr, rhs: &Expr) -> Option<Type> {
+        let lhs_ty = self.infer_expr_type(lhs)?;
+        let rhs_ty = self.infer_expr_type(rhs)?;
+        (is_integer_type(&lhs_ty) && is_integer_type(&rhs_ty)).then_some(lhs_ty)
     }
 
     fn infer_branch_type(&self, when_true: &Expr, when_false: &Expr) -> Option<Type> {
@@ -1215,6 +1234,46 @@ mod tests {
         assert_eq!(type_width(&Type::UInt(9)), Some(9));
         assert_eq!(type_signedness(&Type::UInt(9)), "unsigned");
         assert_eq!(expr_kind(&expr), "Binary");
+    }
+
+    #[test]
+    fn typed_scope_infers_extended_operator_types() {
+        let mut module = Module::new("ExtendedOps", mk_span());
+        module.ports.push(Port {
+            name: "a".into(),
+            direction: Direction::Input,
+            ty: Type::UInt(8),
+            span: mk_span(),
+        });
+        module.ports.push(Port {
+            name: "b".into(),
+            direction: Direction::Input,
+            ty: Type::UInt(8),
+            span: mk_span(),
+        });
+        module.ports.push(Port {
+            name: "sh".into(),
+            direction: Direction::Input,
+            ty: Type::UInt(3),
+            span: mk_span(),
+        });
+        let scope = TypedScope::from_module(&module);
+
+        let bitwise = Expr::Binary {
+            op: BinaryOp::BitAnd,
+            lhs: Box::new(Expr::Unary {
+                op: UnaryOp::BitNot,
+                expr: Box::new(Expr::Ident("a".into())),
+            }),
+            rhs: Box::new(Expr::Ident("b".into())),
+        };
+        let shift = Expr::Binary {
+            op: BinaryOp::Shl,
+            lhs: Box::new(bitwise),
+            rhs: Box::new(Expr::Ident("sh".into())),
+        };
+
+        assert_eq!(scope.infer_expr_type(&shift), Some(Type::UInt(8)));
     }
 
     #[test]
