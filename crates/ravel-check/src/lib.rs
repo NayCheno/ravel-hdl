@@ -217,38 +217,67 @@ impl<'a> CompileUnitChecker<'a> {
                     else {
                         continue;
                     };
-                    if !matches!(child_endpoint.direction, Some(Direction::Output)) {
-                        continue;
-                    }
                     let Some(parent_endpoint) =
                         child_parent_signature.endpoints.get(&connection.signal)
                     else {
                         continue;
                     };
-                    match parent_endpoint.kind {
-                        EndpointKind::Port | EndpointKind::Wire => {
+                    match (child_endpoint.kind, parent_endpoint.kind) {
+                        (EndpointKind::Port, EndpointKind::Port | EndpointKind::Wire)
+                            if matches!(child_endpoint.direction, Some(Direction::Output)) =>
+                        {
                             drivers
                                 .entry(module.name.clone())
                                 .or_default()
                                 .entry(connection.signal.clone())
                                 .or_insert_with(|| connection.span.clone());
                         }
-                        EndpointKind::Stream => {
-                            if let Some(stream) = module
+                        (EndpointKind::Stream, EndpointKind::Stream) => {
+                            let child_stream = self
+                                .signatures
+                                .get(&instance.module)
+                                .and_then(|_| {
+                                    self.modules
+                                        .iter()
+                                        .find(|known| known.name == instance.module)
+                                })
+                                .and_then(|known| {
+                                    known
+                                        .streams
+                                        .iter()
+                                        .find(|stream| stream.name == connection.port)
+                                });
+                            let parent_stream = module
                                 .streams
                                 .iter()
-                                .find(|stream| stream.name == connection.signal)
+                                .find(|stream| stream.name == connection.signal);
+                            if let (Some(child_stream), Some(parent_stream)) =
+                                (child_stream, parent_stream)
                             {
-                                for field in module_owned_stream_fields(stream) {
+                                let parent_fields: HashSet<String> =
+                                    module_owned_stream_fields(parent_stream)
+                                        .into_iter()
+                                        .collect();
+                                for (field, field_direction, _) in ready_valid_fields(
+                                    child_stream.direction,
+                                    &child_stream.payload_ty,
+                                ) {
+                                    if !matches!(field_direction, Direction::Output) {
+                                        continue;
+                                    }
+                                    let parent_field = format!("{}.{}", connection.signal, field);
+                                    if !parent_fields.contains(&parent_field) {
+                                        continue;
+                                    }
                                     drivers
                                         .entry(module.name.clone())
                                         .or_default()
-                                        .entry(field)
+                                        .entry(parent_field)
                                         .or_insert_with(|| connection.span.clone());
                                 }
                             }
                         }
-                        EndpointKind::Reg => {}
+                        _ => {}
                     }
                 }
             }
@@ -4337,6 +4366,37 @@ module Top {
         assert!(
             codes(&diagnostics).contains(&"RVL0903"),
             "expected missing instance connection diagnostic, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn accepts_valid_stream_instance_connections() {
+        let diagnostics = compile_unit_diagnostics_for(
+            r#"
+module Pass {
+  stream in: input ready_valid<u8>;
+  stream out: output ready_valid<u8>;
+
+  drive in.ready = out.ready;
+  drive out.valid = in.valid;
+  drive out.data = in.data;
+}
+
+module Top {
+  stream in: input ready_valid<u8>;
+  stream out: output ready_valid<u8>;
+
+  instance pass0: Pass {
+    connect in = in;
+    connect out = out;
+  }
+}
+"#,
+        );
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected stream instance to check, got {diagnostics:#?}"
         );
     }
 

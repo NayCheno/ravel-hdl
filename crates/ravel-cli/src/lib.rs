@@ -80,15 +80,20 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             output,
             trace_comments,
         } => {
-            let module = load_module(&file)?;
-            let diagnostics = ravel_check::check_module(&module);
+            let src = fs::read_to_string(&file)?;
+            let file_name = file.to_string_lossy().to_string();
+            let modules = ravel_parser::parse_modules(&src, &file_name)?;
+            let diagnostics = ravel_check::check_compile_unit(&modules);
             if !diagnostics.is_empty() {
                 for diagnostic in &diagnostics {
                     eprintln!("{}\n", diagnostic.render_text());
                 }
                 std::process::exit(1);
             }
-            let diagnostics = ravel_emit_sv::check_emit_supported(&module);
+            let diagnostics = modules
+                .iter()
+                .flat_map(ravel_emit_sv::check_emit_supported)
+                .collect::<Vec<_>>();
             if !diagnostics.is_empty() {
                 for diagnostic in &diagnostics {
                     eprintln!("{}\n", diagnostic.render_text());
@@ -96,10 +101,19 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
                 std::process::exit(1);
             }
             let sv = if trace_comments {
+                if modules.len() != 1 {
+                    return Err(
+                        "emit-sv --trace-comments currently requires a single module".into(),
+                    );
+                }
+                let module = modules
+                    .first()
+                    .expect("parse_modules returned at least one module")
+                    .clone();
                 let canonical = ravel_ir::canonicalize(module.clone());
                 ravel_emit_sv::emit_systemverilog_with_trace(&module, &canonical.trace_map)
             } else {
-                ravel_emit_sv::emit_systemverilog(&module)
+                ravel_emit_sv::emit_systemverilog_compile_unit(&modules)
             };
             if let Some(output) = output {
                 if let Some(parent) = output.parent() {

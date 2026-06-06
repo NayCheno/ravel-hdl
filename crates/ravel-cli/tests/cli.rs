@@ -569,6 +569,51 @@ fn emit_sv_counter_writes_output_file() {
 }
 
 #[test]
+fn emit_sv_accepts_multi_module_instance_file() {
+    let temp_dir = temp_dir("emit-sv-instance");
+    let source_path = temp_dir.join("instance_emit.rvl");
+    std::fs::write(
+        &source_path,
+        r#"module Stage {
+  input clk: clock;
+  input rst: reset;
+  input x: u8;
+  output y: u8;
+
+  drive y = x;
+}
+
+module Top {
+  input clk: clock;
+  input rst: reset;
+  input in_data: u8;
+  output out_data: u8;
+
+  instance stage0: Stage {
+    connect clk = clk;
+    connect rst = rst;
+    connect x = in_data;
+    connect y = out_data;
+  }
+}
+"#,
+    )
+    .expect("instance emit fixture should be written");
+
+    let output = run("ravel", &["emit-sv", source_path.to_str().unwrap()]);
+
+    assert_succeeded_with_empty_stderr(&output);
+    let sv = stdout(&output);
+    assert!(sv.contains("module Stage ("), "stdout:\n{sv}");
+    assert!(sv.contains("module Top ("), "stdout:\n{sv}");
+    assert!(sv.contains("Stage stage0 ("), "stdout:\n{sv}");
+    assert!(sv.contains(".x(in_data)"), "stdout:\n{sv}");
+    assert!(sv.contains(".y(out_data)"), "stdout:\n{sv}");
+
+    let _ = std::fs::remove_dir_all(temp_dir);
+}
+
+#[test]
 fn emit_sv_invalid_input_fails_without_writing_output_file() {
     let temp_dir = temp_dir("emit-sv-invalid");
     let output_path = temp_dir.join("missing_drive.sv");

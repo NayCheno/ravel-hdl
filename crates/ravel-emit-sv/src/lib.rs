@@ -13,6 +13,19 @@ pub fn check_emit_supported(module: &Module) -> Vec<Diagnostic> {
 }
 
 fn check_module(module: &Module, diags: &mut Vec<Diagnostic>) {
+    for instance in &module.instances {
+        for param in &instance.param_overrides {
+            diags.push(backend_diag(
+                "RVL0913",
+                format!(
+                    "instance `{}` parameter override `{}` cannot be emitted before SV parameter lowering is enabled",
+                    instance.name, param.name
+                ),
+                Some(param.span.clone()),
+                Some("Remove the override for the current emitter slice, or enable parameterized backend lowering first.".into()),
+            ));
+        }
+    }
     for drive in &module.drives {
         check_expr_opt(&drive.rhs_expr, &drive.rhs, &drive.span, "drive RHS", diags);
         check_target_ref_opt(
@@ -799,7 +812,29 @@ fn single_line_range(id: u64, line: usize, lines: &[&str]) -> SvLineRange {
         sv_text_hash: hash,
     }
 }
+pub fn emit_systemverilog_compile_unit(modules: &[Module]) -> String {
+    let modules_by_name = modules
+        .iter()
+        .map(|module| (module.name.as_str(), module))
+        .collect::<HashMap<_, _>>();
+    let mut out = String::new();
+    for (index, module) in modules.iter().enumerate() {
+        if index > 0 {
+            out.push('\n');
+        }
+        out.push_str(&emit_systemverilog_with_modules(module, &modules_by_name));
+    }
+    out
+}
+
 pub fn emit_systemverilog(module: &Module) -> String {
+    emit_systemverilog_with_modules(module, &HashMap::new())
+}
+
+fn emit_systemverilog_with_modules(
+    module: &Module,
+    modules_by_name: &HashMap<&str, &Module>,
+) -> String {
     let ctx = EmitContext::new(module);
     let mut out = String::new();
     out.push_str(&format!("module {} (\n", module.name));
@@ -836,6 +871,18 @@ pub fn emit_systemverilog(module: &Module) -> String {
         ));
     }
     if !module.wires.is_empty() || !module.regs.is_empty() || !module.memories.is_empty() {
+        out.push('\n');
+    }
+
+    for instance in &module.instances {
+        emit_instance(
+            &mut out,
+            instance,
+            modules_by_name.get(instance.module.as_str()).copied(),
+            &ctx,
+        );
+    }
+    if !module.instances.is_empty() {
         out.push('\n');
     }
 
@@ -924,6 +971,75 @@ pub fn emit_systemverilog(module: &Module) -> String {
 
     out.push_str("endmodule\n");
     out
+}
+
+fn emit_instance(
+    out: &mut String,
+    instance: &ravel_ast::ModuleInstance,
+    child_module: Option<&Module>,
+    ctx: &EmitContext,
+) {
+    if instance.param_overrides.is_empty() {
+        out.push_str(&format!("  {} {} (\n", instance.module, instance.name));
+    } else {
+        out.push_str(&format!("  {} #(\n", instance.module));
+        for (index, param) in instance.param_overrides.iter().enumerate() {
+            let comma = if index + 1 == instance.param_overrides.len() {
+                ""
+            } else {
+                ","
+            };
+            out.push_str(&format!(
+                "    .{}({}){}\n",
+                param.name,
+                lower_assignment_expr(param.value_expr.as_ref(), &param.value, ctx),
+                comma
+            ));
+        }
+        out.push_str(&format!("  ) {} (\n", instance.name));
+    }
+
+    let connections = emit_instance_connections(instance, child_module, ctx);
+    for (index, (child, parent)) in connections.iter().enumerate() {
+        let comma = if index + 1 == connections.len() {
+            ""
+        } else {
+            ","
+        };
+        out.push_str(&format!("    .{}({}){}\n", child, parent, comma));
+    }
+    out.push_str("  );\n");
+}
+
+fn emit_instance_connections(
+    instance: &ravel_ast::ModuleInstance,
+    child_module: Option<&Module>,
+    ctx: &EmitContext,
+) -> Vec<(String, String)> {
+    let mut connections = Vec::new();
+    for connection in &instance.connections {
+        if let Some(child_stream) = child_module.and_then(|module| {
+            module
+                .streams
+                .iter()
+                .find(|stream| stream.name == connection.port)
+        }) {
+            for (field, _, _) in
+                ready_valid_fields(child_stream.direction, &child_stream.payload_ty)
+            {
+                connections.push((
+                    lower_field_label(&format!("{}.{}", connection.port, field)),
+                    lower_field_label(&format!("{}.{}", connection.signal, field)),
+                ));
+            }
+        } else {
+            connections.push((
+                connection.port.clone(),
+                lower_assignment_target(connection.signal_target.as_ref(), &connection.signal, ctx),
+            ));
+        }
+    }
+    connections
 }
 
 fn emit_enum_localparams(out: &mut String, enum_decl: &ravel_ast::EnumDecl, ctx: &EmitContext) {
@@ -1600,6 +1716,133 @@ mod tests {
             );
         }
     }
+
+    #[test]
+    fn emits_compile_unit_with_module_instance() {
+        let modules = ravel_parser::parse_modules(
+            r#"module Stage {
+  input clk: clock;
+  input rst: reset;
+  input x: u8;
+  output y: u8;
+
+  drive y = x;
+}
+
+module Top {
+  input clk: clock;
+  input rst: reset;
+  input in_data: u8;
+  output out_data: u8;
+
+  instance stage0: Stage {
+    connect clk = clk;
+    connect rst = rst;
+    connect x = in_data;
+    connect y = out_data;
+  }
+}
+"#,
+            "instance_emit.rvl",
+        )
+        .expect("compile unit should parse");
+
+        assert_eq!(
+            emit_systemverilog_compile_unit(&modules),
+            r#"module Stage (
+    input logic clk,
+    input logic rst,
+    input logic [7:0] x,
+    output logic [7:0] y
+);
+
+  assign y = x;
+endmodule
+
+module Top (
+    input logic clk,
+    input logic rst,
+    input logic [7:0] in_data,
+    output logic [7:0] out_data
+);
+
+  Stage stage0 (
+    .clk(clk),
+    .rst(rst),
+    .x(in_data),
+    .y(out_data)
+  );
+
+endmodule
+"#
+        );
+    }
+
+    #[test]
+    fn emits_stream_instance_connections_as_flat_fields() {
+        let modules = ravel_parser::parse_modules(
+            r#"module Pass {
+  stream in: input ready_valid<u8>;
+  stream out: output ready_valid<u8>;
+
+  drive in.ready = out.ready;
+  drive out.valid = in.valid;
+  drive out.data = in.data;
+}
+
+module Top {
+  stream in: input ready_valid<u8>;
+  stream out: output ready_valid<u8>;
+
+  instance pass0: Pass {
+    connect in = in;
+    connect out = out;
+  }
+}
+"#,
+            "stream_instance_emit.rvl",
+        )
+        .expect("stream compile unit should parse");
+
+        let sv = emit_systemverilog_compile_unit(&modules);
+        assert!(sv.contains(".in_valid(in_valid)"), "sv:\n{sv}");
+        assert!(sv.contains(".in_ready(in_ready)"), "sv:\n{sv}");
+        assert!(sv.contains(".in_data(in_data)"), "sv:\n{sv}");
+        assert!(sv.contains(".out_valid(out_valid)"), "sv:\n{sv}");
+        assert!(sv.contains(".out_ready(out_ready)"), "sv:\n{sv}");
+        assert!(sv.contains(".out_data(out_data)"), "sv:\n{sv}");
+    }
+
+    #[test]
+    fn backend_check_rejects_instance_param_override_until_parameter_lowering() {
+        let modules = ravel_parser::parse_modules(
+            r#"module Child {
+  param WIDTH: u8 = 8;
+  input x: u8;
+  output y: u8;
+
+  drive y = x;
+}
+
+module Top {
+  input x: u8;
+  output y: u8;
+
+  instance child0: Child {
+    param WIDTH = 8;
+    connect x = x;
+    connect y = y;
+  }
+}
+"#,
+            "instance_param_override.rvl",
+        )
+        .expect("param override compile unit should parse");
+
+        let diagnostics = check_emit_supported(&modules[1]);
+        assert_eq!(diagnostics[0].code, "RVL0913");
+    }
+
     use std::path::{Path, PathBuf};
 
     fn workspace_path(path: impl AsRef<Path>) -> PathBuf {

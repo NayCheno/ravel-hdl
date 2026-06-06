@@ -139,9 +139,10 @@ counter-class validation examples unless a temporary wire is necessary.
 
 - No shorthand assignments.
 - No implicit declarations.
-- Multiple independent top-level modules are accepted by `ravel check`, but
-  hierarchy, instances, cross-module connections, and multi-module emission
-  remain outside the current supported profile.
+- Multiple top-level modules are accepted by `ravel check`; non-parameterized
+  instance connections can be emitted to multi-module SystemVerilog. Hierarchy
+  trace, stream scheduling, and parameterized backend lowering remain outside
+  the current supported profile.
 - No inferred reset.
 - No implicit truncation or sign extension.
 - No arbitrary host-language computation.
