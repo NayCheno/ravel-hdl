@@ -39,6 +39,56 @@ pub enum ExprParseError {
     TrailingToken { token: String },
 }
 
+#[derive(Clone, Debug, Error, PartialEq, Eq)]
+pub enum LexError {
+    #[error("unexpected character `{ch}` at line {line}, column {column}")]
+    UnexpectedCharacter {
+        ch: char,
+        line: usize,
+        column: usize,
+    },
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum TokenKind {
+    Keyword(String),
+    Ident(String),
+    Literal(String),
+    Operator(String),
+    Delimiter(char),
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Token {
+    pub kind: TokenKind,
+    pub text: String,
+    pub span: Span,
+}
+
+impl Token {
+    fn new(
+        kind: TokenKind,
+        text: &str,
+        file: &str,
+        start: usize,
+        end: usize,
+        line: usize,
+        column: usize,
+    ) -> Self {
+        Self {
+            kind,
+            text: text.to_string(),
+            span: Span {
+                file: file.to_string(),
+                start,
+                end,
+                line,
+                column,
+            },
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum ExprToken {
     Ident(String),
@@ -53,6 +103,223 @@ impl ExprToken {
             ExprToken::Symbol(text) => (*text).to_string(),
         }
     }
+}
+
+/// Tokenize RavelHDL source without changing the current line-oriented parser.
+///
+/// This is the first parser-v1 building block: it classifies keywords,
+/// identifiers, literals, operators, and delimiters while preserving byte and
+/// line/column spans for later recovery diagnostics.
+pub fn lex_tokens(src: &str, file: &str) -> Result<Vec<Token>, LexError> {
+    let bytes = src.as_bytes();
+    let mut tokens = Vec::new();
+    let mut i = 0;
+    let mut line = 1;
+    let mut column = 1;
+
+    while i < bytes.len() {
+        let c = bytes[i] as char;
+        if c == '\n' {
+            i += 1;
+            line += 1;
+            column = 1;
+            continue;
+        }
+        if c.is_ascii_whitespace() {
+            i += 1;
+            column += 1;
+            continue;
+        }
+        if c == '/' && i + 1 < bytes.len() && bytes[i + 1] as char == '/' {
+            while i < bytes.len() && bytes[i] as char != '\n' {
+                i += 1;
+                column += 1;
+            }
+            continue;
+        }
+
+        let start = i;
+        let start_line = line;
+        let start_column = column;
+
+        if c.is_ascii_digit() {
+            i += 1;
+            column += 1;
+            while i < bytes.len() {
+                let next = bytes[i] as char;
+                if next.is_ascii_alphanumeric() || next == '_' || next == '\'' {
+                    i += 1;
+                    column += 1;
+                } else {
+                    break;
+                }
+            }
+            let text = &src[start..i];
+            tokens.push(Token::new(
+                TokenKind::Literal(text.to_string()),
+                text,
+                file,
+                start,
+                i,
+                start_line,
+                start_column,
+            ));
+            continue;
+        }
+
+        if is_ident_start(c) {
+            i += 1;
+            column += 1;
+            while i < bytes.len() && is_ident_continue(bytes[i] as char) {
+                i += 1;
+                column += 1;
+            }
+            let text = &src[start..i];
+            let kind = if is_bool_literal(text) {
+                TokenKind::Literal(text.to_string())
+            } else if is_keyword(text) {
+                TokenKind::Keyword(text.to_string())
+            } else {
+                TokenKind::Ident(text.to_string())
+            };
+            tokens.push(Token::new(
+                kind,
+                text,
+                file,
+                start,
+                i,
+                start_line,
+                start_column,
+            ));
+            continue;
+        }
+
+        if let Some(op) = lex_multi_char_operator(&src[start..]) {
+            i += op.len();
+            column += op.len();
+            tokens.push(Token::new(
+                TokenKind::Operator(op.to_string()),
+                op,
+                file,
+                start,
+                i,
+                start_line,
+                start_column,
+            ));
+            continue;
+        }
+
+        if is_single_char_operator(c) {
+            i += 1;
+            column += 1;
+            let text = &src[start..i];
+            tokens.push(Token::new(
+                TokenKind::Operator(text.to_string()),
+                text,
+                file,
+                start,
+                i,
+                start_line,
+                start_column,
+            ));
+            continue;
+        }
+
+        if is_delimiter(c) {
+            i += 1;
+            column += 1;
+            let text = &src[start..i];
+            tokens.push(Token::new(
+                TokenKind::Delimiter(c),
+                text,
+                file,
+                start,
+                i,
+                start_line,
+                start_column,
+            ));
+            continue;
+        }
+
+        return Err(LexError::UnexpectedCharacter {
+            ch: c,
+            line,
+            column,
+        });
+    }
+
+    Ok(tokens)
+}
+
+fn is_keyword(text: &str) -> bool {
+    matches!(
+        text,
+        "module"
+            | "input"
+            | "output"
+            | "stream"
+            | "ready_valid"
+            | "enum"
+            | "param"
+            | "reg"
+            | "wire"
+            | "memory"
+            | "sync_mem"
+            | "depth"
+            | "read_latency"
+            | "ports"
+            | "drive"
+            | "comb"
+            | "seq"
+            | "on"
+            | "rising"
+            | "reset"
+            | "when"
+            | "else"
+            | "if"
+            | "match"
+            | "default"
+            | "write"
+            | "read"
+            | "assert"
+            | "never"
+            | "always"
+            | "property"
+            | "qor"
+            | "pipeline"
+            | "latency"
+            | "initiation"
+            | "stage"
+            | "tune"
+            | "objective"
+            | "in"
+            | "bit"
+            | "bool"
+            | "clock"
+    )
+}
+
+fn is_bool_literal(text: &str) -> bool {
+    matches!(text, "true" | "false")
+}
+
+fn lex_multi_char_operator(src: &str) -> Option<&'static str> {
+    [
+        ":=", "->", "=>", "==", "!=", "<=", ">=", "&&", "||", "<<", ">>",
+    ]
+    .into_iter()
+    .find(|op| src.starts_with(op))
+}
+
+fn is_single_char_operator(c: char) -> bool {
+    matches!(
+        c,
+        '=' | '+' | '-' | '*' | '/' | '%' | '!' | '~' | '&' | '|' | '^' | '<' | '>' | '?'
+    )
+}
+
+fn is_delimiter(c: char) -> bool {
+    matches!(c, '{' | '}' | '(' | ')' | '[' | ']' | ';' | ':' | ',' | '.')
 }
 
 struct ExprParser {
@@ -1670,6 +1937,109 @@ mod tests {
 
     fn boxed(expr: Expr) -> Box<Expr> {
         Box::new(expr)
+    }
+
+    #[test]
+    fn token_layer_classifies_core_tokens_and_spans() {
+        let src = "\
+module Counter {
+  input clk: clock;
+  stream in: input ready_valid<u32>;
+  drive out = count + 1;
+}
+";
+        let tokens = lex_tokens(src, "test.rvl").expect("tokenization should pass");
+
+        assert_eq!(
+            tokens.first().map(|token| &token.kind),
+            Some(&TokenKind::Keyword("module".into()))
+        );
+        assert_eq!(
+            tokens.get(1).map(|token| &token.kind),
+            Some(&TokenKind::Ident("Counter".into()))
+        );
+        assert!(tokens
+            .iter()
+            .any(|token| token.kind == TokenKind::Keyword("ready_valid".into())));
+        assert!(tokens
+            .iter()
+            .any(|token| token.kind == TokenKind::Operator("+".into())));
+        assert!(tokens
+            .iter()
+            .any(|token| token.kind == TokenKind::Delimiter(';')));
+
+        let count = tokens
+            .iter()
+            .find(|token| token.text == "count")
+            .expect("count token should exist");
+        assert_eq!(count.kind, TokenKind::Ident("count".into()));
+        assert_eq!(count.span.file, "test.rvl");
+        assert_eq!(count.span.line, 4);
+        assert_eq!(count.span.column, 15);
+
+        let literal = tokens
+            .iter()
+            .find(|token| token.text == "1")
+            .expect("literal token should exist");
+        assert_eq!(literal.kind, TokenKind::Literal("1".into()));
+    }
+
+    #[test]
+    fn token_layer_skips_comments_and_recognizes_compound_operators() {
+        let src = "\
+// comment-only line
+seq on rising(clk) reset rst {
+  r := a && !b;
+  read ram[addr] -> r;
+  Idle => {
+}
+";
+        let tokens = lex_tokens(src, "ops.rvl").expect("tokenization should pass");
+        let token_texts: Vec<&str> = tokens.iter().map(|token| token.text.as_str()).collect();
+
+        assert!(!token_texts.contains(&"comment-only"));
+        for expected in [":=", "&&", "!", "->", "=>"] {
+            assert!(
+                token_texts.contains(&expected),
+                "missing token {expected} in {token_texts:?}"
+            );
+        }
+
+        let read = tokens
+            .iter()
+            .find(|token| token.text == "read")
+            .expect("read token should exist");
+        assert_eq!(read.kind, TokenKind::Keyword("read".into()));
+        assert_eq!(read.span.line, 4);
+        assert_eq!(read.span.column, 3);
+    }
+
+    #[test]
+    fn token_layer_recognizes_bool_and_sized_literals() {
+        let src = "drive y = true ? 8'hff : 0;";
+        let tokens = lex_tokens(src, "literals.rvl").expect("tokenization should pass");
+
+        assert!(tokens
+            .iter()
+            .any(|token| token.kind == TokenKind::Literal("true".into())));
+        assert!(tokens
+            .iter()
+            .any(|token| token.kind == TokenKind::Literal("8'hff".into())));
+    }
+
+    #[test]
+    fn token_layer_reports_unexpected_characters_with_span() {
+        let err = lex_tokens("module Bad {\n  @\n}", "bad.rvl")
+            .expect_err("unexpected character should fail tokenization");
+
+        assert_eq!(
+            err,
+            LexError::UnexpectedCharacter {
+                ch: '@',
+                line: 2,
+                column: 3,
+            }
+        );
     }
 
     fn assert_seq_when_exprs_are_parsed(when: &SeqWhen) {
