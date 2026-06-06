@@ -80,6 +80,7 @@ Formatter golden inventory is checked path-by-path:
 `tests/golden/format_simple_adder.rvl`,
 `tests/golden/format_single_port_read.rvl`, and
 `tests/golden/format_limited_wire_comb_assert.rvl`,
+`tests/golden/format_memory_accumulator.rvl`,
 `tests/golden/format_memory_accumulator_seed.rvl`,
 `tests/golden/format_ready_valid_fifo4_register_seed.rvl`,
 `tests/golden/format_sync_fifo.rvl`,
@@ -100,6 +101,7 @@ SV golden inventory is checked path-by-path:
 `tests/golden/fsm_round_robin_arbiter_2.sv`,
 `tests/golden/fsm_arbiter_match_seed.sv`,
 `tests/golden/fsm_traffic.sv`,
+`tests/golden/memory_accumulator.sv`,
 `tests/golden/memory_accumulator_seed.sv`,
 `tests/golden/ready_valid_fifo4_register_seed.sv`,
 `tests/golden/sync_fifo.sv`,

@@ -1,0 +1,362 @@
+{
+  "assertions": [],
+  "assignments": [
+    {
+      "assignment_policy": "exact",
+      "lhs": "done_reg",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "bit",
+      "rhs": "0",
+      "rhs_expr": {
+        "constant": "0",
+        "kind": "IntLiteral",
+        "signedness": "unsigned",
+        "type": "u1",
+        "width": 1
+      },
+      "rhs_expr_kind": "IntLiteral",
+      "rhs_type": "u1"
+    },
+    {
+      "assignment_policy": "contextual_literal",
+      "lhs": "idx",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "u16",
+      "rhs": "0",
+      "rhs_expr": {
+        "constant": "0",
+        "kind": "IntLiteral",
+        "signedness": "unsigned",
+        "type": "u1",
+        "width": 1
+      },
+      "rhs_expr_kind": "IntLiteral",
+      "rhs_type": "u1"
+    },
+    {
+      "assignment_policy": "contextual_literal",
+      "lhs": "acc",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "u32",
+      "rhs": "0",
+      "rhs_expr": {
+        "constant": "0",
+        "kind": "IntLiteral",
+        "signedness": "unsigned",
+        "type": "u1",
+        "width": 1
+      },
+      "rhs_expr_kind": "IntLiteral",
+      "rhs_type": "u1"
+    },
+    {
+      "assignment_policy": "contextual_literal",
+      "lhs": "result_reg",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "u32",
+      "rhs": "0",
+      "rhs_expr": {
+        "constant": "0",
+        "kind": "IntLiteral",
+        "signedness": "unsigned",
+        "type": "u1",
+        "width": 1
+      },
+      "rhs_expr_kind": "IntLiteral",
+      "rhs_type": "u1"
+    },
+    {
+      "assignment_policy": "exact",
+      "lhs": "state",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "AccState",
+      "rhs": "length == 0 ? Done : Read",
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ternary",
+        "signedness": "unknown",
+        "type": "AccState",
+        "width": null
+      },
+      "rhs_expr_kind": "Ternary",
+      "rhs_type": "AccState"
+    },
+    {
+      "assignment_policy": "exact",
+      "lhs": "state",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "AccState",
+      "rhs": "Accumulate",
+      "rhs_expr": {
+        "constant": "Accumulate",
+        "kind": "Ident",
+        "signedness": "unknown",
+        "type": "AccState",
+        "width": null
+      },
+      "rhs_expr_kind": "Ident",
+      "rhs_type": "AccState"
+    },
+    {
+      "assignment_policy": "exact",
+      "lhs": "acc",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "u32",
+      "rhs": "acc + rdata",
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Binary",
+        "signedness": "unsigned",
+        "type": "u32",
+        "width": 32
+      },
+      "rhs_expr_kind": "Binary",
+      "rhs_type": "u32"
+    },
+    {
+      "assignment_policy": "exact",
+      "lhs": "result_reg",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "u32",
+      "rhs": "acc + rdata",
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Binary",
+        "signedness": "unsigned",
+        "type": "u32",
+        "width": 32
+      },
+      "rhs_expr_kind": "Binary",
+      "rhs_type": "u32"
+    },
+    {
+      "assignment_policy": "exact",
+      "lhs": "done_reg",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "bit",
+      "rhs": "1",
+      "rhs_expr": {
+        "constant": "1",
+        "kind": "IntLiteral",
+        "signedness": "unsigned",
+        "type": "u1",
+        "width": 1
+      },
+      "rhs_expr_kind": "IntLiteral",
+      "rhs_type": "u1"
+    },
+    {
+      "assignment_policy": "exact",
+      "lhs": "state",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "AccState",
+      "rhs": "Done",
+      "rhs_expr": {
+        "constant": "Done",
+        "kind": "Ident",
+        "signedness": "unknown",
+        "type": "AccState",
+        "width": null
+      },
+      "rhs_expr_kind": "Ident",
+      "rhs_type": "AccState"
+    },
+    {
+      "assignment_policy": "exact",
+      "lhs": "idx",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "u16",
+      "rhs": "idx + 1",
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Binary",
+        "signedness": "unsigned",
+        "type": "u16",
+        "width": 16
+      },
+      "rhs_expr_kind": "Binary",
+      "rhs_type": "u16"
+    },
+    {
+      "assignment_policy": "exact",
+      "lhs": "state",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "AccState",
+      "rhs": "Read",
+      "rhs_expr": {
+        "constant": "Read",
+        "kind": "Ident",
+        "signedness": "unknown",
+        "type": "AccState",
+        "width": null
+      },
+      "rhs_expr_kind": "Ident",
+      "rhs_type": "AccState"
+    },
+    {
+      "assignment_policy": "exact",
+      "lhs": "done_reg",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "bit",
+      "rhs": "1",
+      "rhs_expr": {
+        "constant": "1",
+        "kind": "IntLiteral",
+        "signedness": "unsigned",
+        "type": "u1",
+        "width": 1
+      },
+      "rhs_expr_kind": "IntLiteral",
+      "rhs_type": "u1"
+    },
+    {
+      "assignment_policy": "exact",
+      "lhs": "state",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "AccState",
+      "rhs": "Idle",
+      "rhs_expr": {
+        "constant": "Idle",
+        "kind": "Ident",
+        "signedness": "unknown",
+        "type": "AccState",
+        "width": null
+      },
+      "rhs_expr_kind": "Ident",
+      "rhs_type": "AccState"
+    },
+    {
+      "assignment_policy": "exact",
+      "lhs": "done_reg",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "bit",
+      "rhs": "0",
+      "rhs_expr": {
+        "constant": "0",
+        "kind": "IntLiteral",
+        "signedness": "unsigned",
+        "type": "u1",
+        "width": 1
+      },
+      "rhs_expr_kind": "IntLiteral",
+      "rhs_type": "u1"
+    },
+    {
+      "assignment_policy": "exact",
+      "lhs": "state",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "AccState",
+      "rhs": "Idle",
+      "rhs_expr": {
+        "constant": "Idle",
+        "kind": "Ident",
+        "signedness": "unknown",
+        "type": "AccState",
+        "width": null
+      },
+      "rhs_expr_kind": "Ident",
+      "rhs_type": "AccState"
+    }
+  ],
+  "conditions": [
+    {
+      "condition": "start == 1",
+      "condition_expr": {
+        "constant": null,
+        "kind": "Binary",
+        "signedness": "unsigned",
+        "type": "bit",
+        "width": 1
+      },
+      "condition_expr_kind": "Binary"
+    },
+    {
+      "condition": "idx + 1 == length",
+      "condition_expr": {
+        "constant": null,
+        "kind": "Binary",
+        "signedness": "unsigned",
+        "type": "bit",
+        "width": 1
+      },
+      "condition_expr_kind": "Binary"
+    },
+    {
+      "condition": "start == 0",
+      "condition_expr": {
+        "constant": null,
+        "kind": "Binary",
+        "signedness": "unsigned",
+        "type": "bit",
+        "width": 1
+      },
+      "condition_expr_kind": "Binary"
+    }
+  ],
+  "drives": [
+    {
+      "assignment_policy": "exact",
+      "lhs": "done",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "bit",
+      "rhs": "done_reg",
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "signedness": "unsigned",
+        "type": "bit",
+        "width": 1
+      },
+      "rhs_expr_kind": "Ident",
+      "rhs_type": "bit"
+    },
+    {
+      "assignment_policy": "exact",
+      "lhs": "result",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "u32",
+      "rhs": "result_reg",
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "signedness": "unsigned",
+        "type": "u32",
+        "width": 32
+      },
+      "rhs_expr_kind": "Ident",
+      "rhs_type": "u32"
+    }
+  ],
+  "match_subjects": [
+    {
+      "subject": "state",
+      "subject_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "signedness": "unknown",
+        "type": "AccState",
+        "width": null
+      },
+      "subject_expr_kind": "Ident"
+    }
+  ],
+  "memory_reads": [
+    {
+      "addr": "base_addr + idx",
+      "addr_expr": {
+        "constant": null,
+        "kind": "Binary",
+        "signedness": "unsigned",
+        "type": "u16",
+        "width": 16
+      },
+      "addr_expr_kind": "Binary",
+      "mem": "ram",
+      "target_reg": "rdata",
+      "target_type": "u32"
+    }
+  ],
+  "memory_writes": [],
+  "module": "MemoryAccumulator",
+  "schema": "ravel.typed_ast_summary.v1"
+}

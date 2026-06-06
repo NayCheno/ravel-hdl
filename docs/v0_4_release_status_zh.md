@@ -8,7 +8,7 @@
 
 ## 1. 当前门控（Current Gates）
 
-`examples/` 下每个 `.rvl` 文件在 `status.json` 中标注为三种状态之一。当前门控总计 37 个（1 个 phase0_mvp_gate + 36 个 limited_current_gate），另有 1 个 advanced_design_target。
+`examples/` 下每个 `.rvl` 文件在 `status.json` 中标注为三种状态之一。当前门控总计 38 个（1 个 phase0_mvp_gate + 37 个 limited_current_gate），另有 0 个 advanced_design_target。
 
 ### 1.1 Phase 0 MVP Gate
 
@@ -64,6 +64,7 @@
 
 | 示例 | 说明 |
 |---|---|
+| `examples/memory_accumulator.rvl` | **v0.4 新毕业**：D4 latency-aware FSM 存储器累加器，显式 core sync read + accumulator/result reg。非 expression-level memory read、ready-valid memory integration 或 generic accumulator scheduling。 |
 | `examples/memory_accumulator_seed.rvl` | 3-cycle FSM 存储器累加器 seed（read→compute→writeback），显式 addr/data reg + single-port sync_mem。非完整 multi-stage accumulator。 |
 
 #### 顺序控制流
@@ -104,20 +105,21 @@
 
 ## 2. 高级设计目标（Advanced Design Targets）
 
-以下示例存在于仓库中，约束路线图和论文叙事。**seed compiler 当前不支持它们**，不能作为已实现功能宣传。它们没有 `validation_commands`，check/emit-sv 预期产生 diagnostics 或失败。
+当前顶层 `examples/status.json` 中没有 `advanced_design_target` 示例。以下未来目标仍用于约束路线图和论文叙事；它们不能作为已实现功能宣传。
 
 | 示例 | 说明 |
 |---|---|
-| `examples/memory_accumulator.rvl` | 存储器累加器：expression-level `ram.read(addr)` 不支持；需 latency-aware expression model。毕业决策见 `docs/v0_4_accumulator_graduation_decision_zh.md` |
+| — | 完整任意深度 full FIFO、多级 full pipeline、expression-level memory-read accumulator scheduling、ready-valid memory integration 和 generic N-request arbiter |
 
-**以上示例保持为 `advanced_design_target` 状态，直至对应的 Phase 6+ 条目标准满足。**
+**当前没有顶层示例保持为 `advanced_design_target` 状态。**
 
 v0.4 毕业变化：
 
 - `sync_fifo.rvl`（固定深度 memory-backed FIFO）已从 `advanced_design_target` 毕业为 `limited_current_gate`。
 - `ready_valid_pipeline.rvl`（单级 pipeline）已从 `advanced_design_target` 毕业为 `limited_current_gate`。
 - `fsm_arbiter.rvl`（2-request canonical priority arbiter FSM）已从 `advanced_design_target` 毕业为 `limited_current_gate`。
-- 完整任意深度 full FIFO、多级 full pipeline 与 generic N-request arbiter 仍是未来目标。
+- `memory_accumulator.rvl`（D4 latency-aware FSM accumulator）已从 `advanced_design_target` 毕业为 `limited_current_gate`。
+- 完整任意深度 full FIFO、多级 full pipeline、expression-level memory-read accumulator scheduling 与 generic N-request arbiter 仍是未来目标。
 
 ---
 
@@ -414,7 +416,7 @@ uv run python scripts/llm_repair_loop.py --repair repair_task.json --max-iters 3
 - **完整表达式语义**：无完整类型推导、位宽兼容检查、隐式/显式扩展规则。当前只覆盖 arithmetic / shift / bitwise 的保守 exact-match 小切片，不代表完整 SystemVerilog 表达式语义。
 - **Expression-level memory read**：`ram.read(addr)` 作为 RHS 表达式不支持，触发 `RVL0605`。仅支持 statement-level read 语法糖。
 - **Arbiter-scale FSM**：`fsm_arbiter.rvl` 仅覆盖 C3 有限 2-request canonical priority arbiter；N-request generic 仲裁器不在 Phase 0 范围内。
-- **Memory accumulator**：`memory_accumulator.rvl` 是高级目标。`memory_accumulator_seed.rvl` 是 3-cycle limited seed，非完整 accumulator。
+- **Memory accumulator**：`memory_accumulator.rvl` 是 D4 有限 current gate；`memory_accumulator_seed.rvl` 是 3-cycle limited seed。expression-level memory read、ready-valid memory integration 和 full/generic accumulator scheduling 仍是未来目标。
 - **Yosys 仿真/综合**：Yosys 不在 Docker 镜像内，不纳入门控。
 - **QoR 约束**：面积、Fmax、延迟、吞吐量约束在语法设计中预留，但未用于编译器决策或 SV 输出。
 
@@ -433,7 +435,7 @@ make validate           # fast local gate（fmt + test + clippy + check/emit-sv 
 1. `cargo fmt --all --check`
 2. `cargo test --workspace`
 3. `cargo clippy --workspace --all-targets -- -D warnings`
-4. 对所有 37 个 current gate 运行 `check` + `emit-sv`（含 v0.4 新毕业的 `sync_fifo.rvl`、`ready_valid_pipeline.rvl` 和 C3 `fsm_arbiter.rvl`）
+4. 对所有 38 个 current gate 运行 `check` + `emit-sv`（含 v0.4 新毕业的 `sync_fifo.rvl`、`ready_valid_pipeline.rvl`、C3 `fsm_arbiter.rvl` 和 D4 `memory_accumulator.rvl`）
 5. 对 `counter.rvl` 额外运行 `ast-json`
 6. `uv lock --check`
 7. Python unittest discovery
@@ -552,11 +554,11 @@ cargo run -p ravel-cli -- emit-sv --trace-comments examples/counter.rvl
 | 产物 | 说明 |
 |---|---|
 | Source commit | `<git-commit-hash-placeholder>` |
-| `examples/*.rvl` (37 current gates) | RavelHDL 源文件 |
+| `examples/*.rvl` (38 current gates) | RavelHDL 源文件 |
 
 ### 9.2 Emitted SV
 
-对全部 37 个 current gate 的 `ravel emit-sv` 产物（`tests/golden/<name>.sv`），Golden 测试锁定输出契约。
+对全部 38 个 current gate 的 `ravel emit-sv` 产物（`tests/golden/<name>.sv`），Golden 测试锁定输出契约。
 
 ### 9.3 Golden JSON 文件
 
@@ -573,7 +575,7 @@ cargo run -p ravel-cli -- emit-sv --trace-comments examples/counter.rvl
 | `tests/golden/trace_<name>.json` | `ravel.trace_map.v1` | Intent-level trace map |
 | `tests/golden/sv_trace_<name>.json` | `ravel.sv_trace.v1` | SV line-range trace sidecar |
 
-v0.4 新增覆盖：`sync_fifo.rvl` 和 `ready_valid_pipeline.rvl`。
+v0.4 新增覆盖：`sync_fifo.rvl`、`ready_valid_pipeline.rvl` 和 `memory_accumulator.rvl`。
 
 ### 9.5 Evidence JSONL
 
@@ -616,4 +618,4 @@ v0.4 新增覆盖：`sync_fifo.rvl` 和 `ready_valid_pipeline.rvl`。
 | 版本 | 日期 | 变更 |
 |---|---|---|
 | v0.3 | 2026-06-04 | 初始 release status，29 current gates，4 advanced targets |
-| v0.4 | 2026-06-05 | sync_fifo 和 ready_valid_pipeline 毕业为 limited_current_gate（33 gates）；SV sim smoke evidence；artifact-check + release-check gate；evidence summary v2 schema；benchmark protocol v2；semantic boundary 文档 |
+| v0.4 | 2026-06-05 | sync_fifo、ready_valid_pipeline、fsm_arbiter 和 memory_accumulator 毕业为 limited_current_gate（38 gates）；SV sim smoke evidence；artifact-check + release-check gate；evidence summary v2 schema；benchmark protocol v2；semantic boundary 文档 |

@@ -127,12 +127,13 @@ memory model：
 
 ## Graduation Rule
 
-`examples/memory_accumulator.rvl` 只有在以下条件全部满足后才能从
-`advanced_design_target` 升为 current gate：
+`examples/memory_accumulator.rvl` 已作为 D4 limited current gate 毕业；以下条件
+只适用于未来 expression-level/read-side memory method-call surface 或 full/generic
+accumulator scheduling 的升级：
 
 - expression-level memory read latency semantics 已设计并实现；
 - accumulator control-flow 和 read result timing 有 checker tests；
-- SV emitter 有 read pipeline / accumulator golden；
+- SV emitter 有 read pipeline / full accumulator golden；
 - `check`、`ast-json`、`format` 和 `emit-sv` goldens 全部存在；
 - diagnostics matrix 覆盖 unsupported 和 supported memory method-call 边界；
 - `examples/status.json`、`docs/project_status_zh.md` 和 validation docs 同步。

@@ -60,7 +60,7 @@ fn assert_unsupported_seq_match_parse_error(stderr: &str) {
     assert!(stderr.contains("0 { r := 0; }"), "stderr:\n{stderr}");
 }
 
-fn assert_memory_accumulator_check_error(stderr: &str) {
+fn assert_unsupported_method_call_check_error(stderr: &str) {
     assert!(stderr.contains("error[RVL0605]"), "stderr:\n{stderr}");
     assert!(
         stderr.contains("method call `ram.read` is not supported"),
@@ -181,13 +181,13 @@ fn ravelc_check_missing_drive_without_json_fails_without_output() {
 }
 
 #[test]
-fn ravelc_check_advanced_example_without_json_returns_check_error() {
-    let advanced_example = workspace_path("examples/memory_accumulator.rvl");
-    let output = run("ravelc", &["check", advanced_example.to_str().unwrap()]);
+fn ravelc_check_unsupported_method_call_without_json_returns_check_error() {
+    let fixture = workspace_path("examples/invalid/unsupported_method_call.rvl");
+    let output = run("ravelc", &["check", fixture.to_str().unwrap()]);
 
     assert_failed_with_empty_stdout(&output);
     let stderr = stderr(&output);
-    assert_memory_accumulator_check_error(&stderr);
+    assert_unsupported_method_call_check_error(&stderr);
 }
 
 #[test]
@@ -205,10 +205,14 @@ fn ravelc_check_json_missing_drive_writes_json_to_stdout_only() {
 }
 
 #[test]
-fn ravelc_check_json_advanced_example_writes_check_json_to_stdout_only() {
+fn ravelc_check_json_unsupported_method_call_writes_check_json_to_stdout_only() {
     let output = run_from_workspace(
         "ravelc",
-        &["check", "examples/memory_accumulator.rvl", "--json"],
+        &[
+            "check",
+            "examples/invalid/unsupported_method_call.rvl",
+            "--json",
+        ],
     );
 
     assert_succeeded_with_empty_stderr(&output);
@@ -451,13 +455,13 @@ fn check_missing_drive_without_json_fails_without_output() {
 }
 
 #[test]
-fn check_advanced_example_without_json_returns_check_error() {
-    let advanced_example = workspace_path("examples/memory_accumulator.rvl");
-    let output = run("ravel", &["check", advanced_example.to_str().unwrap()]);
+fn check_unsupported_method_call_without_json_returns_check_error() {
+    let fixture = workspace_path("examples/invalid/unsupported_method_call.rvl");
+    let output = run("ravel", &["check", fixture.to_str().unwrap()]);
 
     assert_failed_with_empty_stdout(&output);
     let stderr = stderr(&output);
-    assert_memory_accumulator_check_error(&stderr);
+    assert_unsupported_method_call_check_error(&stderr);
 }
 
 #[test]

@@ -37,6 +37,7 @@ tests/golden/ast_read_method_sugar.json
 tests/golden/ast_fsm_arbiter_match_seed.json
 tests/golden/ast_fsm_priority_arbiter_2.json
 tests/golden/ast_fsm_round_robin_arbiter_2.json
+tests/golden/ast_memory_accumulator.json
 tests/golden/ast_memory_accumulator_seed.json
 tests/golden/ast_ready_valid_fifo4_register_seed.json
 tests/golden/ast_sync_fifo.json
@@ -334,6 +335,7 @@ across Windows hosts and Ubuntu containers.
   `tests/golden/ast_dual_port_mem.json`,
   `tests/golden/ast_read_method_sugar.json`, and
   `tests/golden/ast_fsm_arbiter.json`, and
-  `tests/golden/ast_fsm_arbiter_match_seed.json`.
+  `tests/golden/ast_fsm_arbiter_match_seed.json`, and
+  `tests/golden/ast_memory_accumulator.json`.
 - Advanced examples remain design targets unless parser/checker tests prove
   support.

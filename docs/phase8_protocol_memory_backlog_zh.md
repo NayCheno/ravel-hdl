@@ -3,14 +3,13 @@
 更新时间：2026-06-04。
 
 本文记录 Phase 8 对 protocol / memory / advanced FSM 顶层 examples 的拆分。
-其中 `ready_valid_pipeline.rvl`、`sync_fifo.rvl` 和 C3 canonical
-`fsm_arbiter.rvl` 已以 limited scope 毕业；`memory_accumulator.rvl` 仍是
-advanced target。
+其中 `ready_valid_pipeline.rvl`、`sync_fifo.rvl`、C3 canonical
+`fsm_arbiter.rvl` 和 D4 `memory_accumulator.rvl` 已以 limited scope 毕业。
 后续 full pipeline / arbitrary-depth FIFO 继续拆成 issue-sized tasks：
 
 - full multi-stage pipeline（`examples/ready_valid_pipeline.rvl` 之外的 future surface）
 - full arbitrary-depth FIFO（`examples/sync_fifo.rvl` 之外的 future surface）
-- `examples/memory_accumulator.rvl`
+- full/generic memory accumulator beyond `examples/memory_accumulator.rvl`
 - generic N-request arbiter beyond `examples/fsm_arbiter.rvl`
 
 权威状态仍以 `docs/project_status_zh.md`、`PROJECT_MANIFEST.json`、
@@ -22,9 +21,9 @@ advanced examples 提升为当前支持能力。
 进入本 backlog 前必须保持：
 
 - `make validate` 和 `make docker-validate` 在当前 baseline 通过；
-- `examples/status.json` 把 `ready_valid_pipeline.rvl`、`sync_fifo.rvl` 和
-  C3 canonical `fsm_arbiter.rvl` 标为 limited gates，把
-  `memory_accumulator.rvl` 标为 `advanced_design_target`；small
+- `examples/status.json` 把 `ready_valid_pipeline.rvl`、`sync_fifo.rvl`、
+  C3 canonical `fsm_arbiter.rvl` 和 D4 `memory_accumulator.rvl` 标为 limited
+  gates；small
   register-slice / fixed-depth / 2-request gates 不自动毕业 full FIFO、full
   pipeline 或 generic N-request arbiter；
 - current limited gates 的 check / emit-sv / format / ast-json / diagnostics
@@ -36,7 +35,8 @@ advanced examples 提升为当前支持能力。
 
 - 不把单级 `examples/ready_valid_pipeline.rvl` 夸大为 full pipeline support。
 - 不把固定深度 `examples/sync_fifo.rvl` 夸大为 full FIFO support。
-- 不直接把 `examples/memory_accumulator.rvl` 整体毕业为 compiler gate。
+- 不把 D4 `examples/memory_accumulator.rvl` 夸大为 expression-level read、
+  ready-valid memory integration 或 full/generic accumulator support。
 - 不把 C3 `examples/fsm_arbiter.rvl` 夸大为 generic N-request arbiter support。
 - 不在第一批切片中实现 scheduling/liveness/QoR 分析。
 - 不把 memory method-call surface 和 core-style sync memory surface 混成同一变更。
@@ -135,8 +135,9 @@ uv run python -m unittest tests.python.test_file_list
 验收：
 
 - memory method-call 后续设计不会绕过当前 sync memory checker policy。
-- `examples/memory_accumulator.rvl` 继续不作为 current pass gate。
-- 第一实现切片不同时引入 memory accumulator control-flow。
+- `examples/memory_accumulator.rvl` 的 D4 current pass gate 不会扩大为
+  expression-level read 或 ready-valid memory integration。
+- 第一实现切片不同时引入 full/generic memory accumulator scheduling。
 - `docs/memory_method_call_slice_plan_zh.md` 记录 statement-level write sugar、
   expression-level read non-goal、first diagnostic slice 和 graduation rule。
 
@@ -339,8 +340,8 @@ git diff --check
 
 - `docs/memory_method_call_slice_plan_zh.md` 明确 expression-level read 的
   latency/target boundary、first acceptable route 和 non-goals。
-- memory accumulator 仍是 advanced design target；`ram.read(...)` 不能被写成
-  current expression support。
+- D4 memory accumulator 已是 limited current gate；`ram.read(...)` 不能被写成
+  current expression support 或 full accumulator scheduling support。
 - 后续 implementation issue 可以先做 diagnostics refinement 或 explicit-latency
   design，不需要同时支持 accumulator/FIFO。
 
@@ -404,7 +405,7 @@ git diff --check
 cargo test -p ravel-parser parses_module_scope_param_decl_skeleton
 cargo test -p ravel-parser rejects_expression_valued_param_decl_skeleton
 cargo test -p ravel-format formats_param_declaration_skeleton
-cargo test -p ravel-cli --test diagnostics_json advanced_design_target_examples_report_unsupported_diagnostics
+cargo test -p ravel-cli --test diagnostics_json unsupported_method_call_json_preserves_assignment_span_and_hint
 cargo test -p ravel-cli --test diagnostics_json check_json_matches_golden_payloads
 uv run python -m unittest tests.python.test_diagnostics_coverage_matrix
 git diff --check
@@ -486,7 +487,7 @@ git diff --check
 
 ```bash
 cargo test -p ravel-parser reports_unsupported_pipeline_syntax_after_stream_ports
-cargo test -p ravel-cli --test diagnostics_json advanced_design_target_examples_report_unsupported_diagnostics
+cargo test -p ravel-cli --test diagnostics_json unsupported_method_call_json_preserves_assignment_span_and_hint
 cargo test -p ravel-cli --test diagnostics_json check_json_matches_golden_payloads
 uv run python -m unittest tests.python.test_diagnostics_coverage_matrix tests.python.test_issue_backlog
 git diff --check
@@ -523,7 +524,7 @@ cargo test -p ravel-parser parses_constant_param_sync_memory_depth
 cargo test -p ravel-parser rejects_unknown_param_sync_memory_depth
 cargo test -p ravel-check accepts_constant_param_sync_memory_depth
 cargo test -p ravel-emit-sv emits_constant_param_sync_memory_depth_contract
-cargo test -p ravel-cli --test diagnostics_json advanced_design_target_examples_report_unsupported_diagnostics
+cargo test -p ravel-cli --test diagnostics_json unsupported_method_call_json_preserves_assignment_span_and_hint
 cargo test -p ravel-cli --test diagnostics_json check_json_matches_golden_payloads
 uv run python -m unittest tests.python.test_diagnostics_coverage_matrix
 git diff --check
@@ -591,7 +592,7 @@ cargo test -p ravel-check accepts_memory_write_method_call_sugar
 cargo test -p ravel-format formats_memory_write_method_call_as_core_write
 cargo test -p ravel-emit-sv emits_memory_write_method_call_sugar_contract
 cargo test -p ravel-cli --test diagnostics_json unsupported_memory_method_statement_reports_parse_diagnostic
-cargo test -p ravel-cli --test diagnostics_json advanced_design_target_examples_report_unsupported_diagnostics
+cargo test -p ravel-cli --test diagnostics_json unsupported_method_call_json_preserves_assignment_span_and_hint
 cargo test -p ravel-cli --test diagnostics_json check_json_matches_golden_payloads
 uv run python -m unittest tests.python.test_diagnostics_coverage_matrix
 git diff --check
@@ -624,7 +625,7 @@ git diff --check
 cargo test -p ravel-check accepts_decimal_param_rhs_comparison
 cargo test -p ravel-check reports_decimal_param_rhs_comparison_overflow
 cargo test -p ravel-emit-sv emits_decimal_param_rhs_as_literal_contract
-cargo test -p ravel-cli --test diagnostics_json advanced_design_target_examples_report_unsupported_diagnostics
+cargo test -p ravel-cli --test diagnostics_json unsupported_method_call_json_preserves_assignment_span_and_hint
 cargo test -p ravel-cli --test diagnostics_json check_json_matches_golden_payloads
 uv run python -m unittest tests.python.test_diagnostics_coverage_matrix
 git diff --check

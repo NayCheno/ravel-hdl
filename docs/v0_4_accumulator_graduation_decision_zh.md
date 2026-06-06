@@ -1,30 +1,32 @@
 # Memory Accumulator v0.4 Release Decision
 
-## Decision: Remain advanced_design_target
+## Decision: Graduate Limited D4 Gate
 
-`examples/memory_accumulator.rvl` stays as `advanced_design_target` for v0.4.
-It is NOT graduating to limited_current_gate.
+`examples/memory_accumulator.rvl` is now a `limited_current_gate` for v0.4.
+The graduated scope is a latency-aware FSM accumulator that uses explicit
+core sync memory reads, accumulator/result registers, and enum-state `match`
+control.
 
-## Blockers
+## Scope
 
-| Blocker | Detail |
+| Item | Decision |
 |---|---|
-| Expression-level `ram.read(addr)` | Uses expression-level memory read as RHS, which requires latency-aware expression model |
-| Ready/valid coupling | Uses ready/valid handshake + memory interaction that requires protocol-memory semantics binding |
-| Multi-cycle semantic proof | Read→compute→writeback cycle model not yet verified against SV lowering |
+| Core sync read | Supported through `read ram[addr] -> rdata;` |
+| Latency handling | Explicit `Read -> Accumulate` state transition |
+| Expression-level `ram.read(addr)` | Still unsupported and covered by `RVL0605` invalid fixtures |
+| Ready/valid memory coupling | Still future work |
+| Generic accumulator scheduling | Still future work |
 
-## What exists
+## Evidence
 
-`examples/memory_accumulator_seed.rvl` is a `limited_current_gate` providing a 3-cycle FSM accumulator with explicit read target register. It demonstrates the core pattern (read→compute→writeback) without expression-level reads.
+- `examples/status.json` marks `examples/memory_accumulator.rvl` as
+  `limited_current_gate`.
+- `Makefile validate` runs `check` and `emit-sv` for the example.
+- Golden coverage includes check JSON, AST JSON, typed AST JSON, canonical
+  format, SystemVerilog, trace JSON, and SV trace JSON.
 
-## What would be needed for graduation
+## Remaining Future Work
 
-- Latency-aware expression model (E1-E3)
-- Expression-level memory read with explicit latency type
-- Full checker diagnostics for read latency misuse (RVL0820-0829 range)
-- Protocol-memory semantics binding (E3+E4)
-- Ready/valid handshake integration
-
-## Timeline
-
-Target v0.5 or later.
+- Expression-level memory read with an explicit latency model.
+- Protocol-memory semantics binding for ready/valid memory integration.
+- Optional temporal diagnostics for read-result use across FSM states.

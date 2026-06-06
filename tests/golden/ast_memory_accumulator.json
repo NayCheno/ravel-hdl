@@ -1,0 +1,628 @@
+{
+  "name": "MemoryAccumulator",
+  "ports": [
+    {
+      "name": "clk",
+      "direction": "Input",
+      "ty": "Clock",
+      "span": {
+        "file": "examples/memory_accumulator.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 2,
+        "column": 1
+      }
+    },
+    {
+      "name": "rst",
+      "direction": "Input",
+      "ty": "Reset",
+      "span": {
+        "file": "examples/memory_accumulator.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 3,
+        "column": 1
+      }
+    },
+    {
+      "name": "start",
+      "direction": "Input",
+      "ty": "Bit",
+      "span": {
+        "file": "examples/memory_accumulator.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 4,
+        "column": 1
+      }
+    },
+    {
+      "name": "base_addr",
+      "direction": "Input",
+      "ty": {
+        "UInt": 16
+      },
+      "span": {
+        "file": "examples/memory_accumulator.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 5,
+        "column": 1
+      }
+    },
+    {
+      "name": "length",
+      "direction": "Input",
+      "ty": {
+        "UInt": 16
+      },
+      "span": {
+        "file": "examples/memory_accumulator.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 6,
+        "column": 1
+      }
+    },
+    {
+      "name": "done",
+      "direction": "Output",
+      "ty": "Bit",
+      "span": {
+        "file": "examples/memory_accumulator.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 7,
+        "column": 1
+      }
+    },
+    {
+      "name": "result",
+      "direction": "Output",
+      "ty": {
+        "UInt": 32
+      },
+      "span": {
+        "file": "examples/memory_accumulator.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 8,
+        "column": 1
+      }
+    }
+  ],
+  "streams": [],
+  "enums": [
+    {
+      "name": "AccState",
+      "variants": [
+        {
+          "name": "Idle",
+          "span": {
+            "file": "examples/memory_accumulator.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 11,
+            "column": 1
+          }
+        },
+        {
+          "name": "Read",
+          "span": {
+            "file": "examples/memory_accumulator.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 12,
+            "column": 1
+          }
+        },
+        {
+          "name": "Accumulate",
+          "span": {
+            "file": "examples/memory_accumulator.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 13,
+            "column": 1
+          }
+        },
+        {
+          "name": "Done",
+          "span": {
+            "file": "examples/memory_accumulator.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 14,
+            "column": 1
+          }
+        }
+      ],
+      "span": {
+        "file": "examples/memory_accumulator.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 10,
+        "column": 1
+      }
+    }
+  ],
+  "regs": [
+    {
+      "name": "state",
+      "ty": {
+        "Custom": "AccState"
+      },
+      "reset": "Idle",
+      "span": {
+        "file": "examples/memory_accumulator.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 18,
+        "column": 1
+      }
+    },
+    {
+      "name": "idx",
+      "ty": {
+        "UInt": 16
+      },
+      "reset": "0",
+      "span": {
+        "file": "examples/memory_accumulator.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 19,
+        "column": 1
+      }
+    },
+    {
+      "name": "acc",
+      "ty": {
+        "UInt": 32
+      },
+      "reset": "0",
+      "span": {
+        "file": "examples/memory_accumulator.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 20,
+        "column": 1
+      }
+    },
+    {
+      "name": "rdata",
+      "ty": {
+        "UInt": 32
+      },
+      "reset": "0",
+      "span": {
+        "file": "examples/memory_accumulator.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 21,
+        "column": 1
+      }
+    },
+    {
+      "name": "done_reg",
+      "ty": "Bit",
+      "reset": "0",
+      "span": {
+        "file": "examples/memory_accumulator.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 22,
+        "column": 1
+      }
+    },
+    {
+      "name": "result_reg",
+      "ty": {
+        "UInt": 32
+      },
+      "reset": "0",
+      "span": {
+        "file": "examples/memory_accumulator.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 23,
+        "column": 1
+      }
+    }
+  ],
+  "wires": [],
+  "memories": [
+    {
+      "name": "ram",
+      "elem_ty": {
+        "UInt": 32
+      },
+      "depth": 65536,
+      "read_latency": 1,
+      "ports": 1,
+      "span": {
+        "file": "examples/memory_accumulator.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 17,
+        "column": 1
+      }
+    }
+  ],
+  "combs": [],
+  "seqs": [
+    {
+      "clock": "clk",
+      "reset": "rst",
+      "assigns": [],
+      "memory_writes": [],
+      "memory_reads": [],
+      "whens": [],
+      "matches": [
+        {
+          "subject": "state",
+          "arms": [
+            {
+              "label": "Idle",
+              "assigns": [
+                {
+                  "lhs": "done_reg",
+                  "rhs": "0",
+                  "span": {
+                    "file": "examples/memory_accumulator.rvl",
+                    "start": 0,
+                    "end": 0,
+                    "line": 28,
+                    "column": 1
+                  }
+                }
+              ],
+              "memory_writes": [],
+              "memory_reads": [],
+              "whens": [
+                {
+                  "condition": "start == 1",
+                  "assigns": [
+                    {
+                      "lhs": "idx",
+                      "rhs": "0",
+                      "span": {
+                        "file": "examples/memory_accumulator.rvl",
+                        "start": 0,
+                        "end": 0,
+                        "line": 30,
+                        "column": 1
+                      }
+                    },
+                    {
+                      "lhs": "acc",
+                      "rhs": "0",
+                      "span": {
+                        "file": "examples/memory_accumulator.rvl",
+                        "start": 0,
+                        "end": 0,
+                        "line": 31,
+                        "column": 1
+                      }
+                    },
+                    {
+                      "lhs": "result_reg",
+                      "rhs": "0",
+                      "span": {
+                        "file": "examples/memory_accumulator.rvl",
+                        "start": 0,
+                        "end": 0,
+                        "line": 32,
+                        "column": 1
+                      }
+                    },
+                    {
+                      "lhs": "state",
+                      "rhs": "length == 0 ? Done : Read",
+                      "span": {
+                        "file": "examples/memory_accumulator.rvl",
+                        "start": 0,
+                        "end": 0,
+                        "line": 33,
+                        "column": 1
+                      }
+                    }
+                  ],
+                  "memory_writes": [],
+                  "memory_reads": [],
+                  "span": {
+                    "file": "examples/memory_accumulator.rvl",
+                    "start": 0,
+                    "end": 0,
+                    "line": 29,
+                    "column": 1
+                  }
+                }
+              ],
+              "span": {
+                "file": "examples/memory_accumulator.rvl",
+                "start": 0,
+                "end": 0,
+                "line": 27,
+                "column": 1
+              }
+            },
+            {
+              "label": "Read",
+              "assigns": [
+                {
+                  "lhs": "state",
+                  "rhs": "Accumulate",
+                  "span": {
+                    "file": "examples/memory_accumulator.rvl",
+                    "start": 0,
+                    "end": 0,
+                    "line": 38,
+                    "column": 1
+                  }
+                }
+              ],
+              "memory_writes": [],
+              "memory_reads": [
+                {
+                  "memory": "ram",
+                  "addr": "base_addr + idx",
+                  "target_reg": "rdata",
+                  "span": {
+                    "file": "examples/memory_accumulator.rvl",
+                    "start": 0,
+                    "end": 0,
+                    "line": 37,
+                    "column": 1
+                  }
+                }
+              ],
+              "span": {
+                "file": "examples/memory_accumulator.rvl",
+                "start": 0,
+                "end": 0,
+                "line": 36,
+                "column": 1
+              }
+            },
+            {
+              "label": "Accumulate",
+              "assigns": [
+                {
+                  "lhs": "acc",
+                  "rhs": "acc + rdata",
+                  "span": {
+                    "file": "examples/memory_accumulator.rvl",
+                    "start": 0,
+                    "end": 0,
+                    "line": 41,
+                    "column": 1
+                  }
+                }
+              ],
+              "memory_writes": [],
+              "memory_reads": [],
+              "whens": [
+                {
+                  "condition": "idx + 1 == length",
+                  "has_else": true,
+                  "assigns": [
+                    {
+                      "lhs": "result_reg",
+                      "rhs": "acc + rdata",
+                      "span": {
+                        "file": "examples/memory_accumulator.rvl",
+                        "start": 0,
+                        "end": 0,
+                        "line": 43,
+                        "column": 1
+                      }
+                    },
+                    {
+                      "lhs": "done_reg",
+                      "rhs": "1",
+                      "span": {
+                        "file": "examples/memory_accumulator.rvl",
+                        "start": 0,
+                        "end": 0,
+                        "line": 44,
+                        "column": 1
+                      }
+                    },
+                    {
+                      "lhs": "state",
+                      "rhs": "Done",
+                      "span": {
+                        "file": "examples/memory_accumulator.rvl",
+                        "start": 0,
+                        "end": 0,
+                        "line": 45,
+                        "column": 1
+                      }
+                    }
+                  ],
+                  "memory_writes": [],
+                  "memory_reads": [],
+                  "else_assigns": [
+                    {
+                      "lhs": "idx",
+                      "rhs": "idx + 1",
+                      "span": {
+                        "file": "examples/memory_accumulator.rvl",
+                        "start": 0,
+                        "end": 0,
+                        "line": 47,
+                        "column": 1
+                      }
+                    },
+                    {
+                      "lhs": "state",
+                      "rhs": "Read",
+                      "span": {
+                        "file": "examples/memory_accumulator.rvl",
+                        "start": 0,
+                        "end": 0,
+                        "line": 48,
+                        "column": 1
+                      }
+                    }
+                  ],
+                  "span": {
+                    "file": "examples/memory_accumulator.rvl",
+                    "start": 0,
+                    "end": 0,
+                    "line": 42,
+                    "column": 1
+                  }
+                }
+              ],
+              "span": {
+                "file": "examples/memory_accumulator.rvl",
+                "start": 0,
+                "end": 0,
+                "line": 40,
+                "column": 1
+              }
+            },
+            {
+              "label": "Done",
+              "assigns": [
+                {
+                  "lhs": "done_reg",
+                  "rhs": "1",
+                  "span": {
+                    "file": "examples/memory_accumulator.rvl",
+                    "start": 0,
+                    "end": 0,
+                    "line": 52,
+                    "column": 1
+                  }
+                }
+              ],
+              "memory_writes": [],
+              "memory_reads": [],
+              "whens": [
+                {
+                  "condition": "start == 0",
+                  "assigns": [
+                    {
+                      "lhs": "state",
+                      "rhs": "Idle",
+                      "span": {
+                        "file": "examples/memory_accumulator.rvl",
+                        "start": 0,
+                        "end": 0,
+                        "line": 54,
+                        "column": 1
+                      }
+                    }
+                  ],
+                  "memory_writes": [],
+                  "memory_reads": [],
+                  "span": {
+                    "file": "examples/memory_accumulator.rvl",
+                    "start": 0,
+                    "end": 0,
+                    "line": 53,
+                    "column": 1
+                  }
+                }
+              ],
+              "span": {
+                "file": "examples/memory_accumulator.rvl",
+                "start": 0,
+                "end": 0,
+                "line": 51,
+                "column": 1
+              }
+            },
+            {
+              "label": "default",
+              "is_default": true,
+              "assigns": [
+                {
+                  "lhs": "done_reg",
+                  "rhs": "0",
+                  "span": {
+                    "file": "examples/memory_accumulator.rvl",
+                    "start": 0,
+                    "end": 0,
+                    "line": 58,
+                    "column": 1
+                  }
+                },
+                {
+                  "lhs": "state",
+                  "rhs": "Idle",
+                  "span": {
+                    "file": "examples/memory_accumulator.rvl",
+                    "start": 0,
+                    "end": 0,
+                    "line": 59,
+                    "column": 1
+                  }
+                }
+              ],
+              "memory_writes": [],
+              "memory_reads": [],
+              "span": {
+                "file": "examples/memory_accumulator.rvl",
+                "start": 0,
+                "end": 0,
+                "line": 57,
+                "column": 1
+              }
+            }
+          ],
+          "span": {
+            "file": "examples/memory_accumulator.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 26,
+            "column": 1
+          }
+        }
+      ],
+      "span": {
+        "file": "examples/memory_accumulator.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 25,
+        "column": 1
+      }
+    }
+  ],
+  "drives": [
+    {
+      "lhs": "done",
+      "rhs": "done_reg",
+      "span": {
+        "file": "examples/memory_accumulator.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 64,
+        "column": 1
+      }
+    },
+    {
+      "lhs": "result",
+      "rhs": "result_reg",
+      "span": {
+        "file": "examples/memory_accumulator.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 65,
+        "column": 1
+      }
+    }
+  ],
+  "assertions": [],
+  "span": {
+    "file": "examples/memory_accumulator.rvl",
+    "start": 0,
+    "end": 0,
+    "line": 1,
+    "column": 1
+  }
+}

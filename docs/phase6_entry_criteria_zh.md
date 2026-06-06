@@ -18,11 +18,12 @@ Phase 6 开始前，当前支持能力仍以 `docs/project_status_zh.md` 为准�
   single-entry register slice gate 和 two-slot explicit-register buffer gate；
 - `ast-json` 仍暴露 raw RHS string，但 checker / emitter 已有 parsed RHS
   expression 小切片；
-- `examples/fsm_arbiter.rvl` 和 `examples/memory_accumulator.rvl` 仍是
-  advanced design targets；`examples/ready_valid_pipeline.rvl` 已是单级显式
-  register pipeline limited gate，`examples/sync_fifo.rvl` 已是固定深度
-  memory-backed FIFO limited gate；full pipeline / arbitrary-depth FIFO 仍是
-  design targets；`examples/ready_valid_pass.rvl`、
+- `examples/fsm_arbiter.rvl` 和 `examples/memory_accumulator.rvl` 已是有限
+  current gates；`examples/ready_valid_pipeline.rvl` 已是单级显式 register
+  pipeline limited gate，`examples/sync_fifo.rvl` 已是固定深度 memory-backed
+  FIFO limited gate；full pipeline / arbitrary-depth FIFO、generic N-request
+  arbiter、expression-level memory-read accumulator scheduling 和 ready-valid
+  memory integration 仍是 design targets；`examples/ready_valid_pass.rvl`、
   `examples/ready_valid_fire.rvl`、`examples/ready_valid_when.rvl`、
   `examples/ready_valid_register_slice.rvl` 和
   `examples/ready_valid_two_slot_buffer.rvl` 是当前 limited ready/valid /
@@ -173,7 +174,7 @@ implementation slice。
 6. Single-port sync memory primitive（已由 `examples/single_port_mem.rvl`、
    `examples/guarded_sync_memory.rvl`、`examples/seq_when_else_memory.rvl` 和
    `examples/fsm_memory_guarded.rvl` 覆盖）。
-7. Pipeline、memory-backed/full FIFO、memory accumulator 等组合 feature。
+7. Pipeline、memory-backed/full FIFO、full/generic memory accumulator 等组合 feature。
 
 这个顺序比直接实现 advanced examples 更可审查，也能保持每个 commit
 bisectable。

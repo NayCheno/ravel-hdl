@@ -26,8 +26,9 @@ formatter 的输入应是 parser 已经接受的 AST：
 
 formatter 不负责接受 parser 不支持的 surface syntax。Phase 4 初始 contract
 早于 `ready_valid_pipeline.rvl` 和 `sync_fifo.rvl` 的 v0.4 limited-gate 毕业；
-当前 formatter gate 状态以 `examples/status.json` 为准，完整 pipeline/FIFO
-surface 和 `memory_accumulator.rvl` 仍不是 Phase 4 初始范围。
+当前 formatter gate 状态以 `examples/status.json` 为准；完整 pipeline/FIFO
+surface 不是 Phase 4 初始范围，`memory_accumulator.rvl` 已作为 D4 limited
+current gate 拥有 canonical format golden。
 
 ## 全局格式
 

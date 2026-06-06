@@ -62,6 +62,7 @@
 
 | 示例 | 说明 |
 |---|---|
+| `examples/memory_accumulator.rvl` | **limited current gate**：D4 latency-aware FSM 存储器累加器，显式 core sync read + accumulator/result reg。非 expression-level memory read 或 ready-valid memory integration。 |
 | `examples/memory_accumulator_seed.rvl` | **limited current gate**：存储器累加器 seed，single-port memory + accumulator reg。非完整 multi-stage accumulator。 |
 
 #### 顺序控制流
@@ -102,15 +103,15 @@
 
 ## 2. 高级设计目标（Advanced Design Targets）
 
-以下示例存在于仓库中，约束路线图和论文叙事。**seed compiler 当前不支持它们**，不能作为已实现功能宣传。它们没有 `validation_commands`，check/emit-sv 预期产生 diagnostics 或失败。
+当前顶层 `examples/status.json` 中没有 `advanced_design_target` 示例。以下未来目标仍用于约束路线图和论文叙事；它们不能作为已实现功能宣传。
 
 | 示例 | 说明 |
 |---|---|
-| `examples/memory_accumulator.rvl` | 存储器累加器和 ready-valid 集成未实现 |
+| — | 完整任意深度 full FIFO、多级 full pipeline、expression-level memory-read accumulator scheduling、ready-valid memory integration 和 generic N-request arbiter |
 
-**以上示例保持为 `advanced_design_target` 状态，直至对应的 Phase 6+ 条目标准满足。**
+**当前没有顶层示例保持为 `advanced_design_target` 状态。**
 
-注意：`sync_fifo.rvl`（固定深度 memory-backed FIFO）、`ready_valid_pipeline.rvl`（单级 pipeline）和 `fsm_arbiter.rvl`（2-request canonical priority arbiter FSM）已升级为 limited current gate（见 §1.2）。完整任意深度 full FIFO、多级 full pipeline 与 generic N-request arbiter 仍是未来目标。
+注意：`memory_accumulator.rvl`（D4 latency-aware FSM accumulator）、`sync_fifo.rvl`（固定深度 memory-backed FIFO）、`ready_valid_pipeline.rvl`（单级 pipeline）和 `fsm_arbiter.rvl`（2-request canonical priority arbiter FSM）已升级为 limited current gate（见 §1.2）。完整任意深度 full FIFO、多级 full pipeline、expression-level memory-read accumulator scheduling 与 generic N-request arbiter 仍是未来目标。
 ---
 
 ## 3. 追踪产物（Trace Artifacts）
@@ -275,7 +276,7 @@ uv run python scripts/llm_repair_loop.py --repair --replay <jsonl> --rounds 3
 - **完整表达式语义**：无完整类型推导、位宽兼容检查、隐式/显式扩展规则。
 - **完整 memory method-call surface**：仅支持 statement-level `.write` 和 `ram.read(addr) -> rdata;` 语法糖。expression-level memory read 和完整 read-side method-call 未实现。
 - **Arbiter-scale FSM**：`fsm_arbiter.rvl` 仅覆盖 C3 有限 2-request canonical priority arbiter；N-request generic 仲裁器不在 Phase 0 范围内。
-- **Memory accumulator**：`memory_accumulator.rvl` 是高级目标。
+- **Memory accumulator**：`memory_accumulator.rvl` 是 D4 有限 current gate；expression-level memory read、ready-valid memory integration 和 full/generic accumulator scheduling 仍是未来目标。
 - **Yosys 仿真/综合**：Yosys 不在 Docker 镜像内，不纳入门控。
 - **QoR 约束**：面积、Fmax、延迟、吞吐量约束在语法设计中预留，但未用于编译器决策或 SV 输出。
 

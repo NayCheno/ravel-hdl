@@ -6,7 +6,8 @@
 > 本文是 v0.4 启动前的历史基线审计，记录 2026-06-04 当时的
 > gate 状态。v0.4 发布状态以 `examples/status.json` 和
 > `docs/v0_4_release_status_zh.md` 为准。后续 `sync_fifo.rvl` 与
-> `ready_valid_pipeline.rvl` 已从 advanced target 毕业为 limited current gate。
+> `ready_valid_pipeline.rvl`、`fsm_arbiter.rvl` 与 `memory_accumulator.rvl`
+> 已从 advanced target 毕业为 limited current gate。
 
 ## Historical Current Gates
 
@@ -39,7 +40,7 @@ Both are protocol-level syntax gaps, not compiler bugs.
 |---|---|---|
 | `sync_fifo.rvl` | `limited_current_gate` | Fixed depth=4 memory-backed FIFO, two-port `sync_mem`, explicit `rptr`/`wptr`/`count`; not arbitrary-depth full FIFO. |
 | `ready_valid_pipeline.rvl` | `limited_current_gate` | Single-stage ready/valid pipeline with explicit `valid_reg`/`data_reg`; no `pipeline {}` sugar or multi-stage scheduling. |
-| `memory_accumulator.rvl` | `advanced_design_target` | Full accumulator remains unsupported; `memory_accumulator_seed.rvl` is the current limited gate. |
+| `memory_accumulator.rvl` | `limited_current_gate` | D4 latency-aware FSM accumulator with explicit core sync read; expression-level read and ready/valid memory integration remain unsupported. |
 | `fsm_arbiter.rvl` | `limited_current_gate` | C3 2-request canonical priority arbiter gate; N-request generic arbiter remains unsupported. |
 
 ## Evidence baseline

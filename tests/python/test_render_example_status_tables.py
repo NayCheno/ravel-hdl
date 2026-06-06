@@ -36,7 +36,7 @@ class RenderExampleStatusTablesTest(unittest.TestCase):
         )
         self.assertEqual(
             {entry["path"] for entry in advanced},
-            {"examples/memory_accumulator.rvl"},
+            set(),
         )
 
     def test_rendered_table_is_markdown_fragment(self) -> None:

@@ -91,9 +91,12 @@
     },
     {
       "path": "examples/memory_accumulator.rvl",
-      "status": "advanced_design_target",
-      "validation_commands": [],
-      "notes": "Memory accumulator and ready-valid memory integration are not implemented."
+      "status": "limited_current_gate",
+      "validation_commands": [
+        "check",
+        "emit-sv"
+      ],
+      "notes": "D4 limited latency-aware memory accumulator FSM using explicit core sync reads and accumulator registers; expression-level memory read, full ready/valid memory integration, and generic accumulator scheduling remain future work."
     },
     {
       "path": "examples/ready_valid_fire.rvl",

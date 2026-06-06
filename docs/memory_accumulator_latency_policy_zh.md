@@ -5,8 +5,10 @@
 
 ## 目标
 
-在实现 `examples/memory_accumulator.rvl` 之前，冻结 expression-level memory read 的
-语义边界和延迟模型。当前 `memory_accumulator.rvl` 仍是 `advanced_design_target`。
+在 `examples/memory_accumulator.rvl` 毕业为 D4 limited current gate 之后，继续冻结
+expression-level memory read 的语义边界和延迟模型。当前 gate 使用 explicit core
+sync read、accumulator/result reg 和 enum-state match 控制；不支持 RHS
+`ram.read(addr)`。
 
 ## 设计决策
 
@@ -76,25 +78,24 @@ Expression-level `ram.read(addr)`（无 `-> target`）不等于这两者，不�
 | `x := ram.read(addr);` | N/A | N/A | ❌ 禁止（RVL0605） |
 | `drive out = ram.read(addr);` | N/A | N/A | ❌ 禁止（RVL0605） |
 | `acc_reg := acc_reg + delta;` | 1 cycle | 同 cycle `acc_reg` | ✅ 当前支持（seq assign） |
-| Accumulator FSM (read→compute→write) | 3+ cycles | multi-cycle | 🔮 未来切片 |
+| Accumulator FSM (read→accumulate→done) | 2+ cycles | multi-cycle | ✅ D4 limited current gate |
 
 ## 未来实现子任务
 
-Accumulator 支持分解为以下独立子任务，每个对应一次 implement-test-document 垂直切片：
+Accumulator 后续支持分解为以下独立子任务，每个对应一次 implement-test-document 垂直切片：
 
 ### Subtask 1：Parser / AST（accumulator source shape）
-- 定义 accumulator pattern：FSM + 2 registers（acc_value, acc_addr）+ single memory
+- 已完成 D4 limited source shape：`examples/memory_accumulator.rvl`
 - 不需要新 parser 语法；复用现有 match/when/read/write
-- 新增 golden example `examples/fsm_accumulator_seed.rvl` 为 limited_current_gate
+- 后续如需 ready/valid memory integration，应新增独立 gate 而不是扩大 D4 含义
 
 ### Subtask 2：Checker（accumulator cycle semantics）
-- 确保 read target register 在 read 之后至少一个 cycle 才被使用
-- 禁止在同一个 always_ff block 中 read→compute→write 的单 cycle 路径
-- 新增 checker diagnostics（RVL0820-0829 range）
+- D4 使用显式状态 `Read -> Accumulate` 表达 1-cycle read latency
+- 后续如需自动检查 read target temporal use，再新增 checker diagnostics（RVL0820-0829 range）
 
 ### Subtask 3：Emitter（accumulator SV lowering）
-- 生成显式 FSM + memory read/write 的 SystemVerilog
-- SV golden 验证 cycle-level behavior
+- 已生成显式 FSM + sync memory read 的 SystemVerilog golden
+- 后续可补仿真/形式证据验证 cycle-level behavior
 
 ### Subtask 4：Formatter / Goldens / Docs
 - Formatter golden
@@ -115,7 +116,7 @@ Accumulator 支持分解为以下独立子任务，每个对应一次 implement-
 ## 非目标
 
 - 不支持 `ram.read(addr)` RHS expression（RVL0605 保持）
-- 不直接毕业 `examples/memory_accumulator.rvl`（本例包含 ready/valid coupling）
+- 不支持 expression-level `ram.read(addr)` 自动调度或 ready/valid memory integration
 - 不做 vendor RAM inference
 - 不做 formal equivalence proof
 - 不做 dual-port accumulator
@@ -127,5 +128,6 @@ git diff --check
 uv run python -m unittest tests.python.test_file_list tests.python.test_project_status
 ```
 
-当前 `memory_accumulator.rvl` 仍是 `advanced_design_target`。所有 expression-level
-memory read 继续报告稳定 diagnostic（RVL0605），repair hint 指向 core syntax。
+当前 `memory_accumulator.rvl` 是 D4 limited current gate。所有 expression-level
+memory read 继续由 `examples/invalid/unsupported_method_call.rvl` 覆盖稳定
+diagnostic（RVL0605），repair hint 指向 core syntax。

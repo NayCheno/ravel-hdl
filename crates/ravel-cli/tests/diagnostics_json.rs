@@ -163,6 +163,40 @@ fn check_json_parse_errors_write_json_to_stdout_only() {
 }
 
 #[test]
+fn unsupported_pipeline_block_reports_parse_diagnostic() {
+    let suffix = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("system clock should be after Unix epoch")
+        .as_nanos();
+    let path = std::env::temp_dir().join(format!("ravel-unsupported-pipeline-{suffix}.rvl"));
+    std::fs::write(
+        &path,
+        r#"module UnsupportedPipeline {
+  input clk: clock;
+  input rst: reset;
+  stream in: input ready_valid<u32>;
+  stream out: output ready_valid<u32>;
+  pipeline latency 2 initiation 1 {
+    stage s0 when in.fire { x0 = in.data; }
+  }
+}
+"#,
+    )
+    .expect("unsupported pipeline fixture should be writable");
+
+    let payload = payload_for(&path);
+    let _ = std::fs::remove_file(&path);
+
+    assert_parse_payload_contract(&payload);
+    let diagnostic = &payload["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "RVL0005");
+    assert_eq!(diagnostic["severity"], "Error");
+    assert!(diagnostic["message"]
+        .as_str()
+        .is_some_and(|message| message.contains("pipeline blocks are not supported")));
+}
+
+#[test]
 fn check_json_checker_errors_write_json_to_stdout_only() {
     let output = run_check_json_relative("examples/invalid/missing_drive.rvl");
 
@@ -619,10 +653,6 @@ fn check_json_matches_golden_payloads() {
             include_str!(
                 "../../../tests/golden/check_unsupported_memory_method_statement_parse_error.json"
             ),
-        ),
-        (
-            "examples/memory_accumulator.rvl",
-            include_str!("../../../tests/golden/check_memory_accumulator_check_error.json"),
         ),
         (
             "examples/ready_valid_pipeline.rvl",
@@ -2110,56 +2140,6 @@ fn undeclared_rhs_symbol_json_preserves_assignment_span() {
 
         let span = &diagnostic["span"];
         assert!(span.is_object(), "RVL0501 should include a source span");
-        assert!(normalized_path(&span["file"]).ends_with(path));
-        assert_eq!(span["line"], expected_line);
-        assert_eq!(span["column"], 1);
-    }
-}
-
-#[test]
-fn advanced_design_target_examples_report_unsupported_diagnostics() {
-    let cases = [
-        (
-            "examples/memory_accumulator.rvl",
-            "check",
-            "RVL0605",
-            19,
-            "method call `ram.read` is not supported in the current checker slice",
-            "For memory reads use core syntax `read ram[addr] -> reg;` or statement-level sugar `ram.read(addr) -> reg;`; expression-level method calls are not yet supported.",
-        ),
-    ];
-
-    for (path, expected_phase, expected_code, expected_line, expected_message, expected_hint) in
-        cases
-    {
-        let payload = payload_for(workspace_path(path));
-
-        if expected_phase == "parse" {
-            assert_parse_payload_contract(&payload);
-        } else {
-            assert_check_payload_contract(&payload, false);
-        }
-        let diagnostic = &payload["diagnostics"][0];
-        assert_eq!(payload["phase"], expected_phase, "advanced example: {path}");
-        assert_eq!(
-            diagnostic["code"], expected_code,
-            "advanced example: {path}"
-        );
-        assert_eq!(diagnostic["severity"], "Error", "advanced example: {path}");
-        assert_eq!(
-            diagnostic["message"], expected_message,
-            "advanced example: {path}"
-        );
-        assert_eq!(
-            diagnostic["hint"], expected_hint,
-            "advanced example: {path}"
-        );
-
-        let span = &diagnostic["span"];
-        assert!(
-            span.is_object(),
-            "{expected_code} should include a source span"
-        );
         assert!(normalized_path(&span["file"]).ends_with(path));
         assert_eq!(span["line"], expected_line);
         assert_eq!(span["column"], 1);

@@ -1,0 +1,67 @@
+module MemoryAccumulator {
+  input clk: clock;
+  input rst: reset;
+  input start: bit;
+  input base_addr: u16;
+  input length: u16;
+  output done: bit;
+  output result: u32;
+
+  enum AccState {
+    Idle,
+    Read,
+    Accumulate,
+    Done,
+  }
+
+  reg state: AccState reset Idle;
+  reg idx: u16 reset 0;
+  reg acc: u32 reset 0;
+  reg rdata: u32 reset 0;
+  reg done_reg: bit reset 0;
+  reg result_reg: u32 reset 0;
+
+  memory ram: sync_mem<u32, depth=65536, read_latency=1, ports=1>;
+
+  seq on rising(clk) reset rst {
+    match state {
+      Idle => {
+        done_reg := 0;
+        when start == 1 {
+          idx := 0;
+          acc := 0;
+          result_reg := 0;
+          state := length == 0 ? Done : Read;
+        }
+      }
+      Read => {
+        state := Accumulate;
+        read ram[base_addr + idx] -> rdata;
+      }
+      Accumulate => {
+        acc := acc + rdata;
+        when idx + 1 == length {
+          result_reg := acc + rdata;
+          done_reg := 1;
+          state := Done;
+        } else {
+          idx := idx + 1;
+          state := Read;
+        }
+      }
+      Done => {
+        done_reg := 1;
+        when start == 0 {
+          state := Idle;
+        }
+      }
+      default => {
+        done_reg := 0;
+        state := Idle;
+      }
+    }
+  }
+
+  drive done = done_reg;
+  drive result = result_reg;
+}

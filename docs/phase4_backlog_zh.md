@@ -1263,8 +1263,10 @@ make validate
   `tests/golden/format_single_port_mem.rvl` 锁定输出。
 - checker unit tests 覆盖 `RVL0801`-`RVL0807`。
 - CLI JSON golden 覆盖 `examples/invalid/bad_sync_memory.rvl`。
-- `memory_accumulator.rvl` 仍作为 unsupported advanced target；`sync_fifo.rvl`
-  后续已在 v0.4 以固定深度 memory-backed FIFO limited scope 毕业。
+- `memory_accumulator.rvl` 后续已在 v0.4 以 D4 latency-aware FSM limited
+  scope 毕业；expression-level memory read 仍由 invalid fixture 覆盖
+  unsupported diagnostics。`sync_fifo.rvl` 后续已在 v0.4 以固定深度
+  memory-backed FIFO limited scope 毕业。
 
 验证：
 

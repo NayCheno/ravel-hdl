@@ -98,6 +98,8 @@ cargo run -p ravel-cli -- check examples/fsm_priority_arbiter_2.rvl
 cargo run -p ravel-cli -- emit-sv examples/fsm_priority_arbiter_2.rvl
 cargo run -p ravel-cli -- check examples/fsm_round_robin_arbiter_2.rvl
 cargo run -p ravel-cli -- emit-sv examples/fsm_round_robin_arbiter_2.rvl
+cargo run -p ravel-cli -- check examples/memory_accumulator.rvl
+cargo run -p ravel-cli -- emit-sv examples/memory_accumulator.rvl
 cargo run -p ravel-cli -- check examples/memory_accumulator_seed.rvl
 cargo run -p ravel-cli -- emit-sv examples/memory_accumulator_seed.rvl
 cargo run -p ravel-cli -- check examples/ready_valid_fifo4_register_seed.rvl
@@ -212,8 +214,10 @@ buffer gate in `examples/ready_valid_fifo4_register_seed.rvl`, a limited seq `wh
 `examples/dual_port_mem.rvl`, a 2-request match-seed arbiter gate in
 `examples/fsm_arbiter_match_seed.rvl`, a 2-request priority arbiter gate in
 `examples/fsm_priority_arbiter_2.rvl`, a 2-request round-robin arbiter gate in
-`examples/fsm_round_robin_arbiter_2.rvl`, and a 3-cycle FSM memory accumulator seed gate in
+`examples/fsm_round_robin_arbiter_2.rvl`, a latency-aware memory accumulator FSM gate in
+`examples/memory_accumulator.rvl`, a 3-cycle FSM memory accumulator seed gate in
 `examples/memory_accumulator_seed.rvl`, a single-stage ready/valid pipeline gate in
 `examples/ready_valid_pipeline.rvl`, and a fixed-depth memory-backed sync FIFO gate in
 `examples/sync_fifo.rvl`. Full/arbitrary-depth FIFO, multi-stage pipeline,
-memory accumulator, and arbiter-scale FSM examples are included as language-design targets.
+expression-level memory-read accumulator scheduling, and generic arbiter-scale FSM examples
+remain language-design targets.

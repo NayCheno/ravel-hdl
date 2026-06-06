@@ -13,8 +13,9 @@ guarded match branch 五种 gate；statement-level `ram.write(addr, data);`
 sugar 和 statement-level `ram.read(addr) -> reg;` sugar 已作为 frontend desugar
 支持。`examples/dual_port_mem.rvl` 和 `examples/sync_fifo.rvl` 锁定 limited
 `ports=2` 使用边界。
-`examples/memory_accumulator.rvl` 当前仍是 design target，并已作为 unsupported
-diagnostics 测试锁定。
+`examples/memory_accumulator.rvl` 当前是 D4 limited current gate，使用 explicit
+core sync read 和 enum-state FSM 控制；expression-level `ram.read(addr)` 仍由
+invalid fixture 覆盖 unsupported diagnostics。
 
 ## 当前状态
 

@@ -143,6 +143,7 @@ inside nested guards.
 `examples/fsm_minimal.rvl` is a minimal enum-state FSM gate with sequential
 `match` lowering, and `examples/fsm_memory.rvl` covers sync memory read/write
 operations inside match branches. `examples/fsm_memory_guarded.rvl` covers
+guarded sync memory operations inside match branches.
 `examples/fsm_arbiter_match_seed.rvl` is a minimal 2-request arbiter FSM gate
 covering match/when/default state transitions with per-state grant assertion;
 larger arbiter/control examples remain design targets.
@@ -157,6 +158,10 @@ the Idle state; larger arbiter/control examples remain design targets.
 with explicit match/when/default state transitions and nested when-based rotating
 priority; a last-grant register tracks fair round-robin scheduling;
 larger arbiter/control examples remain design targets.
+`examples/memory_accumulator.rvl` covers a D4 limited latency-aware memory
+accumulator FSM using explicit core sync memory reads, accumulator/result
+registers, and enum-state match control; expression-level memory reads and
+ready/valid memory integration remain design targets.
 `examples/memory_accumulator_seed.rvl` covers a 3-cycle FSM memory accumulator
 gate with enum state match, single-port sync memory read/write in match
 branches, and ternary-based data-path register updates; it is not a full memory
@@ -165,8 +170,8 @@ accumulator.
 `examples/dual_port_mem.rvl` is a limited two-port sync memory gate,
 `examples/guarded_sync_memory.rvl` covers sync memory operations inside a
 one-level guard, and `examples/seq_when_else_memory.rvl` covers the
-corresponding `when/else` branch form. Memory method-call syntax remains
-outside the current gate.
+corresponding `when/else` branch form. Expression-level memory method-call
+syntax remains outside the current gate.
 `examples/read_method_sugar.rvl` covers statement-level memory read method-call
 syntax (`ram.read(addr) -> rdata`) canonicalizing to core-style sync memory
 read; expression-level/read-side memory method-call surface remains outside the
@@ -187,8 +192,10 @@ Top-level example support status is tracked in `examples/status.json`;
 `examples/invalid/` contains diagnostics fixtures rather than feature-support
 examples.
 
-Advanced examples such as `memory_accumulator.rvl` are language-design targets
-and are not yet fully implemented in the seed compiler.
+Top-level advanced-design examples are currently empty in `examples/status.json`;
+full FIFO/pipeline scheduling, expression-level memory-read accumulator
+scheduling, generic arbiter-scale FSMs, and other language-design targets are
+not yet fully implemented in the seed compiler.
 
 ## Repository structure
 
