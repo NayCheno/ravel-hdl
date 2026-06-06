@@ -9,6 +9,7 @@ port_decl   = direction ident ":" type ";" ;
 stream_decl = "stream" ident ":" direction ready_valid_type ";" ;
 direction   = "input" | "output" ;
 ready_valid_type = "ready_valid" "<" type ">" ;
+(* In the current limited parser, type widths may be numeric (`u8`/`i8`) or a prior evaluable module param (`uWIDTH`/`iWIDTH`). *)
 
 enum_decl   = "enum" ident "{" enum_variant* "}" ;
 enum_variant = ident ","? ;

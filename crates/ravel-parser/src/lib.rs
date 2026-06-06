@@ -25,6 +25,13 @@ pub enum ParseError {
     },
     #[error("parameter constant expression overflows at line {line}: {text}")]
     ParamConstOverflow { line: usize, text: String },
+    #[error("invalid parameterized type width at line {line}: {text}")]
+    InvalidParamWidth {
+        line: usize,
+        text: String,
+        name: String,
+        value: u32,
+    },
     #[error("pipeline blocks are not supported at line {line}: {text}")]
     UnsupportedPipeline { line: usize, text: String },
     #[error("unsupported sequential `else` form at line {line}: {text}")]
@@ -1080,6 +1087,20 @@ impl ParseError {
                 Some(Span::line(file, *line)),
                 "Keep parameter constant expressions within the current unsigned 32-bit range.",
             ),
+            ParseError::InvalidParamWidth {
+                line,
+                text,
+                name,
+                value,
+            } => diagnostic_with_hint(
+                "RVL0011",
+                format!(
+                    "invalid parameterized type width at line {}: parameter `{}` has width value {} in `{}`",
+                    line, name, value, text
+                ),
+                Some(Span::line(file, *line)),
+                "Use a previously declared parameter with a positive width value.",
+            ),
             ParseError::UnsupportedPipeline { line, text } => diagnostic_with_hint(
                 "RVL0005",
                 format!("pipeline blocks are not supported at line {}: {}", line, text),
@@ -1562,13 +1583,13 @@ pub fn parse_module_legacy(src: &str, file: &str) -> Result<Module, ParseError> 
             return Err(error);
         } else if let Some(param) = parse_param(&line, file, line_no, &m.params)? {
             m.params.push(param);
-        } else if let Some(port) = parse_port(&line, file, line_no)? {
+        } else if let Some(port) = parse_port(&line, file, line_no, &m.params)? {
             m.ports.push(port);
-        } else if let Some(stream) = parse_stream(&line, file, line_no)? {
+        } else if let Some(stream) = parse_stream(&line, file, line_no, &m.params)? {
             m.streams.push(stream);
-        } else if let Some(reg) = parse_reg(&line, file, line_no)? {
+        } else if let Some(reg) = parse_reg(&line, file, line_no, &m.params)? {
             m.regs.push(reg);
-        } else if let Some(wire) = parse_wire(&line, file, line_no)? {
+        } else if let Some(wire) = parse_wire(&line, file, line_no, &m.params)? {
             m.wires.push(wire);
         } else if let Some(memory) = parse_memory(&line, file, line_no, &m.params)? {
             m.memories.push(memory);
@@ -1742,7 +1763,12 @@ fn parse_module_header(line: &str) -> Option<String> {
     }
 }
 
-fn parse_port(line: &str, file: &str, line_no: usize) -> Result<Option<Port>, ParseError> {
+fn parse_port(
+    line: &str,
+    file: &str,
+    line_no: usize,
+    params: &[ParamDecl],
+) -> Result<Option<Port>, ParseError> {
     let (direction, rest) = if let Some(rest) = line.strip_prefix("input ") {
         (Direction::Input, rest)
     } else if let Some(rest) = line.strip_prefix("output ") {
@@ -1768,12 +1794,17 @@ fn parse_port(line: &str, file: &str, line_no: usize) -> Result<Option<Port>, Pa
     Ok(Some(Port {
         name: name.to_string(),
         direction,
-        ty: Type::parse(ty),
+        ty: parse_type_with_params(ty, params, line, line_no)?,
         span: Span::line(file, line_no),
     }))
 }
 
-fn parse_stream(line: &str, file: &str, line_no: usize) -> Result<Option<StreamPort>, ParseError> {
+fn parse_stream(
+    line: &str,
+    file: &str,
+    line_no: usize,
+    params: &[ParamDecl],
+) -> Result<Option<StreamPort>, ParseError> {
     let Some(rest) = line.strip_prefix("stream ") else {
         return Ok(None);
     };
@@ -1804,9 +1835,11 @@ fn parse_stream(line: &str, file: &str, line_no: usize) -> Result<Option<StreamP
             text: line.to_string(),
         });
     };
-    let payload_ty = parse_ready_valid_payload(ty).ok_or_else(|| ParseError::BadLine {
-        line: line_no,
-        text: line.to_string(),
+    let payload_ty = parse_ready_valid_payload(ty, params, line, line_no)?.ok_or_else(|| {
+        ParseError::BadLine {
+            line: line_no,
+            text: line.to_string(),
+        }
     })?;
 
     Ok(Some(StreamPort {
@@ -1905,15 +1938,9 @@ fn eval_const_param_expr(expr: &Expr, params: &[ParamDecl]) -> Result<u32, Const
         Expr::IntLiteral(value) if value.chars().all(|ch| ch.is_ascii_digit()) => value
             .parse::<u32>()
             .map_err(|_| ConstParamEvalError::Overflow),
-        Expr::Ident(name) => params
-            .iter()
-            .find(|param| param.name == *name)
-            .and_then(|param| {
-                param
-                    .const_value
-                    .or_else(|| param.value.parse::<u32>().ok())
-            })
-            .ok_or(ConstParamEvalError::Unsupported),
+        Expr::Ident(name) => {
+            param_const_value(name, params).ok_or(ConstParamEvalError::Unsupported)
+        }
         Expr::Binary {
             op: BinaryOp::Add,
             lhs,
@@ -1942,6 +1969,72 @@ fn log2ceil(value: u32) -> Option<u32> {
     (value > 0).then(|| u32::BITS - (value - 1).leading_zeros())
 }
 
+fn param_const_value(name: &str, params: &[ParamDecl]) -> Option<u32> {
+    params
+        .iter()
+        .find(|param| param.name == name)
+        .and_then(|param| {
+            param
+                .const_value
+                .or_else(|| param.value.parse::<u32>().ok())
+        })
+}
+
+fn parse_type_with_params(
+    raw: &str,
+    params: &[ParamDecl],
+    line: &str,
+    line_no: usize,
+) -> Result<Type, ParseError> {
+    let raw = raw.trim();
+    if let Some((signed, name)) = param_width_ref(raw) {
+        let Some(width) = param_const_value(name, params) else {
+            return Err(ParseError::UnknownParamReference {
+                line: line_no,
+                text: line.to_string(),
+                name: name.to_string(),
+            });
+        };
+        if width == 0 {
+            return Err(ParseError::InvalidParamWidth {
+                line: line_no,
+                text: line.to_string(),
+                name: name.to_string(),
+                value: width,
+            });
+        }
+        return Ok(if signed {
+            Type::Int(width)
+        } else {
+            Type::UInt(width)
+        });
+    }
+    Ok(Type::parse(raw))
+}
+
+fn param_width_ref(raw: &str) -> Option<(bool, &str)> {
+    let (signed, rest) = if let Some(rest) = raw.strip_prefix('u') {
+        (false, rest)
+    } else if let Some(rest) = raw.strip_prefix('i') {
+        (true, rest)
+    } else {
+        return None;
+    };
+    if !is_param_width_ident(rest) {
+        return None;
+    }
+    Some((signed, rest))
+}
+
+fn is_param_width_ident(s: &str) -> bool {
+    let mut chars = s.chars();
+    let Some(first) = chars.next() else {
+        return false;
+    };
+    (first == '_' || first.is_ascii_uppercase())
+        && chars.all(|ch| ch == '_' || ch.is_ascii_uppercase() || ch.is_ascii_digit())
+}
+
 fn parse_enum_variant(line: &str, file: &str, line_no: usize) -> Result<EnumVariant, ParseError> {
     let name = line.strip_suffix(',').unwrap_or(line).trim();
     if !is_ident(name) {
@@ -1956,12 +2049,30 @@ fn parse_enum_variant(line: &str, file: &str, line_no: usize) -> Result<EnumVari
     })
 }
 
-fn parse_ready_valid_payload(ty: &str) -> Option<Type> {
-    let payload = ty.trim().strip_prefix("ready_valid<")?.strip_suffix('>')?;
-    Some(Type::parse(payload))
+fn parse_ready_valid_payload(
+    ty: &str,
+    params: &[ParamDecl],
+    line: &str,
+    line_no: usize,
+) -> Result<Option<Type>, ParseError> {
+    let Some(payload) = ty
+        .trim()
+        .strip_prefix("ready_valid<")
+        .and_then(|ty| ty.strip_suffix('>'))
+    else {
+        return Ok(None);
+    };
+    Ok(Some(parse_type_with_params(
+        payload, params, line, line_no,
+    )?))
 }
 
-fn parse_reg(line: &str, file: &str, line_no: usize) -> Result<Option<Reg>, ParseError> {
+fn parse_reg(
+    line: &str,
+    file: &str,
+    line_no: usize,
+    params: &[ParamDecl],
+) -> Result<Option<Reg>, ParseError> {
     let Some(rest) = line.strip_prefix("reg ") else {
         return Ok(None);
     };
@@ -1988,13 +2099,18 @@ fn parse_reg(line: &str, file: &str, line_no: usize) -> Result<Option<Reg>, Pars
     }
     Ok(Some(Reg {
         name: name.to_string(),
-        ty: Type::parse(ty),
+        ty: parse_type_with_params(ty, params, line, line_no)?,
         reset: reset.trim().to_string(),
         span: Span::line(file, line_no),
     }))
 }
 
-fn parse_wire(line: &str, file: &str, line_no: usize) -> Result<Option<Wire>, ParseError> {
+fn parse_wire(
+    line: &str,
+    file: &str,
+    line_no: usize,
+    params: &[ParamDecl],
+) -> Result<Option<Wire>, ParseError> {
     let Some(rest) = line.strip_prefix("wire ") else {
         return Ok(None);
     };
@@ -2015,7 +2131,7 @@ fn parse_wire(line: &str, file: &str, line_no: usize) -> Result<Option<Wire>, Pa
     }
     Ok(Some(Wire {
         name: name.to_string(),
-        ty: Type::parse(ty),
+        ty: parse_type_with_params(ty, params, line, line_no)?,
         span: Span::line(file, line_no),
     }))
 }
@@ -2078,7 +2194,7 @@ fn parse_sync_mem_type(
     let Some(elem) = parts.next() else {
         return Ok(None);
     };
-    let elem_ty = Type::parse(elem);
+    let elem_ty = parse_type_with_params(elem, params, line, line_no)?;
     let mut depth = None;
     let mut read_latency = None;
     let mut ports = None;
@@ -2141,14 +2257,7 @@ fn parse_sync_mem_depth_value(value: &str, params: &[ParamDecl]) -> Option<u32> 
     if !is_ident(value) {
         return None;
     }
-    params
-        .iter()
-        .find(|param| param.name == value)
-        .and_then(|param| {
-            param
-                .const_value
-                .or_else(|| param.value.parse::<u32>().ok())
-        })
+    param_const_value(value, params)
 }
 
 fn parse_drive(line: &str, file: &str, line_no: usize) -> Result<Option<Drive>, ParseError> {
@@ -4140,6 +4249,49 @@ module BadMatchSubject {
     }
 
     #[test]
+    fn parses_param_vector_width_types() {
+        let module = parse_module(
+            r#"module ParamVectorWidth {
+  param WIDTH: u32 = 8;
+  param DEPTH: u32 = 4;
+  input a: uWIDTH;
+  output y: iWIDTH;
+  stream in: input ready_valid<uWIDTH>;
+  reg acc: uWIDTH reset 0;
+  wire tmp: iWIDTH;
+  memory ram: sync_mem<uWIDTH, depth=DEPTH, read_latency=1, ports=1>;
+
+  drive y = tmp;
+}
+"#,
+            "param_vector_width.rvl",
+        )
+        .expect("prior constant params should resolve vector widths");
+
+        assert_eq!(module.ports[0].ty, Type::UInt(8));
+        assert_eq!(module.ports[1].ty, Type::Int(8));
+        assert_eq!(module.streams[0].payload_ty, Type::UInt(8));
+        assert_eq!(module.regs[0].ty, Type::UInt(8));
+        assert_eq!(module.wires[0].ty, Type::Int(8));
+        assert_eq!(module.memories[0].elem_ty, Type::UInt(8));
+        assert_eq!(module.memories[0].depth, 4);
+    }
+
+    #[test]
+    fn preserves_custom_type_names_that_look_like_unsigned_prefixes() {
+        let module = parse_module(
+            r#"module CustomTypePrefix {
+  input a: uPayload;
+}
+"#,
+            "custom_type_prefix.rvl",
+        )
+        .expect("custom type identifiers should not be forced into param width syntax");
+
+        assert_eq!(module.ports[0].ty, Type::Custom("uPayload".to_string()));
+    }
+
+    #[test]
     fn rejects_forward_param_expression_decl_skeleton() {
         let err = parse_module(
             r#"module ParamSkeleton {
@@ -4154,6 +4306,29 @@ module BadMatchSubject {
         assert!(matches!(
             err,
             ParseError::UnsupportedParamExpression { line: 2, .. }
+        ));
+    }
+
+    #[test]
+    fn rejects_zero_param_vector_width_type() {
+        let err = parse_module(
+            r#"module ParamBadVectorWidth {
+  param WIDTH: u32 = 0;
+  input a: uWIDTH;
+}
+"#,
+            "param_bad_vector_width.rvl",
+        )
+        .expect_err("param vector widths must be positive");
+
+        assert!(matches!(
+            err,
+            ParseError::InvalidParamWidth {
+                line: 3,
+                ref name,
+                value: 0,
+                ..
+            } if name == "WIDTH"
         ));
     }
 

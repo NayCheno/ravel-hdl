@@ -47,11 +47,12 @@ counter-class subset: `module`, ports, `reg reset`, `seq`, and `drive`.
   current minimal FSM or match-memory slice.
 - Module-scope `param NAME: type = const_expr;` is still a narrow metadata
   skeleton. The compiler evaluates decimal literal params, prior param
-  references, and `+` / `-` constant expressions for `sync_mem depth=PARAM`
-  `log2ceil` / `clog2`, and current parsed RHS expressions. It does not support
-  forward references or SystemVerilog parameter/localparam emission. Do not
-  generate params by default unless the task explicitly targets these narrow
-  param slices.
+  references, and `+` / `-` constant expressions for `sync_mem depth=PARAM`,
+  `uWIDTH` / `iWIDTH` vector widths, `log2ceil` / `clog2`, and current parsed
+  RHS expressions. The SystemVerilog emitter materializes module params as
+  module-local `localparam` declarations. It does not support forward references
+  or SV `parameter` override lowering. Do not generate params by default unless
+  the task explicitly targets these narrow param slices.
 - Function-style expressions such as `zext(...)`, `sext(...)`, and `trunc(...)`
   are the current limited expression style, not a full expression language. The
   current checker validates their call shape, operand types, and

@@ -102,6 +102,7 @@ v0.4 中，同一 cycle 对同一地址的 read/write 冲突行为未定义：
 |---|---|---|
 | `memory name: sync_mem<T, depth=N, read_latency=1, ports=1\|2>` | 基本格式 | `memory ram: sync_mem<u32, depth=16, read_latency=1, ports=1>` |
 | `depth=PARAM` | 可引用此前声明并可求值的 param；param value 支持 decimal literal、此前声明 param、`+`/`-`、`log2ceil` / `clog2` | `param DEPTH: u32 = 16; param ADDR_W: u32 = log2ceil(DEPTH);` |
+| `uWIDTH` / `iWIDTH` | vector width 可引用此前声明并可求值的 positive param；bad width 触发 `RVL0011` | `param WIDTH: u32 = 8; input a: uWIDTH;` |
 
 - `read_latency` 当前固定为 `1`，未来扩展。
 - `ports` 当前仅支持 `1` 或 `2`。
@@ -359,7 +360,7 @@ sim evidence 的初始目标：
 ### 8.5 其他
 
 - 单模块 only（无层次化实例化）。
-- `param` 仅支持 decimal literal、此前声明 param reference、`+`/`-` 常量表达式和 `log2ceil` / `clog2` 单参 helper；用于 `sync_mem` depth 和 RHS 常量引用；SystemVerilog emitter 会生成 module-local `localparam` 并在 supported RHS 中引用它，但 memory array range 仍使用已求值 numeric depth；不支持前向引用、SV `parameter` override lowering 或完整参数化 backend。
+- `param` 仅支持 decimal literal、此前声明 param reference、`+`/`-` 常量表达式和 `log2ceil` / `clog2` 单参 helper；用于 `sync_mem` depth、`uWIDTH` / `iWIDTH` vector width 和 RHS 常量引用；SystemVerilog emitter 会生成 module-local `localparam` 并在 supported RHS 中引用它，但 memory array range 和 vector width 仍使用已求值 numeric value；不支持前向引用、SV `parameter` override lowering 或完整参数化 backend。
 
 ---
 

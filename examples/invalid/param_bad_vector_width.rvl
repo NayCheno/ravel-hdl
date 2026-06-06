@@ -1,0 +1,7 @@
+module ParamBadVectorWidth {
+  param WIDTH: u32 = 0;
+  input a: uWIDTH;
+  output y: uWIDTH;
+
+  drive y = a;
+}

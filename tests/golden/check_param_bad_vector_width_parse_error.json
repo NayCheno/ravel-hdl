@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0011",
+      "hint": "Use a previously declared parameter with a positive width value.",
+      "message": "invalid parameterized type width at line 3: parameter `WIDTH` has width value 0 in `input a: uWIDTH;`",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/param_bad_vector_width.rvl",
+        "line": 3,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "parse"
+}

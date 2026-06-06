@@ -62,7 +62,7 @@ Current Phase 0 code taxonomy:
 | `RVL0008` | parser | top-level enum declarations are unsupported; module-scope enums are only supported inside the current limited compiler surface |
 | `RVL0009` | parser | unterminated enum block |
 | `RVL0010` | parser | statement-level memory method-call syntax outside supported `.write(addr, data)` sugar is unsupported |
-| `RVL0011` | parser | parameter constant expression is unsupported, including forward, unknown, overflow, and self/circular references |
+| `RVL0011` | parser | parameter constant expression is unsupported, including forward, unknown, overflow, bad width, and self/circular references |
 | `RVL0101`-`RVL0105` | checker | declaration, reset declaration, and enum/state declaration or assignment errors |
 | `RVL0201`-`RVL0205` | checker | module-scope `drive` and output-drive errors |
 | `RVL0301`-`RVL0309` | checker | sequential block clock/reset, single-domain, and `:=` assignment errors |

@@ -443,6 +443,10 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_param_expression_overflow_parse_error.json"),
         ),
         (
+            "examples/invalid/param_bad_vector_width.rvl",
+            include_str!("../../../tests/golden/check_param_bad_vector_width_parse_error.json"),
+        ),
+        (
             "examples/invalid/unsupported_field_access.rvl",
             include_str!("../../../tests/golden/check_unsupported_field_access.json"),
         ),
@@ -2362,6 +2366,30 @@ fn param_expression_overflow_json_reports_parse_phase_diagnostic() {
         normalized_path(&span["file"]).ends_with("examples/invalid/param_expression_overflow.rvl")
     );
     assert_eq!(span["line"], 2);
+    assert_eq!(span["column"], 1);
+}
+
+#[test]
+fn param_bad_vector_width_json_reports_parse_phase_diagnostic() {
+    let payload = payload_for_relative("examples/invalid/param_bad_vector_width.rvl");
+
+    assert_parse_payload_contract(&payload);
+    let diagnostic = &payload["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "RVL0011");
+    assert_eq!(diagnostic["severity"], "Error");
+    assert_eq!(
+        diagnostic["message"],
+        "invalid parameterized type width at line 3: parameter `WIDTH` has width value 0 in `input a: uWIDTH;`"
+    );
+    assert_eq!(
+        diagnostic["hint"],
+        "Use a previously declared parameter with a positive width value."
+    );
+
+    let span = &diagnostic["span"];
+    assert!(span.is_object(), "RVL0011 should include a source span");
+    assert!(normalized_path(&span["file"]).ends_with("examples/invalid/param_bad_vector_width.rvl"));
+    assert_eq!(span["line"], 3);
     assert_eq!(span["column"], 1);
 }
 
