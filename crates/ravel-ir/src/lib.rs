@@ -179,7 +179,7 @@ pub fn canonicalize_compile_unit(modules: Vec<Module>) -> CanonicalCompileUnit {
         next_id = canonical.next_id;
         trace_map
             .entries
-            .extend(canonical.trace_map.entries.clone().into_iter());
+            .extend(canonical.trace_map.entries.clone());
         canonical_modules.push(canonical);
     }
 
