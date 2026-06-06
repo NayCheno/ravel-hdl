@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
 
@@ -127,12 +128,20 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             }
         }
         Command::AstJson { file } => {
-            let module = load_module(&file)?;
-            println!("{}", serde_json::to_string_pretty(&module)?);
+            let modules = load_modules(&file)?;
+            if modules.len() == 1 {
+                println!("{}", serde_json::to_string_pretty(&modules[0])?);
+            } else {
+                let payload = serde_json::json!({
+                    "schema": "ravel.ast_compile_unit.v1",
+                    "modules": modules,
+                });
+                println!("{}", serde_json::to_string_pretty(&payload)?);
+            }
         }
         Command::TypedAstJson { file, output } => {
-            let module = load_module(&file)?;
-            let typed = build_typed_ast_summary(&module);
+            let modules = load_modules(&file)?;
+            let typed = build_typed_ast_output(&modules);
             let json = serde_json::to_string_pretty(&typed)?;
             if let Some(output) = output {
                 fs::write(output, json)?;
@@ -141,20 +150,30 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             }
         }
         Command::Format { file } => {
-            let module = load_module(&file)?;
-            let diagnostics = ravel_check::check_module(&module);
+            let modules = load_modules(&file)?;
+            let diagnostics = ravel_check::check_compile_unit(&modules);
             if !diagnostics.is_empty() {
                 for diagnostic in &diagnostics {
                     eprintln!("{}\n", diagnostic.render_text());
                 }
                 std::process::exit(1);
             }
-            print!("{}", ravel_format::format_module(&module));
+            print!("{}", ravel_format::format_modules(&modules));
         }
         Command::TraceJson { file, output } => {
-            let module = load_module(&file)?;
-            let canonical = ravel_ir::canonicalize(module);
-            let trace_json = serde_json::to_string_pretty(&canonical.trace_map)?;
+            let modules = load_modules(&file)?;
+            let trace_map = if modules.len() == 1 {
+                ravel_ir::canonicalize(
+                    modules
+                        .into_iter()
+                        .next()
+                        .expect("parse_modules returned at least one module"),
+                )
+                .trace_map
+            } else {
+                ravel_ir::canonicalize_compile_unit(modules).trace_map
+            };
+            let trace_json = serde_json::to_string_pretty(&trace_map)?;
             if let Some(output) = output {
                 if let Some(parent) = output.parent() {
                     if !parent.as_os_str().is_empty() {
@@ -167,37 +186,8 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             }
         }
         Command::SvTraceJson { file, output } => {
-            let module = load_module(&file)?;
-            let canonical = ravel_ir::canonicalize(module);
-            let sv = ravel_emit_sv::emit_systemverilog(&canonical.module);
-            let line_ranges = ravel_emit_sv::compute_sv_line_ranges(&sv, &canonical.trace_map);
-            let range_by_id: std::collections::HashMap<u64, &ravel_emit_sv::SvLineRange> =
-                line_ranges.iter().map(|r| (r.intent_id, r)).collect();
-            let entries: Vec<_> = canonical
-                .trace_map
-                .entries
-                .values()
-                .map(|e| {
-                    let mut entry = serde_json::json!({
-                        "intent_id": e.id.0,
-                        "kind": format!("{:?}", e.kind),
-                        "source_file": e.span.file,
-                        "source_line": e.span.line,
-                        "name": e.name,
-                    });
-                    if let Some(r) = range_by_id.get(&e.id.0) {
-                        entry["sv_line_start"] = serde_json::json!(r.sv_line_start);
-                        entry["sv_line_end"] = serde_json::json!(r.sv_line_end);
-                        entry["sv_text_hash"] = serde_json::json!(r.sv_text_hash);
-                    }
-                    entry
-                })
-                .collect();
-            let sidecar = serde_json::json!({
-                "schema": "ravel.sv_trace.v1",
-                "source": file.display().to_string(),
-                "entries": entries,
-            });
+            let modules = load_modules(&file)?;
+            let sidecar = build_sv_trace_sidecar(modules, file.display().to_string());
             let trace_json = serde_json::to_string_pretty(&sidecar)?;
             if let Some(output) = output {
                 if let Some(parent) = output.parent() {
@@ -228,10 +218,102 @@ fn print_check_json(
     Ok(())
 }
 
-fn load_module(file: &PathBuf) -> Result<ravel_ast::Module, Box<dyn std::error::Error>> {
+fn load_modules(file: &PathBuf) -> Result<Vec<ravel_ast::Module>, Box<dyn std::error::Error>> {
     let src = fs::read_to_string(file)?;
     let file_name = file.to_string_lossy().to_string();
-    Ok(ravel_parser::parse_module(&src, &file_name)?)
+    Ok(ravel_parser::parse_modules(&src, &file_name)?)
+}
+
+fn build_typed_ast_output(modules: &[ravel_ast::Module]) -> serde_json::Value {
+    if modules.len() == 1 {
+        return build_typed_ast_summary(&modules[0]);
+    }
+
+    let module_summaries: Vec<_> = modules.iter().map(build_typed_ast_summary).collect();
+    serde_json::json!({
+        "schema": "ravel.typed_ast_compile_unit_summary.v1",
+        "modules": module_summaries,
+    })
+}
+
+fn build_sv_trace_sidecar(modules: Vec<ravel_ast::Module>, source: String) -> serde_json::Value {
+    if modules.len() == 1 {
+        let canonical = ravel_ir::canonicalize(
+            modules
+                .into_iter()
+                .next()
+                .expect("parse_modules returned at least one module"),
+        );
+        let sv = ravel_emit_sv::emit_systemverilog(&canonical.module);
+        return sv_trace_sidecar_from_ranges(
+            source,
+            &canonical.trace_map,
+            vec![(0, canonical.trace_map.clone(), sv)],
+        );
+    }
+
+    let canonical = ravel_ir::canonicalize_compile_unit(modules);
+    let canonical_modules: Vec<_> = canonical
+        .modules
+        .iter()
+        .map(|module| module.module.clone())
+        .collect();
+    let mut segments = Vec::new();
+    let mut line_offset = 0usize;
+    for (index, module) in canonical.modules.iter().enumerate() {
+        let sv = ravel_emit_sv::emit_systemverilog_module_in_compile_unit(
+            &module.module,
+            &canonical_modules,
+        );
+        segments.push((line_offset, module.trace_map.clone(), sv.clone()));
+        line_offset += sv.lines().count();
+        if index + 1 != canonical.modules.len() {
+            line_offset += 1;
+        }
+    }
+
+    sv_trace_sidecar_from_ranges(source, &canonical.trace_map, segments)
+}
+
+fn sv_trace_sidecar_from_ranges(
+    source: String,
+    trace_map: &ravel_ir::TraceMap,
+    sv_segments: Vec<(usize, ravel_ir::TraceMap, String)>,
+) -> serde_json::Value {
+    let mut ranges_by_id: HashMap<u64, ravel_emit_sv::SvLineRange> = HashMap::new();
+    for (offset, segment_trace_map, sv) in sv_segments {
+        for mut range in ravel_emit_sv::compute_sv_line_ranges(&sv, &segment_trace_map) {
+            range.sv_line_start += offset;
+            range.sv_line_end += offset;
+            ranges_by_id.insert(range.intent_id, range);
+        }
+    }
+
+    let entries: Vec<_> = trace_map
+        .entries
+        .values()
+        .map(|e| {
+            let mut entry = serde_json::json!({
+                "intent_id": e.id.0,
+                "kind": format!("{:?}", e.kind),
+                "source_file": e.span.file,
+                "source_line": e.span.line,
+                "name": e.name,
+            });
+            if let Some(r) = ranges_by_id.get(&e.id.0) {
+                entry["sv_line_start"] = serde_json::json!(r.sv_line_start);
+                entry["sv_line_end"] = serde_json::json!(r.sv_line_end);
+                entry["sv_text_hash"] = serde_json::json!(r.sv_text_hash);
+            }
+            entry
+        })
+        .collect();
+
+    serde_json::json!({
+        "schema": "ravel.sv_trace.v1",
+        "source": source,
+        "entries": entries,
+    })
 }
 
 /// Build a typed expression summary for the typed-ast-json command.

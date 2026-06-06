@@ -34,6 +34,7 @@ pub enum IntentKind {
     MemoryWrite,
     MemoryRead,
     MatchArm,
+    Instance,
 }
 
 /// One entry in the source-to-RTL trace map.
@@ -97,6 +98,14 @@ pub struct CanonicalModule {
     pub next_id: u64,
 }
 
+/// Canonicalized compile unit with globally unique intent IDs across modules.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CanonicalCompileUnit {
+    pub modules: Vec<CanonicalModule>,
+    pub trace_map: TraceMap,
+    pub next_id: u64,
+}
+
 // ── IdAllocator ────────────────────────────────────────────────────────────
 
 struct IdAllocator {
@@ -105,9 +114,9 @@ struct IdAllocator {
 }
 
 impl IdAllocator {
-    fn new() -> Self {
+    fn new_at(next: u64) -> Self {
         Self {
-            next: 0,
+            next,
             trace_map: TraceMap::new(),
         }
     }
@@ -156,7 +165,33 @@ impl IdAllocator {
 /// Canonicalize a parsed module: assign intent IDs, build the trace map,
 /// and run desugaring passes.
 pub fn canonicalize(module: Module) -> CanonicalModule {
-    let mut alloc = IdAllocator::new();
+    canonicalize_with_start(module, 0)
+}
+
+/// Canonicalize all modules in a compile unit with one monotonic ID space.
+pub fn canonicalize_compile_unit(modules: Vec<Module>) -> CanonicalCompileUnit {
+    let mut next_id = 0;
+    let mut trace_map = TraceMap::new();
+    let mut canonical_modules = Vec::new();
+
+    for module in modules {
+        let canonical = canonicalize_with_start(module, next_id);
+        next_id = canonical.next_id;
+        trace_map
+            .entries
+            .extend(canonical.trace_map.entries.clone().into_iter());
+        canonical_modules.push(canonical);
+    }
+
+    CanonicalCompileUnit {
+        modules: canonical_modules,
+        trace_map,
+        next_id,
+    }
+}
+
+fn canonicalize_with_start(module: Module, start_id: u64) -> CanonicalModule {
+    let mut alloc = IdAllocator::new_at(start_id);
 
     // Assign IntentIds to every intent-bearing node.
     let _module_id = alloc.allocate(IntentKind::Module, module.name.clone(), module.span.clone());
@@ -198,6 +233,15 @@ pub fn canonicalize(module: Module) -> CanonicalModule {
                 "sync_mem depth={} read_latency={} ports={}",
                 memory.depth, memory.read_latency, memory.ports
             ),
+        );
+    }
+
+    for instance in &module.instances {
+        alloc.allocate_with_desc(
+            IntentKind::Instance,
+            instance.name.clone(),
+            instance.span.clone(),
+            format!("instance {}: {}", instance.name, instance.module),
         );
     }
 
@@ -943,7 +987,7 @@ mod tests {
 
     #[test]
     fn allocator_assigns_monotonic_ids() {
-        let mut alloc = IdAllocator::new();
+        let mut alloc = IdAllocator::new_at(0);
         let a = alloc.allocate(IntentKind::Port, "a", mk_span());
         let b = alloc.allocate(IntentKind::Port, "b", mk_span());
         assert_eq!(a, IntentId(0));
@@ -953,7 +997,7 @@ mod tests {
 
     #[test]
     fn trace_map_lookup_by_id() {
-        let mut alloc = IdAllocator::new();
+        let mut alloc = IdAllocator::new_at(0);
         let id = alloc.allocate(IntentKind::Reg, "counter", mk_span());
         let entry = alloc.trace_map.get(id).unwrap();
         assert_eq!(entry.kind, IntentKind::Reg);
@@ -962,7 +1006,7 @@ mod tests {
 
     #[test]
     fn trace_map_lookup_by_span() {
-        let mut alloc = IdAllocator::new();
+        let mut alloc = IdAllocator::new_at(0);
         let span = Span::line("test.rvl", 5);
         alloc.allocate(IntentKind::Port, "clk", span.clone());
         alloc.allocate(IntentKind::Port, "rst", span.clone());

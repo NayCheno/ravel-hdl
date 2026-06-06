@@ -347,6 +347,88 @@ module Top {
 }
 
 #[test]
+fn compile_unit_auxiliary_commands_accept_instances() {
+    let temp_dir = temp_dir("compile-unit-aux");
+    let source_path = temp_dir.join("instance_aux.rvl");
+    std::fs::write(
+        &source_path,
+        r#"module Stage {
+  input x: u8;
+  output y: u8;
+
+  drive y = x;
+}
+
+module Top {
+  input in_data: u8;
+  output out_data: u8;
+
+  instance stage0: Stage {
+    connect x = in_data;
+    connect y = out_data;
+  }
+}
+"#,
+    )
+    .expect("compile-unit fixture should be written");
+    let source = source_path.to_str().unwrap();
+
+    let ast = run("ravel", &["ast-json", source]);
+    assert_succeeded_with_empty_stderr(&ast);
+    let ast_json: Value = serde_json::from_slice(&ast.stdout).expect("ast-json should parse");
+    assert_eq!(ast_json["schema"], "ravel.ast_compile_unit.v1");
+    assert_eq!(ast_json["modules"].as_array().unwrap().len(), 2);
+    assert_eq!(ast_json["modules"][1]["instances"][0]["name"], "stage0");
+
+    let typed = run("ravel", &["typed-ast-json", source]);
+    assert_succeeded_with_empty_stderr(&typed);
+    let typed_json: Value =
+        serde_json::from_slice(&typed.stdout).expect("typed-ast-json should parse");
+    assert_eq!(
+        typed_json["schema"],
+        "ravel.typed_ast_compile_unit_summary.v1"
+    );
+    assert_eq!(typed_json["modules"].as_array().unwrap().len(), 2);
+
+    let formatted = run("ravel", &["format", source]);
+    assert_succeeded_with_empty_stderr(&formatted);
+    let formatted = stdout(&formatted);
+    assert!(formatted.contains("module Stage {"), "stdout:\n{formatted}");
+    assert!(formatted.contains("module Top {"), "stdout:\n{formatted}");
+    assert!(
+        formatted.contains("instance stage0: Stage"),
+        "stdout:\n{formatted}"
+    );
+
+    let trace = run("ravel", &["trace-json", source]);
+    assert_succeeded_with_empty_stderr(&trace);
+    let trace_json: Value = serde_json::from_slice(&trace.stdout).expect("trace-json should parse");
+    let entries = trace_json["entries"].as_object().unwrap();
+    let mut ids = std::collections::HashSet::new();
+    let mut saw_instance = false;
+    for entry in entries.values() {
+        ids.insert(entry["id"].as_u64().unwrap());
+        saw_instance |= entry["kind"].as_str() == Some("Instance");
+    }
+    assert_eq!(ids.len(), entries.len(), "intent ids should be unique");
+    assert!(saw_instance, "trace-json should include instance intent");
+
+    let sv_trace = run("ravel", &["sv-trace-json", source]);
+    assert_succeeded_with_empty_stderr(&sv_trace);
+    let sv_trace_json: Value =
+        serde_json::from_slice(&sv_trace.stdout).expect("sv-trace-json should parse");
+    let sv_entries = sv_trace_json["entries"].as_array().unwrap();
+    let instance = sv_entries
+        .iter()
+        .find(|entry| entry["kind"].as_str() == Some("Instance"))
+        .expect("sv-trace-json should include instance entry");
+    assert_eq!(instance["name"], "stage0");
+    assert!(instance["sv_line_start"].as_u64().is_some());
+
+    let _ = std::fs::remove_dir_all(temp_dir);
+}
+
+#[test]
 fn check_missing_drive_without_json_fails_without_output() {
     let missing_drive = workspace_path("examples/invalid/missing_drive.rvl");
     let output = run("ravel", &["check", missing_drive.to_str().unwrap()]);

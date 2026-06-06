@@ -1,5 +1,16 @@
 use ravel_ast::{Direction, Module, Type};
 
+pub fn format_modules(modules: &[Module]) -> String {
+    let mut out = String::new();
+    for (index, module) in modules.iter().enumerate() {
+        if index > 0 {
+            out.push('\n');
+        }
+        out.push_str(&format_module(module));
+    }
+    out
+}
+
 pub fn format_module(module: &Module) -> String {
     let mut out = String::new();
     let mut wrote_group = false;
@@ -413,13 +424,13 @@ mod tests {
     }
 
     fn assert_format_is_parseable_and_idempotent(source: &str, file: &str) {
-        let module = ravel_parser::parse_module(source, file)
+        let modules = ravel_parser::parse_modules(source, file)
             .unwrap_or_else(|err| panic!("{file} should parse before formatting: {err:?}"));
-        let formatted = format_module(&module);
-        let reparsed = ravel_parser::parse_module(&formatted, file)
+        let formatted = format_modules(&modules);
+        let reparsed = ravel_parser::parse_modules(&formatted, file)
             .unwrap_or_else(|err| panic!("formatted {file} should parse: {err:?}"));
 
-        assert_eq!(format_module(&reparsed), formatted);
+        assert_eq!(format_modules(&reparsed), formatted);
     }
 
     #[test]
@@ -427,12 +438,12 @@ mod tests {
         for path in current_gate_examples() {
             let source =
                 std::fs::read_to_string(workspace_path(&path)).expect("example should be readable");
-            let module = ravel_parser::parse_module(&source, &path)
+            let modules = ravel_parser::parse_modules(&source, &path)
                 .unwrap_or_else(|err| panic!("{path} should parse: {err:?}"));
             let expected = std::fs::read_to_string(format_golden_path_for(&path))
                 .expect("format golden should be readable");
 
-            assert_eq!(format_module(&module), expected, "{path}");
+            assert_eq!(format_modules(&modules), expected, "{path}");
         }
     }
 

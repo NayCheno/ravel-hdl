@@ -677,6 +677,12 @@ fn locate_intent_in_sv(lines: &[&str], entry: &ravel_ir::TraceEntry) -> Option<S
         IntentKind::Assertion => {
             find_line_containing_word(lines, "assert").map(|ln| single_line_range(id, ln, lines))
         }
+        IntentKind::Instance => find_instance_range(lines, name).map(|(start, end)| SvLineRange {
+            intent_id: id,
+            sv_line_start: start,
+            sv_line_end: end,
+            sv_text_hash: hash_lines(lines, start, end),
+        }),
         _ => None,
     }
 }
@@ -771,6 +777,17 @@ fn find_match_arm_end(lines: &[&str], start: usize) -> usize {
     lines.len()
 }
 
+fn find_instance_range(lines: &[&str], instance_name: &str) -> Option<(usize, usize)> {
+    let start = lines
+        .iter()
+        .position(|l| l.contains(instance_name) && l.contains('('))?;
+    let end = lines[start..]
+        .iter()
+        .position(|l| l.trim() == ");")
+        .map_or(start + 1, |offset| start + offset + 1);
+    Some((start + 1, end))
+}
+
 fn find_line_by_word(lines: &[&str], prefix: &str, word: &str) -> Option<usize> {
     lines
         .iter()
@@ -813,18 +830,22 @@ fn single_line_range(id: u64, line: usize, lines: &[&str]) -> SvLineRange {
     }
 }
 pub fn emit_systemverilog_compile_unit(modules: &[Module]) -> String {
-    let modules_by_name = modules
-        .iter()
-        .map(|module| (module.name.as_str(), module))
-        .collect::<HashMap<_, _>>();
     let mut out = String::new();
     for (index, module) in modules.iter().enumerate() {
         if index > 0 {
             out.push('\n');
         }
-        out.push_str(&emit_systemverilog_with_modules(module, &modules_by_name));
+        out.push_str(&emit_systemverilog_module_in_compile_unit(module, modules));
     }
     out
+}
+
+pub fn emit_systemverilog_module_in_compile_unit(module: &Module, modules: &[Module]) -> String {
+    let modules_by_name = modules
+        .iter()
+        .map(|module| (module.name.as_str(), module))
+        .collect::<HashMap<_, _>>();
+    emit_systemverilog_with_modules(module, &modules_by_name)
 }
 
 pub fn emit_systemverilog(module: &Module) -> String {
