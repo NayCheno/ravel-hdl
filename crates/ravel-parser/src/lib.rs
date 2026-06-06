@@ -1124,12 +1124,22 @@ pub fn parse_modules(src: &str, file: &str) -> Result<Vec<Module>, ParseError> {
         let line_no = idx + 1;
         let line = strip_comment(raw_line).trim().to_string();
 
+        if current
+            .as_ref()
+            .is_some_and(ModuleSourceSlice::can_start_next_module)
+            && parse_module_header(&line).is_some()
+        {
+            let slice = current.take().expect("slice was checked above");
+            modules.push(parse_module_legacy(&slice.to_source(), file)?);
+
+            let mut slice = ModuleSourceSlice::new(line_no);
+            slice.push(raw_line, &line);
+            current = Some(slice);
+            continue;
+        }
+
         if let Some(slice) = current.as_mut() {
             slice.push(raw_line, &line);
-            if slice.is_closed() {
-                let slice = current.take().expect("slice was checked above");
-                modules.push(parse_module_legacy(&slice.to_source(), file)?);
-            }
             continue;
         }
 
@@ -1139,11 +1149,7 @@ pub fn parse_modules(src: &str, file: &str) -> Result<Vec<Module>, ParseError> {
         if parse_module_header(&line).is_some() {
             let mut slice = ModuleSourceSlice::new(line_no);
             slice.push(raw_line, &line);
-            if slice.is_closed() {
-                modules.push(parse_module_legacy(&slice.to_source(), file)?);
-            } else {
-                current = Some(slice);
-            }
+            current = Some(slice);
             continue;
         }
         if let Some(error) = unsupported_enum_decl_error(&line, line_no) {
@@ -1153,7 +1159,7 @@ pub fn parse_modules(src: &str, file: &str) -> Result<Vec<Module>, ParseError> {
     }
 
     if let Some(slice) = current.take() {
-        parse_module_legacy(&slice.to_source(), file)?;
+        modules.push(parse_module_legacy(&slice.to_source(), file)?);
     }
 
     if modules.is_empty() {
@@ -1542,7 +1548,7 @@ impl<'a> ModuleSourceSlice<'a> {
         self.brace_depth += brace_delta(stripped_line);
     }
 
-    fn is_closed(&self) -> bool {
+    fn can_start_next_module(&self) -> bool {
         self.brace_depth <= 0
     }
 
@@ -2862,6 +2868,27 @@ module Second {
         assert_eq!(modules[1].name, "Second");
         assert_eq!(modules[1].span.line, 6);
         assert_eq!(modules[1].drives[0].span.line, 8);
+    }
+
+    #[test]
+    fn parse_modules_preserves_legacy_trailing_module_items() {
+        let modules = parse_modules(
+            r#"module WithTrailingAssert {
+  output y: u1;
+  drive y = 0;
+}
+
+assert y == 0;
+"#,
+            "trailing_assert.rvl",
+        )
+        .expect("trailing module items should preserve legacy parser behavior");
+
+        assert_eq!(modules.len(), 1);
+        assert_eq!(modules[0].name, "WithTrailingAssert");
+        assert_eq!(modules[0].assertions.len(), 1);
+        assert_eq!(modules[0].assertions[0].property, "y == 0");
+        assert_eq!(modules[0].assertions[0].span.line, 6);
     }
 
     #[test]

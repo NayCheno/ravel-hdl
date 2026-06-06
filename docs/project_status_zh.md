@@ -17,7 +17,7 @@ RavelHDL 是一门面向 LLM 辅助 RTL 生成的人类可审查硬件意图语�
 
 当前 seed compiler 已经能跑通 `examples/counter.rvl` 的最小端到端路径：
 
-- 解析单个 `module`。
+- parser API 与 `ravel check` 已支持一个文件中多个独立 top-level `module`，并逐个汇总 checker diagnostics；`emit-sv`、`format`、`trace-json`、`typed-ast-json` 等其他 CLI 子命令仍以单个 `module` 为输入。
 - 解析 `input` / `output` port、`reg ... reset ...`、`seq on rising(clk) reset rst { ... }`、`drive ... = ...;`。
 - 对重复符号、未驱动输出、非法 `:=` 目标、重复 seq assignment、clock/reset 类型、single clock/reset domain policy、RHS 未声明标识符和当前表达式小切片做基础检查。
 - 输出简单 SystemVerilog，包括 port declaration、register declaration、`always_ff` reset branch 和 continuous assign。
@@ -42,7 +42,7 @@ module-scope `enum` declaration 和 minimal enum-state sequential `match` / FSM 
 
 以下是设计目标或后续研究方向，不能作为当前已实现功能宣传：
 
-- 多模块、层次化实例化、完整参数系统。
+- 层次化实例化、compile-unit symbol table、跨 module stream 连接、多 module emission 和完整参数系统。
 - 用户可见的完整表达式语义、类型推导、位宽兼容检查、隐式/显式扩展规则。
 - full enum/state transition semantics、multi-line chained ternary expression、arbiter-scale FSM、expression-level memory read / full memory method-call surface；当前 enum comparison 仅覆盖 `==` / `!=` 的 same-enum variant/signal 小切片，memory method-call 仅覆盖 statement-level `.write` sugar。
 - 多级/可变深度 ready/valid pipeline scheduling、memory-backed/full FIFO、memory accumulator、expression-level memory read、QoR hints。

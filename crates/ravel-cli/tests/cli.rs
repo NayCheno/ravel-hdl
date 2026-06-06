@@ -237,6 +237,70 @@ fn check_missing_drive_json_reports_structured_diagnostic() {
 }
 
 #[test]
+fn check_accepts_multi_module_file() {
+    let temp_dir = temp_dir("multi-module-check");
+    let source_path = temp_dir.join("two_modules.rvl");
+    std::fs::write(
+        &source_path,
+        r#"module First {
+  output y: u1;
+
+  drive y = 0;
+}
+
+module Second {
+  output z: u1;
+
+  drive z = 1;
+}
+"#,
+    )
+    .expect("multi-module fixture should be written");
+
+    let output = run("ravel", &["check", source_path.to_str().unwrap()]);
+
+    assert_succeeded_with_empty_stderr(&output);
+    assert_eq!(stdout(&output), "ok\n");
+
+    let _ = std::fs::remove_dir_all(temp_dir);
+}
+
+#[test]
+fn check_json_reports_multi_module_checker_diagnostics() {
+    let temp_dir = temp_dir("multi-module-check-json");
+    let source_path = temp_dir.join("two_modules_with_error.rvl");
+    std::fs::write(
+        &source_path,
+        r#"module First {
+  output y: u1;
+
+  drive y = 0;
+}
+
+module Second {
+  output z: u1;
+}
+"#,
+    )
+    .expect("multi-module diagnostic fixture should be written");
+
+    let output = run("ravel", &["check", source_path.to_str().unwrap(), "--json"]);
+
+    assert_succeeded_with_empty_stderr(&output);
+    let payload: Value = serde_json::from_slice(&output.stdout).expect("stdout should be JSON");
+    assert_eq!(payload["ok"], false);
+    assert_eq!(payload["phase"], "check");
+    let diagnostics = payload["diagnostics"]
+        .as_array()
+        .expect("diagnostics should be an array");
+    assert_eq!(diagnostics.len(), 1);
+    assert_eq!(diagnostics[0]["code"], "RVL0201");
+    assert_eq!(diagnostics[0]["message"], "output `z` is not driven");
+
+    let _ = std::fs::remove_dir_all(temp_dir);
+}
+
+#[test]
 fn check_missing_drive_without_json_fails_without_output() {
     let missing_drive = workspace_path("examples/invalid/missing_drive.rvl");
     let output = run("ravel", &["check", missing_drive.to_str().unwrap()]);

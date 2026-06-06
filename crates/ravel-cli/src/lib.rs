@@ -55,15 +55,18 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         Command::Check { file, json } => {
             let src = fs::read_to_string(&file)?;
             let file_name = file.to_string_lossy().to_string();
-            let module = match ravel_parser::parse_module(&src, &file_name) {
-                Ok(module) => module,
+            let modules = match ravel_parser::parse_modules(&src, &file_name) {
+                Ok(modules) => modules,
                 Err(err) if json => {
                     print_check_json(false, "parse", vec![err.to_diagnostic(&file_name)])?;
                     return Ok(());
                 }
                 Err(err) => return Err(Box::new(err)),
             };
-            let diagnostics = ravel_check::check_module(&module);
+            let diagnostics = modules
+                .iter()
+                .flat_map(ravel_check::check_module)
+                .collect::<Vec<_>>();
             if json {
                 print_check_json(diagnostics.is_empty(), "check", diagnostics)?;
             } else if diagnostics.is_empty() {
