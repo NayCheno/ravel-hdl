@@ -22,7 +22,7 @@ schema 版本：`ravel.sv_trace.v1`。
 | Wire | `emit_systemverilog` | ✅ mapped | ready_valid_register_slice | 与 reg 相同的声明匹配 |
 | Memory | `emit_systemverilog` | ✅ mapped | fsm_memory_guarded, single_port_read | 匹配 `logic ... <name> [` 声明行 |
 | Enum | `emit_systemverilog` | ✅ mapped | fsm_memory_guarded, fsm_priority_arbiter_2, fsm_round_robin_arbiter_2 | 匹配 `localparam logic <EnumName>_` 行范围 |
-| Param | `emit_systemverilog` | ✅ mapped | sync_fifo, fifo_wrapper | 匹配 module-local `localparam logic ... <name> =` 行 |
+| Param | `emit_systemverilog` | ✅ mapped | sync_fifo, param_fifo_depth, fifo_wrapper | 匹配 module-local `localparam logic ... <name> =` 行 |
 | Drive | `emit_systemverilog` | ✅ mapped | counter, fsm_memory_guarded, fsm_priority_arbiter_2, fsm_round_robin_arbiter_2, single_port_read | 匹配 `assign <target> =` 行；当 drive target 名称含重命名（例如 stream flattening）时可能未能映射 |
 | CombBlock | `emit_systemverilog` | ✅ mapped | ready_valid_register_slice | 匹配 `always_comb begin` 至 `end` 的完整块 |
 | CombAssign | `emit_systemverilog` | ✅ mapped | ready_valid_register_slice | 匹配 `comb_assign_<wire>` → `<wire> =` 行 |

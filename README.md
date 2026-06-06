@@ -122,6 +122,10 @@ explicit registers and seq block; it is not a `pipeline` sugar syntax gate.
 `examples/sync_fifo.rvl` covers a depth-4 memory-backed sync FIFO using a
 prior-param `BASE_DEPTH -> DEPTH` dependency, dual-port sync memory, explicit
 read target register, and ternary-based flow control; it is not a full FIFO gate.
+`examples/param_fifo_depth.rvl` covers the B4 compile-time parameterized FIFO
+depth slice using `DATA_W`, `BASE_DEPTH -> DEPTH`, `log2ceil`-derived address
+width, param vector widths, and dual-port sync memory; it is not runtime
+parameter override lowering or arbitrary-depth full FIFO support.
 `examples/two_module_counter_top.rvl` covers a C1 same-file hierarchy gate with
 one child counter instance, named port connections, and multi-module
 SystemVerilog emission.

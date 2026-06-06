@@ -15,10 +15,10 @@ counts must match `examples/status.json`.
   "commit_hash": "b706f92",
   "gate_count": {
     "phase0_mvp_gate": 1,
-    "limited_current_gate": 37,
+    "limited_current_gate": 38,
     "advanced_design_target": 0,
-    "current_total": 38,
-    "all_examples": 38
+    "current_total": 39,
+    "all_examples": 39
   },
   "known_exceptions": [
     {

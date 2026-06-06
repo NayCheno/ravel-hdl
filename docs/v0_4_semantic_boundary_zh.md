@@ -124,19 +124,19 @@ v0.4 中，同一 cycle 对同一地址的 read/write 冲突行为未定义：
 
 ## 3. FIFO
 
-### 3.1 固定深度 limited gate
+### 3.1 固定/编译期参数深度 limited gates
 
-v0.4 仅支持深度的固定值 `4` 的 memory-backed 同步 FIFO。不是参数化/任意深度 full FIFO。
+v0.4 仅支持编译期可求值为固定 numeric value 的 memory-backed 同步 FIFO。不是 runtime 参数化/任意深度 full FIFO。
 
 | 属性 | v0.4 约定 |
 |---|---|
-| 深度 | `DEPTH = 4`（固定 param，非用户可选） |
+| 深度 | `DEPTH = 4` 或经 prior param / `log2ceil` 派生后可在 parser 中求值的固定 numeric value（非用户可选 runtime parameter） |
 | 指针宽度 | `log2(DEPTH) = 2`（`u2`） |
 | 计数宽度 | `log2(DEPTH) + 1 = 3`（`u3`） |
 | 存储器 | `sync_mem<u32, depth=DEPTH, read_latency=1, ports=2>`（emitter 生成 param `localparam`，array range 仍使用 numeric depth） |
 | 实现模式 | 显式 `rptr` / `wptr` / `count` register + `sync_mem` |
 
-代表 gate：`examples/sync_fifo.rvl`。
+代表 gates：`examples/sync_fifo.rvl`、`examples/param_fifo_depth.rvl`。
 
 ### 3.2 full / empty 规则
 
@@ -261,8 +261,8 @@ v0.4 的 current gate 禁止依赖 raw RHS string fallback：
 
 | 工具 | 命令 | 产物 | 覆盖 |
 |---|---|---|---|
-| Icarus Verilog 12.0 | `iverilog --lint-only` | `build/evidence/iverilog.jsonl` | 32/33 gates（1 个 clocked SVA 例外） |
-| Verilator 5 | `verilator --lint-only` | `build/evidence/verilator.jsonl` | 32/33 gates（1 个 case-default 警告例外） |
+| Icarus Verilog 12.0 | `iverilog --lint-only` | `build/evidence/iverilog.jsonl` | 历史 v0.4 baseline 为 32/33 gates（1 个 clocked SVA 例外）；后续 current-gate additions 由 `make evidence` 按 `examples/status.json` 重算 |
+| Verilator 5 | `verilator --lint-only` | `build/evidence/verilator.jsonl` | 历史 v0.4 baseline 为 32/33 gates（1 个 case-default 警告例外）；后续 current-gate additions 由 `make evidence` 按 `examples/status.json` 重算 |
 
 lint 证据收集命令：
 
@@ -305,7 +305,7 @@ sim evidence 的初始目标：
 
 ### 7.1 ready/valid + sync memory（FIFO）
 
-`sync_fifo.rvl` 是 ready/valid + sync memory 的唯一互操作 gate：
+`sync_fifo.rvl` 和 `param_fifo_depth.rvl` 是 ready/valid + sync memory 的互操作 gates：
 
 - 输入 ready 组合驱动（基于 count）。
 - 输出 valid 组合驱动（基于 count）。
@@ -341,7 +341,7 @@ sim evidence 的初始目标：
 
 ### 8.2 FIFO 与 Pipeline
 
-- FIFO 固定 `DEPTH = 4`，源码使用 param，但不是用户可选的任意深度 full FIFO。
+- FIFO depth 只支持编译期求值到 numeric depth，源码可使用 param，但不是用户可选的 runtime arbitrary-depth full FIFO。
 - Pipeline 单级 only，无 `pipeline { }` 语法糖。
 - 无 automatic stage scheduling 或 retiming。
 

@@ -106,6 +106,8 @@ cargo run -p ravel-cli -- check examples/ready_valid_fifo4_register_seed.rvl
 cargo run -p ravel-cli -- emit-sv examples/ready_valid_fifo4_register_seed.rvl
 cargo run -p ravel-cli -- check examples/sync_fifo.rvl
 cargo run -p ravel-cli -- emit-sv examples/sync_fifo.rvl
+cargo run -p ravel-cli -- check examples/param_fifo_depth.rvl
+cargo run -p ravel-cli -- emit-sv examples/param_fifo_depth.rvl
 cargo run -p ravel-cli -- check examples/ready_valid_pipeline.rvl
 cargo run -p ravel-cli -- emit-sv examples/ready_valid_pipeline.rvl
 cargo run -p ravel-cli -- check examples/two_module_counter_top.rvl
@@ -234,7 +236,8 @@ buffer gate in `examples/ready_valid_fifo4_register_seed.rvl`, a limited seq `wh
 `examples/fsm_round_robin_arbiter_2.rvl`, a latency-aware memory accumulator FSM gate in
 `examples/memory_accumulator.rvl`, a 3-cycle FSM memory accumulator seed gate in
 `examples/memory_accumulator_seed.rvl`, a single-stage ready/valid pipeline gate in
-`examples/ready_valid_pipeline.rvl`, and a fixed-depth memory-backed sync FIFO gate in
-`examples/sync_fifo.rvl`. Full/arbitrary-depth FIFO, multi-stage pipeline,
+`examples/ready_valid_pipeline.rvl`, a fixed-depth memory-backed sync FIFO gate in
+`examples/sync_fifo.rvl`, and a compile-time parameterized FIFO-depth gate in
+`examples/param_fifo_depth.rvl`. Full/arbitrary-depth FIFO, multi-stage pipeline,
 expression-level memory-read accumulator scheduling, and generic arbiter-scale FSM examples
 remain language-design targets.

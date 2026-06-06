@@ -41,6 +41,7 @@ tests/golden/ast_memory_accumulator.json
 tests/golden/ast_memory_accumulator_seed.json
 tests/golden/ast_ready_valid_fifo4_register_seed.json
 tests/golden/ast_sync_fifo.json
+tests/golden/ast_param_fifo_depth.json
 tests/golden/ast_ready_valid_pipeline.json
 tests/golden/ast_two_module_counter_top.json
 tests/golden/ast_rv_pipeline_two_stage_by_instance.json

@@ -48,6 +48,7 @@
 | 示例 | 说明 |
 |---|---|
 | `examples/sync_fifo.rvl` | **limited current gate**：固定深度 memory-backed 同步 FIFO，depth=4，two-port sync_mem，显式 rptr/wptr/count。非任意深度 full FIFO。 |
+| `examples/param_fifo_depth.rvl` | **limited current gate**：compile-time parameterized FIFO depth slice，使用 `DATA_W`、`BASE_DEPTH -> DEPTH`、`log2ceil` 派生地址宽度、param vector width 和 two-port sync_mem。非 runtime parameter override 或任意深度 full FIFO。 |
 | `examples/ready_valid_pipeline.rvl` | **limited current gate**：单级 ready/valid pipeline，显式寄存器和 backpressure hold。非多级/可变深度流水线。 |
 
 #### C1 多模块与实例化（有限门控）
@@ -111,7 +112,7 @@
 
 **当前没有顶层示例保持为 `advanced_design_target` 状态。**
 
-注意：`memory_accumulator.rvl`（D4 latency-aware FSM accumulator）、`sync_fifo.rvl`（固定深度 memory-backed FIFO）、`ready_valid_pipeline.rvl`（单级 pipeline）和 `fsm_arbiter.rvl`（2-request canonical priority arbiter FSM）已升级为 limited current gate（见 §1.2）。完整任意深度 full FIFO、多级 full pipeline、expression-level memory-read accumulator scheduling 与 generic N-request arbiter 仍是未来目标。
+注意：`memory_accumulator.rvl`（D4 latency-aware FSM accumulator）、`sync_fifo.rvl`（固定深度 memory-backed FIFO）、`param_fifo_depth.rvl`（compile-time parameterized FIFO depth slice）、`ready_valid_pipeline.rvl`（单级 pipeline）和 `fsm_arbiter.rvl`（2-request canonical priority arbiter FSM）已升级/补齐为 limited current gate（见 §1.2）。完整任意深度 full FIFO、多级 full pipeline、expression-level memory-read accumulator scheduling 与 generic N-request arbiter 仍是未来目标。
 ---
 
 ## 3. 追踪产物（Trace Artifacts）
@@ -252,7 +253,7 @@ uv run python scripts/llm_repair_loop.py --repair --replay <jsonl> --rounds 3
 
 ### 6.1 FIFO 与 Pipeline
 
-- **有限固定深度 FIFO 已支持**：`sync_fifo.rvl` 是 limited current gate，depth=4，two-port sync_mem。完整任意深度 full FIFO（参数化深度、expression-level memory read）仍是未来目标。
+- **有限固定深度 FIFO 已支持**：`sync_fifo.rvl` 和 `param_fifo_depth.rvl` 是 limited current gates，均使用 compile-time numeric depth 和 two-port sync_mem。完整任意深度 full FIFO（runtime parameter override、expression-level memory read）仍是未来目标。
 - **有限单级 pipeline 已支持**：`ready_valid_pipeline.rvl` 是 limited current gate，单级显式寄存器和 backpressure hold。多级/可变深度 full pipeline、pipeline stage scheduling、retiming 仍是未来目标。
 - `ready_valid_register_slice.rvl` 是显式单寄存器 slice，不代表 FIFO 语义或 memory-backed 队列。`ready_valid_two_slot_buffer.rvl` 是显式双寄存器 buffer，不代表多条目 FIFO。
 - 后续 FIFO 设计需要分别实现 arbitrary-depth FIFO、expression-level memory read latency 和 full FIFO review。

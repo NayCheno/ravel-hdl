@@ -85,6 +85,8 @@ validate: fmt test lint
 	cargo run -p ravel-cli -- emit-sv examples/ready_valid_fifo4_register_seed.rvl
 	cargo run -p ravel-cli -- check examples/sync_fifo.rvl
 	cargo run -p ravel-cli -- emit-sv examples/sync_fifo.rvl
+	cargo run -p ravel-cli -- check examples/param_fifo_depth.rvl
+	cargo run -p ravel-cli -- emit-sv examples/param_fifo_depth.rvl
 	cargo run -p ravel-cli -- check examples/ready_valid_pipeline.rvl
 	cargo run -p ravel-cli -- emit-sv examples/ready_valid_pipeline.rvl
 	cargo run -p ravel-cli -- check examples/two_module_counter_top.rvl

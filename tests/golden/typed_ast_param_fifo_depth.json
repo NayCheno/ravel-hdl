@@ -1,0 +1,197 @@
+{
+  "assertions": [],
+  "assignments": [
+    {
+      "assignment_policy": "exact",
+      "lhs": "count",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "u3",
+      "rhs": "count + (in.fire ? 1 : 0) - (out.fire ? 1 : 0)",
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Binary",
+        "signedness": "unsigned",
+        "type": "u3",
+        "width": 3
+      },
+      "rhs_expr_kind": "Binary",
+      "rhs_type": "u3"
+    },
+    {
+      "assignment_policy": "exact",
+      "lhs": "wptr",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "u2",
+      "rhs": "wptr + 1",
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Binary",
+        "signedness": "unsigned",
+        "type": "u2",
+        "width": 2
+      },
+      "rhs_expr_kind": "Binary",
+      "rhs_type": "u2"
+    },
+    {
+      "assignment_policy": "exact",
+      "lhs": "rptr",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "u2",
+      "rhs": "rptr + 1",
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Binary",
+        "signedness": "unsigned",
+        "type": "u2",
+        "width": 2
+      },
+      "rhs_expr_kind": "Binary",
+      "rhs_type": "u2"
+    }
+  ],
+  "conditions": [
+    {
+      "condition": "in.fire",
+      "condition_expr": {
+        "constant": null,
+        "kind": "FieldAccess",
+        "signedness": "unsigned",
+        "type": "bit",
+        "width": 1
+      },
+      "condition_expr_kind": "FieldAccess"
+    },
+    {
+      "condition": "out.fire",
+      "condition_expr": {
+        "constant": null,
+        "kind": "FieldAccess",
+        "signedness": "unsigned",
+        "type": "bit",
+        "width": 1
+      },
+      "condition_expr_kind": "FieldAccess"
+    }
+  ],
+  "drives": [
+    {
+      "assignment_policy": "exact",
+      "lhs": "in.ready",
+      "lhs_expr_kind": "FieldAccess",
+      "lhs_type": "bit",
+      "rhs": "count < DEPTH ? 1 : 0",
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ternary",
+        "signedness": "unsigned",
+        "type": "u1",
+        "width": 1
+      },
+      "rhs_expr_kind": "Ternary",
+      "rhs_type": "u1"
+    },
+    {
+      "assignment_policy": "exact",
+      "lhs": "out.valid",
+      "lhs_expr_kind": "FieldAccess",
+      "lhs_type": "bit",
+      "rhs": "count != 0 ? 1 : 0",
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ternary",
+        "signedness": "unsigned",
+        "type": "u1",
+        "width": 1
+      },
+      "rhs_expr_kind": "Ternary",
+      "rhs_type": "u1"
+    },
+    {
+      "assignment_policy": "exact",
+      "lhs": "out.data",
+      "lhs_expr_kind": "FieldAccess",
+      "lhs_type": "u32",
+      "rhs": "read_data_reg",
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "signedness": "unsigned",
+        "type": "u32",
+        "width": 32
+      },
+      "rhs_expr_kind": "Ident",
+      "rhs_type": "u32"
+    }
+  ],
+  "match_subjects": [],
+  "memory_reads": [],
+  "memory_writes": [
+    {
+      "addr": "wptr",
+      "addr_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "signedness": "unsigned",
+        "type": "u2",
+        "width": 2
+      },
+      "addr_expr_kind": "Ident",
+      "data": "in.data",
+      "data_expr": {
+        "constant": null,
+        "kind": "FieldAccess",
+        "signedness": "unsigned",
+        "type": "u32",
+        "width": 32
+      },
+      "data_expr_kind": "FieldAccess",
+      "mem": "data"
+    }
+  ],
+  "module": "ParamFifoDepth",
+  "param_dependencies": [
+    {
+      "const_value": 32,
+      "depends_on": [],
+      "name": "DATA_W",
+      "type": "u32",
+      "value": "32"
+    },
+    {
+      "const_value": 4,
+      "depends_on": [],
+      "name": "BASE_DEPTH",
+      "type": "u32",
+      "value": "4"
+    },
+    {
+      "const_value": 4,
+      "depends_on": [
+        "BASE_DEPTH"
+      ],
+      "name": "DEPTH",
+      "type": "u32",
+      "value": "BASE_DEPTH"
+    },
+    {
+      "const_value": 2,
+      "depends_on": [
+        "DEPTH"
+      ],
+      "name": "ADDR_W",
+      "type": "u32",
+      "value": "log2ceil(DEPTH)"
+    },
+    {
+      "const_value": 3,
+      "depends_on": [
+        "ADDR_W"
+      ],
+      "name": "COUNT_W",
+      "type": "u32",
+      "value": "ADDR_W + 1"
+    }
+  ],
+  "schema": "ravel.typed_ast_summary.v1"
+}

@@ -237,6 +237,12 @@
       "notes": "Fixed-depth memory-backed sync FIFO using explicit read target register and single-stage ready/valid; DEPTH=BASE_DEPTH via prior-param dependency, two-port sync_mem, no expression-level memory read or arbitrary-depth FIFO."
     },
     {
+      "path": "examples/param_fifo_depth.rvl",
+      "status": "limited_current_gate",
+      "validation_commands": ["check", "emit-sv"],
+      "notes": "B4 compile-time parameterized FIFO-depth gate using DATA_W, BASE_DEPTH->DEPTH, log2ceil-derived ADDR_W, COUNT_W=ADDR_W+1, param vector widths, and two-port sync_mem; no SV parameter override or arbitrary runtime FIFO depth."
+    },
+    {
       "path": "examples/two_module_counter_top.rvl",
       "status": "limited_current_gate",
       "validation_commands": [

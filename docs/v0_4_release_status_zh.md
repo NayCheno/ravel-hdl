@@ -8,7 +8,7 @@
 
 ## 1. 当前门控（Current Gates）
 
-`examples/` 下每个 `.rvl` 文件在 `status.json` 中标注为三种状态之一。当前门控总计 38 个（1 个 phase0_mvp_gate + 37 个 limited_current_gate），另有 0 个 advanced_design_target。
+`examples/` 下每个 `.rvl` 文件在 `status.json` 中标注为三种状态之一。当前门控总计 39 个（1 个 phase0_mvp_gate + 38 个 limited_current_gate），另有 0 个 advanced_design_target。
 
 ### 1.1 Phase 0 MVP Gate
 
@@ -48,9 +48,10 @@
 | 示例 | 说明 |
 |---|---|
 | `examples/sync_fifo.rvl` | **v0.4 新毕业**：固定深度 memory-backed 同步 FIFO，`BASE_DEPTH -> DEPTH` prior-param dependency，two-port sync_mem，显式 rptr/wptr/count。源码使用 `depth=DEPTH` 和 RHS param reference，但非任意深度 full FIFO。 |
+| `examples/param_fifo_depth.rvl` | **B4 新增 gate**：compile-time parameterized FIFO depth slice，使用 `DATA_W`、`BASE_DEPTH -> DEPTH`、`log2ceil` 派生 `ADDR_W`、`COUNT_W=ADDR_W+1`、param vector width 和 two-port sync_mem；非 SV parameter override 或任意深度 full FIFO。 |
 | `examples/ready_valid_pipeline.rvl` | **v0.4 新毕业**：单级 ready/valid pipeline，显式 valid/data 寄存器和 backpressure hold。非多级/可变深度流水线。 |
 
-> **注意**：以上两个示例在 v0.3 中为 `advanced_design_target`，v0.4 中已毕业为 `limited_current_gate`。毕业决策见 `docs/v0_4_gate_graduation_policy_zh.md`。
+> **注意**：`sync_fifo.rvl` 和 `ready_valid_pipeline.rvl` 在 v0.3 中为 `advanced_design_target`，v0.4 中已毕业为 `limited_current_gate`；`param_fifo_depth.rvl` 是 B4 后续补齐的参数化 FIFO-depth limited gate。毕业决策见 `docs/v0_4_gate_graduation_policy_zh.md`。
 
 #### C1 多模块与实例化（有限门控）
 
@@ -149,7 +150,7 @@ v0.4 毕业变化：
 - 实现模式：显式 `rptr`/`wptr`/`count` register + `sync_mem<u32, depth=DEPTH, read_latency=1, ports=2>`；emitter 为 module params 生成 `localparam`，但 memory array range 仍使用 AST 中已求值的 numeric depth。
 - full/empty 规则：`count == DEPTH` → full（`in.ready = 0`）；`count == 0` → empty（`out.valid = 0`）。
 - 同时 push/pop：`count` 不变，`wptr`/`rptr` 各自前进。
-- 代表 gate：`examples/sync_fifo.rvl`。
+- 代表 gates：`examples/sync_fifo.rvl`、`examples/param_fifo_depth.rvl`。
 
 ### 3.4 pipeline
 
@@ -199,13 +200,14 @@ ravel sv-trace-json <file.rvl>
 
 已知限制：stream 端口因 canonicalization 展开为多个单独信号而不产生单行 range；同一寄存器多次赋值只记录首次出现的 SeqAssign line range。
 
-### 4.3 v0.4 新增：sync_fifo 和 ready_valid_pipeline Trace 覆盖
+### 4.3 v0.4 新增：FIFO / pipeline Trace 覆盖
 
-v0.4 新增两个 graduated gate 的 trace 覆盖：
+v0.4/B4 新增 graduated gate 的 trace 覆盖：
 
 | Gate | trace-json | sv-trace-json | trace comments |
 |---|---|---|---|
 | `sync_fifo.rvl` | ✅ | ✅ | ✅ |
+| `param_fifo_depth.rvl` | ✅ | ✅ | ✅ |
 | `ready_valid_pipeline.rvl` | ✅ | ✅ | ✅ |
 
 ### 4.4 SV Trace Comments
@@ -230,7 +232,7 @@ ravel emit-sv --trace-comments <file.rvl>
 | `build/evidence/verilator.jsonl` | JSONL | — | Verilator `--lint-only` 逐 gate 结果 |
 | `build/evidence/summary.json` | JSON | `ravel.evidence.summary.v2` | lint + sim 摘要和 known exceptions |
 
-v0.4 lint 证据基线（33 gates）：
+历史 v0.4 lint 证据基线（33 gates，后续 current-gate additions 由 `make evidence` 按 `examples/status.json` 重算）：
 
 | 工具 | 通过/总数 | 已知例外 |
 |---|---|---|
@@ -392,7 +394,7 @@ uv run python scripts/llm_repair_loop.py --repair repair_task.json --max-iters 3
 
 ### 7.1 FIFO 与 Pipeline
 
-- **有限固定深度 FIFO 已支持**：`sync_fifo.rvl` 是 limited current gate，使用 `BASE_DEPTH -> DEPTH` prior-param dependency 和 two-port sync_mem。源码可引用该常量 param，但完整任意深度 full FIFO（可配置深度、expression-level memory read）仍是未来目标。
+- **有限固定深度 FIFO 已支持**：`sync_fifo.rvl` 是 limited current gate，使用 `BASE_DEPTH -> DEPTH` prior-param dependency 和 two-port sync_mem；`param_fifo_depth.rvl` 进一步锁定 compile-time FIFO depth / width dependency gate。源码可引用这些常量 param，但完整任意深度 full FIFO（runtime parameter override、expression-level memory read）仍是未来目标。
 - **有限单级 pipeline 已支持**：`ready_valid_pipeline.rvl` 是 limited current gate，单级显式寄存器和 backpressure hold。多级/可变深度 full pipeline、pipeline stage scheduling、retiming 仍是未来目标。
 - `ready_valid_register_slice.rvl` 是显式单寄存器 slice，不代表 FIFO 语义或 memory-backed 队列。`ready_valid_two_slot_buffer.rvl` 是显式双寄存器 buffer，不代表多条目 FIFO。`ready_valid_fifo4_register_seed.rvl` 是 4-deep register-based seed，不代表 memory-backed FIFO。
 - 后续 FIFO 设计需要分别实现 arbitrary-depth FIFO、expression-level memory read latency 和 full FIFO review。
@@ -412,7 +414,7 @@ uv run python scripts/llm_repair_loop.py --repair repair_task.json --max-iters 3
 ### 7.4 其他
 
 - **多模块 / 层次化实例化**：不支持。当前仅单 module 文件。
-- **完整参数系统**：`param` 目前只支持 decimal literal、此前声明 param reference、`+`/`-` 常量表达式和 `log2ceil` / `clog2` 单参 helper；支持 `sync_mem` 的 `depth=PARAM` 常量引用和 parsed RHS 中的 param 引用；SystemVerilog emitter 会生成 module-local `localparam` 并在 supported RHS 中引用它。不做 general constant folding、前向引用、SV `parameter` override lowering 或 symbolic memory depth ranges。
+- **完整参数系统**：`param` 目前只支持 decimal literal、此前声明 param reference、`+`/`-` 常量表达式和 `log2ceil` / `clog2` 单参 helper；支持 `sync_mem` 的 `depth=PARAM`、`uWIDTH` / `iWIDTH` vector width 和 parsed RHS 中的 param 引用；SystemVerilog emitter 会生成 module-local `localparam` 并在 supported RHS 中引用它。不做 general constant folding、前向引用、SV `parameter` override lowering 或 symbolic memory depth ranges。
 - **完整表达式语义**：无完整类型推导、位宽兼容检查、隐式/显式扩展规则。当前只覆盖 arithmetic / shift / bitwise 的保守 exact-match 小切片，不代表完整 SystemVerilog 表达式语义。
 - **Expression-level memory read**：`ram.read(addr)` 作为 RHS 表达式不支持，触发 `RVL0605`。仅支持 statement-level read 语法糖。
 - **Arbiter-scale FSM**：`fsm_arbiter.rvl` 仅覆盖 C3 有限 2-request canonical priority arbiter；N-request generic 仲裁器不在 Phase 0 范围内。
@@ -435,7 +437,7 @@ make validate           # fast local gate（fmt + test + clippy + check/emit-sv 
 1. `cargo fmt --all --check`
 2. `cargo test --workspace`
 3. `cargo clippy --workspace --all-targets -- -D warnings`
-4. 对所有 38 个 current gate 运行 `check` + `emit-sv`（含 v0.4 新毕业的 `sync_fifo.rvl`、`ready_valid_pipeline.rvl`、C3 `fsm_arbiter.rvl` 和 D4 `memory_accumulator.rvl`）
+4. 对所有 39 个 current gate 运行 `check` + `emit-sv`（含 v0.4 新毕业的 `sync_fifo.rvl`、`ready_valid_pipeline.rvl`、C3 `fsm_arbiter.rvl`、D4 `memory_accumulator.rvl` 和 B4 `param_fifo_depth.rvl`）
 5. 对 `counter.rvl` 额外运行 `ast-json`
 6. `uv lock --check`
 7. Python unittest discovery
@@ -557,11 +559,11 @@ cargo run -p ravel-cli -- emit-sv --trace-comments examples/counter.rvl
 | 产物 | 说明 |
 |---|---|
 | Source commit | `<git-commit-hash-placeholder>` |
-| `examples/*.rvl` (38 current gates) | RavelHDL 源文件 |
+| `examples/*.rvl` (39 current gates) | RavelHDL 源文件 |
 
 ### 9.2 Emitted SV
 
-对全部 38 个 current gate 的 `ravel emit-sv` 产物（`tests/golden/<name>.sv`），Golden 测试锁定输出契约。
+对全部 39 个 current gate 的 `ravel emit-sv` 产物（`tests/golden/<name>.sv`），Golden 测试锁定输出契约。
 
 ### 9.3 Golden JSON 文件
 
@@ -578,7 +580,7 @@ cargo run -p ravel-cli -- emit-sv --trace-comments examples/counter.rvl
 | `tests/golden/trace_<name>.json` | `ravel.trace_map.v1` | Intent-level trace map |
 | `tests/golden/sv_trace_<name>.json` | `ravel.sv_trace.v1` | SV line-range trace sidecar |
 
-v0.4 新增覆盖：`sync_fifo.rvl`、`ready_valid_pipeline.rvl` 和 `memory_accumulator.rvl`。
+v0.4 新增覆盖：`sync_fifo.rvl`、`param_fifo_depth.rvl`、`ready_valid_pipeline.rvl` 和 `memory_accumulator.rvl`。
 
 ### 9.5 Evidence JSONL
 
@@ -625,4 +627,4 @@ v0.4 新增覆盖：`sync_fifo.rvl`、`ready_valid_pipeline.rvl` 和 `memory_acc
 | 版本 | 日期 | 变更 |
 |---|---|---|
 | v0.3 | 2026-06-04 | 初始 release status，29 current gates，4 advanced targets |
-| v0.4 | 2026-06-05 | sync_fifo、ready_valid_pipeline、fsm_arbiter 和 memory_accumulator 毕业为 limited_current_gate（38 gates）；SV sim smoke evidence；artifact-check + release-check gate；evidence summary v2 schema；benchmark protocol v2；semantic boundary 文档 |
+| v0.4 | 2026-06-05 | sync_fifo、param_fifo_depth、ready_valid_pipeline、fsm_arbiter 和 memory_accumulator 毕业/补齐为 limited_current_gate（39 gates）；SV sim smoke evidence；artifact-check + release-check gate；evidence summary v2 schema；benchmark protocol v2；semantic boundary 文档 |

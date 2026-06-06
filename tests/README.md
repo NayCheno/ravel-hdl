@@ -85,6 +85,7 @@ Formatter golden inventory is checked path-by-path:
 `tests/golden/format_memory_accumulator_seed.rvl`,
 `tests/golden/format_ready_valid_fifo4_register_seed.rvl`,
 `tests/golden/format_sync_fifo.rvl`,
+`tests/golden/format_param_fifo_depth.rvl`,
 `tests/golden/format_ready_valid_pipeline.rvl`.
 `tests/golden/format_two_module_counter_top.rvl`,
 `tests/golden/format_rv_pipeline_two_stage_by_instance.rvl`, and
@@ -106,6 +107,7 @@ SV golden inventory is checked path-by-path:
 `tests/golden/memory_accumulator_seed.sv`,
 `tests/golden/ready_valid_fifo4_register_seed.sv`,
 `tests/golden/sync_fifo.sv`,
+`tests/golden/param_fifo_depth.sv`,
 `tests/golden/ready_valid_pipeline.sv`,
 `tests/golden/two_module_counter_top.sv`,
 `tests/golden/rv_pipeline_two_stage_by_instance.sv`, and
@@ -124,8 +126,9 @@ goldens; `scripts/check_current_gate_artifacts.py` verifies the inventory and
 rejects raw/null typed expression objects in current-gate typed AST summaries.
 `tests/python/test_example_status.py` also audits those typed AST goldens so
 current-gate assignment, drive, memory, and assertion property expression
-fields cannot silently fall back to `Raw`; it also checks the typed AST
-parameter dependency graph for the current `sync_fifo` param slice.
+fields cannot silently fall back to `Raw`; it also checks typed AST parameter
+dependency graphs for the current `sync_fifo` and `param_fifo_depth` param
+slices.
 
 Current `wire` / `comb` coverage proves only the limited seed surface: declared
 `assert` coverage proves parser/AST acceptance and limited SVA lowering for

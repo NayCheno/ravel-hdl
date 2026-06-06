@@ -514,6 +514,28 @@ class ExampleStatusTest(unittest.TestCase):
         self.assertEqual(params["DEPTH"]["depends_on"], ["BASE_DEPTH"])
         self.assertEqual(params["DEPTH"]["const_value"], 4)
 
+    def test_param_fifo_depth_typed_ast_records_param_dependency_graph(self) -> None:
+        golden = ROOT / typed_ast_json_golden_for("examples/param_fifo_depth.rvl")
+        payload = json.loads(golden.read_text(encoding="utf-8"))
+        summary = typed_ast_module_summaries(payload)[0]
+
+        params = {
+            item["name"]: item
+            for item in summary.get("param_dependencies", [])
+            if isinstance(item, dict)
+        }
+
+        self.assertEqual(params["DATA_W"]["depends_on"], [])
+        self.assertEqual(params["DATA_W"]["const_value"], 32)
+        self.assertEqual(params["BASE_DEPTH"]["depends_on"], [])
+        self.assertEqual(params["BASE_DEPTH"]["const_value"], 4)
+        self.assertEqual(params["DEPTH"]["depends_on"], ["BASE_DEPTH"])
+        self.assertEqual(params["DEPTH"]["const_value"], 4)
+        self.assertEqual(params["ADDR_W"]["depends_on"], ["DEPTH"])
+        self.assertEqual(params["ADDR_W"]["const_value"], 2)
+        self.assertEqual(params["COUNT_W"]["depends_on"], ["ADDR_W"])
+        self.assertEqual(params["COUNT_W"]["const_value"], 3)
+
 
 if __name__ == "__main__":
     unittest.main()

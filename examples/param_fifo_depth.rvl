@@ -1,0 +1,40 @@
+// Compile-time parameterized memory-backed FIFO depth gate.
+// Parameters are evaluated by the current limited constant slice.
+module ParamFifoDepth {
+  input clk: clock;
+  input rst: reset;
+
+  param DATA_W: u32 = 32;
+  param BASE_DEPTH: u32 = 4;
+  param DEPTH: u32 = BASE_DEPTH;
+  param ADDR_W: u32 = log2ceil(DEPTH);
+  param COUNT_W: u32 = ADDR_W + 1;
+
+  stream in: input ready_valid<uDATA_W>;
+  stream out: output ready_valid<uDATA_W>;
+
+  memory data: sync_mem<uDATA_W, depth=DEPTH, read_latency=1, ports=2>;
+  reg rptr: uADDR_W reset 0;
+  reg wptr: uADDR_W reset 0;
+  reg count: uCOUNT_W reset 0;
+  reg read_data_reg: uDATA_W reset 0;
+
+  drive in.ready = count < DEPTH ? 1 : 0;
+  drive out.valid = count != 0 ? 1 : 0;
+  drive out.data = read_data_reg;
+
+  seq on rising(clk) reset rst {
+    when in.fire {
+      data.write(wptr, in.data);
+      wptr := wptr + 1;
+    }
+
+    when out.fire {
+      rptr := rptr + 1;
+    }
+
+    count := count + (in.fire ? 1 : 0) - (out.fire ? 1 : 0);
+
+    read data[rptr] -> read_data_reg;
+  }
+}
