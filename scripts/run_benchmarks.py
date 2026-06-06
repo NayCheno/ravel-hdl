@@ -273,21 +273,39 @@ def _check_row(
     *,
     lint_tool: str | None = None,
     sim_tool: str | None = None,
+    seed: int = 0,
+    token_budget: int = 0,
 ) -> dict[str, object]:
+    t0 = time.monotonic()
     row = _base_row(task, schema)
     source_path = task.get("source_path", "").strip()
 
     if not source_path:
         row.update({"status": "todo", "source_path": ""})
         if schema == "v2":
-            row.update(_v2_stage_fields())
+            row.update(
+                _v2_stage_fields(
+                    seed=seed,
+                    token_budget=token_budget,
+                    wall_time_ms=int((time.monotonic() - t0) * 1000),
+                )
+            )
         return row
 
     full_path = ROOT / source_path
     if not full_path.exists():
         row.update({"status": "runner_failed", "source_path": source_path, "error": "file not found"})
         if schema == "v2":
-            row.update(_v2_stage_fields(parse_ok=False, check_ok=False, emit_ok=False))
+            row.update(
+                _v2_stage_fields(
+                    parse_ok=False,
+                    check_ok=False,
+                    emit_ok=False,
+                    seed=seed,
+                    token_budget=token_budget,
+                    wall_time_ms=int((time.monotonic() - t0) * 1000),
+                )
+            )
         return row
 
     payload = _ravel_check(source_path)
@@ -336,6 +354,9 @@ def _check_row(
                 sim_tool=sim_tool,
                 diagnostics_count=len(diagnostics),
                 repair_rounds=0,
+                seed=seed,
+                token_budget=token_budget,
+                wall_time_ms=int((time.monotonic() - t0) * 1000),
                 trace_available=trace_available,
             )
         )
@@ -351,8 +372,15 @@ def _v2_stage_fields(
     lint_tool: str | None = None,
     sim_ok: bool | None = None,
     sim_tool: str | None = None,
+    protocol_ok: bool | None = None,
+    formal_ok: bool | None = None,
+    synth_ok: bool | None = None,
     diagnostics_count: int = 0,
     repair_rounds: int = 0,
+    seed: int = 0,
+    token_budget: int = 0,
+    wall_time_ms: int | None = None,
+    model: str | None = None,
     trace_available: bool | None = None,
 ) -> dict[str, object]:
     return {
@@ -363,8 +391,16 @@ def _v2_stage_fields(
         "lint_tool": lint_tool,
         "sim_ok": sim_ok,
         "sim_tool": sim_tool,
+        "protocol_ok": protocol_ok,
+        "formal_ok": formal_ok,
+        "synth_ok": synth_ok,
         "diagnostics_count": diagnostics_count,
         "repair_rounds": repair_rounds,
+        "repair_iters": repair_rounds,
+        "token_budget": token_budget,
+        "wall_time_ms": wall_time_ms,
+        "model": model,
+        "seed": seed,
         "trace_available": trace_available,
     }
 
@@ -380,6 +416,8 @@ def _live_generate_and_check(
     lint_sv: bool = False,
     lint_tool: str = "verilator",
     schema: str = "v1",
+    seed: int = 0,
+    token_budget: int = 0,
  ) -> dict[str, object]:
     row = _base_row(task, schema)
     target = task.get("target", "ravel")
@@ -500,6 +538,10 @@ def _live_generate_and_check(
                     sim_tool=None,
                     diagnostics_count=len(diagnostic_codes),
                     repair_rounds=repair_iterations,
+                    seed=seed,
+                    token_budget=token_budget,
+                    wall_time_ms=elapsed_ms,
+                    model=config.model,
                     trace_available=_ravel_trace_available(source_path)
                     if target == "ravel" and check_ok
                     else None,
@@ -535,6 +577,10 @@ def _parse_args() -> argparse.Namespace:
                    help="Path to TOML provider config (default: RAVEL_LLM_* env vars)")
     p.add_argument("--repair-rounds", type=int, default=0,
                    help="Max repair iterations in live ravel mode")
+    p.add_argument("--seed", type=int, default=0,
+                   help="Experiment seed recorded in schema v2 rows")
+    p.add_argument("--token-budget", type=int, default=0,
+                   help="Token budget recorded in schema v2 rows")
     p.add_argument("--lint", choices=["verilator", "iverilog"], default=None,
                    help="Optional SV lint tool (requires tool on PATH)")
     p.add_argument("--sim", choices=["icarus"], default=None,
@@ -583,10 +629,22 @@ def main() -> None:
         rows = [_todo_row(t, args.schema) for t in tasks]
         if args.schema == "v2":
             for row in rows:
-                row.update(_v2_stage_fields())
+                row.update(
+                    _v2_stage_fields(
+                        seed=args.seed,
+                        token_budget=args.token_budget,
+                    )
+                )
     elif args.mode == "check":
         rows = [
-            _check_row(t, args.schema, lint_tool=args.lint, sim_tool=args.sim)
+            _check_row(
+                t,
+                args.schema,
+                lint_tool=args.lint,
+                sim_tool=args.sim,
+                seed=args.seed,
+                token_budget=args.token_budget,
+            )
             for t in tasks
         ]
     elif args.mode == "live":
@@ -601,6 +659,8 @@ def main() -> None:
                 lint_sv=args.lint is not None,
                 lint_tool=args.lint or "verilator",
                 schema=args.schema,
+                seed=args.seed,
+                token_budget=args.token_budget,
             )
             rows.append(row)
             line = json.dumps(row, sort_keys=True)

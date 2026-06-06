@@ -92,6 +92,10 @@ class RunBenchmarksTest(unittest.TestCase):
                     "check",
                     "--schema",
                     "v2",
+                    "--seed",
+                    "42",
+                    "--token-budget",
+                    "4096",
                 ],
                 cwd=ROOT,
                 text=True,
@@ -111,8 +115,16 @@ class RunBenchmarksTest(unittest.TestCase):
         self.assertEqual(counter["emit_ok"], True)
         self.assertEqual(counter["lint_ok"], None)
         self.assertEqual(counter["sim_ok"], None)
+        self.assertEqual(counter["protocol_ok"], None)
+        self.assertEqual(counter["formal_ok"], None)
+        self.assertEqual(counter["synth_ok"], None)
         self.assertEqual(counter["diagnostics_count"], 0)
         self.assertEqual(counter["repair_rounds"], 0)
+        self.assertEqual(counter["repair_iters"], 0)
+        self.assertEqual(counter["seed"], 42)
+        self.assertEqual(counter["token_budget"], 4096)
+        self.assertIsInstance(counter["wall_time_ms"], int)
+        self.assertEqual(counter["model"], None)
         self.assertEqual(counter["trace_available"], True)
 
         missing = by_id["missing"]
@@ -135,6 +147,8 @@ class RunBenchmarksTest(unittest.TestCase):
         self.assertIn("--target", proc.stdout)
         self.assertIn("--suite", proc.stdout)
         self.assertIn("--repair-rounds", proc.stdout)
+        self.assertIn("--seed", proc.stdout)
+        self.assertIn("--token-budget", proc.stdout)
         self.assertIn("--schema", proc.stdout)
         self.assertIn("--sim", proc.stdout)
 

@@ -83,6 +83,13 @@ Live rows add to the check-mode fields:
 | `sv_lint_ok` | boolean or null | if --lint | Did external SV linter accept the output? |
 | `sv_lint_tool` | string or null | if --lint | verilator / iverilog. |
 | `repair_iterations` | integer | yes | Number of repair rounds used. |
+| `repair_iters` | integer | v2 | Alias used by paper-table scripts for repair rounds used. |
+| `protocol_ok` | boolean or null | v2 | Did protocol monitor/evidence checks pass for this row, if run. |
+| `formal_ok` | boolean or null | v2 | Did bounded formal/formal-smoke checks pass for this row, if run. |
+| `synth_ok` | boolean or null | v2 | Did synthesis/QoR checks pass for this row, if run. |
+| `token_budget` | integer | v2 | Experiment token budget recorded by `--token-budget`. |
+| `wall_time_ms` | integer or null | v2 | Wall-clock time for local or live processing. |
+| `seed` | integer | v2 | Experiment seed recorded by `--seed`. |
 | `diagnostic_codes` | array | yes | From final check. |
 | `source_chars` | integer | yes | Generated source character count. |
 | `generated_lines` | integer | yes | Generated source line count. |
@@ -106,7 +113,8 @@ Live rows add to the check-mode fields:
 ## Analysis
 
 `scripts/analyze_results.py` prints a JSON summary: status counts, target
-breakdown, pass rates, and (for live rows) model statistics.
+breakdown, `pass_at_1_pct`, `pass_at_5_pct`, v2 stage counts, and (for live
+rows) model statistics.
 
 ## Suite Entry Points
 

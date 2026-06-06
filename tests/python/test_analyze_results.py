@@ -40,6 +40,71 @@ class AnalyzeResultsTest(unittest.TestCase):
         self.assertEqual(result["status_counts"]["todo"], 2)
         self.assertIn("failed", result["status_counts"])
         self.assertIn("unknown", result["status_counts"])
+        self.assertEqual(result["pass_at_1_pct"], 0.0)
+        self.assertEqual(result["pass_at_5_pct"], 0.0)
+
+    def test_emits_pass_at_and_stage_counts_for_v2_rows(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            results = Path(temp_dir) / "results.jsonl"
+            rows = [
+                {
+                    "schema": "ravel.benchmark.result.v2",
+                    "task_id": "counter",
+                    "status": "check_failed",
+                    "parse_ok": True,
+                    "check_ok": False,
+                    "emit_ok": False,
+                    "protocol_ok": None,
+                    "formal_ok": None,
+                    "synth_ok": None,
+                },
+                {
+                    "schema": "ravel.benchmark.result.v2",
+                    "task_id": "counter",
+                    "status": "check_pass",
+                    "parse_ok": True,
+                    "check_ok": True,
+                    "emit_ok": True,
+                    "protocol_ok": True,
+                    "formal_ok": True,
+                    "synth_ok": None,
+                },
+                {
+                    "schema": "ravel.benchmark.result.v2",
+                    "task_id": "fifo",
+                    "status": "check_pass",
+                    "parse_ok": True,
+                    "check_ok": True,
+                    "emit_ok": True,
+                    "protocol_ok": None,
+                    "formal_ok": None,
+                    "synth_ok": None,
+                },
+            ]
+            results.write_text(
+                "\n".join(json.dumps(row) for row in rows) + "\n",
+                encoding="utf-8",
+            )
+
+            proc = subprocess.run(
+                [sys.executable, str(SCRIPT), str(results)],
+                cwd=ROOT,
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=False,
+            )
+
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        result = json.loads(proc.stdout)
+        self.assertEqual(result["pass_at_1_pct"], 50.0)
+        self.assertEqual(result["pass_at_5_pct"], 100.0)
+        self.assertEqual(result["stage_counts"]["parse_ok"], 3)
+        self.assertEqual(result["stage_counts"]["check_ok"], 2)
+        self.assertEqual(result["stage_counts"]["emit_ok"], 2)
+        self.assertEqual(result["stage_counts"]["protocol_ok"], 1)
+        self.assertEqual(result["stage_counts"]["formal_ok"], 1)
+        self.assertEqual(result["stage_counts"]["synth_ok"], 0)
 
 if __name__ == "__main__":
     unittest.main()
