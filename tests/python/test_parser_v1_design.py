@@ -41,7 +41,7 @@ class ParserV1DesignDocTest(unittest.TestCase):
 
     def test_differential_and_migration_policy_are_locked(self) -> None:
         for token in (
-            "legacy_parser",
+            "parse_module_legacy",
             "Differential Parser Tests",
             "tests/golden/ast_*.json",
             "AST Schema Migration Policy",

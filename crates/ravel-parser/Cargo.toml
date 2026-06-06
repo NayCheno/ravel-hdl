@@ -9,3 +9,6 @@ ravel-ast = { path = "../ravel-ast" }
 ravel-diagnostics = { path = "../ravel-diagnostics" }
 ravel-span = { path = "../ravel-span" }
 thiserror.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

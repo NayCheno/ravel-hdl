@@ -47,6 +47,7 @@
     "crates/ravel-ir/src/lib.rs",
     "crates/ravel-parser/Cargo.toml",
     "crates/ravel-parser/src/lib.rs",
+    "crates/ravel-parser/tests/differential.rs",
     "crates/ravel-span/Cargo.toml",
     "crates/ravel-span/src/lib.rs",
     "docs/00_idea_plan_zh.md",
@@ -634,5 +635,5 @@
     "tests/sim/sync_fifo_tb.sv",
     "uv.lock"
   ],
-  "count": 633
+  "count": 634
 }

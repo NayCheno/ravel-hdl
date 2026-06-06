@@ -87,9 +87,9 @@ Parser v1 will be split into these internal layers:
    schema changes during the compatibility window.
 5. Diagnostic adapter: maps parser errors to stable `RVL000x` JSON codes.
 
-The existing parser is kept as `legacy_parser` during rollout. Public CLI
-behavior continues to call the compatibility parser until differential tests
-prove Parser v1 parity for current gates.
+The existing parser is kept as the `parse_module_legacy` compatibility path
+during rollout. Public CLI behavior continues to call the compatibility parser
+until differential tests prove Parser v1 parity for current gates.
 
 ## 6. Differential Parser Tests
 

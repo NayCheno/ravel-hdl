@@ -462,6 +462,10 @@ fn diagnostic_with_hint(
 }
 
 pub fn parse_module(src: &str, file: &str) -> Result<Module, ParseError> {
+    parse_module_legacy(src, file)
+}
+
+pub fn parse_module_legacy(src: &str, file: &str) -> Result<Module, ParseError> {
     let mut module: Option<Module> = None;
     let mut current_seq: Option<SeqBlock> = None;
     let mut current_match: Option<SeqMatch> = None;
