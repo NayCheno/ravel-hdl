@@ -37,6 +37,10 @@ REQUIRED_BUNDLE_ITEMS = {
     "build/evidence/summary.json",
     "build/evidence/sim_summary.json",
     "build/evidence/protocol_summary.json",
+    "build/evidence/formal_summary.json",
+    "build/paper/tables/",
+    "build/paper/figures/",
+    "build/release_artifacts/MANIFEST.json",
 }
 REQUIRED_V05_TOKENS = [
     "Parser v1 design freeze",
@@ -158,6 +162,9 @@ def check_record_metadata(record: dict[str, Any], errors: list[str]) -> None:
             "lint",
             "sim_smoke",
             "protocol_evidence",
+            "formal_smoke",
+            "paper_tables",
+            "artifact_bundle",
         ):
             if key not in evidence:
                 fail(f"evidence_summary missing {key}", errors)
@@ -170,7 +177,7 @@ def check_record_metadata(record: dict[str, Any], errors: list[str]) -> None:
         if missing_items:
             fail(f"artifact_bundle missing required items: {sorted(missing_items)}", errors)
         for item in bundle:
-            if item.startswith("build/evidence/"):
+            if item.startswith("build/"):
                 continue
             path = ROOT / item.rstrip("/")
             if not path.exists():
@@ -224,6 +231,9 @@ def check_makefile_hook(errors: list[str]) -> None:
         fail("release-check target must run scripts/check_release_consistency.py", errors)
     if "protocol-evidence" not in release_block:
         fail("release-check target must depend on protocol-evidence", errors)
+    for target in ("artifact:", "paper-tables:", "paper-figures:", "docker-artifact:"):
+        if target not in text:
+            fail(f"Makefile missing {target.rstrip(':')} target", errors)
 
 
 def main() -> int:

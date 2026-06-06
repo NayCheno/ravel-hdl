@@ -1,0 +1,139 @@
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+class PaperArtifactTest(unittest.TestCase):
+    def test_paper_table_and_figure_scripts_generate_summaries(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp = Path(temp_dir)
+            evidence = temp / "evidence"
+            evidence.mkdir()
+            (evidence / "formal_summary.json").write_text(
+                json.dumps(
+                    {
+                        "schema": "ravel.formal_smoke.summary.v1",
+                        "all_ok": True,
+                        "gate_count": 3,
+                        "property_count": 33,
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            tables_dir = temp / "tables"
+            figures_dir = temp / "figures"
+            table_proc = subprocess.run(
+                [
+                    sys.executable,
+                    "scripts/paper_tables.py",
+                    "--out-dir",
+                    str(tables_dir),
+                    "--evidence-dir",
+                    str(evidence),
+                ],
+                cwd=ROOT,
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=False,
+            )
+            figure_proc = subprocess.run(
+                [
+                    sys.executable,
+                    "scripts/paper_figures.py",
+                    "--out-dir",
+                    str(figures_dir),
+                ],
+                cwd=ROOT,
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=False,
+            )
+
+            self.assertEqual(table_proc.returncode, 0, table_proc.stderr)
+            self.assertEqual(figure_proc.returncode, 0, figure_proc.stderr)
+            table_summary = json.loads(
+                (tables_dir / "paper_tables_summary.json").read_text(encoding="utf-8")
+            )
+            figure_summary = json.loads(
+                (figures_dir / "paper_figures_summary.json").read_text(encoding="utf-8")
+            )
+
+        self.assertEqual(table_summary["schema"], "ravel.paper_tables.v1")
+        self.assertEqual(len(table_summary["tables"]), 2)
+        formal_rows = [
+            row
+            for row in table_summary["evidence"]
+            if row["artifact"].endswith("formal_summary.json")
+        ]
+        self.assertEqual(formal_rows[0]["status"], "present")
+        self.assertIn("property_count=33", formal_rows[0]["metric"])
+        self.assertEqual(figure_summary["schema"], "ravel.paper_figures.v1")
+        self.assertEqual(figure_summary["figures"][0]["format"], "mermaid")
+
+    def test_release_artifact_builder_writes_manifest(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp = Path(temp_dir)
+            evidence = temp / "evidence"
+            paper = temp / "paper"
+            output = temp / "artifact"
+            evidence.mkdir()
+            paper.mkdir()
+            (evidence / "formal_summary.json").write_text(
+                json.dumps({"schema": "ravel.formal_smoke.summary.v1", "all_ok": True}),
+                encoding="utf-8",
+            )
+            (paper / "table.md").write_text("| A | B |\n", encoding="utf-8")
+
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    "scripts/build_release_artifact.py",
+                    "--output-dir",
+                    str(output),
+                    "--evidence-dir",
+                    str(evidence),
+                    "--paper-dir",
+                    str(paper),
+                ],
+                cwd=ROOT,
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            manifest = json.loads((output / "MANIFEST.json").read_text(encoding="utf-8"))
+
+        self.assertEqual(manifest["schema"], "ravel.release_artifact_manifest.v1")
+        self.assertEqual(manifest["release"], "v0.4")
+        copied_paths = {entry["path"] for entry in manifest["entries"]}
+        self.assertIn(str((output / "examples" / "status.json").as_posix()), copied_paths)
+        self.assertIn(str((output / "build" / "paper").as_posix()), copied_paths)
+        self.assertIn("git_commit", manifest["tool_versions"])
+        self.assertIn("docker_base_image", manifest["tool_versions"])
+
+    def test_makefile_exposes_artifact_targets(self) -> None:
+        makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+        for target in (
+            "artifact:",
+            "docker-artifact:",
+            "paper-tables:",
+            "paper-figures:",
+        ):
+            self.assertIn(target, makefile)
+        self.assertIn("scripts/build_release_artifact.py", makefile)
+        self.assertIn("scripts/paper_tables.py", makefile)
+        self.assertIn("scripts/paper_figures.py", makefile)
+
+
+if __name__ == "__main__":
+    unittest.main()

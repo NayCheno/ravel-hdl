@@ -1,0 +1,177 @@
+#!/usr/bin/env python3
+"""Generate paper-facing Markdown tables from repository evidence.
+
+The output is intentionally simple: small Markdown tables plus a JSON summary
+that downstream paper scripts can consume without scraping prose.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from collections import Counter
+from pathlib import Path
+from typing import Any
+
+
+ROOT = Path(__file__).resolve().parents[1]
+STATUS_JSON = ROOT / "examples" / "status.json"
+DEFAULT_EVIDENCE_DIR = ROOT / "build" / "evidence"
+DEFAULT_OUT_DIR = ROOT / "build" / "paper" / "tables"
+
+EVIDENCE_FILES = [
+    "summary.json",
+    "sim_summary.json",
+    "protocol_summary.json",
+    "fifo_depth_summary.json",
+    "fifo_bounded_formal.json",
+    "arbiter_bounded_formal.json",
+    "protocol_fsm_bounded_formal.json",
+    "formal_summary.json",
+]
+
+
+def relative(path: Path) -> str:
+    try:
+        return path.resolve().relative_to(ROOT).as_posix()
+    except ValueError:
+        return path.as_posix()
+
+
+def load_json(path: Path) -> dict[str, Any] | None:
+    if not path.is_file():
+        return None
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def status_counts() -> Counter[str]:
+    payload = json.loads(STATUS_JSON.read_text(encoding="utf-8"))
+    return Counter(str(entry.get("status", "")) for entry in payload["examples"])
+
+
+def write_gate_status_table(out_dir: Path, counts: Counter[str]) -> dict[str, object]:
+    total_current = counts["phase0_mvp_gate"] + counts["limited_current_gate"]
+    rows = [
+        ("phase0_mvp_gate", counts["phase0_mvp_gate"]),
+        ("limited_current_gate", counts["limited_current_gate"]),
+        ("advanced_design_target", counts["advanced_design_target"]),
+        ("current_total", total_current),
+        ("all_examples", sum(counts.values())),
+    ]
+    path = out_dir / "gate_status.md"
+    lines = [
+        "# Gate Status",
+        "",
+        "| Metric | Count |",
+        "|---|---:|",
+        *[f"| `{name}` | {count} |" for name, count in rows],
+        "",
+    ]
+    path.write_text("\n".join(lines), encoding="utf-8")
+    return {
+        "path": relative(path),
+        "current_total": total_current,
+        "all_examples": sum(counts.values()),
+    }
+
+
+def summarize_evidence_file(evidence_dir: Path, name: str) -> dict[str, object]:
+    path = evidence_dir / name
+    payload = load_json(path)
+    if payload is None:
+        return {
+            "artifact": relative(path),
+            "status": "missing",
+            "schema": None,
+            "all_ok": None,
+            "metric": "",
+        }
+
+    metric_parts: list[str] = []
+    for key in (
+        "gate_count",
+        "current_gate_count",
+        "ready_valid_gate_count",
+        "property_count",
+        "mutant_fixture_count",
+        "monitor_case_count",
+    ):
+        value = payload.get(key)
+        if isinstance(value, (int, float, str)):
+            metric_parts.append(f"{key}={value}")
+    if "metrics" in payload and isinstance(payload["metrics"], dict):
+        metrics = payload["metrics"]
+        for key in ("mutant_detection_rate", "monitor_case_pass_rate"):
+            if key in metrics:
+                metric_parts.append(f"{key}={metrics[key]}")
+
+    return {
+        "artifact": relative(path),
+        "status": "present",
+        "schema": payload.get("schema"),
+        "all_ok": payload.get("all_ok"),
+        "metric": ", ".join(metric_parts),
+    }
+
+
+def write_evidence_table(out_dir: Path, evidence_rows: list[dict[str, object]]) -> dict[str, object]:
+    path = out_dir / "evidence_summary.md"
+    lines = [
+        "# Evidence Summary",
+        "",
+        "| Artifact | Status | Schema | all_ok | Metric |",
+        "|---|---|---|---|---|",
+    ]
+    for row in evidence_rows:
+        lines.append(
+            "| "
+            f"`{row['artifact']}` | "
+            f"{row['status']} | "
+            f"`{row['schema']}` | "
+            f"{row['all_ok']} | "
+            f"{row['metric']} |"
+        )
+    lines.append("")
+    path.write_text("\n".join(lines), encoding="utf-8")
+    return {"path": relative(path), "artifact_count": len(evidence_rows)}
+
+
+def build_tables(out_dir: Path, evidence_dir: Path) -> dict[str, object]:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    counts = status_counts()
+    evidence_rows = [
+        summarize_evidence_file(evidence_dir, name) for name in EVIDENCE_FILES
+    ]
+    gate_table = write_gate_status_table(out_dir, counts)
+    evidence_table = write_evidence_table(out_dir, evidence_rows)
+    payload = {
+        "schema": "ravel.paper_tables.v1",
+        "tables": [gate_table, evidence_table],
+        "evidence": evidence_rows,
+        "source": relative(STATUS_JSON),
+    }
+    summary_path = out_dir / "paper_tables_summary.json"
+    payload["summary"] = relative(summary_path)
+    summary_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    return payload
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Generate paper table artifacts")
+    parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
+    parser.add_argument("--evidence-dir", type=Path, default=DEFAULT_EVIDENCE_DIR)
+    return parser.parse_args()
+
+
+def main() -> None:
+    args = parse_args()
+    payload = build_tables(args.out_dir, args.evidence_dir)
+    print(
+        "Paper tables: "
+        f"{len(payload['tables'])} tables, "
+        f"summary {payload['summary']}"
+    )
+
+
+if __name__ == "__main__":
+    main()

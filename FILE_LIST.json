@@ -1,5 +1,5 @@
 {
-  "count": 765,
+  "count": 769,
   "files": [
     ".codex/skills/git-commit/SKILL.md",
     ".codex/skills/git-commit/agents/openai.yaml",
@@ -279,6 +279,7 @@
     "pyproject.toml",
     "scripts/analyze_results.py",
     "scripts/arbiter_bounded_formal.py",
+    "scripts/build_release_artifact.py",
     "scripts/check_current_gate_artifacts.py",
     "scripts/check_expression_support_matrix.py",
     "scripts/check_release_consistency.py",
@@ -286,6 +287,8 @@
     "scripts/fifo_depth_evidence.py",
     "scripts/formal_smoke_summary.py",
     "scripts/llm_repair_loop.py",
+    "scripts/paper_figures.py",
+    "scripts/paper_tables.py",
     "scripts/protocol_evidence.py",
     "scripts/protocol_fsm_bounded_formal.py",
     "scripts/render_example_status_tables.py",
@@ -746,6 +749,7 @@
     "tests/python/test_formal_smoke_summary.py",
     "tests/python/test_issue_backlog.py",
     "tests/python/test_llm_repair_loop.py",
+    "tests/python/test_paper_artifacts.py",
     "tests/python/test_parser_v1_design.py",
     "tests/python/test_project_manifest.py",
     "tests/python/test_project_status.py",

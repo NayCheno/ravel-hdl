@@ -485,7 +485,7 @@ make artifact-check     # artifact coverage check
 ### 8.4 完整发布门控
 
 ```bash
-make release-check      # full release gate（validate + artifact-check + protocol-evidence + evidence + sim-smoke + release consistency tests）
+make release-check      # full release gate（validate + artifact-check + protocol/formal/fifo evidence + evidence + sim-smoke + release consistency tests）
 ```
 
 `make release-check` 依次执行：
@@ -493,11 +493,23 @@ make release-check      # full release gate（validate + artifact-check + protoc
 1. `make validate`
 2. `make artifact-check`
 3. `make protocol-evidence`
-4. `make evidence`
-5. `make sim-smoke`
-6. Release status consistency tests（`test_release_status`、`test_example_status`、`test_project_status`、`test_validation_doc`）
+4. `make fifo-depth-evidence`
+5. `make formal-smoke`
+6. `make evidence`
+7. `make sim-smoke`
+8. Release status consistency tests（`test_release_status`、`test_example_status`、`test_project_status`、`test_validation_doc`）
 
-### 8.5 Docker 命令
+### 8.5 Paper / Artifact 输出
+
+```bash
+make paper-tables       # 生成 build/paper/tables/
+make paper-figures      # 生成 build/paper/figures/
+make artifact           # release-check + paper outputs + build/release_artifacts/MANIFEST.json
+```
+
+`make artifact` 会生成 paper-facing Markdown tables、Mermaid figure source 和 release artifact manifest。`build/release_artifacts/MANIFEST.json` 使用 `ravel.release_artifact_manifest.v1` schema，记录复制的 source truth files、docs snapshot、goldens、evidence summaries、paper outputs、commit hash 和工具版本。
+
+### 8.6 Docker 命令
 
 ```bash
 make docker-build
@@ -505,9 +517,10 @@ make docker-validate            # Docker-based validation
 make docker-evidence            # Docker-based lint evidence
 make docker-sim-smoke           # Docker-based simulation smoke
 make docker-release-check       # containerized release gate
+make docker-artifact            # containerized artifact bundle generation
 ```
 
-### 8.6 可选 SV Lint
+### 8.7 可选 SV Lint
 
 ```bash
 # 仅发射 SV
@@ -523,7 +536,7 @@ make sv-lint SV_LINT_ARGS="--lint verilator --jsonl build/sv_lint.jsonl"
 make docker-sv-lint SV_LINT_ARGS="--lint iverilog"
 ```
 
-### 8.7 Benchmark
+### 8.8 Benchmark
 
 ```bash
 # 占位模式

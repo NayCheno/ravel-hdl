@@ -1,0 +1,205 @@
+#!/usr/bin/env python3
+"""Build a reproducible release artifact directory.
+
+This script assembles source truth files, docs, checked goldens, evidence
+summaries, paper table/figure outputs, and a machine-readable manifest. It does
+not create an archive by itself; reviewers can inspect the directory directly.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_OUTPUT_DIR = ROOT / "build" / "release_artifacts"
+DEFAULT_EVIDENCE_DIR = ROOT / "build" / "evidence"
+DEFAULT_PAPER_DIR = ROOT / "build" / "paper"
+
+SOURCE_FILES = [
+    "README.md",
+    "TOOLCHAIN.md",
+    "VALIDATION.md",
+    "RELEASE.md",
+    "CHANGELOG.md",
+    "PROJECT_MANIFEST.json",
+    "FILE_LIST.json",
+    "examples/status.json",
+    "benchmarks/seed_tasks.csv",
+    "benchmarks/benchmark_plan.md",
+]
+SOURCE_DIRS = [
+    "docs",
+    "prompts",
+    "tests/golden",
+]
+EVIDENCE_FILES = [
+    "summary.json",
+    "sim_summary.json",
+    "protocol_summary.json",
+    "fifo_depth_summary.json",
+    "fifo_bounded_formal.json",
+    "arbiter_bounded_formal.json",
+    "protocol_fsm_bounded_formal.json",
+    "formal_summary.json",
+]
+
+
+def relative(path: Path) -> str:
+    try:
+        return path.resolve().relative_to(ROOT).as_posix()
+    except ValueError:
+        return path.as_posix()
+
+
+def run_version(command: list[str]) -> str:
+    try:
+        result = subprocess.run(
+            command,
+            cwd=ROOT,
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        return "unavailable"
+    text = (result.stdout or result.stderr).strip().splitlines()
+    return text[0] if text else "unavailable"
+
+
+def git_commit() -> str:
+    return run_version(["git", "rev-parse", "HEAD"])
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def file_count(path: Path) -> int:
+    return sum(1 for item in path.rglob("*") if item.is_file())
+
+
+def copy_file(src: Path, dst: Path) -> dict[str, object]:
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(src, dst)
+    return {
+        "source": relative(src),
+        "path": relative(dst),
+        "kind": "file",
+        "sha256": sha256_file(dst),
+        "bytes": dst.stat().st_size,
+    }
+
+
+def copy_dir(src: Path, dst: Path) -> dict[str, object]:
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(src, dst, dirs_exist_ok=True)
+    return {
+        "source": relative(src),
+        "path": relative(dst),
+        "kind": "directory",
+        "file_count": file_count(dst),
+    }
+
+
+def docker_base_image() -> str:
+    dockerfile = ROOT / "Dockerfile"
+    if not dockerfile.is_file():
+        return "unknown"
+    for line in dockerfile.read_text(encoding="utf-8").splitlines():
+        if line.startswith("FROM "):
+            return line.split(maxsplit=1)[1]
+    return "unknown"
+
+
+def tool_versions() -> dict[str, str | None]:
+    return {
+        "git_commit": git_commit(),
+        "rustc": run_version(["rustc", "--version"]),
+        "cargo": run_version(["cargo", "--version"]),
+        "python": run_version(["python", "--version"]),
+        "uv": run_version(["uv", "--version"]),
+        "docker": run_version(["docker", "--version"]),
+        "docker_base_image": docker_base_image(),
+        "docker_digest": os.environ.get("RAVEL_DOCKER_DIGEST") or None,
+    }
+
+
+def build_artifact(output_dir: Path, evidence_dir: Path, paper_dir: Path) -> dict[str, object]:
+    output_dir.mkdir(parents=True, exist_ok=True)
+    entries: list[dict[str, object]] = []
+    missing: list[str] = []
+
+    for rel in SOURCE_FILES:
+        src = ROOT / rel
+        if src.is_file():
+            entries.append(copy_file(src, output_dir / rel))
+        else:
+            missing.append(rel)
+
+    for rel in SOURCE_DIRS:
+        src = ROOT / rel
+        if src.is_dir():
+            entries.append(copy_dir(src, output_dir / rel))
+        else:
+            missing.append(rel)
+
+    evidence_out = output_dir / "build" / "evidence"
+    for name in EVIDENCE_FILES:
+        src = evidence_dir / name
+        if src.is_file():
+            entries.append(copy_file(src, evidence_out / name))
+        else:
+            missing.append(relative(src))
+
+    if paper_dir.is_dir():
+        entries.append(copy_dir(paper_dir, output_dir / "build" / "paper"))
+    else:
+        missing.append(relative(paper_dir))
+
+    manifest = {
+        "schema": "ravel.release_artifact_manifest.v1",
+        "release": "v0.4",
+        "source": "examples/status.json",
+        "tool_versions": tool_versions(),
+        "entries": entries,
+        "missing_optional_inputs": missing,
+    }
+    manifest_path = output_dir / "MANIFEST.json"
+    manifest["manifest"] = relative(manifest_path)
+    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    return manifest
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Build release artifact directory")
+    parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR)
+    parser.add_argument("--evidence-dir", type=Path, default=DEFAULT_EVIDENCE_DIR)
+    parser.add_argument("--paper-dir", type=Path, default=DEFAULT_PAPER_DIR)
+    return parser.parse_args()
+
+
+def main() -> None:
+    args = parse_args()
+    manifest = build_artifact(args.output_dir, args.evidence_dir, args.paper_dir)
+    print(
+        "Release artifact: "
+        f"{len(manifest['entries'])} copied items, "
+        f"{len(manifest['missing_optional_inputs'])} missing optional inputs, "
+        f"manifest {manifest['manifest']}"
+    )
+
+
+if __name__ == "__main__":
+    main()

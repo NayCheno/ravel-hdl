@@ -8,6 +8,8 @@ derived from `examples/status.json`; do not edit counts by hand without running
 
 - Added a machine-checkable release consistency gate for release records,
   artifact bundle contents, and Makefile wiring.
+- Added one-command paper table, figure-source, and release artifact bundle
+  generation targets with a machine-readable release manifest.
 
 ## v0.4 Artifact Baseline - 2026-06-05
 
@@ -18,10 +20,12 @@ derived from `examples/status.json`; do not edit counts by hand without running
 - Evidence summary: `make validate`, `make artifact-check`,
   `make release-check`, lint evidence in `build/evidence/summary.json`,
   simulation smoke evidence in `build/evidence/sim_summary.json`, and protocol
-  monitor skeleton evidence in `build/evidence/protocol_summary.json`.
+  monitor skeleton evidence in `build/evidence/protocol_summary.json`, plus
+  bounded formal-smoke evidence in `build/evidence/formal_summary.json`.
 - Known evidence exceptions:
   `examples/ready_valid_register_slice.rvl` for Icarus clocked SVA lint, and
   `examples/fsm_3state.rvl` for Verilator case-default lint.
 - Artifact bundle inputs: `examples/status.json`, `PROJECT_MANIFEST.json`,
   `tests/golden/`, `VALIDATION.md`, `RELEASE.md`, `CHANGELOG.md`, and evidence
-  summaries under `build/evidence/`.
+  summaries under `build/evidence/`; generated paper tables/figures and
+  `build/release_artifacts/MANIFEST.json` are produced by `make artifact`.
