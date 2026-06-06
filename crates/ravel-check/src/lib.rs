@@ -1491,6 +1491,9 @@ impl Checker {
 
     fn check_comb_blocks(&mut self, module: &Module) {
         let mut assigned = HashSet::<String>::new();
+        let mut comb_wire_deps = HashMap::<String, Vec<String>>::new();
+        let mut comb_wire_spans = HashMap::<String, Span>::new();
+        let mut comb_wire_order = Vec::<String>::new();
         for comb in &module.combs {
             for assign in &comb.assigns {
                 if self.report_unsupported_field_target(assign.lhs_target.as_ref(), &assign.span) {
@@ -1562,12 +1565,15 @@ impl Checker {
                     }
                 }
 
-                if is_wire_target
-                    && assign
-                        .rhs_expr
-                        .as_ref()
-                        .is_some_and(|expr| expr.identifier_refs().contains(&assign.lhs.as_str()))
-                {
+                let rhs_refs = assign
+                    .rhs_expr
+                    .as_ref()
+                    .map(Expr::identifier_refs)
+                    .unwrap_or_default();
+
+                let has_direct_self_dependency =
+                    is_wire_target && rhs_refs.contains(&assign.lhs.as_str());
+                if has_direct_self_dependency {
                     self.error(
                         "RVL0406",
                         format!("comb assignment to `{}` depends on itself", assign.lhs),
@@ -1578,14 +1584,62 @@ impl Checker {
                     );
                 }
 
-                if !assigned.insert(assign.lhs.clone()) {
+                let is_first_assignment = assigned.insert(assign.lhs.clone());
+                if !is_first_assignment {
                     self.error(
                         "RVL0405",
                         format!("wire `{}` is assigned more than once", assign.lhs),
                         Some(assign.span.clone()),
                     );
                 }
+
+                if is_wire_target && is_first_assignment && !has_direct_self_dependency {
+                    comb_wire_order.push(assign.lhs.clone());
+                    comb_wire_spans.insert(assign.lhs.clone(), assign.span.clone());
+                    comb_wire_deps.insert(
+                        assign.lhs.clone(),
+                        rhs_refs.into_iter().map(str::to_string).collect(),
+                    );
+                }
             }
+        }
+        self.check_comb_dependency_cycles(&comb_wire_deps, &comb_wire_spans, &comb_wire_order);
+    }
+
+    fn check_comb_dependency_cycles(
+        &mut self,
+        graph: &HashMap<String, Vec<String>>,
+        spans: &HashMap<String, Span>,
+        order: &[String],
+    ) {
+        let mut reported = HashSet::<String>::new();
+        for target in order {
+            if reported.contains(target) {
+                continue;
+            }
+
+            let mut seen = HashSet::<String>::from([target.clone()]);
+            let mut path = vec![target.clone()];
+            let Some(cycle_path) =
+                comb_cycle_path_to_start(target, target, graph, &mut seen, &mut path)
+            else {
+                continue;
+            };
+
+            for node in &cycle_path {
+                reported.insert(node.clone());
+            }
+
+            self.error(
+                "RVL0406",
+                format!(
+                    "comb assignment to `{target}` participates in a combinational dependency cycle"
+                ),
+                spans.get(target).cloned(),
+            )
+            .with_hint(
+                "Break the combinational cycle by using a separate input/wire or a registered `seq` update.",
+            );
         }
     }
 
@@ -4101,6 +4155,33 @@ fn ready_cycle_label(cycle: &[String]) -> String {
     labels.join(" -> ")
 }
 
+fn comb_cycle_path_to_start(
+    start: &str,
+    node: &str,
+    graph: &HashMap<String, Vec<String>>,
+    seen: &mut HashSet<String>,
+    path: &mut Vec<String>,
+) -> Option<Vec<String>> {
+    for dependency in graph.get(node).into_iter().flatten() {
+        if !graph.contains_key(dependency) {
+            continue;
+        }
+        if dependency.as_str() == start {
+            let mut cycle = path.clone();
+            cycle.push(dependency.clone());
+            return Some(cycle);
+        }
+        if seen.insert(dependency.clone()) {
+            path.push(dependency.clone());
+            if let Some(cycle) = comb_cycle_path_to_start(start, dependency, graph, seen, path) {
+                return Some(cycle);
+            }
+            path.pop();
+        }
+    }
+    None
+}
+
 fn method_call_label(receiver: &Expr, method: &str) -> String {
     match receiver {
         Expr::Ident(name) => format!("{name}.{method}"),
@@ -6179,6 +6260,41 @@ module CombSelfDependency {
         assert_eq!(
             diagnostic.message,
             "comb assignment to `tmp` depends on itself"
+        );
+        assert_eq!(
+            diagnostic.hint.as_deref(),
+            Some(
+                "Break the combinational cycle by using a separate input/wire or a registered `seq` update."
+            )
+        );
+    }
+
+    #[test]
+    fn reports_comb_indirect_dependency_cycle() {
+        let diagnostics = diagnostics_for(
+            r#"
+module CombIndirectDependencyCycle {
+  output y: u8;
+  wire a: u8;
+  wire b: u8;
+
+  comb {
+    a = b + 1;
+    b = a + 1;
+  }
+
+  drive y = a;
+}
+"#,
+        );
+
+        let diagnostic = diagnostics
+            .iter()
+            .find(|diagnostic| diagnostic.code == "RVL0406")
+            .expect("RVL0406 should be reported");
+        assert_eq!(
+            diagnostic.message,
+            "comb assignment to `a` participates in a combinational dependency cycle"
         );
         assert_eq!(
             diagnostic.hint.as_deref(),

@@ -1,0 +1,12 @@
+module CombIndirectDependencyCycle {
+  output y: u8;
+  wire a: u8;
+  wire b: u8;
+
+  comb {
+    a = b + 1;
+    b = a + 1;
+  }
+
+  drive y = a;
+}

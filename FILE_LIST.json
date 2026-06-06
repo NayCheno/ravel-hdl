@@ -1,6 +1,6 @@
 {
   "schema": "ravel.file_list.v1",
-  "count": 695,
+  "count": 697,
   "files": [
     ".codex/skills/git-commit/SKILL.md",
     ".codex/skills/git-commit/agents/openai.yaml",
@@ -146,6 +146,7 @@
     "examples/invalid/boolean_result_assignment_mismatch.rvl",
     "examples/invalid/boolean_unary_operand_mismatch.rvl",
     "examples/invalid/comb_duplicate_wire_target.rvl",
+    "examples/invalid/comb_indirect_dependency_cycle.rvl",
     "examples/invalid/comb_input_target.rvl",
     "examples/invalid/comb_multi_driver.rvl",
     "examples/invalid/comb_output_target.rvl",
@@ -353,6 +354,7 @@
     "tests/golden/check_boolean_result_assignment_mismatch.json",
     "tests/golden/check_boolean_unary_operand_mismatch.json",
     "tests/golden/check_comb_duplicate_wire_target.json",
+    "tests/golden/check_comb_indirect_dependency_cycle.json",
     "tests/golden/check_comb_input_target.json",
     "tests/golden/check_comb_multi_driver.json",
     "tests/golden/check_comb_output_target.json",

@@ -343,6 +343,10 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_comb_self_dependency.json"),
         ),
         (
+            "examples/invalid/comb_indirect_dependency_cycle.rvl",
+            include_str!("../../../tests/golden/check_comb_indirect_dependency_cycle.json"),
+        ),
+        (
             "examples/invalid/undeclared_rhs_symbol.rvl",
             include_str!("../../../tests/golden/check_undeclared_rhs_symbol.json"),
         ),
@@ -1039,6 +1043,15 @@ fn comb_target_diagnostics_json_preserve_assignment_spans_and_hints() {
                 "Break the combinational cycle by using a separate input/wire or a registered `seq` update.",
             ),
             6,
+        ),
+        (
+            "examples/invalid/comb_indirect_dependency_cycle.rvl",
+            "RVL0406",
+            "comb assignment to `a` participates in a combinational dependency cycle",
+            Some(
+                "Break the combinational cycle by using a separate input/wire or a registered `seq` update.",
+            ),
+            7,
         ),
     ];
 
@@ -2469,6 +2482,10 @@ fn checker_json_covers_current_code_taxonomy() {
         ("examples/invalid/comb_undeclared_target.rvl", "RVL0404"),
         ("examples/invalid/comb_duplicate_wire_target.rvl", "RVL0405"),
         ("examples/invalid/comb_self_dependency.rvl", "RVL0406"),
+        (
+            "examples/invalid/comb_indirect_dependency_cycle.rvl",
+            "RVL0406",
+        ),
         ("examples/invalid/comb_partial_assignment.rvl", "RVL0407"),
         ("examples/invalid/comb_multi_driver.rvl", "RVL0408"),
         ("examples/invalid/undeclared_rhs_symbol.rvl", "RVL0501"),
