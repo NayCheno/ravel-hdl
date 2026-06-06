@@ -1171,6 +1171,17 @@ mod tests {
             const_value: Some(4),
             span: mk_span(),
         });
+        module.params.push(ravel_ast::ParamDecl {
+            name: "ADDR_W".into(),
+            ty: Type::UInt(32),
+            value: "log2ceil(DEPTH)".into(),
+            value_expr: Some(Expr::Call {
+                callee: "log2ceil".into(),
+                args: vec![Expr::Ident("DEPTH".into())],
+            }),
+            const_value: Some(2),
+            span: mk_span(),
+        });
         module.streams.push(StreamPort {
             name: "in".into(),
             direction: Direction::Input,
@@ -1198,6 +1209,10 @@ mod tests {
         assert_eq!(
             scope.infer_expr_constant(&Expr::Ident("DEPTH".into())),
             Some("4".into())
+        );
+        assert_eq!(
+            scope.infer_expr_constant(&Expr::Ident("ADDR_W".into())),
+            Some("2".into())
         );
     }
 

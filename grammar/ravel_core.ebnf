@@ -12,13 +12,15 @@ ready_valid_type = "ready_valid" "<" type ">" ;
 
 enum_decl   = "enum" ident "{" enum_variant* "}" ;
 enum_variant = ident ","? ;
-param_decl  = "param" ident ":" type "=" literal ";" ;
+param_decl  = "param" ident ":" type "=" const_expr ";" ;
+const_expr  = const_term (("+" | "-") const_term)* ;
+const_term  = literal | ident | ("log2ceil" | "clog2") "(" const_expr ")" ;
 
 reg_decl    = "reg" ident ":" type "reset" expr ";" ;
 wire_decl   = "wire" ident ":" type ";" ;
 memory_decl = "memory" ident ":" "sync_mem" "<" type "," "depth" "=" const_depth "," "read_latency" "=" "1" "," "ports" "=" ("1" | "2") ">" ";" ;
 const_depth = digit+ | ident ;
-(* ident const_depth is limited to a prior module-scope param with decimal literal value. *)
+(* ident const_depth is limited to a prior module-scope param with evaluable const_expr. *)
 (* ports=2 is a limited current gate; there is no independent port object or port naming syntax; it only allows up to two same-kind operations on the shared array. *)
 
 drive_decl  = "drive" target_ref "=" expr ";" ;

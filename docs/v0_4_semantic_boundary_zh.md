@@ -101,7 +101,7 @@ v0.4 中，同一 cycle 对同一地址的 read/write 冲突行为未定义：
 | 声明 | 说明 | 示例 |
 |---|---|---|
 | `memory name: sync_mem<T, depth=N, read_latency=1, ports=1\|2>` | 基本格式 | `memory ram: sync_mem<u32, depth=16, read_latency=1, ports=1>` |
-| `depth=PARAM` | 可引用此前声明并可求值的 param；param value 支持 decimal literal、此前声明 param、`+`/`-` | `param BASE: u32 = 15; param DEPTH: u32 = BASE + 1;` → `memory ram: sync_mem<u8, depth=DEPTH, ...>` |
+| `depth=PARAM` | 可引用此前声明并可求值的 param；param value 支持 decimal literal、此前声明 param、`+`/`-`、`log2ceil` / `clog2` | `param DEPTH: u32 = 16; param ADDR_W: u32 = log2ceil(DEPTH);` |
 
 - `read_latency` 当前固定为 `1`，未来扩展。
 - `ports` 当前仅支持 `1` 或 `2`。
@@ -359,7 +359,7 @@ sim evidence 的初始目标：
 ### 8.5 其他
 
 - 单模块 only（无层次化实例化）。
-- `param` 仅支持 decimal literal、此前声明 param reference 和 `+`/`-` 常量表达式；仅用于 `sync_mem` depth 和 RHS 常量引用，不支持前向引用或 SV parameter emission。
+- `param` 仅支持 decimal literal、此前声明 param reference、`+`/`-` 常量表达式和 `log2ceil` / `clog2` 单参 helper；仅用于 `sync_mem` depth 和 RHS 常量引用，不支持前向引用或 SV parameter emission。
 
 ---
 
@@ -374,4 +374,4 @@ sim evidence 的初始目标：
 | evidence | 行为仿真门控、formal proof integration |
 | 后端 | CIRCT/MLIR 文本 emitter |
 | 多模块 | 层次化实例化、模块间连接 |
-| 参数系统 | 通用 constant folding、前向引用、`log2ceil`、SV `parameter` emission |
+| 参数系统 | 通用 constant folding、前向引用、SV `parameter` emission |

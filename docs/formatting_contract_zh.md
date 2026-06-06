@@ -20,8 +20,9 @@ formatter 的输入应是 parser 已经接受的 AST：
   不代表 enum/state checker semantics、FSM 或 SV enum lowering。
 - module-scope `param NAME: type = const_expr;` skeleton；formatter 会保留 param
   declaration 中的原始常量表达式，但 `sync_mem depth=PARAM` 经 parser 解析为
-  numeric depth 后会输出为 `depth=N`。这不代表 general constant folding、
-  前向引用、`log2ceil` 或 SystemVerilog parameter/localparam support。
+  numeric depth 后会输出为 `depth=N`。`log2ceil` / `clog2` 在 parser const_expr
+  求值后也遵循该 numeric depth 输出策略；这不代表 general constant folding、
+  前向引用或 SystemVerilog parameter/localparam support。
 
 formatter 不负责接受 parser 不支持的 surface syntax。Phase 4 初始 contract
 早于 `ready_valid_pipeline.rvl` 和 `sync_fifo.rvl` 的 v0.4 limited-gate 毕业；

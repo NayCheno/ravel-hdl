@@ -401,7 +401,7 @@ uv run python scripts/llm_repair_loop.py --repair repair_task.json --max-iters 3
 ### 7.4 其他
 
 - **多模块 / 层次化实例化**：不支持。当前仅单 module 文件。
-- **完整参数系统**：`param` 目前只支持 decimal literal、此前声明 param reference 和 `+`/`-` 常量表达式；支持 `sync_mem` 的 `depth=PARAM` 常量引用和 parsed RHS 中的 param 引用。不做 general constant folding、前向引用、`log2ceil` 或 SV `parameter`/`localparam` emission。
+- **完整参数系统**：`param` 目前只支持 decimal literal、此前声明 param reference、`+`/`-` 常量表达式和 `log2ceil` / `clog2` 单参 helper；支持 `sync_mem` 的 `depth=PARAM` 常量引用和 parsed RHS 中的 param 引用。不做 general constant folding、前向引用或 SV `parameter`/`localparam` emission。
 - **完整表达式语义**：无完整类型推导、位宽兼容检查、隐式/显式扩展规则。当前只覆盖 arithmetic / shift / bitwise 的保守 exact-match 小切片，不代表完整 SystemVerilog 表达式语义。
 - **Expression-level memory read**：`ram.read(addr)` 作为 RHS 表达式不支持，触发 `RVL0605`。仅支持 statement-level read 语法糖。
 - **Arbiter-scale FSM**：`fsm_arbiter.rvl` 是高级目标。当前 FSM 覆盖 2-request/3-state 规模；N-request generic 仲裁器不在 Phase 0 范围内。

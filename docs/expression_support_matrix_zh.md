@@ -9,8 +9,8 @@
 
 | 类别 | v0.4 limited | v0.5 stretch | future |
 | --- | --- | --- | --- |
-| 算术/位移/位运算/比较/布尔/三元 | `+`、`-`、`*`、`/`、`%`、`<<`、`>>`、`&`、`\|`、`^`、`~`、比较、`&&`、`\|\|`、`!`、`?:`，并由 parser/checker/emitter tests 覆盖 | constant folding、`log2ceil` / `clog2` | 完整 signed/unsigned promotion 和隐式宽度规则 |
-| 参数 | decimal-literal `param`、此前声明 param reference、`PARAM +/- literal/param` constant expression；支持 `depth=PARAM` 和 RHS param reference | `log2ceil(PARAM)` 等硬件常用 helper | general constant folding、前向引用、SV `parameter` emission |
+| 算术/位移/位运算/比较/布尔/三元 | `+`、`-`、`*`、`/`、`%`、`<<`、`>>`、`&`、`\|`、`^`、`~`、比较、`&&`、`\|\|`、`!`、`?:`，并由 parser/checker/emitter tests 覆盖 | constant folding and algebraic rewrite | 完整 signed/unsigned promotion 和隐式宽度规则 |
+| 参数 | decimal-literal `param`、此前声明 param reference、`PARAM +/- literal/param` constant expression、`log2ceil(PARAM)` / `clog2(PARAM)`；支持 `depth=PARAM` 和 RHS param reference | additional const helpers and param dependency reporting | general constant folding、前向引用、SV `parameter` emission |
 | memory read | statement-level `read ram[addr] -> reg` 和 `ram.read(addr) -> reg` sugar | latency-aware expression-level read seed | full read-side method-call surface |
 | raw fallback | current gates 不依赖 raw RHS；non-trivial raw RHS 触发 `RVL0630`，backend support check 对非平凡 raw expression 触发 `RVL0905` | 删除更多 legacy raw RHS 逃逸 | 完整 AST JSON v2 parsed expression contract |
 

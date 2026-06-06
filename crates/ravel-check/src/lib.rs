@@ -4813,6 +4813,38 @@ module ParamDepthMemory {
     }
 
     #[test]
+    fn accepts_log2ceil_param_rhs_and_sync_memory_depth() {
+        let diagnostics = diagnostics_for(
+            r#"
+module Log2CeilParamOk {
+  input clk: clock;
+  input rst: reset;
+  input addr: u4;
+  output y: u8;
+  output ready: bit;
+
+  param DEPTH: u32 = 16;
+  param ADDR_W: u32 = log2ceil(DEPTH);
+  reg rdata: u8 reset 0;
+  memory ram: sync_mem<u8, depth=DEPTH, read_latency=1, ports=1>;
+
+  seq on rising(clk) reset rst {
+    read ram[addr] -> rdata;
+  }
+
+  drive y = rdata;
+  drive ready = ADDR_W == 4;
+}
+"#,
+        );
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected log2ceil param expression to pass, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
     fn accepts_decimal_param_rhs_comparison() {
         let diagnostics = diagnostics_for(
             r#"

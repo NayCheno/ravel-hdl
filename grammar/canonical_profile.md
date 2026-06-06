@@ -47,8 +47,8 @@ counter-class subset: `module`, ports, `reg reset`, `seq`, and `drive`.
 - Module-scope `param NAME: type = const_expr;` is still a narrow metadata
   skeleton. The compiler evaluates decimal literal params, prior param
   references, and `+` / `-` constant expressions for `sync_mem depth=PARAM`
-  and current parsed RHS expressions. It does not support forward references,
-  `log2ceil` / `clog2`, or SystemVerilog parameter/localparam emission. Do not
+  `log2ceil` / `clog2`, and current parsed RHS expressions. It does not support
+  forward references or SystemVerilog parameter/localparam emission. Do not
   generate params by default unless the task explicitly targets these narrow
   param slices.
 - Function-style expressions such as `zext(...)`, `sext(...)`, and `trunc(...)`

@@ -1701,8 +1701,18 @@ fn eval_const_param_expr(expr: &Expr, params: &[ParamDecl]) -> Option<u32> {
             lhs,
             rhs,
         } => eval_const_param_expr(lhs, params)?.checked_sub(eval_const_param_expr(rhs, params)?),
+        Expr::Call { callee, args } if matches!(callee.as_str(), "log2ceil" | "clog2") => {
+            let [arg] = args.as_slice() else {
+                return None;
+            };
+            log2ceil(eval_const_param_expr(arg, params)?)
+        }
         _ => None,
     }
+}
+
+fn log2ceil(value: u32) -> Option<u32> {
+    (value > 0).then(|| u32::BITS - (value - 1).leading_zeros())
 }
 
 fn parse_enum_variant(line: &str, file: &str, line_no: usize) -> Result<EnumVariant, ParseError> {
@@ -3656,16 +3666,40 @@ module BadMatchSubject {
     }
 
     #[test]
-    fn rejects_unsupported_param_expression_decl_skeleton() {
-        let err = parse_module(
+    fn parses_log2ceil_param_expression_decl_skeleton() {
+        let module = parse_module(
             r#"module ParamSkeleton {
-  param BASE: u32 = 3;
-  param DEPTH: u32 = log2ceil(BASE);
+  param DEPTH: u32 = 16;
+  param ADDR_W: u32 = log2ceil(DEPTH);
+  param ALT_W: u32 = clog2(DEPTH);
 }
 "#,
             "param_skeleton.rvl",
         )
-        .expect_err("general param function calls should remain unsupported");
+        .expect("limited log2ceil param expression should parse");
+
+        assert_eq!(module.params.len(), 3);
+        assert_eq!(module.params[1].name, "ADDR_W");
+        assert_eq!(module.params[1].const_value, Some(4));
+        assert!(matches!(
+            module.params[1].value_expr,
+            Some(Expr::Call { ref callee, .. }) if callee == "log2ceil"
+        ));
+        assert_eq!(module.params[2].name, "ALT_W");
+        assert_eq!(module.params[2].const_value, Some(4));
+    }
+
+    #[test]
+    fn rejects_zero_log2ceil_param_expression_decl_skeleton() {
+        let err = parse_module(
+            r#"module ParamSkeleton {
+  param DEPTH: u32 = 0;
+  param ADDR_W: u32 = log2ceil(DEPTH);
+}
+"#,
+            "param_skeleton.rvl",
+        )
+        .expect_err("log2ceil(0) should remain invalid");
 
         assert!(matches!(err, ParseError::BadLine { line: 3, .. }));
     }

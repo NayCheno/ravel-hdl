@@ -2081,6 +2081,41 @@ endmodule
     }
 
     #[test]
+    fn emits_log2ceil_param_rhs_as_literal_contract() {
+        let module = ravel_parser::parse_module(
+            r#"module Log2CeilParamRhs {
+  input count: u4;
+  output ready: bit;
+
+  param DEPTH: u32 = 16;
+  param ADDR_W: u32 = log2ceil(DEPTH);
+
+  drive ready = count == ADDR_W;
+}
+"#,
+            "log2ceil_param_rhs.rvl",
+        )
+        .expect("log2ceil param RHS source should parse");
+        let diagnostics = ravel_check::check_module(&module);
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected checked log2ceil param RHS before emission, got {diagnostics:#?}"
+        );
+        assert_eq!(
+            emit_systemverilog(&module),
+            r#"module Log2CeilParamRhs (
+    input logic [3:0] count,
+    output logic ready
+);
+
+  assign ready = (count == 4);
+endmodule
+"#
+        );
+    }
+
+    #[test]
     fn emits_memory_write_method_call_sugar_contract() {
         let module = ravel_parser::parse_module(
             r#"module MemoryWriteMethodSugar {
