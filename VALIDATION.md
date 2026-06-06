@@ -187,6 +187,23 @@ monitor/property skeletons detect the three expected-failing ready/valid/FIFO
 mutant fixtures; otherwise those rows are marked `skipped_no_simulator`. This
 is reusable monitor and checker-fixture evidence, not bounded formal proof.
 
+FIFO depth variant evidence is generated separately:
+
+```bash
+make fifo-depth-evidence
+```
+
+`make fifo-depth-evidence` writes
+`build/evidence/fifo_depth_summary.json` with schema
+`ravel.fifo_depth_evidence.v1`. The script generates
+`fifo_depth_2.rvl`, `fifo_depth_4.rvl`, and `fifo_depth_16.rvl` under
+`build/evidence/fifo_depth/` from one compile-time parameterized FIFO template,
+emits SystemVerilog for each variant, and runs the shared
+`tests/sim/fifo_randomized_tb.sv` randomized push/pop/order testbench through
+Icarus Verilog. This is depth-variant simulation evidence for the current
+limited FIFO slice; it is not language-level module parameter override support
+or a full FIFO formal proof.
+
 Fixed arbiter bounded state-space evidence is generated separately:
 
 ```bash

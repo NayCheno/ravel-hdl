@@ -1,5 +1,5 @@
 {
-  "count": 740,
+  "count": 743,
   "files": [
     ".codex/skills/git-commit/SKILL.md",
     ".codex/skills/git-commit/agents/openai.yaml",
@@ -282,6 +282,7 @@
     "scripts/check_current_gate_artifacts.py",
     "scripts/check_expression_support_matrix.py",
     "scripts/check_release_consistency.py",
+    "scripts/fifo_depth_evidence.py",
     "scripts/llm_repair_loop.py",
     "scripts/protocol_evidence.py",
     "scripts/render_example_status_tables.py",
@@ -720,6 +721,7 @@
     "tests/python/test_evidence_gate.py",
     "tests/python/test_example_status.py",
     "tests/python/test_expression_support_matrix.py",
+    "tests/python/test_fifo_depth_evidence.py",
     "tests/python/test_file_list.py",
     "tests/python/test_issue_backlog.py",
     "tests/python/test_llm_repair_loop.py",
@@ -735,6 +737,7 @@
     "tests/python/test_sv_lint_jsonl.py",
     "tests/python/test_toolchain_doc.py",
     "tests/python/test_validation_doc.py",
+    "tests/sim/fifo_randomized_tb.sv",
     "tests/sim/fsm_arbiter_tb.sv",
     "tests/sim/fsm_round_robin_arbiter_2_tb.sv",
     "tests/sim/ready_valid_pipeline_tb.sv",
