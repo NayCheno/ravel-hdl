@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use ravel_ast::{Module, SeqBlock, SeqWhen};
-use ravel_parser::{parse_module, parse_module_legacy};
+use ravel_parser::{parse_block_tree, parse_module, parse_module_legacy, BlockItem, BlockKind};
 use serde_json::Value;
 
 fn workspace_path(path: impl AsRef<Path>) -> PathBuf {
@@ -58,6 +58,17 @@ struct ModuleShape {
     assertions: usize,
 }
 
+#[derive(Debug, Default, PartialEq, Eq)]
+struct BlockTreeShape {
+    modules: usize,
+    enums: usize,
+    combs: usize,
+    seqs: usize,
+    matches: usize,
+    match_arms: usize,
+    unknowns: usize,
+}
+
 fn module_shape(module: &Module) -> ModuleShape {
     let (seq_assigns, seq_whens, seq_matches, memory_writes, memory_reads) =
         module.seqs.iter().fold((0, 0, 0, 0, 0), |acc, seq| {
@@ -91,6 +102,48 @@ fn module_shape(module: &Module) -> ModuleShape {
         drives: module.drives.len(),
         assertions: module.assertions.len(),
     }
+}
+
+fn block_tree_shape(items: &[BlockItem]) -> BlockTreeShape {
+    let mut shape = BlockTreeShape::default();
+    collect_block_tree_shape(items, &mut shape);
+    shape
+}
+
+fn collect_block_tree_shape(items: &[BlockItem], shape: &mut BlockTreeShape) {
+    for item in items {
+        let BlockItem::Block(block) = item else {
+            continue;
+        };
+        match block.kind {
+            BlockKind::Module => shape.modules += 1,
+            BlockKind::Enum => shape.enums += 1,
+            BlockKind::Comb => shape.combs += 1,
+            BlockKind::Seq => shape.seqs += 1,
+            BlockKind::Match => shape.matches += 1,
+            BlockKind::MatchArm => shape.match_arms += 1,
+            BlockKind::Unknown => shape.unknowns += 1,
+            BlockKind::When
+            | BlockKind::Else
+            | BlockKind::Property
+            | BlockKind::Qor
+            | BlockKind::Pipeline
+            | BlockKind::Stage
+            | BlockKind::Tune => {}
+        }
+        collect_block_tree_shape(&block.items, shape);
+    }
+}
+
+fn root_module_name(items: &[BlockItem]) -> Option<&str> {
+    items.iter().find_map(|item| {
+        let BlockItem::Block(block) = item else {
+            return None;
+        };
+        (block.kind == BlockKind::Module)
+            .then_some(block.name.as_deref())
+            .flatten()
+    })
 }
 
 fn seq_shape(seq: &SeqBlock) -> (usize, usize, usize, usize, usize) {
@@ -158,6 +211,57 @@ fn public_parser_matches_legacy_parser_for_current_gates() {
             "parser shape mismatch for {path}"
         );
         assert_eq!(public, legacy, "parser AST mismatch for {path}");
+    }
+}
+
+#[test]
+fn parser_v1_block_tree_covers_current_gates() {
+    for path in current_gate_examples() {
+        let source = std::fs::read_to_string(workspace_path(&path))
+            .unwrap_or_else(|err| panic!("{path} should be readable: {err}"));
+        let legacy = parse_module_legacy(&source, &path)
+            .unwrap_or_else(|err| panic!("legacy parser failed for {path}: {err}"));
+        let legacy_shape = module_shape(&legacy);
+        let tree = parse_block_tree(&source, &path)
+            .unwrap_or_else(|err| panic!("parser v1 block tree failed for {path}: {err}"));
+        let tree_shape = block_tree_shape(&tree.items);
+
+        assert_eq!(
+            root_module_name(&tree.items),
+            Some(legacy.name.as_str()),
+            "parser v1 block tree module root mismatch for {path}"
+        );
+        assert_eq!(tree_shape.modules, 1, "module count mismatch for {path}");
+        assert_eq!(
+            tree_shape.unknowns, 0,
+            "parser v1 block tree produced unknown blocks for {path}"
+        );
+        assert_eq!(
+            tree_shape.enums, legacy_shape.enums,
+            "enum block count mismatch for {path}"
+        );
+        assert_eq!(
+            tree_shape.combs, legacy_shape.combs,
+            "comb block count mismatch for {path}"
+        );
+        assert_eq!(
+            tree_shape.seqs, legacy_shape.seqs,
+            "seq block count mismatch for {path}"
+        );
+        assert_eq!(
+            tree_shape.matches, legacy_shape.seq_matches,
+            "match block count mismatch for {path}"
+        );
+        assert_eq!(
+            tree_shape.match_arms,
+            legacy
+                .seqs
+                .iter()
+                .flat_map(|seq| &seq.matches)
+                .map(|seq_match| seq_match.arms.len())
+                .sum::<usize>(),
+            "match arm count mismatch for {path}"
+        );
     }
 }
 
