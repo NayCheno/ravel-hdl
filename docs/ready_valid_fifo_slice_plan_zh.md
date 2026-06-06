@@ -21,9 +21,11 @@ memory data: sync_mem<u32, depth=DEPTH, read_latency=1, ports=2>;
 ```
 
 `depth=DEPTH` 会解析为 `DEPTH` 的求值后常量；RHS expression 中的 `DEPTH`
-也会作为 constant reference 处理并 lower 为 literal。当前已支持 decimal
-literal、此前声明 param reference 和 `+` / `-` 常量表达式，但这仍不代表
-完整 constant propagation、前向引用、`log2ceil` 或 SV parameter emission。
+也会作为 constant reference 处理，并在 SystemVerilog 中引用 module-local
+`localparam`。当前已支持 decimal literal、此前声明 param reference、
+`+` / `-` 常量表达式和 `log2ceil` / `clog2` 单参 helper，但 memory array
+range 仍使用已求值 numeric depth；这仍不代表完整 constant propagation、
+前向引用、SV `parameter` override lowering 或 arbitrary-depth FIFO。
 `data.write(...)` statement sugar 已 desugar 到现有 core write，`ports=2` 的
 limited two-port memory gate 已支持。v0.4 的 `sync_fifo.rvl` 使用 fixed-depth、
 explicit-register/pointer/count pattern 毕业为 current gate。
@@ -73,8 +75,8 @@ explicit-register/pointer/count pattern 毕业为 current gate。
 - checker 将 prior evaluated param 作为只读 RHS constant symbol 处理；
 - current parsed RHS expression slice 可引用 param；comparison 中的 param 会复用
   现有 unsigned contextual integer literal fit 检查；
-- emitter 将 RHS param ident lower 为 decimal literal，不生成 `parameter` /
-  `localparam`；
+- emitter 现在会生成 module-local `localparam`，并将 supported RHS param ident
+  lower 为对应 localparam 名称；memory array range 仍使用已求值 numeric depth；
 - 不支持 arbitrary parameter expression、前向引用、完整 param constant propagation 或
   FIFO-specific lowering；
 - `sync_fifo` 不因此毕业，因为 `ports=2`、`data.read(...)` 和 ready/valid
@@ -219,10 +221,10 @@ FIFO-specific structural checker 和 full FIFO graduation review。
 
 ## Non-Goals For The First Slice
 
-- 不实现 arbitrary-depth FIFO 的参数推导、`log2ceil` 或 SV parameter emission。
-- 不支持 param 前向引用、SystemVerilog parameter/localparam emission 或完整
-  constant propagation；当前仅有 memory-depth 和 parsed RHS expression
-  decimal-literal reference slices。
+- 不实现 arbitrary-depth FIFO 的参数推导或 SV `parameter` override lowering。
+- 不支持 param 前向引用、symbolic memory depth ranges 或完整 constant
+  propagation；当前仅有 memory-depth numeric evaluation、module-local
+  `localparam` emission 和 parsed RHS expression param reference slices。
 - 不支持 `ports > 2` 或独立端口命名/仲裁。
 - 不支持 expression-level memory read 或 method-call read surface。
 - 不实现 full/empty correctness checks。

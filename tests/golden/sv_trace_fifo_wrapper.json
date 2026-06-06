@@ -6,9 +6,9 @@
       "name": "SyncFifoCore",
       "source_file": "examples/fifo_wrapper.rvl",
       "source_line": 1,
-      "sv_line_end": 40,
+      "sv_line_end": 42,
       "sv_line_start": 1,
-      "sv_text_hash": "d9d2ae4bdbaec658"
+      "sv_text_hash": "a4e62e987a31fb6a"
     },
     {
       "intent_id": 1,
@@ -49,7 +49,10 @@
       "kind": "Param",
       "name": "DEPTH",
       "source_file": "examples/fifo_wrapper.rvl",
-      "source_line": 8
+      "source_line": 8,
+      "sv_line_end": 12,
+      "sv_line_start": 12,
+      "sv_text_hash": "fe8d5db215818f86"
     },
     {
       "intent_id": 6,
@@ -57,8 +60,8 @@
       "name": "rptr",
       "source_file": "examples/fifo_wrapper.rvl",
       "source_line": 11,
-      "sv_line_end": 12,
-      "sv_line_start": 12,
+      "sv_line_end": 14,
+      "sv_line_start": 14,
       "sv_text_hash": "45de38d4d7d3942d"
     },
     {
@@ -67,8 +70,8 @@
       "name": "wptr",
       "source_file": "examples/fifo_wrapper.rvl",
       "source_line": 12,
-      "sv_line_end": 13,
-      "sv_line_start": 13,
+      "sv_line_end": 15,
+      "sv_line_start": 15,
       "sv_text_hash": "78d69e60ea2fdd9a"
     },
     {
@@ -77,8 +80,8 @@
       "name": "count",
       "source_file": "examples/fifo_wrapper.rvl",
       "source_line": 13,
-      "sv_line_end": 14,
-      "sv_line_start": 14,
+      "sv_line_end": 16,
+      "sv_line_start": 16,
       "sv_text_hash": "68e5aca48bbb9851"
     },
     {
@@ -87,8 +90,8 @@
       "name": "read_data_reg",
       "source_file": "examples/fifo_wrapper.rvl",
       "source_line": 14,
-      "sv_line_end": 15,
-      "sv_line_start": 15,
+      "sv_line_end": 17,
+      "sv_line_start": 17,
       "sv_text_hash": "512cab95540807a6"
     },
     {
@@ -107,8 +110,8 @@
       "name": "seq_block",
       "source_file": "examples/fifo_wrapper.rvl",
       "source_line": 20,
-      "sv_line_end": 35,
-      "sv_line_start": 18,
+      "sv_line_end": 37,
+      "sv_line_start": 20,
       "sv_text_hash": "25706222d641eb1a"
     },
     {
@@ -117,8 +120,8 @@
       "name": "seq_assign_count",
       "source_file": "examples/fifo_wrapper.rvl",
       "source_line": 30,
-      "sv_line_end": 25,
-      "sv_line_start": 25,
+      "sv_line_end": 27,
+      "sv_line_start": 27,
       "sv_text_hash": "18f7477baaddb14d"
     },
     {
@@ -127,8 +130,8 @@
       "name": "read_data[rptr]->read_data_reg",
       "source_file": "examples/fifo_wrapper.rvl",
       "source_line": 32,
-      "sv_line_end": 23,
-      "sv_line_start": 23,
+      "sv_line_end": 25,
+      "sv_line_start": 25,
       "sv_text_hash": "7d2bc83abd26671b"
     },
     {
@@ -144,8 +147,8 @@
       "name": "seq_assign_wptr",
       "source_file": "examples/fifo_wrapper.rvl",
       "source_line": 23,
-      "sv_line_end": 28,
-      "sv_line_start": 28,
+      "sv_line_end": 30,
+      "sv_line_start": 30,
       "sv_text_hash": "cf3dc2b687c1c9e8"
     },
     {
@@ -154,8 +157,8 @@
       "name": "write_data[wptr]",
       "source_file": "examples/fifo_wrapper.rvl",
       "source_line": 22,
-      "sv_line_end": 29,
-      "sv_line_start": 29,
+      "sv_line_end": 31,
+      "sv_line_start": 31,
       "sv_text_hash": "adf02b2e1db31f52"
     },
     {
@@ -171,8 +174,8 @@
       "name": "seq_assign_rptr",
       "source_file": "examples/fifo_wrapper.rvl",
       "source_line": 27,
-      "sv_line_end": 32,
-      "sv_line_start": 32,
+      "sv_line_end": 34,
+      "sv_line_start": 34,
       "sv_text_hash": "c837310b9fb9a652"
     },
     {
@@ -202,8 +205,8 @@
       "name": "FifoWrapper",
       "source_file": "examples/fifo_wrapper.rvl",
       "source_line": 36,
-      "sv_line_end": 64,
-      "sv_line_start": 42,
+      "sv_line_end": 66,
+      "sv_line_start": 44,
       "sv_text_hash": "88f6becebefd2646"
     },
     {
@@ -212,8 +215,8 @@
       "name": "clk",
       "source_file": "examples/fifo_wrapper.rvl",
       "source_line": 37,
-      "sv_line_end": 43,
-      "sv_line_start": 43,
+      "sv_line_end": 45,
+      "sv_line_start": 45,
       "sv_text_hash": "ca7944bb74f2ec87"
     },
     {
@@ -222,8 +225,8 @@
       "name": "rst",
       "source_file": "examples/fifo_wrapper.rvl",
       "source_line": 38,
-      "sv_line_end": 44,
-      "sv_line_start": 44,
+      "sv_line_end": 46,
+      "sv_line_start": 46,
       "sv_text_hash": "c3ff9a45fb8c98e4"
     },
     {
@@ -246,8 +249,8 @@
       "name": "fifo0",
       "source_file": "examples/fifo_wrapper.rvl",
       "source_line": 43,
-      "sv_line_end": 62,
-      "sv_line_start": 53,
+      "sv_line_end": 64,
+      "sv_line_start": 55,
       "sv_text_hash": "29123e6d5df373ab"
     }
   ],

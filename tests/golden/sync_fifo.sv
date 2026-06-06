@@ -9,6 +9,9 @@ module SyncFifo (
     output logic [31:0] out_data
 );
 
+  localparam logic [31:0] BASE_DEPTH = 4;
+  localparam logic [31:0] DEPTH = BASE_DEPTH;
+
   logic [1:0] rptr;
   logic [1:0] wptr;
   logic [2:0] count;
@@ -38,7 +41,7 @@ module SyncFifo (
     end
   end
 
-  assign in_ready = ((count < 4) ? 1 : 0);
+  assign in_ready = ((count < DEPTH) ? 1 : 0);
   assign out_valid = ((count != 0) ? 1 : 0);
   assign out_data = read_data_reg;
 endmodule

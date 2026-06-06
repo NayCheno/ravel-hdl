@@ -146,7 +146,7 @@ v0.4 毕业变化：
 ### 3.3 FIFO
 
 - 仅支持固定深度 `DEPTH = 4` 的 memory-backed 同步 FIFO。
-- 实现模式：显式 `rptr`/`wptr`/`count` register + `sync_mem<u32, depth=DEPTH, read_latency=1, ports=2>`；emitter lower 为 literal array depth。
+- 实现模式：显式 `rptr`/`wptr`/`count` register + `sync_mem<u32, depth=DEPTH, read_latency=1, ports=2>`；emitter 为 module params 生成 `localparam`，但 memory array range 仍使用 AST 中已求值的 numeric depth。
 - full/empty 规则：`count == DEPTH` → full（`in.ready = 0`）；`count == 0` → empty（`out.valid = 0`）。
 - 同时 push/pop：`count` 不变，`wptr`/`rptr` 各自前进。
 - 代表 gate：`examples/sync_fifo.rvl`。
@@ -412,7 +412,7 @@ uv run python scripts/llm_repair_loop.py --repair repair_task.json --max-iters 3
 ### 7.4 其他
 
 - **多模块 / 层次化实例化**：不支持。当前仅单 module 文件。
-- **完整参数系统**：`param` 目前只支持 decimal literal、此前声明 param reference、`+`/`-` 常量表达式和 `log2ceil` / `clog2` 单参 helper；支持 `sync_mem` 的 `depth=PARAM` 常量引用和 parsed RHS 中的 param 引用。不做 general constant folding、前向引用或 SV `parameter`/`localparam` emission。
+- **完整参数系统**：`param` 目前只支持 decimal literal、此前声明 param reference、`+`/`-` 常量表达式和 `log2ceil` / `clog2` 单参 helper；支持 `sync_mem` 的 `depth=PARAM` 常量引用和 parsed RHS 中的 param 引用；SystemVerilog emitter 会生成 module-local `localparam` 并在 supported RHS 中引用它。不做 general constant folding、前向引用、SV `parameter` override lowering 或 symbolic memory depth ranges。
 - **完整表达式语义**：无完整类型推导、位宽兼容检查、隐式/显式扩展规则。当前只覆盖 arithmetic / shift / bitwise 的保守 exact-match 小切片，不代表完整 SystemVerilog 表达式语义。
 - **Expression-level memory read**：`ram.read(addr)` 作为 RHS 表达式不支持，触发 `RVL0605`。仅支持 statement-level read 语法糖。
 - **Arbiter-scale FSM**：`fsm_arbiter.rvl` 仅覆盖 C3 有限 2-request canonical priority arbiter；N-request generic 仲裁器不在 Phase 0 范围内。

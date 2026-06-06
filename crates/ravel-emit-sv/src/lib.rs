@@ -430,6 +430,7 @@ impl SvNameAllocator {
 
 #[derive(Clone, Debug, Default)]
 struct LocalNameMaps {
+    param_names: HashMap<String, String>,
     signal_names: HashMap<String, String>,
     enum_variant_names: HashMap<(String, String), String>,
     instance_names: HashMap<String, String>,
@@ -441,6 +442,7 @@ struct EmitContext {
     params: HashMap<String, String>,
     enums: HashMap<String, EnumEmitInfo>,
     module_names: HashMap<String, String>,
+    param_names: HashMap<String, String>,
     signal_names: HashMap<String, String>,
     enum_variant_names: HashMap<(String, String), String>,
     instance_names: HashMap<String, String>,
@@ -454,6 +456,7 @@ impl EmitContext {
             params: param_values(module),
             enums: enum_emit_info(module),
             module_names: module_names.clone(),
+            param_names: local_names.param_names,
             signal_names: local_names.signal_names,
             enum_variant_names: local_names.enum_variant_names,
             instance_names: local_names.instance_names,
@@ -510,15 +513,18 @@ impl EmitContext {
             .unwrap_or_else(|| sanitize_sv_flat_label(label))
     }
 
-    fn sv_instance_name(&self, name: &str) -> String {
-        self.instance_names
+    fn sv_param_label(&self, name: &str) -> String {
+        self.param_names
             .get(name)
             .cloned()
             .unwrap_or_else(|| sanitize_sv_ident_base(name))
     }
 
-    fn param_value(&self, name: &str) -> Option<&str> {
-        self.params.get(name).map(String::as_str)
+    fn sv_instance_name(&self, name: &str) -> String {
+        self.instance_names
+            .get(name)
+            .cloned()
+            .unwrap_or_else(|| sanitize_sv_ident_base(name))
     }
 }
 
@@ -536,6 +542,12 @@ fn module_name_map<'a>(modules: impl IntoIterator<Item = &'a Module>) -> HashMap
 fn local_name_maps(module: &Module) -> LocalNameMaps {
     let mut allocator = SvNameAllocator::default();
     let mut maps = LocalNameMaps::default();
+
+    for param in &module.params {
+        let preferred = sanitize_sv_ident_base(&param.name);
+        maps.param_names
+            .insert(param.name.clone(), allocator.allocate(preferred));
+    }
 
     for label in emitted_signal_labels(module) {
         let preferred = sanitize_sv_flat_label(&label);
@@ -818,6 +830,9 @@ fn locate_intent_in_sv(lines: &[&str], entry: &ravel_ir::TraceEntry) -> Option<S
             })
         }
         IntentKind::Port => find_port_line(lines, name).map(|ln| single_line_range(id, ln, lines)),
+        IntentKind::Param => {
+            find_localparam_line(lines, name).map(|ln| single_line_range(id, ln, lines))
+        }
         IntentKind::Enum => {
             let first = lines
                 .iter()
@@ -973,6 +988,17 @@ fn find_decl_line(lines: &[&str], name: &str) -> Option<usize> {
         .position(|l| {
             let t = l.trim();
             t.starts_with("logic") && l.contains(name) && t.ends_with(';') && !l.contains("[0:")
+        })
+        .map(|i| i + 1)
+}
+
+fn find_localparam_line(lines: &[&str], name: &str) -> Option<usize> {
+    let pattern = format!(" {name} =");
+    lines
+        .iter()
+        .position(|l| {
+            let t = l.trim();
+            t.starts_with("localparam") && t.contains(&pattern) && t.ends_with(';')
         })
         .map(|i| i + 1)
 }
@@ -1148,10 +1174,13 @@ fn emit_systemverilog_with_modules(
     }
     out.push_str(");\n\n");
 
+    for param in &module.params {
+        emit_param_localparam(&mut out, param, &ctx);
+    }
     for enum_decl in &module.enums {
         emit_enum_localparams(&mut out, enum_decl, &ctx);
     }
-    if !module.enums.is_empty() {
+    if !module.params.is_empty() || !module.enums.is_empty() {
         out.push('\n');
     }
 
@@ -1368,6 +1397,40 @@ fn emit_instance_connections(
         }
     }
     connections
+}
+
+fn emit_param_localparam(out: &mut String, param: &ravel_ast::ParamDecl, ctx: &EmitContext) {
+    out.push_str(&format!(
+        "  localparam {} {} = {};\n",
+        ctx.sv_logic_decl(&param.ty),
+        ctx.sv_param_label(&param.name),
+        lower_param_const_expr(param.value_expr.as_ref(), &param.value, ctx)
+    ));
+}
+
+fn lower_param_const_expr(expr: Option<&Expr>, raw: &str, ctx: &EmitContext) -> String {
+    expr.and_then(|expr| lower_parsed_param_const_expr(expr, ctx))
+        .unwrap_or_else(|| lower_expr(raw))
+}
+
+fn lower_parsed_param_const_expr(expr: &Expr, ctx: &EmitContext) -> Option<String> {
+    match expr {
+        Expr::Ident(name) if ctx.params.contains_key(name) => Some(ctx.sv_param_label(name)),
+        Expr::IntLiteral(value) => Some(value.clone()),
+        Expr::Binary { op, lhs, rhs } if matches!(op, BinaryOp::Add | BinaryOp::Sub) => {
+            let lhs = lower_parsed_param_const_expr(lhs, ctx)?;
+            let rhs = lower_parsed_param_const_expr(rhs, ctx)?;
+            Some(format!("({lhs} {} {rhs})", binary_op_label(*op)))
+        }
+        Expr::Call { callee, args } if matches!(callee.as_str(), "log2ceil" | "clog2") => {
+            let [arg] = args.as_slice() else {
+                return None;
+            };
+            let arg = lower_parsed_param_const_expr(arg, ctx)?;
+            Some(format!("$clog2({arg})"))
+        }
+        _ => None,
+    }
 }
 
 fn emit_enum_localparams(out: &mut String, enum_decl: &ravel_ast::EnumDecl, ctx: &EmitContext) {
@@ -1751,11 +1814,11 @@ fn simple_ident_expr(rhs_expr: Option<&Expr>, raw_rhs: &str) -> Option<String> {
 
 fn lower_parsed_expr(expr: &Expr, ctx: &EmitContext) -> Option<String> {
     match expr {
-        Expr::Ident(name) => Some(
-            ctx.param_value(name)
-                .map(str::to_string)
-                .unwrap_or_else(|| ctx.sv_signal_label(name)),
-        ),
+        Expr::Ident(name) => Some(if ctx.params.contains_key(name) {
+            ctx.sv_param_label(name)
+        } else {
+            ctx.sv_signal_label(name)
+        }),
         Expr::IntLiteral(value) => Some(value.clone()),
         Expr::BoolLiteral(value) => Some(bool_literal_label(*value).to_string()),
         Expr::Unary { op, expr } => lower_unary_expr(*op, expr, ctx),
@@ -1907,10 +1970,11 @@ fn lower_width_helper(callee: &str, args: &[Expr], ctx: &EmitContext) -> Option<
     let target_width = width.parse::<u32>().ok()?;
     let source_ty = ctx.symbols.get(name)?;
     let source_width = sv_type_width(source_ty)?;
-    if let Some(value) = ctx.param_value(name) {
-        return Some(value.to_string());
-    }
-    let name = ctx.sv_signal_label(name);
+    let name = if ctx.params.contains_key(name) {
+        ctx.sv_param_label(name)
+    } else {
+        ctx.sv_signal_label(name)
+    };
 
     match callee {
         "zext" => lower_zero_extend(&name, source_width, target_width),
@@ -2185,6 +2249,13 @@ module StreamNames {
   drive wire.ready = wire_rvl_valid;
   drive wire_rvl_valid = wire.valid;
 }
+
+module ParamNames {
+  param logic: u8 = 1;
+  output logic_rvl: u8;
+
+  drive logic_rvl = logic;
+}
 "#,
             "sv_keyword_names.rvl",
         )
@@ -2226,6 +2297,15 @@ module StreamNames (
 
   assign wire_rvl_ready = wire_rvl_valid;
   assign wire_rvl_valid = wire_rvl_valid_rvl2;
+endmodule
+
+module ParamNames (
+    output logic [7:0] logic_rvl_rvl2
+);
+
+  localparam logic [7:0] logic_rvl = 1;
+
+  assign logic_rvl_rvl2 = logic_rvl;
 endmodule
 "#
         );
@@ -2708,6 +2788,9 @@ endmodule
     output logic [7:0] y
 );
 
+  localparam logic [31:0] BASE = 15;
+  localparam logic [31:0] DEPTH = (BASE + 1);
+
   logic [7:0] rdata;
   logic [7:0] ram [0:15];
 
@@ -2726,7 +2809,7 @@ endmodule
     }
 
     #[test]
-    fn emits_decimal_param_rhs_as_literal_contract() {
+    fn emits_param_rhs_as_localparam_contract() {
         let module = ravel_parser::parse_module(
             r#"module ParamRhsComparison {
   input count: u5;
@@ -2754,14 +2837,17 @@ endmodule
     output logic ready
 );
 
-  assign ready = (count != 16);
+  localparam logic [31:0] BASE = 15;
+  localparam logic [31:0] DEPTH = (BASE + 1);
+
+  assign ready = (count != DEPTH);
 endmodule
 "#
         );
     }
 
     #[test]
-    fn emits_log2ceil_param_rhs_as_literal_contract() {
+    fn emits_log2ceil_param_rhs_as_localparam_contract() {
         let module = ravel_parser::parse_module(
             r#"module Log2CeilParamRhs {
   input count: u4;
@@ -2789,7 +2875,10 @@ endmodule
     output logic ready
 );
 
-  assign ready = (count == 4);
+  localparam logic [31:0] DEPTH = 16;
+  localparam logic [31:0] ADDR_W = $clog2(DEPTH);
+
+  assign ready = (count == ADDR_W);
 endmodule
 "#
         );

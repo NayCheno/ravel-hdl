@@ -132,7 +132,7 @@ v0.4 仅支持深度的固定值 `4` 的 memory-backed 同步 FIFO。不是参�
 | 深度 | `DEPTH = 4`（固定 param，非用户可选） |
 | 指针宽度 | `log2(DEPTH) = 2`（`u2`） |
 | 计数宽度 | `log2(DEPTH) + 1 = 3`（`u3`） |
-| 存储器 | `sync_mem<u32, depth=DEPTH, read_latency=1, ports=2>`（emitter lower 为 literal depth） |
+| 存储器 | `sync_mem<u32, depth=DEPTH, read_latency=1, ports=2>`（emitter 生成 param `localparam`，array range 仍使用 numeric depth） |
 | 实现模式 | 显式 `rptr` / `wptr` / `count` register + `sync_mem` |
 
 代表 gate：`examples/sync_fifo.rvl`。
@@ -359,7 +359,7 @@ sim evidence 的初始目标：
 ### 8.5 其他
 
 - 单模块 only（无层次化实例化）。
-- `param` 仅支持 decimal literal、此前声明 param reference、`+`/`-` 常量表达式和 `log2ceil` / `clog2` 单参 helper；仅用于 `sync_mem` depth 和 RHS 常量引用，不支持前向引用或 SV parameter emission。
+- `param` 仅支持 decimal literal、此前声明 param reference、`+`/`-` 常量表达式和 `log2ceil` / `clog2` 单参 helper；用于 `sync_mem` depth 和 RHS 常量引用；SystemVerilog emitter 会生成 module-local `localparam` 并在 supported RHS 中引用它，但 memory array range 仍使用已求值 numeric depth；不支持前向引用、SV `parameter` override lowering 或完整参数化 backend。
 
 ---
 
@@ -374,4 +374,4 @@ sim evidence 的初始目标：
 | evidence | 行为仿真门控、formal proof integration |
 | 后端 | CIRCT/MLIR 文本 emitter |
 | 多模块 | 层次化实例化、模块间连接 |
-| 参数系统 | 通用 constant folding、前向引用、SV `parameter` emission |
+| 参数系统 | 通用 constant folding、前向引用、SV `parameter` override lowering、symbolic memory depth ranges |

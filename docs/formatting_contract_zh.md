@@ -22,7 +22,9 @@ formatter 的输入应是 parser 已经接受的 AST：
   declaration 中的原始常量表达式，但 `sync_mem depth=PARAM` 经 parser 解析为
   numeric depth 后会输出为 `depth=N`。`log2ceil` / `clog2` 在 parser const_expr
   求值后也遵循该 numeric depth 输出策略；这不代表 general constant folding、
-  前向引用或 SystemVerilog parameter/localparam support。
+  前向引用、SystemVerilog `parameter` override lowering 或 symbolic memory depth
+  formatting。SystemVerilog emitter 会为 module params 生成 module-local
+  `localparam`，这是 backend 行为而非 formatter 行为。
 
 formatter 不负责接受 parser 不支持的 surface syntax。Phase 4 初始 contract
 早于 `ready_valid_pipeline.rvl` 和 `sync_fifo.rvl` 的 v0.4 limited-gate 毕业；
