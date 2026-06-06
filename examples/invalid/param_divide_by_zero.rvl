@@ -1,0 +1,6 @@
+module ParamDivideByZero {
+  param DEPTH: u32 = 8 / 0;
+  output y: bit;
+
+  drive y = 0;
+}

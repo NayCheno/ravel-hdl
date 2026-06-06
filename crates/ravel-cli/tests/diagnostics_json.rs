@@ -447,6 +447,10 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_param_expression_overflow_parse_error.json"),
         ),
         (
+            "examples/invalid/param_divide_by_zero.rvl",
+            include_str!("../../../tests/golden/check_param_divide_by_zero_parse_error.json"),
+        ),
+        (
             "examples/invalid/param_bad_vector_width.rvl",
             include_str!("../../../tests/golden/check_param_bad_vector_width_parse_error.json"),
         ),
@@ -2376,6 +2380,30 @@ fn param_expression_overflow_json_reports_parse_phase_diagnostic() {
     assert!(
         normalized_path(&span["file"]).ends_with("examples/invalid/param_expression_overflow.rvl")
     );
+    assert_eq!(span["line"], 2);
+    assert_eq!(span["column"], 1);
+}
+
+#[test]
+fn param_divide_by_zero_json_reports_parse_phase_diagnostic() {
+    let payload = payload_for_relative("examples/invalid/param_divide_by_zero.rvl");
+
+    assert_parse_payload_contract(&payload);
+    let diagnostic = &payload["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "RVL0011");
+    assert_eq!(diagnostic["severity"], "Error");
+    assert_eq!(
+        diagnostic["message"],
+        "unsupported parameter constant expression at line 2: param DEPTH: u32 = 8 / 0;"
+    );
+    assert_eq!(
+        diagnostic["hint"],
+        "Parameter values may use decimal literals, earlier parameters, +, -, *, /, %, log2ceil, or clog2; forward references and division by zero are not supported."
+    );
+
+    let span = &diagnostic["span"];
+    assert!(span.is_object(), "RVL0011 should include a source span");
+    assert!(normalized_path(&span["file"]).ends_with("examples/invalid/param_divide_by_zero.rvl"));
     assert_eq!(span["line"], 2);
     assert_eq!(span["column"], 1);
 }

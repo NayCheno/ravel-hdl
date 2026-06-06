@@ -1,5 +1,5 @@
 {
-  "count": 803,
+  "count": 805,
   "files": [
     ".codex/skills/git-commit/SKILL.md",
     ".codex/skills/git-commit/agents/openai.yaml",
@@ -203,6 +203,7 @@
     "examples/invalid/multi_seq_assignment.rvl",
     "examples/invalid/nested_seq_when_duplicate_assignment.rvl",
     "examples/invalid/param_bad_vector_width.rvl",
+    "examples/invalid/param_divide_by_zero.rvl",
     "examples/invalid/param_expression_overflow.rvl",
     "examples/invalid/pipeline_duplicate_valid_drive.rvl",
     "examples/invalid/pipeline_missing_ready_drive.rvl",
@@ -475,6 +476,7 @@
     "tests/golden/check_nested_seq_when_duplicate_assignment.json",
     "tests/golden/check_nested_sync_memory.json",
     "tests/golden/check_param_bad_vector_width_parse_error.json",
+    "tests/golden/check_param_divide_by_zero_parse_error.json",
     "tests/golden/check_param_expression_overflow_parse_error.json",
     "tests/golden/check_param_fifo_depth.json",
     "tests/golden/check_param_instance_override.json",
