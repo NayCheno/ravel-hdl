@@ -39,6 +39,21 @@ pub enum ExprParseError {
     TrailingToken { token: String },
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ExprParseReport {
+    pub expr: Option<Expr>,
+    pub span: Span,
+    pub diagnostics: Vec<ExprDiagnostic>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ExprDiagnostic {
+    pub code: String,
+    pub message: String,
+    pub span: Span,
+    pub recovery: String,
+}
+
 #[derive(Clone, Debug, Error, PartialEq, Eq)]
 pub enum LexError {
     #[error("unexpected character `{ch}` at line {line}, column {column}")]
@@ -160,6 +175,18 @@ impl ExprToken {
             ExprToken::Ident(text) | ExprToken::Int(text) => text.clone(),
             ExprToken::Symbol(text) => (*text).to_string(),
         }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct SpannedExprToken {
+    token: ExprToken,
+    span: Span,
+}
+
+impl SpannedExprToken {
+    fn text(&self) -> String {
+        self.token.text()
     }
 }
 
@@ -557,116 +584,196 @@ fn is_delimiter(c: char) -> bool {
 }
 
 struct ExprParser {
-    tokens: Vec<ExprToken>,
+    tokens: Vec<SpannedExprToken>,
     pos: usize,
 }
 
 pub fn parse_expr(src: &str) -> Result<Expr, ExprParseError> {
-    let tokens = lex_expr(src)?;
-    if tokens.is_empty() {
-        return Err(ExprParseError::Empty);
-    }
-    let mut parser = ExprParser { tokens, pos: 0 };
-    let expr = parser.parse_ternary()?;
-    if let Some(token) = parser.peek() {
-        return Err(ExprParseError::TrailingToken {
-            token: token.text(),
-        });
-    }
-    Ok(expr)
+    parse_expr_with_span(src, "<expr>")
+        .map(|(expr, _)| expr)
+        .map_err(|(err, _)| err)
 }
 
-fn lex_expr(src: &str) -> Result<Vec<ExprToken>, ExprParseError> {
-    let bytes = src.as_bytes();
-    let mut tokens = Vec::new();
-    let mut i = 0;
-
-    while i < bytes.len() {
-        let c = bytes[i] as char;
-        if c.is_ascii_whitespace() {
-            i += 1;
-            continue;
-        }
-
-        if c.is_ascii_digit() {
-            let start = i;
-            i += 1;
-            while i < bytes.len() {
-                let next = bytes[i] as char;
-                if next.is_ascii_alphanumeric() || next == '_' || next == '\'' {
-                    i += 1;
-                } else {
-                    break;
-                }
-            }
-            tokens.push(ExprToken::Int(src[start..i].to_string()));
-            continue;
-        }
-
-        if is_ident_start(c) {
-            let start = i;
-            i += 1;
-            while i < bytes.len() && is_ident_continue(bytes[i] as char) {
-                i += 1;
-            }
-            tokens.push(ExprToken::Ident(src[start..i].to_string()));
-            continue;
-        }
-
-        if let Some(symbol) = src[i..].strip_prefix("==").map(|_| "==") {
-            tokens.push(ExprToken::Symbol(symbol));
-            i += symbol.len();
-            continue;
-        }
-        if let Some(symbol) = src[i..].strip_prefix("!=").map(|_| "!=") {
-            tokens.push(ExprToken::Symbol(symbol));
-            i += symbol.len();
-            continue;
-        }
-        if let Some(symbol) = src[i..].strip_prefix("<=").map(|_| "<=") {
-            tokens.push(ExprToken::Symbol(symbol));
-            i += symbol.len();
-            continue;
-        }
-        if let Some(symbol) = src[i..].strip_prefix(">=").map(|_| ">=") {
-            tokens.push(ExprToken::Symbol(symbol));
-            i += symbol.len();
-            continue;
-        }
-        if let Some(symbol) = src[i..].strip_prefix("&&").map(|_| "&&") {
-            tokens.push(ExprToken::Symbol(symbol));
-            i += symbol.len();
-            continue;
-        }
-        if let Some(symbol) = src[i..].strip_prefix("||").map(|_| "||") {
-            tokens.push(ExprToken::Symbol(symbol));
-            i += symbol.len();
-            continue;
-        }
-
-        let symbol = match c {
-            '!' => "!",
-            '.' => ".",
-            '+' => "+",
-            '-' => "-",
-            '<' => "<",
-            '>' => ">",
-            '?' => "?",
-            ':' => ":",
-            '(' => "(",
-            ')' => ")",
-            ',' => ",",
-            _ => {
-                return Err(ExprParseError::UnexpectedToken {
-                    token: c.to_string(),
-                });
-            }
-        };
-        tokens.push(ExprToken::Symbol(symbol));
-        i += symbol.len();
+pub fn parse_expr_report(src: &str, file: &str) -> ExprParseReport {
+    match parse_expr_with_span(src, file) {
+        Ok((expr, span)) => ExprParseReport {
+            expr: Some(expr),
+            span,
+            diagnostics: Vec::new(),
+        },
+        Err((err, span)) => ExprParseReport {
+            expr: None,
+            span: span.clone(),
+            diagnostics: vec![expr_diagnostic(err, span)],
+        },
     }
+}
 
-    Ok(tokens)
+fn parse_expr_with_span(src: &str, file: &str) -> Result<(Expr, Span), (ExprParseError, Span)> {
+    let tokens = lex_expr(src, file)?;
+    if tokens.is_empty() {
+        let span = Span {
+            file: file.to_string(),
+            start: 0,
+            end: 0,
+            line: 1,
+            column: 1,
+        };
+        return Err((ExprParseError::Empty, span));
+    }
+    let span = expression_span(&tokens);
+    let mut parser = ExprParser { tokens, pos: 0 };
+    let expr = parser
+        .parse_ternary()
+        .map_err(|err| (err, parser.error_span().unwrap_or_else(|| span.clone())))?;
+    if let Some(token) = parser.peek() {
+        return Err((
+            ExprParseError::TrailingToken {
+                token: token.text(),
+            },
+            token.span.clone(),
+        ));
+    }
+    Ok((expr, span))
+}
+
+fn lex_expr(src: &str, file: &str) -> Result<Vec<SpannedExprToken>, (ExprParseError, Span)> {
+    let tokens = lex_tokens(src, file).map_err(|err| {
+        let span = match err {
+            LexError::UnexpectedCharacter { line, column, .. } => Span {
+                file: file.to_string(),
+                start: 0,
+                end: 0,
+                line,
+                column,
+            },
+        };
+        (
+            ExprParseError::UnexpectedToken {
+                token: expr_error_token_from_lex_error(&err),
+            },
+            span,
+        )
+    })?;
+    tokens.into_iter().map(expr_token_from_token).collect()
+}
+
+fn expr_token_from_token(token: Token) -> Result<SpannedExprToken, (ExprParseError, Span)> {
+    let expr_token = match &token.kind {
+        TokenKind::Ident(text) | TokenKind::Keyword(text) => ExprToken::Ident(text.clone()),
+        TokenKind::Literal(text) if is_bool_literal(text) => ExprToken::Ident(text.clone()),
+        TokenKind::Literal(text) => ExprToken::Int(text.clone()),
+        TokenKind::Operator(text) => ExprToken::Symbol(expr_symbol(text).ok_or_else(|| {
+            (
+                ExprParseError::UnexpectedToken {
+                    token: text.clone(),
+                },
+                token.span.clone(),
+            )
+        })?),
+        TokenKind::Delimiter(ch) => {
+            let text = ch.to_string();
+            ExprToken::Symbol(expr_symbol(&text).ok_or_else(|| {
+                (
+                    ExprParseError::UnexpectedToken { token: text },
+                    token.span.clone(),
+                )
+            })?)
+        }
+    };
+    Ok(SpannedExprToken {
+        token: expr_token,
+        span: token.span,
+    })
+}
+
+fn expr_symbol(text: &str) -> Option<&'static str> {
+    match text {
+        "==" => Some("=="),
+        "!=" => Some("!="),
+        "<=" => Some("<="),
+        ">=" => Some(">="),
+        "&&" => Some("&&"),
+        "||" => Some("||"),
+        "<<" => Some("<<"),
+        ">>" => Some(">>"),
+        ":=" => Some(":="),
+        "->" => Some("->"),
+        "=>" => Some("=>"),
+        "!" => Some("!"),
+        "~" => Some("~"),
+        "." => Some("."),
+        "+" => Some("+"),
+        "-" => Some("-"),
+        "*" => Some("*"),
+        "/" => Some("/"),
+        "%" => Some("%"),
+        "&" => Some("&"),
+        "|" => Some("|"),
+        "^" => Some("^"),
+        "<" => Some("<"),
+        ">" => Some(">"),
+        "?" => Some("?"),
+        ":" => Some(":"),
+        "(" => Some("("),
+        ")" => Some(")"),
+        "[" => Some("["),
+        "]" => Some("]"),
+        "," => Some(","),
+        ";" => Some(";"),
+        _ => None,
+    }
+}
+
+fn expression_span(tokens: &[SpannedExprToken]) -> Span {
+    let first = tokens
+        .first()
+        .expect("expression_span requires at least one token");
+    let last = tokens
+        .last()
+        .expect("expression_span requires at least one token");
+    span_from_bounds(&first.span, last.span.end)
+}
+
+fn expr_error_token_from_lex_error(err: &LexError) -> String {
+    match err {
+        LexError::UnexpectedCharacter { ch, .. } => ch.to_string(),
+    }
+}
+
+fn expr_diagnostic(err: ExprParseError, span: Span) -> ExprDiagnostic {
+    let (code, message, recovery) = match err {
+        ExprParseError::Empty => (
+            "RVL_EXPR_EMPTY",
+            "empty expression".to_string(),
+            "Provide an expression before the statement terminator or block boundary.".to_string(),
+        ),
+        ExprParseError::UnexpectedToken { token } => (
+            "RVL_EXPR_UNEXPECTED_TOKEN",
+            format!("unexpected token `{token}` in expression"),
+            "Remove the token or rewrite the expression using the supported precedence grammar."
+                .to_string(),
+        ),
+        ExprParseError::UnexpectedEof => (
+            "RVL_EXPR_UNEXPECTED_EOF",
+            "unexpected end of expression".to_string(),
+            "Close any open call or parenthesized expression before the statement terminator."
+                .to_string(),
+        ),
+        ExprParseError::TrailingToken { token } => (
+            "RVL_EXPR_TRAILING_TOKEN",
+            format!("trailing token `{token}` after expression"),
+            "Use an operator supported by the expression grammar or split the statement."
+                .to_string(),
+        ),
+    };
+
+    ExprDiagnostic {
+        code: code.to_string(),
+        message,
+        span,
+        recovery,
+    }
 }
 
 impl ExprParser {
@@ -758,7 +865,7 @@ impl ExprParser {
             let Some(token) = self.take() else {
                 return Err(ExprParseError::UnexpectedEof);
             };
-            let ExprToken::Ident(field) = token else {
+            let ExprToken::Ident(field) = token.token else {
                 return Err(ExprParseError::UnexpectedToken {
                     token: token.text(),
                 });
@@ -785,7 +892,7 @@ impl ExprParser {
             return Err(ExprParseError::UnexpectedEof);
         };
 
-        match token {
+        match token.token {
             ExprToken::Ident(name) if name == "true" => Ok(Expr::BoolLiteral(true)),
             ExprToken::Ident(name) if name == "false" => Ok(Expr::BoolLiteral(false)),
             ExprToken::Ident(name) => {
@@ -822,18 +929,18 @@ impl ExprParser {
         Ok(args)
     }
 
-    fn peek(&self) -> Option<&ExprToken> {
+    fn peek(&self) -> Option<&SpannedExprToken> {
         self.tokens.get(self.pos)
     }
 
-    fn take(&mut self) -> Option<ExprToken> {
+    fn take(&mut self) -> Option<SpannedExprToken> {
         let token = self.peek()?.clone();
         self.pos += 1;
         Some(token)
     }
 
     fn check_symbol(&self, expected: &str) -> bool {
-        matches!(self.peek(), Some(ExprToken::Symbol(actual)) if *actual == expected)
+        matches!(self.peek().map(|token| &token.token), Some(ExprToken::Symbol(actual)) if *actual == expected)
     }
 
     fn take_symbol(&mut self, expected: &str) -> bool {
@@ -855,6 +962,13 @@ impl ExprParser {
         } else {
             Err(ExprParseError::UnexpectedEof)
         }
+    }
+
+    fn error_span(&self) -> Option<Span> {
+        self.tokens
+            .get(self.pos)
+            .or_else(|| self.pos.checked_sub(1).and_then(|idx| self.tokens.get(idx)))
+            .map(|token| token.span.clone())
     }
 }
 
@@ -3694,6 +3808,51 @@ module BadMatchSubject {
                 when_false: boxed(Expr::Ident("count".to_string())),
             }
         );
+    }
+
+    #[test]
+    fn expression_report_parses_multiline_expression_with_source_span() {
+        let report = parse_expr_report("a &&\n  b ? zext(x, 9) : trunc(y, 8)", "expr_report.rvl");
+
+        assert!(report.diagnostics.is_empty());
+        assert_eq!(report.span.file, "expr_report.rvl");
+        assert_eq!(report.span.line, 1);
+        assert_eq!(report.span.column, 1);
+        assert!(matches!(report.expr, Some(Expr::Ternary { .. })));
+    }
+
+    #[test]
+    fn expression_report_uses_token_layer_for_sized_literals() {
+        let report = parse_expr_report("8'hff", "literal.rvl");
+
+        assert!(report.diagnostics.is_empty());
+        assert_eq!(report.expr, Some(Expr::IntLiteral("8'hff".to_string())));
+    }
+
+    #[test]
+    fn expression_report_recovers_trailing_operator_with_span() {
+        let report = parse_expr_report("a * b", "bad_expr.rvl");
+
+        assert!(report.expr.is_none());
+        assert_eq!(report.diagnostics.len(), 1);
+        let diagnostic = &report.diagnostics[0];
+        assert_eq!(diagnostic.code, "RVL_EXPR_TRAILING_TOKEN");
+        assert_eq!(diagnostic.span.line, 1);
+        assert_eq!(diagnostic.span.column, 3);
+        assert!(diagnostic.message.contains("`*`"));
+    }
+
+    #[test]
+    fn expression_report_recovers_unexpected_token_across_lines() {
+        let report = parse_expr_report("a +\n;", "bad_multiline_expr.rvl");
+
+        assert!(report.expr.is_none());
+        assert_eq!(report.diagnostics.len(), 1);
+        let diagnostic = &report.diagnostics[0];
+        assert_eq!(diagnostic.code, "RVL_EXPR_UNEXPECTED_TOKEN");
+        assert_eq!(diagnostic.span.line, 2);
+        assert_eq!(diagnostic.span.column, 1);
+        assert!(diagnostic.message.contains("`;`"));
     }
 
     #[test]
