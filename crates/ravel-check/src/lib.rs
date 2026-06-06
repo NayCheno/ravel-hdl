@@ -372,7 +372,7 @@ impl Checker {
 
     fn check_reset_literal_fit(&mut self, name: &str, ty: &Type, reset: &str, span: &Span) {
         let value = reset.trim();
-        if value.is_empty() || !signed_decimal_int_literal(value) {
+        if value.is_empty() || ravel_ir::parse_int_literal(value).is_none() {
             return;
         }
         let Some(fits) = reset_literal_fits_type(value, ty) else {
@@ -3172,11 +3172,6 @@ fn positive_int_literal(value: &str) -> bool {
     value.parse::<u32>().is_ok_and(|width| width > 0)
 }
 
-fn signed_decimal_int_literal(value: &str) -> bool {
-    let digits = value.strip_prefix('-').unwrap_or(value);
-    !digits.is_empty() && digits.chars().all(|c| c.is_ascii_digit())
-}
-
 fn width_helper_hint() -> &'static str {
     "Use `zext(expr, width)`, `sext(expr, width)`, or `trunc(expr, width)` with a positive integer width literal."
 }
@@ -3370,7 +3365,9 @@ fn type_family_width(family: TypeFamily) -> u32 {
 }
 
 fn int_literal_fits_unsigned_width(value: &str, width: u32) -> bool {
-    let Ok(value) = value.parse::<u128>() else {
+    let Some(value) =
+        ravel_ir::parse_int_literal(value).and_then(|literal| literal.unsigned_value())
+    else {
         return false;
     };
     if width == 0 {
@@ -3383,7 +3380,8 @@ fn int_literal_fits_unsigned_width(value: &str, width: u32) -> bool {
 }
 
 fn int_literal_fits_signed_width(value: &str, width: u32) -> bool {
-    let Ok(value) = value.parse::<i128>() else {
+    let Some(value) = ravel_ir::parse_int_literal(value).and_then(|literal| literal.signed_value())
+    else {
         return false;
     };
     if width == 0 {
@@ -5147,6 +5145,15 @@ module BadDriveLiteral {
 "#,
             ),
             (
+                "drive-based-literal",
+                r#"
+module BadDriveBasedLiteral {
+  output y: u4;
+  drive y = 5'h10;
+}
+"#,
+            ),
+            (
                 "comb-literal",
                 r#"
 module BadCombLiteral {
@@ -5288,17 +5295,48 @@ module UnsignedNegativeResetLiteral {
     }
 
     #[test]
-    fn ignores_non_decimal_reset_literals_for_now() {
+    fn accepts_based_reset_literals() {
         let diagnostics = diagnostics_for(
             r#"
-module ResetNonDecimalLiteral {
+module ResetBasedLiteral {
   input clk: clock;
   input rst: reset;
-  output y: bit;
+  output y: i8;
   reg r: u1 reset 1'b0;
+  reg hex: u8 reset 8'hff;
+  reg signed_neg: i8 reset 8'shff;
+  reg signed_min: i8 reset 8'sh80;
 
   seq on rising(clk) reset rst {
     r := 0;
+    hex := hex;
+    signed_neg := signed_neg;
+    signed_min := signed_min;
+  }
+
+  drive y = signed_neg;
+}
+"#,
+        );
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected based reset literals to pass, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_based_reset_literal_overflow() {
+        let diagnostics = diagnostics_for(
+            r#"
+module ResetBasedLiteralOverflow {
+  input clk: clock;
+  input rst: reset;
+  output y: u4;
+  reg r: u4 reset 8'hff;
+
+  seq on rising(clk) reset rst {
+    r := r;
   }
 
   drive y = r;
@@ -5307,8 +5345,8 @@ module ResetNonDecimalLiteral {
         );
 
         assert!(
-            diagnostics.is_empty(),
-            "expected non-decimal reset literal to stay outside this checker slice, got {diagnostics:#?}"
+            codes(&diagnostics).contains(&"RVL0610"),
+            "expected based reset literal overflow, got {diagnostics:#?}"
         );
     }
 

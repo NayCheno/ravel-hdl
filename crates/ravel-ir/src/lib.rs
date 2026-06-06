@@ -543,7 +543,14 @@ impl TypedScope {
     pub fn infer_expr_type(&self, expr: &Expr) -> Option<Type> {
         match expr {
             Expr::Ident(name) => self.type_of_label(name).cloned(),
-            Expr::IntLiteral(value) => Some(Type::UInt(int_literal_width(value))),
+            Expr::IntLiteral(value) => parse_int_literal(value).map(|literal| {
+                let width = int_literal_width(value);
+                if literal.signed || literal.is_negative {
+                    Type::Int(width)
+                } else {
+                    Type::UInt(width)
+                }
+            }),
             Expr::BoolLiteral(_) => Some(Type::Bool),
             Expr::Unary { op, .. } => match op {
                 UnaryOp::Not => Some(Type::Bool),
@@ -697,14 +704,162 @@ pub fn type_signedness(ty: &Type) -> &'static str {
 }
 
 pub fn int_literal_width(value: &str) -> u32 {
-    let Ok(parsed) = value.parse::<u128>() else {
+    let Some(literal) = parse_int_literal(value) else {
         return 0;
     };
-    if parsed == 0 {
-        1
-    } else {
-        128 - parsed.leading_zeros()
+    literal.width.unwrap_or_else(|| {
+        if literal.is_negative {
+            literal.required_signed_width()
+        } else {
+            literal.required_unsigned_width()
+        }
+    })
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct IntLiteralValue {
+    pub magnitude: u128,
+    pub is_negative: bool,
+    pub width: Option<u32>,
+    pub signed: bool,
+}
+
+impl IntLiteralValue {
+    pub fn unsigned_value(self) -> Option<u128> {
+        if self.is_negative {
+            return None;
+        }
+        if self.signed {
+            return (self.signed_value()? >= 0).then_some(self.magnitude);
+        }
+        Some(self.magnitude)
     }
+
+    pub fn signed_value(self) -> Option<i128> {
+        if self.is_negative {
+            return signed_negated_magnitude(self.magnitude);
+        }
+        if self.signed {
+            if let Some(width) = self.width {
+                return sign_extend_magnitude(self.magnitude, width);
+            }
+        }
+        i128::try_from(self.magnitude).ok()
+    }
+
+    pub fn required_unsigned_width(self) -> u32 {
+        if self.magnitude == 0 {
+            1
+        } else {
+            128 - self.magnitude.leading_zeros()
+        }
+    }
+
+    pub fn required_signed_width(self) -> u32 {
+        let magnitude = self.magnitude;
+        if magnitude == 0 {
+            return 1;
+        }
+        let magnitude_bits = 128 - magnitude.leading_zeros();
+        if self.is_negative {
+            magnitude_bits + 1 - is_power_of_two(magnitude) as u32
+        } else {
+            magnitude_bits + 1
+        }
+    }
+}
+
+pub fn parse_int_literal(value: &str) -> Option<IntLiteralValue> {
+    let mut text = value.trim();
+    let is_negative = text.starts_with('-');
+    if is_negative {
+        text = text.strip_prefix('-')?;
+    }
+    if text.is_empty() {
+        return None;
+    }
+
+    if let Some((width, rest)) = text.split_once('\'') {
+        let width = width.parse::<u32>().ok()?;
+        let mut rest = rest.to_ascii_lowercase();
+        let signed = rest.starts_with('s');
+        if signed {
+            rest.remove(0);
+        }
+        let mut chars = rest.chars();
+        let base = chars.next()?;
+        let digits = chars.as_str();
+        let radix = match base {
+            'b' => 2,
+            'd' => 10,
+            'h' => 16,
+            _ => return None,
+        };
+        let magnitude = parse_digits(digits, radix)?;
+        if width == 0 || width > 128 || (width < 128 && magnitude >= literal_modulus(width)) {
+            return None;
+        }
+        return Some(IntLiteralValue {
+            magnitude,
+            is_negative,
+            width: Some(width),
+            signed,
+        });
+    }
+
+    let lower = text.to_ascii_lowercase();
+    let (digits, radix) = if let Some(digits) = lower.strip_prefix("0b") {
+        (digits, 2)
+    } else if let Some(digits) = lower.strip_prefix("0x") {
+        (digits, 16)
+    } else {
+        (text, 10)
+    };
+    Some(IntLiteralValue {
+        magnitude: parse_digits(digits, radix)?,
+        is_negative,
+        width: None,
+        signed: is_negative,
+    })
+}
+
+fn parse_digits(digits: &str, radix: u32) -> Option<u128> {
+    let normalized: String = digits.chars().filter(|ch| *ch != '_').collect();
+    if normalized.is_empty() {
+        return None;
+    }
+    u128::from_str_radix(&normalized, radix).ok()
+}
+
+fn literal_modulus(width: u32) -> u128 {
+    1u128 << width
+}
+
+fn sign_extend_magnitude(magnitude: u128, width: u32) -> Option<i128> {
+    if width == 0 || width > 128 {
+        return None;
+    }
+    if width == 128 {
+        return Some(i128::from_le_bytes(magnitude.to_le_bytes()));
+    }
+    let sign_bit = 1u128 << (width - 1);
+    if magnitude & sign_bit == 0 {
+        return i128::try_from(magnitude).ok();
+    }
+    let extended = magnitude | (!0u128 << width);
+    Some(i128::from_le_bytes(extended.to_le_bytes()))
+}
+
+fn signed_negated_magnitude(magnitude: u128) -> Option<i128> {
+    if magnitude == (1u128 << 127) {
+        Some(i128::MIN)
+    } else {
+        i128::try_from(magnitude).ok().map(|value| -value)
+    }
+}
+
+fn is_power_of_two(value: u128) -> bool {
+    value != 0 && (value & (value - 1)) == 0
 }
 
 pub fn is_integer_type(ty: &Type) -> bool {
@@ -1060,5 +1215,36 @@ mod tests {
         assert_eq!(type_width(&Type::UInt(9)), Some(9));
         assert_eq!(type_signedness(&Type::UInt(9)), "unsigned");
         assert_eq!(expr_kind(&expr), "Binary");
+    }
+
+    #[test]
+    fn parses_based_and_signed_integer_literals() {
+        let hex = parse_int_literal("8'hff").expect("hex literal should parse");
+        assert_eq!(hex.magnitude, 255);
+        assert_eq!(hex.width, Some(8));
+        assert!(!hex.signed);
+        assert_eq!(hex.unsigned_value(), Some(255));
+        assert_eq!(int_literal_width("8'hff"), 8);
+
+        let binary = parse_int_literal("4'b1010").expect("binary literal should parse");
+        assert_eq!(binary.magnitude, 10);
+        assert_eq!(binary.width, Some(4));
+        assert_eq!(binary.unsigned_value(), Some(10));
+
+        let signed_negative = parse_int_literal("8'shff").expect("signed literal should parse");
+        assert!(signed_negative.signed);
+        assert_eq!(signed_negative.signed_value(), Some(-1));
+        assert_eq!(int_literal_width("8'shff"), 8);
+
+        let signed_min = parse_int_literal("8'sh80").expect("signed min literal should parse");
+        assert_eq!(signed_min.signed_value(), Some(-128));
+    }
+
+    #[test]
+    fn rejects_malformed_or_width_overflow_integer_literals() {
+        assert!(parse_int_literal("0'b0").is_none());
+        assert!(parse_int_literal("4'b10000").is_none());
+        assert!(parse_int_literal("4'hff").is_none());
+        assert!(parse_int_literal("8'q7").is_none());
     }
 }
