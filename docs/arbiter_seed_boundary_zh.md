@@ -27,6 +27,8 @@ state + explicit match/when/default 编程模型：
 - 不使用 multi-request 可扩展语法（no parameterized request vector）
 - 不提供 full liveness/fairness proof
 - 不提供 formal mutual exclusion proof
+- 提供 fixed N=2 bounded state-space smoke（`make arbiter-formal-smoke`），
+  但不等价于 Yosys/SymbiYosys proof flow
 
 ## 边界声明
 
@@ -42,7 +44,8 @@ state + explicit match/when/default 编程模型：
   assertion，不证明 mutual exclusion 在所有可达状态成立；当前 N=2 round-robin
   fairness 仅有 `tests/sim/fsm_round_robin_arbiter_2_tb.sv` 的 bounded
   simulation coverage，priority handoff 仅有 `tests/sim/fsm_arbiter_tb.sv`
-  的 bounded simulation coverage。
+  的 bounded simulation coverage；`scripts/arbiter_bounded_formal.py` 仅对
+  fixed 2-request Python transition model 做 bounded state-space smoke。
 
 ## 断言措辞策略
 
@@ -52,6 +55,8 @@ state + explicit match/when/default 编程模型：
 - 这被明确标记为 smoke assertion，不传递 formal proof 语义
 - 不承诺 cover check 或 liveness；bounded fairness simulation coverage 是独立的
   `make sim-smoke` evidence，不是 formal proof
+- `make arbiter-formal-smoke` 是 fixed seed transition model 的 bounded
+  state-space evidence，不是外部 formal engine proof
 
 ## 下一步可选小切片
 
@@ -105,10 +110,12 @@ cargo run -p ravel-cli -- emit-sv examples/fsm_priority_arbiter_4.rvl
 cargo run -p ravel-cli -- check examples/fsm_priority_arbiter_8.rvl
 cargo run -p ravel-cli -- emit-sv examples/fsm_priority_arbiter_8.rvl
 make sim-smoke
+make arbiter-formal-smoke
 make validate
 git diff --check
 ```
 
 当前 priority arbiter benchmark variants 覆盖 fixed N=2/4/8；generic /
 parameterized N-request arbiter 仍是 future target。当前 round-robin fairness
-仅覆盖 N=2 的 bounded simulation，不代表 generic liveness proof。
+仅覆盖 N=2 的 bounded simulation 和 bounded state-space smoke，不代表 generic
+liveness proof。

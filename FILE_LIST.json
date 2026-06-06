@@ -1,5 +1,5 @@
 {
-  "count": 738,
+  "count": 740,
   "files": [
     ".codex/skills/git-commit/SKILL.md",
     ".codex/skills/git-commit/agents/openai.yaml",
@@ -278,6 +278,7 @@
     "prompts/ravel_repair_prompt_template.md",
     "pyproject.toml",
     "scripts/analyze_results.py",
+    "scripts/arbiter_bounded_formal.py",
     "scripts/check_current_gate_artifacts.py",
     "scripts/check_expression_support_matrix.py",
     "scripts/check_release_consistency.py",
@@ -711,6 +712,7 @@
     "tests/golden/typed_ast_sync_fifo.json",
     "tests/golden/typed_ast_two_module_counter_top.json",
     "tests/python/test_analyze_results.py",
+    "tests/python/test_arbiter_bounded_formal.py",
     "tests/python/test_ci_workflow.py",
     "tests/python/test_current_gate_artifacts.py",
     "tests/python/test_diagnostics_coverage_matrix.py",

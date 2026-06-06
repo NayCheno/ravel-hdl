@@ -184,6 +184,21 @@ ready/valid checker fixtures for `RVL0701`-`RVL0708` and verifies that their
 checked-in JSON goldens are check-error payloads. This is reusable monitor and
 checker-fixture evidence, not bounded formal proof.
 
+Fixed arbiter bounded state-space evidence is generated separately:
+
+```bash
+make arbiter-formal-smoke
+```
+
+`make arbiter-formal-smoke` writes
+`build/evidence/arbiter_bounded_formal.json` with schema
+`ravel.arbiter_bounded_formal.v1`. It exhaustively checks all input sequences up
+to the configured bound over Python transition models for
+`examples/fsm_arbiter.rvl` and `examples/fsm_round_robin_arbiter_2.rvl`,
+covering mutual exclusion, req0 priority/handoff, and N=2 round-robin rotation.
+This is bounded state-space smoke evidence for fixed seed FSMs, not a
+Yosys/SymbiYosys proof flow.
+
 Latest evidence run (2026-06-04): historical v1 baseline, 29 gates, Icarus 28/29, Verilator 28/29.
 Evidence is collected but not a CI gate; it is an optional protocol
 artifact for papers and reviews.

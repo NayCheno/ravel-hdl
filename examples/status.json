@@ -51,7 +51,7 @@
         "check",
         "emit-sv"
       ],
-      "notes": "C3 2-request priority arbiter FSM in canonical enum/match form with structural grant mutual exclusion and bounded priority/handoff simulation coverage; generic N-request arbitration remains future work."
+      "notes": "C3 2-request priority arbiter FSM in canonical enum/match form with structural grant mutual exclusion plus bounded priority/handoff simulation and state-space smoke coverage; generic N-request arbitration remains future work."
     },
     {
       "path": "examples/fsm_minimal.rvl",
@@ -366,7 +366,7 @@
         "check",
         "emit-sv"
       ],
-      "notes": "2-request round-robin arbiter FSM with rotating priority and explicit match/when/default; grant mutual exclusion enforced structurally, with bounded two-contest fairness simulation coverage."
+      "notes": "2-request round-robin arbiter FSM with rotating priority and explicit match/when/default; grant mutual exclusion enforced structurally, with bounded two-contest fairness simulation and state-space smoke coverage."
     }
   ]
 }

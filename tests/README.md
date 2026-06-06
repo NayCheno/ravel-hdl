@@ -153,6 +153,9 @@ simultaneous requests, req1 handoff after req0 releases, and mutual exclusion.
 for the N=2 round-robin fairness path by checking two contested requests rotate
 from req1 to req0 after the last-grant state updates; this is not formal
 liveness proof.
+`tests/python/test_arbiter_bounded_formal.py` covers
+`scripts/arbiter_bounded_formal.py`, which writes bounded state-space smoke
+evidence for the fixed C3 priority and round-robin arbiter transition models.
 `tests/golden/direct_helper_lowering.sv` covers direct `zext` / `sext` /
 `trunc(identifier, width)` lowering only. `tests/golden/binary_helper_lowering.sv`
 covers supported `+` / `-` binary helper expressions only.

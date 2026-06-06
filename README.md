@@ -159,7 +159,9 @@ generic/arbitrary-N arbiter/control examples remain design targets.
 `examples/fsm_arbiter.rvl` is a C3 limited 2-request priority arbiter FSM gate
 in canonical enum/match form with structural grant mutual exclusion;
 `tests/sim/fsm_arbiter_tb.sv` covers bounded priority and handoff behavior under
-`make sim-smoke`. Generic N-request arbitration remains a design target.
+`make sim-smoke`, and `make arbiter-formal-smoke` exhaustively checks the fixed
+2-request Python transition model. Generic N-request arbitration remains a
+design target.
 `examples/fsm_priority_arbiter_2.rvl`, `examples/fsm_priority_arbiter_4.rvl`,
 and `examples/fsm_priority_arbiter_8.rvl` are explicit priority arbiter FSM
 benchmark variants with match/when/default state transitions, pairwise grant
@@ -169,7 +171,8 @@ arbitration remains a design target.
 with explicit match/when/default state transitions and nested when-based rotating
 priority; a last-grant register tracks fair round-robin scheduling, and
 `tests/sim/fsm_round_robin_arbiter_2_tb.sv` covers the bounded two-contest
-rotation path under `make sim-smoke`. Larger round-robin and
+rotation path under `make sim-smoke`; `make arbiter-formal-smoke` also checks
+the fixed N=2 rotation transition model. Larger round-robin and
 generic/arbitrary-N arbiter/control examples remain design targets.
 `examples/memory_accumulator.rvl` covers a D4 limited latency-aware memory
 accumulator FSM using explicit core sync memory reads, accumulator/result
