@@ -952,12 +952,65 @@ pub fn merge_integer_types(lhs: &Type, rhs: &Type) -> Option<Type> {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AssignmentCompatibility {
+    Compatible,
+    Incompatible,
+    Unknown,
+}
+
+impl AssignmentCompatibility {
+    pub fn known_bool(self) -> Option<bool> {
+        match self {
+            AssignmentCompatibility::Compatible => Some(true),
+            AssignmentCompatibility::Incompatible => Some(false),
+            AssignmentCompatibility::Unknown => None,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum AssignmentTypeFamily {
+    SingleBit,
+    Bool,
+    Clock,
+    Reset,
+    UInt(u32),
+    Int(u32),
+}
+
+fn assignment_type_family(ty: &Type) -> Option<AssignmentTypeFamily> {
+    match ty {
+        Type::Bit | Type::UInt(1) => Some(AssignmentTypeFamily::SingleBit),
+        Type::Bool => Some(AssignmentTypeFamily::Bool),
+        Type::Clock => Some(AssignmentTypeFamily::Clock),
+        Type::Reset => Some(AssignmentTypeFamily::Reset),
+        Type::UInt(width) => Some(AssignmentTypeFamily::UInt(*width)),
+        Type::Int(width) => Some(AssignmentTypeFamily::Int(*width)),
+        Type::Custom(_) | Type::Raw(_) => None,
+    }
+}
+
+pub fn assignment_compatibility(lhs: &Type, rhs: &Type) -> AssignmentCompatibility {
+    use AssignmentCompatibility::{Compatible, Incompatible, Unknown};
+    use AssignmentTypeFamily::{Bool, Clock, Int, Reset, SingleBit, UInt};
+
+    match (assignment_type_family(lhs), assignment_type_family(rhs)) {
+        (Some(SingleBit), Some(SingleBit)) => Compatible,
+        (Some(UInt(lhs)), Some(UInt(rhs))) if lhs == rhs => Compatible,
+        (Some(Int(lhs)), Some(Int(rhs))) if lhs == rhs => Compatible,
+        (Some(Bool), Some(Bool)) | (Some(Clock), Some(Clock)) | (Some(Reset), Some(Reset)) => {
+            Compatible
+        }
+        (Some(_), Some(_)) => Incompatible,
+        _ => Unknown,
+    }
+}
+
 pub fn assignment_compatible(lhs: &Type, rhs: &Type) -> bool {
-    lhs == rhs
-        || matches!(
-            (lhs, rhs),
-            (Type::Bit, Type::UInt(1)) | (Type::UInt(1), Type::Bit)
-        )
+    assignment_compatibility(lhs, rhs)
+        .known_bool()
+        .unwrap_or(lhs == rhs)
 }
 
 pub fn assignment_policy(
@@ -1352,6 +1405,64 @@ mod tests {
         };
 
         assert_eq!(scope.infer_expr_type(&shift), Some(Type::UInt(8)));
+    }
+
+    #[test]
+    fn assignment_compatibility_matrix_covers_current_scalar_policy() {
+        use AssignmentCompatibility::{Compatible, Incompatible, Unknown};
+
+        let cases = [
+            (Type::Bit, Type::Bit, Compatible),
+            (Type::Bit, Type::UInt(1), Compatible),
+            (Type::UInt(1), Type::Bit, Compatible),
+            (Type::UInt(8), Type::UInt(8), Compatible),
+            (Type::UInt(8), Type::UInt(9), Incompatible),
+            (Type::Int(8), Type::Int(8), Compatible),
+            (Type::Int(8), Type::Int(9), Incompatible),
+            (Type::UInt(8), Type::Int(8), Incompatible),
+            (Type::Bool, Type::Bool, Compatible),
+            (Type::Bool, Type::Bit, Incompatible),
+            (Type::Clock, Type::Clock, Compatible),
+            (Type::Clock, Type::Reset, Incompatible),
+            (Type::Reset, Type::Reset, Compatible),
+            (
+                Type::Custom("State".into()),
+                Type::Custom("State".into()),
+                Unknown,
+            ),
+            (
+                Type::Raw("u8[2]".into()),
+                Type::Raw("u8[2]".into()),
+                Unknown,
+            ),
+        ];
+
+        for (target, source, expected) in cases {
+            assert_eq!(
+                assignment_compatibility(&target, &source),
+                expected,
+                "assignment compatibility mismatch for {} <- {}",
+                type_label(&target),
+                type_label(&source)
+            );
+            assert_eq!(
+                assignment_compatibility(&target, &source).known_bool(),
+                match expected {
+                    Compatible => Some(true),
+                    Incompatible => Some(false),
+                    Unknown => None,
+                }
+            );
+        }
+
+        assert!(assignment_compatible(
+            &Type::Custom("State".into()),
+            &Type::Custom("State".into())
+        ));
+        assert!(!assignment_compatible(
+            &Type::Custom("State".into()),
+            &Type::Custom("Mode".into())
+        ));
     }
 
     #[test]

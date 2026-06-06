@@ -2778,7 +2778,9 @@ impl Checker {
         let Some(source_ty) = self.typed.type_of_label(rhs).cloned() else {
             return;
         };
-        let Some(compatible) = assignment_compatible(&target_ty, &source_ty) else {
+        let Some(compatible) =
+            ravel_ir::assignment_compatibility(&target_ty, &source_ty).known_bool()
+        else {
             return;
         };
         if compatible {
@@ -2809,7 +2811,9 @@ impl Checker {
         let Some(source_ty) = self.infer_expr_type(expr, span) else {
             return;
         };
-        let Some(compatible) = assignment_compatible(&target_ty, &source_ty) else {
+        let Some(compatible) =
+            ravel_ir::assignment_compatibility(&target_ty, &source_ty).known_bool()
+        else {
             return;
         };
         if compatible {
@@ -4245,18 +4249,6 @@ fn int_literal_fits_unsigned_reset_width(value: &str, width: u32) -> bool {
         return false;
     }
     int_literal_fits_unsigned_width(value, width)
-}
-
-fn assignment_compatible(target: &Type, source: &Type) -> Option<bool> {
-    match (type_family(target)?, type_family(source)?) {
-        (TypeFamily::SingleBit, TypeFamily::SingleBit) => Some(true),
-        (TypeFamily::UInt(target), TypeFamily::UInt(source)) => Some(target == source),
-        (TypeFamily::Int(target), TypeFamily::Int(source)) => Some(target == source),
-        (TypeFamily::Bool, TypeFamily::Bool)
-        | (TypeFamily::Clock, TypeFamily::Clock)
-        | (TypeFamily::Reset, TypeFamily::Reset) => Some(true),
-        _ => Some(false),
-    }
 }
 
 fn arithmetic_result_type(lhs: &Type, rhs: &Type) -> Option<Type> {

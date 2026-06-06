@@ -9,6 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MATRIX_DOC = ROOT / "docs" / "expression_support_matrix_zh.md"
+WIDTH_POLICY_DOC = ROOT / "docs" / "expression_width_policy_zh.md"
 STATUS_JSON = ROOT / "examples" / "status.json"
 
 
@@ -63,6 +64,25 @@ class ExpressionSupportMatrixTest(unittest.TestCase):
         ]
         for cat in required_categories:
             self.assertIn(cat, doc, f"Matrix must define category '{cat}'")
+
+    def test_width_policy_documents_assignment_compatibility_matrix(self) -> None:
+        doc = WIDTH_POLICY_DOC.read_text(encoding="utf-8")
+
+        for token in (
+            "Assignment Compatibility Matrix",
+            "ravel_ir::assignment_compatibility",
+            "RVL0620",
+            "`bit`",
+            "`u1`",
+            "`uN`",
+            "`iN`",
+            "`bool`",
+            "`clock`",
+            "`reset`",
+            "`Custom(...)` / `Raw(...)`",
+            "unknown",
+        ):
+            self.assertIn(token, doc)
 
 
 if __name__ == "__main__":

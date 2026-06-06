@@ -165,6 +165,28 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
   比较同 enum variant 或 same-typed enum signal；这仍不支持 multi-line chained
   ternary 或 arbitrary enum-valued expression inference。
 
+## Assignment Compatibility Matrix
+
+Typed IR owns the current assignment compatibility matrix through
+`ravel_ir::assignment_compatibility`. Checker diagnostics such as `RVL0620`
+must reuse that matrix instead of duplicating a separate policy.
+
+| Target type | Source type | Result | Notes |
+| --- | --- | --- | --- |
+| `bit` | `bit` / `u1` | compatible | one-bit signal family is interchangeable in the current slice |
+| `u1` | `bit` / `u1` | compatible | same one-bit rule |
+| `uN` | `uN` | compatible | exact unsigned width only |
+| `uN` | `uM`, `M != N` | incompatible | use explicit `zext` / `trunc` |
+| `iN` | `iN` | compatible | exact signed width only |
+| `iN` | `iM`, `M != N` | incompatible | use explicit `sext` / `trunc` |
+| `uN` | `iN` | incompatible | no implicit signedness conversion |
+| `bool` | `bool` | compatible | logical expression result family |
+| `bool` | `bit` / `u1` | incompatible | boolean and one-bit signal are distinct assignment targets |
+| `clock` | `clock` | compatible | only same clock type |
+| `reset` | `reset` | compatible | only same reset type |
+| `clock` | `reset` | incompatible | clock/reset are not interchangeable |
+| `Custom(...)` / `Raw(...)` | any | unknown | enum/custom handling remains checker-specific; raw types cannot enter the typed expression gate |
+
 ## Diagnostics Code 规划
 
 当前已存在的 `RVL0001`-`RVL0501` 不应为表达式检查重编号。

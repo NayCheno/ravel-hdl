@@ -51,6 +51,8 @@ derived from `examples/status.json`; do not edit counts by hand without running
 - Added a chumsky-backed Parser v1 expression token hook with legacy AST parity
   coverage across representative expressions and accepted current-gate
   expression sources.
+- Moved the current assignment compatibility matrix into typed IR with checker
+  reuse and documented the matrix in the expression width policy.
 
 ## v0.4 Artifact Baseline - 2026-06-05
 
