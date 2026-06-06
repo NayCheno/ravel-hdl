@@ -1220,6 +1220,38 @@ fn typed_ast_json_reports_folded_integer_constants() {
 }
 
 #[test]
+fn typed_ast_json_reports_based_width_helper_literals() {
+    let temp_dir = temp_dir("typed-ast-json-width-helper");
+    let source_path = temp_dir.join("based_width_helper_typed.rvl");
+    std::fs::write(
+        &source_path,
+        r#"module BasedWidthHelperTyped {
+  input a: u8;
+  output out: u9;
+
+  drive out = zext(a, 4'h9);
+}
+"#,
+    )
+    .expect("source fixture should be written");
+
+    let output = run("ravel", &["typed-ast-json", source_path.to_str().unwrap()]);
+    assert_succeeded_with_empty_stderr(&output);
+    let payload: Value =
+        serde_json::from_str(&stdout(&output)).expect("typed-ast-json should be valid JSON");
+
+    assert_eq!(payload["drives"][0]["rhs_expr"]["kind"], "Call");
+    assert_eq!(payload["drives"][0]["rhs_expr"]["type"], "u9");
+    assert_eq!(payload["drives"][0]["rhs_expr"]["width"], 9);
+    assert_eq!(
+        payload["drives"][0]["assignment_compatibility"],
+        "compatible"
+    );
+
+    let _ = std::fs::remove_dir_all(temp_dir);
+}
+
+#[test]
 fn typed_ast_json_reports_multiplicative_param_constants() {
     let temp_dir = temp_dir("typed-ast-json-param-fold");
     let source_path = temp_dir.join("param_fold_typed.rvl");

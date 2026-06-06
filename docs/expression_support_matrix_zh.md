@@ -69,7 +69,7 @@
 
 | 表达式 | 状态 | 说明 |
 | --- | --- | --- |
-| Width helper `zext(x, 8)` | `parsed_supported` | Checker 验证 operand/width；Emitter lowers。 |
+| Width helper `zext(x, 8)` / `zext(x, 4'h8)` | `parsed_supported` | Checker 验证 operand/width，width 支持 positive decimal / based / sized integer literal；Emitter lowers。 |
 | Width helper `sext(x, 8)` | `parsed_supported` | 同上。 |
 | Width helper `trunc(x, 8)` | `parsed_supported` | 同上。 |
 | 非 width-helper call `foo(a)` | `parsed_unsupported` | checker 拒绝（RVL0603 undeclared callee）；`check_emit_supported` 拒绝（RVL0903）。 |

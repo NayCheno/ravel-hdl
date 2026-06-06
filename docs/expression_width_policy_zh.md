@@ -39,8 +39,9 @@
   `RVL0603`、method call 使用 `RVL0605` 明确诊断，不再落回 raw identifier
   scanner。
 - parsed RHS 中的 `zext` / `sext` / `trunc` 已做最小 call shape check：
-  必须写成两个参数，第二个参数必须是正整数字面量；错误使用 `RVL0601`。
-  helper operand signedness/type 错误使用 `RVL0602`。
+  必须写成两个参数，第二个参数必须是正整数字面量（支持 decimal、`0b` /
+  `0x` 和 sized based integer literal）；错误使用 `RVL0601`。helper operand
+  signedness/type 错误使用 `RVL0602`。
 - parsed `zext` / `sext` / `trunc` 已能推导最小 result type，并用于 direct
   helper-call assignment compatibility；helper result 与 target 不兼容时使用
   `RVL0620`。这仍不是完整 typed width checking。

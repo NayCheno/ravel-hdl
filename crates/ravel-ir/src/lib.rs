@@ -721,7 +721,7 @@ impl TypedScope {
 
     fn infer_call_type(&self, callee: &str, args: &[Expr]) -> Option<Type> {
         let width = match args {
-            [_, Expr::IntLiteral(width)] => width.parse::<u32>().ok()?,
+            [_, Expr::IntLiteral(width)] => positive_width_literal(width)?,
             _ => return None,
         };
         match callee {
@@ -925,6 +925,11 @@ fn parse_digits(digits: &str, radix: u32) -> Option<u128> {
         return None;
     }
     u128::from_str_radix(&normalized, radix).ok()
+}
+
+fn positive_width_literal(value: &str) -> Option<u32> {
+    let value = parse_int_literal(value)?.unsigned_value()?;
+    u32::try_from(value).ok().filter(|width| *width > 0)
 }
 
 fn literal_modulus(width: u32) -> u128 {
@@ -1411,11 +1416,11 @@ mod tests {
             op: BinaryOp::Add,
             lhs: Box::new(Expr::Call {
                 callee: "zext".into(),
-                args: vec![Expr::Ident("a".into()), Expr::IntLiteral("9".into())],
+                args: vec![Expr::Ident("a".into()), Expr::IntLiteral("4'h9".into())],
             }),
             rhs: Box::new(Expr::Call {
                 callee: "zext".into(),
-                args: vec![Expr::Ident("b".into()), Expr::IntLiteral("9".into())],
+                args: vec![Expr::Ident("b".into()), Expr::IntLiteral("0x9".into())],
             }),
         };
 

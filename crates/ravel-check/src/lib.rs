@@ -4111,7 +4111,7 @@ fn is_width_helper(ident: &str) -> bool {
 }
 
 fn positive_int_literal(value: &str) -> bool {
-    value.parse::<u32>().is_ok_and(|width| width > 0)
+    positive_width_literal(value).is_some()
 }
 
 fn width_helper_hint() -> &'static str {
@@ -4122,7 +4122,12 @@ fn width_helper_literal(args: &[Expr]) -> Option<u32> {
     let [_, Expr::IntLiteral(width)] = args else {
         return None;
     };
-    width.parse::<u32>().ok().filter(|width| *width > 0)
+    positive_width_literal(width)
+}
+
+fn positive_width_literal(value: &str) -> Option<u32> {
+    let value = ravel_ir::parse_int_literal(value)?.unsigned_value()?;
+    u32::try_from(value).ok().filter(|width| *width > 0)
 }
 
 fn field_access_label(base: &Expr, field: &str) -> String {
@@ -6538,6 +6543,10 @@ module UnknownCallCallee {
                 "trunc(a, 0)",
                 "width helper `trunc` requires a positive integer width literal",
             ),
+            (
+                "zext(a, 8'shff)",
+                "width helper `zext` requires a positive integer width literal",
+            ),
         ];
 
         for (rhs, expected_message) in cases {
@@ -6949,6 +6958,30 @@ module WidthHelperResultOk {
         assert!(
             diagnostics.is_empty(),
             "expected width helper result assignments to pass, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn accepts_based_width_helper_literals() {
+        let diagnostics = diagnostics_for(
+            r#"
+module BasedWidthHelperResultOk {
+  input a: u8;
+  input b: i8;
+  output y: u9;
+  output z: i9;
+  output w: u4;
+
+  drive y = zext(a, 4'h9);
+  drive z = sext(b, 0x9);
+  drive w = trunc(a, 3'b100);
+}
+"#,
+        );
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected based width helper literals to pass, got {diagnostics:#?}"
         );
     }
 

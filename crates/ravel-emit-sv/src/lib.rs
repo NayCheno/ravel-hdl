@@ -2233,7 +2233,7 @@ fn infer_width_helper_type(args: &[Expr]) -> Option<Type> {
     let [source, Expr::IntLiteral(width)] = args else {
         return None;
     };
-    let width = width.parse::<u32>().ok()?;
+    let width = positive_width_literal(width)?;
     match source {
         Expr::IntLiteral(value) => parse_int_literal(value).map(|literal| {
             if literal.signed || literal.is_negative {
@@ -2250,7 +2250,7 @@ fn lower_width_helper(callee: &str, args: &[Expr], ctx: &EmitContext) -> Option<
     let [Expr::Ident(name), Expr::IntLiteral(width)] = args else {
         return None;
     };
-    let target_width = width.parse::<u32>().ok()?;
+    let target_width = positive_width_literal(width)?;
     let source_ty = ctx.symbols.get(name)?;
     let source_width = sv_type_width(source_ty)?;
     let name = if ctx.params.contains_key(name) {
@@ -2265,6 +2265,11 @@ fn lower_width_helper(callee: &str, args: &[Expr], ctx: &EmitContext) -> Option<
         "trunc" => lower_truncate(&name, source_width, target_width),
         _ => None,
     }
+}
+
+fn positive_width_literal(value: &str) -> Option<u32> {
+    let value = parse_int_literal(value)?.unsigned_value()?;
+    u32::try_from(value).ok().filter(|width| *width > 0)
 }
 
 fn lower_zero_extend(name: &str, source_width: u32, target_width: u32) -> Option<String> {
@@ -2880,6 +2885,36 @@ module Top {
             emit_systemverilog(&module),
             include_str!("../../../tests/golden/direct_helper_lowering.sv")
         );
+    }
+
+    #[test]
+    fn emits_width_helpers_with_based_width_literals() {
+        let module = ravel_parser::parse_module(
+            r#"module BasedHelperLowering {
+  input a: u8;
+  input b: i8;
+  output y: u9;
+  output z: i9;
+  output w: u4;
+
+  drive y = zext(a, 4'h9);
+  drive z = sext(b, 0x9);
+  drive w = trunc(a, 3'b100);
+}
+"#,
+            "based_helper_lowering.rvl",
+        )
+        .expect("based helper lowering source should parse");
+        let diagnostics = ravel_check::check_module(&module);
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected checked based helper lowering before emission, got {diagnostics:#?}"
+        );
+        let sv = emit_systemverilog(&module);
+        assert!(sv.contains("assign y = {{1{1'b0}}, a};"));
+        assert!(sv.contains("assign z = {{1{b[7]}}, b};"));
+        assert!(sv.contains("assign w = a[3:0];"));
     }
 
     #[test]
