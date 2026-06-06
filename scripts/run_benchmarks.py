@@ -37,6 +37,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PROMPTS = ROOT / "prompts"
 BUILD = ROOT / "build" / "benchmarks"
 DEFAULT_TASKS = ROOT / "benchmarks" / "seed_tasks.csv"
+SUITE_REGISTRY = ROOT / "benchmarks" / "suites.json"
 
 
 # ── metadata ────────────────────────────────────────────────────────
@@ -526,6 +527,8 @@ def _parse_args() -> argparse.Namespace:
     p.add_argument("--schema", choices=["v1", "v2"], default="v1",
                    help="Benchmark schema version (v2 adds parse/emit/lint/sim fields)")
     p.add_argument("--target", choices=["ravel", "systemverilog"], default=None)
+    p.add_argument("--suite", default=None,
+                   help="Named suite from benchmarks/suites.json, such as seed or benchmark_v1")
     p.add_argument("--tasks", type=Path, default=None,
                    help="Path to custom tasks CSV (default: benchmarks/seed_tasks.csv)")
     p.add_argument("--config", type=str, default=None,
@@ -548,9 +551,21 @@ def _load_tasks(csv_path: Path) -> list[dict[str, str]]:
         return list(csv.DictReader(f))
 
 
+def _suite_tasks_path(suite_name: str) -> Path:
+    payload = json.loads(SUITE_REGISTRY.read_text(encoding="utf-8"))
+    for suite in payload.get("suites", []):
+        if suite.get("name") == suite_name:
+            return ROOT / str(suite["tasks"])
+    available = ", ".join(sorted(str(s.get("name")) for s in payload.get("suites", [])))
+    raise SystemExit(f"unknown benchmark suite {suite_name!r}; available suites: {available}")
+
+
 def main() -> None:
     args = _parse_args()
-    tasks_path = args.tasks or DEFAULT_TASKS
+    if args.tasks is not None and args.suite is not None:
+        print("Error: use either --tasks or --suite, not both", file=sys.stderr)
+        sys.exit(1)
+    tasks_path = args.tasks or (_suite_tasks_path(args.suite) if args.suite else DEFAULT_TASKS)
     if not tasks_path.exists():
         print(f"Error: tasks CSV not found: {tasks_path}", file=sys.stderr)
         sys.exit(1)

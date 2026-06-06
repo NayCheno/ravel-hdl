@@ -133,6 +133,7 @@ class RunBenchmarksTest(unittest.TestCase):
         self.assertEqual(proc.returncode, 0)
         self.assertIn("--mode", proc.stdout)
         self.assertIn("--target", proc.stdout)
+        self.assertIn("--suite", proc.stdout)
         self.assertIn("--repair-rounds", proc.stdout)
         self.assertIn("--schema", proc.stdout)
         self.assertIn("--sim", proc.stdout)

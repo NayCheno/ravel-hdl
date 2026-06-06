@@ -8,7 +8,15 @@ compiler, lint, and model metrics.
 
 ## Seed Tasks
 
-`benchmarks/seed_tasks.csv` columns:
+Named suites are listed in `benchmarks/suites.json` (schema
+`ravel.benchmark.suites.v1`). The current suites are:
+
+| Suite | Task file | Purpose |
+| --- | --- | --- |
+| `seed` | `benchmarks/seed_tasks.csv` | Small smoke suite used by the current harness. |
+| `benchmark_v1` | `benchmarks/benchmark_v1.csv` | Paper-oriented 64-task registry across eight task families, including direct SystemVerilog baseline rows. |
+
+Task CSV columns:
 
 | Column | Type | Meaning |
 | --- | --- | --- |
@@ -23,6 +31,9 @@ compiler, lint, and model metrics.
 | `requires_property` | boolean string | Task needs safety/liveness SVA properties. |
 | `requires_trace` | boolean string | Task benefits from intent-level traceability. |
 | `source_path` | string | Path to hand-written reference .rvl file, or empty. |
+| `oracle` | string | Reference/oracle class, such as `reference_current_gate`, `direct_sv_baseline`, `generated_oracle`, or `future_oracle`. |
+| `check_command` | string | Canonical check, monitor, simulation, or expected-unsupported command for the task. |
+| `difficulty` | string | `easy`, `medium`, or `hard`. |
 
 ## Current Runner Modes
 
@@ -96,6 +107,17 @@ Live rows add to the check-mode fields:
 
 `scripts/analyze_results.py` prints a JSON summary: status counts, target
 breakdown, pass rates, and (for live rows) model statistics.
+
+## Suite Entry Points
+
+```bash
+uv run python scripts/run_benchmarks.py --suite seed --mode check
+uv run python scripts/run_benchmarks.py --suite benchmark_v1 --mode todo
+uv run python scripts/run_benchmarks.py --suite benchmark_v1 --mode check --schema v2
+```
+
+`--tasks <csv>` can still be used for ad hoc experiments. It is mutually
+exclusive with `--suite`.
 
 ## Compatibility
 

@@ -1,5 +1,5 @@
 {
-  "count": 769,
+  "count": 772,
   "files": [
     ".codex/skills/git-commit/SKILL.md",
     ".codex/skills/git-commit/agents/openai.yaml",
@@ -24,7 +24,9 @@
     "TOOLCHAIN.md",
     "VALIDATION.md",
     "benchmarks/benchmark_plan.md",
+    "benchmarks/benchmark_v1.csv",
     "benchmarks/seed_tasks.csv",
+    "benchmarks/suites.json",
     "config/llm_provider.example.toml",
     "crates/ravel-ast/Cargo.toml",
     "crates/ravel-ast/src/lib.rs",
@@ -736,6 +738,7 @@
     "tests/golden/typed_ast_two_module_counter_top.json",
     "tests/python/test_analyze_results.py",
     "tests/python/test_arbiter_bounded_formal.py",
+    "tests/python/test_benchmark_suites.py",
     "tests/python/test_ci_workflow.py",
     "tests/python/test_current_gate_artifacts.py",
     "tests/python/test_diagnostics_coverage_matrix.py",

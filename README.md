@@ -231,7 +231,7 @@ not yet fully implemented in the seed compiler.
 ├── paper/                          Chinese and English paper drafts
 ├── prompts/                        LLM generation and repair prompts
 ├── scripts/                        Python experiment harness
-├── benchmarks/                     benchmark plan and seed tasks
+├── benchmarks/                     benchmark plan, suite registry, and task CSVs
 └── tests/                          testing strategy and golden output
 ```
 

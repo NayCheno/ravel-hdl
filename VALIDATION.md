@@ -123,6 +123,7 @@ cargo run -p ravel-cli -- emit-sv examples/fifo_wrapper.rvl
 uv lock --check
 uv run python -m unittest discover -s tests/python
 uv run python scripts/run_benchmarks.py --help
+uv run python scripts/run_benchmarks.py --suite benchmark_v1 --mode todo --limit 1
 uv run python scripts/analyze_results.py --help
 uv run python scripts/llm_repair_loop.py --help
 ```

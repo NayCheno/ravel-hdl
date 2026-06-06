@@ -98,12 +98,13 @@ Phase 3：SystemVerilog emitter hardening。
 
 ## Benchmark / Evaluation Scale
 
-当前 benchmark 是 seed scale：
+当前 benchmark 仍是实验准备阶段，但已有 seed suite 和 paper-oriented registry：
 
 - `benchmarks/seed_tasks.csv` 包含 counter、saturating add、arbiter、pipeline、FIFO、memory accumulator 等任务类别。
-- counter-class subset 和 `satadd_001` limited expression slice 可作为当前 compiler validation gate。
+- `benchmarks/suites.json` 定义 `seed` 与 `benchmark_v1`；`benchmarks/benchmark_v1.csv` 是 64-task registry，覆盖 comb arithmetic、sequential control、ready/valid protocol、FIFO/buffer、pipeline latency、memory accumulator、arbiter fairness 和 QoR-constrained 八类任务，并包含 direct SystemVerilog baseline rows。
+- counter-class subset 和 `comb_002` limited expression slice 可作为当前 compiler validation gate。
 - 其他任务用于定义研究目标、baseline prompt 和后续 issue，不用于 Phase 0 pass/fail。
-- Python scripts 支持占位结果输出、no-model local compiler checks、deterministic diagnostics JSON replay（`--replay`）、live LLM repair（`--repair`，基于 stdlib OpenAI-compatible chat completions client），和已有 JSONL 分析；不调用 EDA 工具。Python harness 已由 `pyproject.toml` / `uv.lock` 锁定，当前无第三方依赖。
+- Python scripts 支持 suite selection（`--suite benchmark_v1`）、占位结果输出、no-model local compiler checks、deterministic diagnostics JSON replay（`--replay`）、live LLM repair（`--repair`，基于 stdlib OpenAI-compatible chat completions client），和已有 JSONL 分析；不调用 EDA 工具。`benchmark_v1` 是 task registry 和 no-model/replay/live entrypoint，不等价于已经完成的多模型统计实验。Python harness 已由 `pyproject.toml` / `uv.lock` 锁定，当前无第三方依赖。
 
 ## Docker Ubuntu 24.04 开发方式
 

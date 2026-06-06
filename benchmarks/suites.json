@@ -1,0 +1,17 @@
+{
+  "schema": "ravel.benchmark.suites.v1",
+  "suites": [
+    {
+      "name": "seed",
+      "tasks": "benchmarks/seed_tasks.csv",
+      "description": "Small seed-scale smoke suite used by the current harness.",
+      "task_count": 15
+    },
+    {
+      "name": "benchmark_v1",
+      "tasks": "benchmarks/benchmark_v1.csv",
+      "description": "Paper-oriented registry with 8 task families and direct-SV baseline rows.",
+      "task_count": 64
+    }
+  ]
+}
