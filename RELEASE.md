@@ -31,7 +31,7 @@ counts must match `examples/status.json`.
     "formal_smoke": "build/evidence/formal_summary.json records bounded FIFO, arbiter, ready/valid, and FSM formal-smoke summaries when make formal-smoke is run.",
     "synthesis_qor": "build/evidence/synthesis_qor_summary.json records representative synthesis/QoR smoke status, with skipped_no_yosys when Yosys is unavailable.",
     "claim_check": "scripts/check_claim_boundaries.py keeps paper, README, manifest, and evaluation claims aligned with current artifact evidence.",
-    "paper_tables": "build/paper/tables/ records generated paper-facing Markdown tables when make paper-tables is run.",
+    "paper_tables": "build/paper/tables/ records generated paper-facing Markdown tables, including the ablation plan table, when make paper-tables is run.",
     "artifact_bundle": "build/release_artifacts/MANIFEST.json records copied release artifact inputs, tool versions, and the pinned Docker base digest when make artifact or make docker-artifact is run."
   },
   "artifact_bundle": [
@@ -40,6 +40,9 @@ counts must match `examples/status.json`.
     "CONTRIBUTING.md",
     "LICENSE",
     "SECURITY.md",
+    "benchmarks/ablations.json",
+    "benchmarks/benchmark_v1.csv",
+    "benchmarks/suites.json",
     "examples/status.json",
     "PROJECT_MANIFEST.json",
     "tests/golden/",

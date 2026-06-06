@@ -19,6 +19,8 @@ derived from `examples/status.json`; do not edit counts by hand without running
   available.
 - Added claim-boundary checks for README, manifest, paper drafts, and
   evaluation docs so non-claims remain evidence-aligned.
+- Added a paper-facing ablation registry, runner metadata flags, and generated
+  ablation plan table support.
 
 ## v0.4 Artifact Baseline - 2026-06-05
 

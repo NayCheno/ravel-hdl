@@ -1,5 +1,5 @@
 {
-  "count": 792,
+  "count": 793,
   "files": [
     ".codex/skills/git-commit/SKILL.md",
     ".codex/skills/git-commit/agents/openai.yaml",
@@ -30,6 +30,7 @@
     "SECURITY.md",
     "TOOLCHAIN.md",
     "VALIDATION.md",
+    "benchmarks/ablations.json",
     "benchmarks/benchmark_plan.md",
     "benchmarks/benchmark_v1.csv",
     "benchmarks/seed_tasks.csv",

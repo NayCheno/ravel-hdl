@@ -36,6 +36,9 @@ SOURCE_FILES = [
     "FILE_LIST.json",
     "examples/status.json",
     "benchmarks/seed_tasks.csv",
+    "benchmarks/benchmark_v1.csv",
+    "benchmarks/suites.json",
+    "benchmarks/ablations.json",
     "benchmarks/benchmark_plan.md",
 ]
 SOURCE_DIRS = [

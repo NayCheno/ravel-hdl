@@ -1,6 +1,6 @@
 # RavelHDL Benchmark JSONL Schema
 
-Updated: 2026-06-04.
+Updated: 2026-06-06.
 
 This document defines the benchmark JSONL contract used by the Python harness.
 Live model mode calls an OpenAI-compatible API and produces per-task rows with
@@ -34,6 +34,39 @@ Task CSV columns:
 | `oracle` | string | Reference/oracle class, such as `reference_current_gate`, `direct_sv_baseline`, `generated_oracle`, or `future_oracle`. |
 | `check_command` | string | Canonical check, monitor, simulation, or expected-unsupported command for the task. |
 | `difficulty` | string | `easy`, `medium`, or `hard`. |
+
+## Ablations
+
+Paper-facing ablation conditions are listed in `benchmarks/ablations.json`
+(schema `ravel.benchmark.ablations.v1`). The runner supports
+`--list-ablations` and `--ablation <name>` for all modes. An ablation records
+the controlled experiment condition and failure-trace fields in JSONL output;
+it does not silently mutate compiler internals.
+
+Current ablations:
+
+| Ablation | Purpose |
+| --- | --- |
+| `no_canonical_profile` | Measure the effect of removing canonical-profile prompting and source constraints. |
+| `no_grammar_constraints` | Measure the effect of removing grammar-constrained generation guidance. |
+| `no_typed_width_checker` | Track failures that would be hidden without typed width-checker feedback. |
+| `no_protocol_primitive` | Measure protocol-task regressions without ready/valid primitive guidance. |
+| `no_property_monitor` | Measure loss of property/monitor feedback fields. |
+| `no_trace_feedback` | Measure repair/localization behavior without trace feedback. |
+| `no_formatter` | Measure the effect of omitting formatter/canonicalization feedback. |
+| `no_qor_feedback` | Measure QoR-task regressions without synthesis/QoR feedback. |
+
+Rows include these common fields. When no ablation is selected, all values are
+`null`.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `ablation` | string or null | Ablation name from `benchmarks/ablations.json`. |
+| `ablation_label` | string or null | Human-readable ablation label. |
+| `ablation_disabled_capability` | string or null | Capability intentionally withheld in this experiment condition. |
+| `ablation_runner_flag` | string or null | Reproducible runner flag, such as `--ablation no_trace_feedback`. |
+| `ablation_expected_effect` | string or null | Paper-facing hypothesis for this ablation. |
+| `ablation_failure_trace_fields` | array or null | JSONL fields to inspect when summarizing failures for this ablation. |
 
 ## Current Runner Modes
 
@@ -122,6 +155,8 @@ rows) model statistics.
 uv run python scripts/run_benchmarks.py --suite seed --mode check
 uv run python scripts/run_benchmarks.py --suite benchmark_v1 --mode todo
 uv run python scripts/run_benchmarks.py --suite benchmark_v1 --mode check --schema v2
+uv run python scripts/run_benchmarks.py --list-ablations
+uv run python scripts/run_benchmarks.py --suite benchmark_v1 --mode todo --schema v2 --ablation no_trace_feedback
 ```
 
 `--tasks <csv>` can still be used for ad hoc experiments. It is mutually

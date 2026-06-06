@@ -1,0 +1,78 @@
+{
+  "schema": "ravel.benchmark.ablations.v1",
+  "description": "Paper-facing ablation registry for controlled RavelHDL benchmark runs.",
+  "ablations": [
+    {
+      "name": "no_canonical_profile",
+      "label": "No canonical profile",
+      "disabled_capability": "canonical profile prompting and canonical source constraints",
+      "runner_flag": "--ablation no_canonical_profile",
+      "applies_to": ["live", "todo", "check"],
+      "expected_effect": "Measures whether removing canonical-profile guidance increases parse/check failures.",
+      "failure_trace_fields": ["task_id", "target", "status", "diagnostic_codes", "source_path"]
+    },
+    {
+      "name": "no_grammar_constraints",
+      "label": "No grammar-constrained generation",
+      "disabled_capability": "grammar-constrained generation guidance",
+      "runner_flag": "--ablation no_grammar_constraints",
+      "applies_to": ["live", "todo", "check"],
+      "expected_effect": "Measures how much grammar guidance contributes to parse success.",
+      "failure_trace_fields": ["task_id", "target", "status", "phase", "diagnostic_codes", "source_path"]
+    },
+    {
+      "name": "no_typed_width_checker",
+      "label": "No typed width checker",
+      "disabled_capability": "typed width-checker feedback in experiment reporting",
+      "runner_flag": "--ablation no_typed_width_checker",
+      "applies_to": ["live", "todo", "check"],
+      "expected_effect": "Measures failures that would be hidden without typed width diagnostics.",
+      "failure_trace_fields": ["task_id", "target", "status", "diagnostic_codes", "source_path"]
+    },
+    {
+      "name": "no_protocol_primitive",
+      "label": "No protocol primitive",
+      "disabled_capability": "ready/valid protocol primitive guidance",
+      "runner_flag": "--ablation no_protocol_primitive",
+      "applies_to": ["live", "todo", "check"],
+      "expected_effect": "Measures protocol-task regressions when ready/valid structure is not prompted.",
+      "failure_trace_fields": ["task_id", "category", "requires_protocol", "protocol_ok", "diagnostic_codes"]
+    },
+    {
+      "name": "no_property_monitor",
+      "label": "No property/monitor",
+      "disabled_capability": "property and monitor feedback fields",
+      "runner_flag": "--ablation no_property_monitor",
+      "applies_to": ["live", "todo", "check"],
+      "expected_effect": "Measures loss of protocol/property evidence when monitor feedback is omitted.",
+      "failure_trace_fields": ["task_id", "requires_property", "protocol_ok", "formal_ok", "diagnostic_codes"]
+    },
+    {
+      "name": "no_trace_feedback",
+      "label": "No trace feedback",
+      "disabled_capability": "trace-localized feedback in experiment reporting",
+      "runner_flag": "--ablation no_trace_feedback",
+      "applies_to": ["live", "todo", "check"],
+      "expected_effect": "Measures repair/localization behavior when trace feedback is unavailable.",
+      "failure_trace_fields": ["task_id", "requires_trace", "trace_available", "repair_iters", "diagnostic_codes"]
+    },
+    {
+      "name": "no_formatter",
+      "label": "No formatter",
+      "disabled_capability": "formatter/canonicalization feedback",
+      "runner_flag": "--ablation no_formatter",
+      "applies_to": ["live", "todo", "check"],
+      "expected_effect": "Measures whether formatter feedback improves canonical source quality.",
+      "failure_trace_fields": ["task_id", "target", "status", "source_path", "diagnostic_codes"]
+    },
+    {
+      "name": "no_qor_feedback",
+      "label": "No QoR feedback",
+      "disabled_capability": "synthesis/QoR feedback fields",
+      "runner_flag": "--ablation no_qor_feedback",
+      "applies_to": ["live", "todo", "check"],
+      "expected_effect": "Measures QoR-task regressions when synthesis feedback is withheld.",
+      "failure_trace_fields": ["task_id", "category", "requires_qor", "synth_ok", "diagnostic_codes"]
+    }
+  ]
+}

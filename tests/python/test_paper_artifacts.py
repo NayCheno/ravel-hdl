@@ -80,7 +80,16 @@ class PaperArtifactTest(unittest.TestCase):
             )
 
         self.assertEqual(table_summary["schema"], "ravel.paper_tables.v1")
-        self.assertEqual(len(table_summary["tables"]), 2)
+        self.assertEqual(len(table_summary["tables"]), 3)
+        self.assertEqual(table_summary["ablation_registry"], "benchmarks/ablations.json")
+        self.assertEqual(len(table_summary["ablations"]), 8)
+        self.assertTrue(
+            any(table["path"].endswith("ablation_plan.md") for table in table_summary["tables"])
+        )
+        self.assertIn(
+            "no_trace_feedback",
+            {entry["name"] for entry in table_summary["ablations"]},
+        )
         formal_rows = [
             row
             for row in table_summary["evidence"]
@@ -140,6 +149,9 @@ class PaperArtifactTest(unittest.TestCase):
         self.assertEqual(manifest["release"], "v0.4")
         copied_paths = {entry["path"] for entry in manifest["entries"]}
         self.assertIn(str((output / "examples" / "status.json").as_posix()), copied_paths)
+        self.assertIn(str((output / "benchmarks" / "ablations.json").as_posix()), copied_paths)
+        self.assertIn(str((output / "benchmarks" / "benchmark_v1.csv").as_posix()), copied_paths)
+        self.assertIn(str((output / "benchmarks" / "suites.json").as_posix()), copied_paths)
         self.assertIn(str((output / "CONTRIBUTING.md").as_posix()), copied_paths)
         self.assertIn(str((output / "SECURITY.md").as_posix()), copied_paths)
         self.assertIn(str((output / "CITATION.cff").as_posix()), copied_paths)

@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 STATUS_JSON = ROOT / "examples" / "status.json"
 DEFAULT_EVIDENCE_DIR = ROOT / "build" / "evidence"
 DEFAULT_OUT_DIR = ROOT / "build" / "paper" / "tables"
+DEFAULT_ABLATION_REGISTRY = ROOT / "benchmarks" / "ablations.json"
 
 EVIDENCE_FILES = [
     "summary.json",
@@ -43,6 +44,16 @@ def load_json(path: Path) -> dict[str, Any] | None:
     if not path.is_file():
         return None
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def load_ablations(path: Path) -> list[dict[str, Any]]:
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if payload.get("schema") != "ravel.benchmark.ablations.v1":
+        raise SystemExit(f"unsupported ablation registry schema in {relative(path)}")
+    ablations = payload.get("ablations")
+    if not isinstance(ablations, list):
+        raise SystemExit(f"ablation registry has no ablations list: {relative(path)}")
+    return ablations
 
 
 def status_counts() -> Counter[str]:
@@ -141,19 +152,52 @@ def write_evidence_table(out_dir: Path, evidence_rows: list[dict[str, object]]) 
     return {"path": relative(path), "artifact_count": len(evidence_rows)}
 
 
-def build_tables(out_dir: Path, evidence_dir: Path) -> dict[str, object]:
+def write_ablation_table(out_dir: Path, ablations: list[dict[str, Any]]) -> dict[str, object]:
+    path = out_dir / "ablation_plan.md"
+    lines = [
+        "# Ablation Plan",
+        "",
+        "| Ablation | Disabled Capability | Runner Flag | Failure Trace Fields | Expected Effect |",
+        "|---|---|---|---|---|",
+    ]
+    for ablation in ablations:
+        fields = ", ".join(
+            f"`{field}`" for field in ablation.get("failure_trace_fields", [])
+        )
+        lines.append(
+            "| "
+            f"`{ablation['name']}` | "
+            f"{ablation['disabled_capability']} | "
+            f"`{ablation['runner_flag']}` | "
+            f"{fields} | "
+            f"{ablation['expected_effect']} |"
+        )
+    lines.append("")
+    path.write_text("\n".join(lines), encoding="utf-8")
+    return {"path": relative(path), "ablation_count": len(ablations)}
+
+
+def build_tables(
+    out_dir: Path,
+    evidence_dir: Path,
+    ablation_registry: Path = DEFAULT_ABLATION_REGISTRY,
+) -> dict[str, object]:
     out_dir.mkdir(parents=True, exist_ok=True)
     counts = status_counts()
     evidence_rows = [
         summarize_evidence_file(evidence_dir, name) for name in EVIDENCE_FILES
     ]
+    ablations = load_ablations(ablation_registry)
     gate_table = write_gate_status_table(out_dir, counts)
     evidence_table = write_evidence_table(out_dir, evidence_rows)
+    ablation_table = write_ablation_table(out_dir, ablations)
     payload = {
         "schema": "ravel.paper_tables.v1",
-        "tables": [gate_table, evidence_table],
+        "tables": [gate_table, evidence_table, ablation_table],
         "evidence": evidence_rows,
+        "ablations": ablations,
         "source": relative(STATUS_JSON),
+        "ablation_registry": relative(ablation_registry),
     }
     summary_path = out_dir / "paper_tables_summary.json"
     payload["summary"] = relative(summary_path)
@@ -165,12 +209,13 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Generate paper table artifacts")
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
     parser.add_argument("--evidence-dir", type=Path, default=DEFAULT_EVIDENCE_DIR)
+    parser.add_argument("--ablation-registry", type=Path, default=DEFAULT_ABLATION_REGISTRY)
     return parser.parse_args()
 
 
 def main() -> None:
     args = parse_args()
-    payload = build_tables(args.out_dir, args.evidence_dir)
+    payload = build_tables(args.out_dir, args.evidence_dir, args.ablation_registry)
     print(
         "Paper tables: "
         f"{len(payload['tables'])} tables, "

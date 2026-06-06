@@ -29,7 +29,6 @@ import time
 import tomllib
 import urllib.error
 import urllib.request
-from pathlib import Path
 from typing import Any
 
 
@@ -38,6 +37,7 @@ PROMPTS = ROOT / "prompts"
 BUILD = ROOT / "build" / "benchmarks"
 DEFAULT_TASKS = ROOT / "benchmarks" / "seed_tasks.csv"
 SUITE_REGISTRY = ROOT / "benchmarks" / "suites.json"
+ABLATION_REGISTRY = ROOT / "benchmarks" / "ablations.json"
 
 
 # ── metadata ────────────────────────────────────────────────────────
@@ -76,6 +76,56 @@ def _metadata_fields() -> dict[str, object]:
         "git_commit": _git_commit(),
         "compiler_version": _compiler_version(),
     }
+
+
+def _load_ablation_registry() -> list[dict[str, Any]]:
+    payload = json.loads(ABLATION_REGISTRY.read_text(encoding="utf-8"))
+    if payload.get("schema") != "ravel.benchmark.ablations.v1":
+        raise SystemExit(f"unsupported ablation registry schema in {ABLATION_REGISTRY}")
+    ablations = payload.get("ablations", [])
+    if not isinstance(ablations, list):
+        raise SystemExit("ablation registry must contain an ablations list")
+    return ablations
+
+
+def _ablation_by_name(name: str | None) -> dict[str, Any] | None:
+    if name is None:
+        return None
+    ablations = {str(entry.get("name")): entry for entry in _load_ablation_registry()}
+    if name not in ablations:
+        available = ", ".join(sorted(ablations))
+        raise SystemExit(f"unknown ablation {name!r}; available ablations: {available}")
+    return ablations[name]
+
+
+def _ablation_fields(ablation: dict[str, Any] | None) -> dict[str, object]:
+    if ablation is None:
+        return {
+            "ablation": None,
+            "ablation_label": None,
+            "ablation_disabled_capability": None,
+            "ablation_runner_flag": None,
+            "ablation_expected_effect": None,
+            "ablation_failure_trace_fields": None,
+        }
+    return {
+        "ablation": ablation["name"],
+        "ablation_label": ablation["label"],
+        "ablation_disabled_capability": ablation["disabled_capability"],
+        "ablation_runner_flag": ablation["runner_flag"],
+        "ablation_expected_effect": ablation["expected_effect"],
+        "ablation_failure_trace_fields": ablation["failure_trace_fields"],
+    }
+
+
+def _ablation_prompt_note(ablation: dict[str, Any] | None) -> str:
+    if ablation is None:
+        return ""
+    return (
+        "\n\nAblation condition: "
+        f"{ablation['label']}. Do not rely on "
+        f"{ablation['disabled_capability']}."
+    )
 
 # ── configuration ──────────────────────────────────────────────────
 
@@ -261,18 +311,29 @@ def _find_linter(tool: str) -> bool:
 # ── benchmark row builders ─────────────────────────────────────────
 
 
-def _base_row(task: dict[str, str], schema: str = "v1") -> dict[str, object]:
+def _base_row(
+    task: dict[str, str],
+    schema: str = "v1",
+    ablation: dict[str, Any] | None = None,
+) -> dict[str, object]:
     schema_ver = "ravel.benchmark.result.v2" if schema == "v2" else "ravel.benchmark.result.v1"
-    return {
+    row = {
         "schema": schema_ver,
         "task_id": task["task_id"],
         "category": task.get("category", ""),
         "name": task.get("name", ""),
         "target": task.get("target", "ravel"),
     }
+    row.update(_ablation_fields(ablation))
+    return row
 
-def _todo_row(task: dict[str, str], schema: str = "v1") -> dict[str, object]:
-    row = _base_row(task, schema)
+
+def _todo_row(
+    task: dict[str, str],
+    schema: str = "v1",
+    ablation: dict[str, Any] | None = None,
+) -> dict[str, object]:
+    row = _base_row(task, schema, ablation)
     row["status"] = "todo"
     return row
 
@@ -280,13 +341,14 @@ def _check_row(
     task: dict[str, str],
     schema: str = "v1",
     *,
+    ablation: dict[str, Any] | None = None,
     lint_tool: str | None = None,
     sim_tool: str | None = None,
     seed: int = 0,
     token_budget: int = 0,
 ) -> dict[str, object]:
     t0 = time.monotonic()
-    row = _base_row(task, schema)
+    row = _base_row(task, schema, ablation)
     source_path = task.get("source_path", "").strip()
 
     if not source_path:
@@ -421,14 +483,15 @@ def _live_generate_and_check(
     task: dict[str, str],
     config: ProviderConfig,
     *,
+    ablation: dict[str, Any] | None = None,
     repair_rounds: int = 0,
     lint_sv: bool = False,
     lint_tool: str = "verilator",
     schema: str = "v1",
     seed: int = 0,
     token_budget: int = 0,
- ) -> dict[str, object]:
-    row = _base_row(task, schema)
+) -> dict[str, object]:
+    row = _base_row(task, schema, ablation)
     target = task.get("target", "ravel")
     description = task.get("description", task.get("name", ""))
     t0 = time.monotonic()
@@ -448,7 +511,7 @@ def _live_generate_and_check(
         user_prompt = (
             f"Task: {description}\n\n"
             f"Generate {'RavelHDL' if target == 'ravel' else 'SystemVerilog'} code for this task."
-        )
+        ) + _ablation_prompt_note(ablation)
 
         generated = _call_model(system_prompt, user_prompt, config, temperature=0.0)
         source = _extract_code(generated)
@@ -580,6 +643,10 @@ def _parse_args() -> argparse.Namespace:
     p.add_argument("--target", choices=["ravel", "systemverilog"], default=None)
     p.add_argument("--suite", default=None,
                    help="Named suite from benchmarks/suites.json, such as seed or benchmark_v1")
+    p.add_argument("--ablation", default=None,
+                   help="Named ablation from benchmarks/ablations.json, such as no_trace_feedback")
+    p.add_argument("--list-ablations", action="store_true",
+                   help="List available ablation names and exit")
     p.add_argument("--tasks", type=Path, default=None,
                    help="Path to custom tasks CSV (default: benchmarks/seed_tasks.csv)")
     p.add_argument("--config", type=str, default=None,
@@ -617,6 +684,11 @@ def _suite_tasks_path(suite_name: str) -> Path:
 
 def main() -> None:
     args = _parse_args()
+    if args.list_ablations:
+        for entry in _load_ablation_registry():
+            print(entry["name"])
+        return
+    ablation = _ablation_by_name(args.ablation)
     if args.tasks is not None and args.suite is not None:
         print("Error: use either --tasks or --suite, not both", file=sys.stderr)
         sys.exit(1)
@@ -635,7 +707,7 @@ def main() -> None:
     rows: list[dict[str, object]] = []
 
     if args.mode == "todo":
-        rows = [_todo_row(t, args.schema) for t in tasks]
+        rows = [_todo_row(t, args.schema, ablation) for t in tasks]
         if args.schema == "v2":
             for row in rows:
                 row.update(
@@ -649,6 +721,7 @@ def main() -> None:
             _check_row(
                 t,
                 args.schema,
+                ablation=ablation,
                 lint_tool=args.lint,
                 sim_tool=args.sim,
                 seed=args.seed,
@@ -664,6 +737,7 @@ def main() -> None:
         for task in tasks:
             row = _live_generate_and_check(
                 task, config,
+                ablation=ablation,
                 repair_rounds=args.repair_rounds,
                 lint_sv=args.lint is not None,
                 lint_tool=args.lint or "verilator",
