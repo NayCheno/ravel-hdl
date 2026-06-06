@@ -104,6 +104,12 @@ cargo run -p ravel-cli -- check examples/sync_fifo.rvl
 cargo run -p ravel-cli -- emit-sv examples/sync_fifo.rvl
 cargo run -p ravel-cli -- check examples/ready_valid_pipeline.rvl
 cargo run -p ravel-cli -- emit-sv examples/ready_valid_pipeline.rvl
+cargo run -p ravel-cli -- check examples/two_module_counter_top.rvl
+cargo run -p ravel-cli -- emit-sv examples/two_module_counter_top.rvl
+cargo run -p ravel-cli -- check examples/rv_pipeline_two_stage_by_instance.rvl
+cargo run -p ravel-cli -- emit-sv examples/rv_pipeline_two_stage_by_instance.rvl
+cargo run -p ravel-cli -- check examples/fifo_wrapper.rvl
+cargo run -p ravel-cli -- emit-sv examples/fifo_wrapper.rvl
 uv lock --check
 uv run python -m unittest discover -s tests/python
 uv run python scripts/run_benchmarks.py --help

@@ -82,35 +82,48 @@ def check_typed_ast_golden(example_path: str, errors: list[str]) -> None:
         return
 
     payload = json.loads(path.read_text(encoding="utf-8"))
-    if payload.get("schema") != "ravel.typed_ast_summary.v1":
-        errors.append(f"{example_path}: typed AST schema must be ravel.typed_ast_summary.v1")
+    if payload.get("schema") == "ravel.typed_ast_summary.v1":
+        summaries = [payload]
+    elif payload.get("schema") == "ravel.typed_ast_compile_unit_summary.v1":
+        modules = payload.get("modules")
+        if not isinstance(modules, list) or not all(isinstance(item, dict) for item in modules):
+            errors.append(f"{example_path}: compile-unit typed AST must contain modules")
+            return
+        summaries = modules
+    else:
+        errors.append(
+            f"{example_path}: typed AST schema must be ravel.typed_ast_summary.v1 "
+            "or ravel.typed_ast_compile_unit_summary.v1"
+        )
+        return
 
-    for section in ("assignments", "drives"):
-        for index, item in enumerate(payload.get(section, [])):
-            if "assignment_policy" not in item:
-                errors.append(f"{example_path}:{section}[{index}] missing assignment_policy")
-            check_typed_node(
-                item.get("rhs_expr"),
-                f"{example_path}:{section}[{index}].rhs",
-                errors,
-            )
+    for summary in summaries:
+        for section in ("assignments", "drives"):
+            for index, item in enumerate(summary.get(section, [])):
+                if "assignment_policy" not in item:
+                    errors.append(f"{example_path}:{section}[{index}] missing assignment_policy")
+                check_typed_node(
+                    item.get("rhs_expr"),
+                    f"{example_path}:{section}[{index}].rhs",
+                    errors,
+                )
 
-    for section, fields in {
-        "memory_writes": ("addr_expr", "data_expr", "enable_expr"),
-        "memory_reads": ("addr_expr",),
-        "conditions": ("condition_expr",),
-        "match_subjects": ("subject_expr",),
-        "assertions": ("property_expr",),
-    }.items():
-        for index, item in enumerate(payload.get(section, [])):
-            for field in fields:
-                if field in item:
-                    check_typed_node(
-                        item[field],
-                        f"{example_path}:{section}[{index}].{field}",
-                        errors,
-                        allow_raw=section == "assertions",
-                    )
+        for section, fields in {
+            "memory_writes": ("addr_expr", "data_expr", "enable_expr"),
+            "memory_reads": ("addr_expr",),
+            "conditions": ("condition_expr",),
+            "match_subjects": ("subject_expr",),
+            "assertions": ("property_expr",),
+        }.items():
+            for index, item in enumerate(summary.get(section, [])):
+                for field in fields:
+                    if field in item:
+                        check_typed_node(
+                            item[field],
+                            f"{example_path}:{section}[{index}].{field}",
+                            errors,
+                            allow_raw=section == "assertions",
+                        )
 
 
 def main() -> int:
@@ -122,8 +135,8 @@ def main() -> int:
             errors.append(f"expression support matrix missing token: {token}")
 
     gates = current_gate_examples()
-    if len(gates) != 33:
-        errors.append(f"expected 33 current gates, found {len(gates)}")
+    if len(gates) < 33:
+        errors.append(f"expected at least 33 current gates, found {len(gates)}")
     for example in gates:
         check_typed_ast_golden(example, errors)
 

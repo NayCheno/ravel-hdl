@@ -180,6 +180,18 @@ def current_gate_entries() -> list[dict[str, object]]:
     ]
 
 
+def typed_ast_module_summaries(payload: dict[str, object]) -> list[dict[str, object]]:
+    schema = payload.get("schema")
+    if schema == "ravel.typed_ast_summary.v1":
+        return [payload]
+    if schema == "ravel.typed_ast_compile_unit_summary.v1":
+        modules = payload.get("modules")
+        if not isinstance(modules, list) or not all(isinstance(item, dict) for item in modules):
+            raise AssertionError("compile-unit typed AST golden must contain module summaries")
+        return modules
+    raise AssertionError(f"unexpected typed AST schema: {schema!r}")
+
+
 class ExampleStatusTest(unittest.TestCase):
     def test_schema_and_status_vocabulary_are_stable(self) -> None:
         payload = status_payload()
@@ -429,16 +441,17 @@ class ExampleStatusTest(unittest.TestCase):
             self.assertTrue(golden.is_file(), golden.as_posix())
             payload = json.loads(golden.read_text(encoding="utf-8"))
 
-            for section, kind_fields in expression_sections.items():
-                items = payload.get(section, [])
-                self.assertIsInstance(items, list, (path, section))
-                for index, item in enumerate(items):
-                    self.assertIsInstance(item, dict, (path, section, index))
-                    for field in kind_fields:
-                        self.assertIn(field, item, (path, section, index, field))
-                        value = item[field]
-                        self.assertIsInstance(value, str, (path, section, index, field))
-                        self.assertNotEqual(value, "Raw", (path, section, index, field))
+            for summary in typed_ast_module_summaries(payload):
+                for section, kind_fields in expression_sections.items():
+                    items = summary.get(section, [])
+                    self.assertIsInstance(items, list, (path, section))
+                    for index, item in enumerate(items):
+                        self.assertIsInstance(item, dict, (path, section, index))
+                        for field in kind_fields:
+                            self.assertIn(field, item, (path, section, index, field))
+                            value = item[field]
+                            self.assertIsInstance(value, str, (path, section, index, field))
+                            self.assertNotEqual(value, "Raw", (path, section, index, field))
 
     def test_current_gate_typed_ast_nodes_include_type_metadata(self) -> None:
         typed_expr_fields = {"kind", "type", "width", "signedness", "constant"}
@@ -449,32 +462,33 @@ class ExampleStatusTest(unittest.TestCase):
             golden = ROOT / typed_ast_json_golden_for(path)
             payload = json.loads(golden.read_text(encoding="utf-8"))
 
-            self.assertEqual(payload["schema"], "ravel.typed_ast_summary.v1", path)
+            for summary in typed_ast_module_summaries(payload):
+                self.assertEqual(summary["schema"], "ravel.typed_ast_summary.v1", path)
 
-            for section in ("assignments", "drives"):
-                for index, item in enumerate(payload.get(section, [])):
-                    self.assertIn("lhs_type", item, (path, section, index))
-                    self.assertIn("rhs_type", item, (path, section, index))
-                    self.assertIn("assignment_policy", item, (path, section, index))
-                    self.assertTrue(
-                        typed_expr_fields.issubset(item["rhs_expr"]),
-                        (path, section, index),
-                    )
+                for section in ("assignments", "drives"):
+                    for index, item in enumerate(summary.get(section, [])):
+                        self.assertIn("lhs_type", item, (path, section, index))
+                        self.assertIn("rhs_type", item, (path, section, index))
+                        self.assertIn("assignment_policy", item, (path, section, index))
+                        self.assertTrue(
+                            typed_expr_fields.issubset(item["rhs_expr"]),
+                            (path, section, index),
+                        )
 
-            for section, expr_fields in {
-                "memory_writes": ("addr_expr", "data_expr", "enable_expr"),
-                "memory_reads": ("addr_expr",),
-                "conditions": ("condition_expr",),
-                "match_subjects": ("subject_expr",),
-                "assertions": ("property_expr",),
-            }.items():
-                for index, item in enumerate(payload.get(section, [])):
-                    for field in expr_fields:
-                        if field in item:
-                            self.assertTrue(
-                                typed_expr_fields.issubset(item[field]),
-                                (path, section, index, field),
-                            )
+                for section, expr_fields in {
+                    "memory_writes": ("addr_expr", "data_expr", "enable_expr"),
+                    "memory_reads": ("addr_expr",),
+                    "conditions": ("condition_expr",),
+                    "match_subjects": ("subject_expr",),
+                    "assertions": ("property_expr",),
+                }.items():
+                    for index, item in enumerate(summary.get(section, [])):
+                        for field in expr_fields:
+                            if field in item:
+                                self.assertTrue(
+                                    typed_expr_fields.issubset(item[field]),
+                                    (path, section, index, field),
+                                )
 
 
 if __name__ == "__main__":

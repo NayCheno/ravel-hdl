@@ -8,7 +8,7 @@
 
 ## 1. 当前门控（Current Gates）
 
-`examples/` 下每个 `.rvl` 文件在 `status.json` 中标注为三种状态之一。v0.4 当前门控总计 33 个（1 个 phase0_mvp_gate + 32 个 limited_current_gate），另有 2 个 advanced_design_target。
+`examples/` 下每个 `.rvl` 文件在 `status.json` 中标注为三种状态之一。当前门控总计 36 个（1 个 phase0_mvp_gate + 35 个 limited_current_gate），另有 2 个 advanced_design_target。
 
 ### 1.1 Phase 0 MVP Gate
 
@@ -51,6 +51,14 @@
 | `examples/ready_valid_pipeline.rvl` | **v0.4 新毕业**：单级 ready/valid pipeline，显式 valid/data 寄存器和 backpressure hold。非多级/可变深度流水线。 |
 
 > **注意**：以上两个示例在 v0.3 中为 `advanced_design_target`，v0.4 中已毕业为 `limited_current_gate`。毕业决策见 `docs/v0_4_gate_graduation_policy_zh.md`。
+
+#### C1 多模块与实例化（有限门控）
+
+| 示例 | 说明 |
+|---|---|
+| `examples/two_module_counter_top.rvl` | 同一文件内 child counter instance，named port connection，多 module SV emission。 |
+| `examples/rv_pipeline_two_stage_by_instance.rvl` | 两个 ready/valid-shaped plain-port stage instance 通过内部 wire 连接；非自动 pipeline scheduling。 |
+| `examples/fifo_wrapper.rvl` | fixed-depth FIFO core 的 stream instance wrapper，flattened ready/valid SV binding；无 parameter override lowering。 |
 
 #### 存储器累加器
 
@@ -543,7 +551,7 @@ cargo run -p ravel-cli -- emit-sv --trace-comments examples/counter.rvl
 | 产物 | 说明 |
 |---|---|
 | Source commit | `<git-commit-hash-placeholder>` |
-| `examples/*.rvl` (33 current gates) | RavelHDL 源文件 |
+| `examples/*.rvl` (36 current gates) | RavelHDL 源文件 |
 
 ### 9.2 Emitted SV
 

@@ -1917,20 +1917,21 @@ module Top {
         for path in current_gate_examples() {
             let source =
                 std::fs::read_to_string(workspace_path(&path)).expect("example should be readable");
-            let module = ravel_parser::parse_module(&source, &path)
+            let modules = ravel_parser::parse_modules(&source, &path)
                 .unwrap_or_else(|err| panic!("{path} should parse: {err:?}"));
-            let diagnostics = ravel_check::check_module(&module);
+            let diagnostics = ravel_check::check_compile_unit(&modules);
 
             assert!(
                 diagnostics.is_empty(),
                 "expected checked {path} before emission, got {diagnostics:#?}"
             );
-            assert!(
-                check_emit_supported(&module).is_empty(),
-                "expected {path} emit support"
-            );
+            let emit_diagnostics = modules
+                .iter()
+                .flat_map(check_emit_supported)
+                .collect::<Vec<_>>();
+            assert!(emit_diagnostics.is_empty(), "expected {path} emit support");
             assert_eq!(
-                emit_systemverilog(&module),
+                emit_systemverilog_compile_unit(&modules),
                 std::fs::read_to_string(sv_golden_path_for(&path))
                     .expect("SV golden should be readable"),
                 "{path}"
@@ -2619,13 +2620,16 @@ endmodule
     fn backend_check_empty_for_all_current_gates() {
         for path in current_gate_examples() {
             let full_path = workspace_path(&path);
-            let module = ravel_parser::parse_module(
+            let modules = ravel_parser::parse_modules(
                 &std::fs::read_to_string(&full_path)
                     .unwrap_or_else(|e| panic!("{path} should be readable: {e}")),
                 &path,
             )
             .unwrap_or_else(|e| panic!("{path} should parse: {e:?}"));
-            let diags = check_emit_supported(&module);
+            let diags = modules
+                .iter()
+                .flat_map(check_emit_supported)
+                .collect::<Vec<_>>();
             assert!(
                 diags.is_empty(),
                 "check_emit_supported should return empty for current gate {path}, got {diags:#?}"

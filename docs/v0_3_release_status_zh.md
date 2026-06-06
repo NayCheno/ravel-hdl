@@ -50,6 +50,14 @@
 | `examples/sync_fifo.rvl` | **limited current gate**：固定深度 memory-backed 同步 FIFO，depth=4，two-port sync_mem，显式 rptr/wptr/count。非任意深度 full FIFO。 |
 | `examples/ready_valid_pipeline.rvl` | **limited current gate**：单级 ready/valid pipeline，显式寄存器和 backpressure hold。非多级/可变深度流水线。 |
 
+#### C1 多模块与实例化（有限门控）
+
+| 示例 | 说明 |
+|---|---|
+| `examples/two_module_counter_top.rvl` | **limited current gate**：同一文件内 child counter instance，named port connection，多 module SV emission。 |
+| `examples/rv_pipeline_two_stage_by_instance.rvl` | **limited current gate**：两个 ready/valid-shaped plain-port stage instance 通过内部 wire 连接；非自动 pipeline scheduling。 |
+| `examples/fifo_wrapper.rvl` | **limited current gate**：fixed-depth FIFO core 的 stream instance wrapper，flattened ready/valid SV binding；无 parameter override lowering。 |
+
 #### 存储器累加器
 
 | 示例 | 说明 |

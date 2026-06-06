@@ -1,7 +1,9 @@
 use std::path::{Path, PathBuf};
 
 use ravel_ast::{Module, SeqBlock, SeqWhen};
-use ravel_parser::{parse_block_tree, parse_module, parse_module_legacy, BlockItem, BlockKind};
+use ravel_parser::{
+    parse_block_tree, parse_module, parse_module_legacy, parse_modules, BlockItem, BlockKind,
+};
 use serde_json::Value;
 
 fn workspace_path(path: impl AsRef<Path>) -> PathBuf {
@@ -28,10 +30,9 @@ fn current_gate_examples() -> Vec<String> {
         })
         .collect();
 
-    assert_eq!(
-        examples.len(),
-        33,
-        "differential parser harness should cover all current gates"
+    assert!(
+        examples.len() >= 33,
+        "differential parser harness should cover the current gates plus any graduated C1 gates"
     );
     examples
 }
@@ -136,15 +137,18 @@ fn collect_block_tree_shape(items: &[BlockItem], shape: &mut BlockTreeShape) {
     }
 }
 
-fn root_module_name(items: &[BlockItem]) -> Option<&str> {
-    items.iter().find_map(|item| {
-        let BlockItem::Block(block) = item else {
-            return None;
-        };
-        (block.kind == BlockKind::Module)
-            .then_some(block.name.as_deref())
-            .flatten()
-    })
+fn root_module_names(items: &[BlockItem]) -> Vec<&str> {
+    items
+        .iter()
+        .filter_map(|item| {
+            let BlockItem::Block(block) = item else {
+                return None;
+            };
+            (block.kind == BlockKind::Module)
+                .then_some(block.name.as_deref())
+                .flatten()
+        })
+        .collect()
 }
 
 fn seq_shape(seq: &SeqBlock) -> (usize, usize, usize, usize, usize) {
@@ -197,21 +201,31 @@ fn when_shape(when: &SeqWhen) -> (usize, usize, usize, usize) {
 }
 
 #[test]
-fn public_parser_matches_legacy_parser_for_current_gates() {
+fn public_parser_covers_current_gate_compile_units() {
     for path in current_gate_examples() {
         let source = std::fs::read_to_string(workspace_path(&path))
             .unwrap_or_else(|err| panic!("{path} should be readable: {err}"));
-        let public = parse_module(&source, &path)
+        let modules = parse_modules(&source, &path)
             .unwrap_or_else(|err| panic!("public parser failed for {path}: {err}"));
-        let legacy = parse_module_legacy(&source, &path)
-            .unwrap_or_else(|err| panic!("legacy parser failed for {path}: {err}"));
 
-        assert_eq!(
-            module_shape(&public),
-            module_shape(&legacy),
-            "parser shape mismatch for {path}"
-        );
-        assert_eq!(public, legacy, "parser AST mismatch for {path}");
+        assert!(!modules.is_empty(), "parser returned no modules for {path}");
+        if modules.len() == 1 {
+            let public = parse_module(&source, &path)
+                .unwrap_or_else(|err| panic!("single-module parser failed for {path}: {err}"));
+            let legacy = parse_module_legacy(&source, &path)
+                .unwrap_or_else(|err| panic!("legacy parser failed for {path}: {err}"));
+
+            assert_eq!(
+                module_shape(&public),
+                module_shape(&legacy),
+                "parser shape mismatch for {path}"
+            );
+            assert_eq!(public, legacy, "parser AST mismatch for {path}");
+            assert_eq!(
+                modules[0], legacy,
+                "compile-unit parser changed single-module AST for {path}"
+            );
+        }
     }
 }
 
@@ -220,44 +234,58 @@ fn parser_v1_block_tree_covers_current_gates() {
     for path in current_gate_examples() {
         let source = std::fs::read_to_string(workspace_path(&path))
             .unwrap_or_else(|err| panic!("{path} should be readable: {err}"));
-        let legacy = parse_module_legacy(&source, &path)
-            .unwrap_or_else(|err| panic!("legacy parser failed for {path}: {err}"));
-        let legacy_shape = module_shape(&legacy);
+        let modules = parse_modules(&source, &path)
+            .unwrap_or_else(|err| panic!("parser failed for {path}: {err}"));
+        let module_shapes: Vec<ModuleShape> = modules.iter().map(module_shape).collect();
         let tree = parse_block_tree(&source, &path)
             .unwrap_or_else(|err| panic!("parser v1 block tree failed for {path}: {err}"));
         let tree_shape = block_tree_shape(&tree.items);
 
         assert_eq!(
-            root_module_name(&tree.items),
-            Some(legacy.name.as_str()),
+            root_module_names(&tree.items),
+            modules
+                .iter()
+                .map(|module| module.name.as_str())
+                .collect::<Vec<_>>(),
             "parser v1 block tree module root mismatch for {path}"
         );
-        assert_eq!(tree_shape.modules, 1, "module count mismatch for {path}");
+        assert_eq!(
+            tree_shape.modules,
+            modules.len(),
+            "module count mismatch for {path}"
+        );
         assert_eq!(
             tree_shape.unknowns, 0,
             "parser v1 block tree produced unknown blocks for {path}"
         );
         assert_eq!(
-            tree_shape.enums, legacy_shape.enums,
+            tree_shape.enums,
+            module_shapes.iter().map(|shape| shape.enums).sum::<usize>(),
             "enum block count mismatch for {path}"
         );
         assert_eq!(
-            tree_shape.combs, legacy_shape.combs,
+            tree_shape.combs,
+            module_shapes.iter().map(|shape| shape.combs).sum::<usize>(),
             "comb block count mismatch for {path}"
         );
         assert_eq!(
-            tree_shape.seqs, legacy_shape.seqs,
+            tree_shape.seqs,
+            module_shapes.iter().map(|shape| shape.seqs).sum::<usize>(),
             "seq block count mismatch for {path}"
         );
         assert_eq!(
-            tree_shape.matches, legacy_shape.seq_matches,
+            tree_shape.matches,
+            module_shapes
+                .iter()
+                .map(|shape| shape.seq_matches)
+                .sum::<usize>(),
             "match block count mismatch for {path}"
         );
         assert_eq!(
             tree_shape.match_arms,
-            legacy
-                .seqs
+            modules
                 .iter()
+                .flat_map(|module| &module.seqs)
                 .flat_map(|seq| &seq.matches)
                 .map(|seq_match| seq_match.arms.len())
                 .sum::<usize>(),

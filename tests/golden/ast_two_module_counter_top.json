@@ -1,0 +1,259 @@
+{
+  "modules": [
+    {
+      "assertions": [],
+      "combs": [],
+      "drives": [
+        {
+          "lhs": "value",
+          "rhs": "count",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/two_module_counter_top.rvl",
+            "line": 13,
+            "start": 0
+          }
+        }
+      ],
+      "memories": [],
+      "name": "CounterCore",
+      "ports": [
+        {
+          "direction": "Input",
+          "name": "clk",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/two_module_counter_top.rvl",
+            "line": 2,
+            "start": 0
+          },
+          "ty": "Clock"
+        },
+        {
+          "direction": "Input",
+          "name": "rst",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/two_module_counter_top.rvl",
+            "line": 3,
+            "start": 0
+          },
+          "ty": "Reset"
+        },
+        {
+          "direction": "Input",
+          "name": "en",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/two_module_counter_top.rvl",
+            "line": 4,
+            "start": 0
+          },
+          "ty": "Bit"
+        },
+        {
+          "direction": "Output",
+          "name": "value",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/two_module_counter_top.rvl",
+            "line": 5,
+            "start": 0
+          },
+          "ty": {
+            "UInt": 8
+          }
+        }
+      ],
+      "regs": [
+        {
+          "name": "count",
+          "reset": "0",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/two_module_counter_top.rvl",
+            "line": 7,
+            "start": 0
+          },
+          "ty": {
+            "UInt": 8
+          }
+        }
+      ],
+      "seqs": [
+        {
+          "assigns": [
+            {
+              "lhs": "count",
+              "rhs": "en ? count + 1 : count",
+              "span": {
+                "column": 1,
+                "end": 0,
+                "file": "examples/two_module_counter_top.rvl",
+                "line": 10,
+                "start": 0
+              }
+            }
+          ],
+          "clock": "clk",
+          "memory_reads": [],
+          "memory_writes": [],
+          "reset": "rst",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/two_module_counter_top.rvl",
+            "line": 9,
+            "start": 0
+          },
+          "whens": []
+        }
+      ],
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/two_module_counter_top.rvl",
+        "line": 1,
+        "start": 0
+      },
+      "streams": [],
+      "wires": []
+    },
+    {
+      "assertions": [],
+      "combs": [],
+      "drives": [],
+      "instances": [
+        {
+          "connections": [
+            {
+              "port": "clk",
+              "signal": "clk",
+              "span": {
+                "column": 1,
+                "end": 0,
+                "file": "examples/two_module_counter_top.rvl",
+                "line": 23,
+                "start": 0
+              }
+            },
+            {
+              "port": "rst",
+              "signal": "rst",
+              "span": {
+                "column": 1,
+                "end": 0,
+                "file": "examples/two_module_counter_top.rvl",
+                "line": 24,
+                "start": 0
+              }
+            },
+            {
+              "port": "en",
+              "signal": "en",
+              "span": {
+                "column": 1,
+                "end": 0,
+                "file": "examples/two_module_counter_top.rvl",
+                "line": 25,
+                "start": 0
+              }
+            },
+            {
+              "port": "value",
+              "signal": "value",
+              "span": {
+                "column": 1,
+                "end": 0,
+                "file": "examples/two_module_counter_top.rvl",
+                "line": 26,
+                "start": 0
+              }
+            }
+          ],
+          "module": "CounterCore",
+          "name": "core0",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/two_module_counter_top.rvl",
+            "line": 22,
+            "start": 0
+          }
+        }
+      ],
+      "memories": [],
+      "name": "CounterTop",
+      "ports": [
+        {
+          "direction": "Input",
+          "name": "clk",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/two_module_counter_top.rvl",
+            "line": 17,
+            "start": 0
+          },
+          "ty": "Clock"
+        },
+        {
+          "direction": "Input",
+          "name": "rst",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/two_module_counter_top.rvl",
+            "line": 18,
+            "start": 0
+          },
+          "ty": "Reset"
+        },
+        {
+          "direction": "Input",
+          "name": "en",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/two_module_counter_top.rvl",
+            "line": 19,
+            "start": 0
+          },
+          "ty": "Bit"
+        },
+        {
+          "direction": "Output",
+          "name": "value",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/two_module_counter_top.rvl",
+            "line": 20,
+            "start": 0
+          },
+          "ty": {
+            "UInt": 8
+          }
+        }
+      ],
+      "regs": [],
+      "seqs": [],
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/two_module_counter_top.rvl",
+        "line": 16,
+        "start": 0
+      },
+      "streams": [],
+      "wires": []
+    }
+  ],
+  "schema": "ravel.ast_compile_unit.v1"
+}

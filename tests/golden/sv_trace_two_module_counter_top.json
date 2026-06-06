@@ -1,0 +1,156 @@
+{
+  "entries": [
+    {
+      "intent_id": 0,
+      "kind": "Module",
+      "name": "CounterCore",
+      "source_file": "examples/two_module_counter_top.rvl",
+      "source_line": 1,
+      "sv_line_end": 19,
+      "sv_line_start": 1,
+      "sv_text_hash": "1a589a8a8cb97af8"
+    },
+    {
+      "intent_id": 1,
+      "kind": "Port",
+      "name": "clk",
+      "source_file": "examples/two_module_counter_top.rvl",
+      "source_line": 2,
+      "sv_line_end": 2,
+      "sv_line_start": 2,
+      "sv_text_hash": "ca7944bb74f2ec87"
+    },
+    {
+      "intent_id": 2,
+      "kind": "Port",
+      "name": "rst",
+      "source_file": "examples/two_module_counter_top.rvl",
+      "source_line": 3,
+      "sv_line_end": 3,
+      "sv_line_start": 3,
+      "sv_text_hash": "c3ff9a45fb8c98e4"
+    },
+    {
+      "intent_id": 3,
+      "kind": "Port",
+      "name": "en",
+      "source_file": "examples/two_module_counter_top.rvl",
+      "source_line": 4,
+      "sv_line_end": 4,
+      "sv_line_start": 4,
+      "sv_text_hash": "ddef33231cbbc31c"
+    },
+    {
+      "intent_id": 4,
+      "kind": "Port",
+      "name": "value",
+      "source_file": "examples/two_module_counter_top.rvl",
+      "source_line": 5,
+      "sv_line_end": 5,
+      "sv_line_start": 5,
+      "sv_text_hash": "e276512136b74904"
+    },
+    {
+      "intent_id": 5,
+      "kind": "Reg",
+      "name": "count",
+      "source_file": "examples/two_module_counter_top.rvl",
+      "source_line": 7,
+      "sv_line_end": 8,
+      "sv_line_start": 8,
+      "sv_text_hash": "d5a49065bc6e96be"
+    },
+    {
+      "intent_id": 6,
+      "kind": "SeqBlock",
+      "name": "seq_block",
+      "source_file": "examples/two_module_counter_top.rvl",
+      "source_line": 9,
+      "sv_line_end": 16,
+      "sv_line_start": 10,
+      "sv_text_hash": "245d53a75f392675"
+    },
+    {
+      "intent_id": 7,
+      "kind": "SeqAssign",
+      "name": "seq_assign_count",
+      "source_file": "examples/two_module_counter_top.rvl",
+      "source_line": 10,
+      "sv_line_end": 14,
+      "sv_line_start": 14,
+      "sv_text_hash": "5eb3e9a5793544e8"
+    },
+    {
+      "intent_id": 8,
+      "kind": "Drive",
+      "name": "drive_value",
+      "source_file": "examples/two_module_counter_top.rvl",
+      "source_line": 13,
+      "sv_line_end": 18,
+      "sv_line_start": 18,
+      "sv_text_hash": "7005d8aa336ab636"
+    },
+    {
+      "intent_id": 9,
+      "kind": "Module",
+      "name": "CounterTop",
+      "source_file": "examples/two_module_counter_top.rvl",
+      "source_line": 16,
+      "sv_line_end": 35,
+      "sv_line_start": 21,
+      "sv_text_hash": "5764d5309f05e0d6"
+    },
+    {
+      "intent_id": 10,
+      "kind": "Port",
+      "name": "clk",
+      "source_file": "examples/two_module_counter_top.rvl",
+      "source_line": 17,
+      "sv_line_end": 22,
+      "sv_line_start": 22,
+      "sv_text_hash": "ca7944bb74f2ec87"
+    },
+    {
+      "intent_id": 11,
+      "kind": "Port",
+      "name": "rst",
+      "source_file": "examples/two_module_counter_top.rvl",
+      "source_line": 18,
+      "sv_line_end": 23,
+      "sv_line_start": 23,
+      "sv_text_hash": "c3ff9a45fb8c98e4"
+    },
+    {
+      "intent_id": 12,
+      "kind": "Port",
+      "name": "en",
+      "source_file": "examples/two_module_counter_top.rvl",
+      "source_line": 19,
+      "sv_line_end": 24,
+      "sv_line_start": 24,
+      "sv_text_hash": "ddef33231cbbc31c"
+    },
+    {
+      "intent_id": 13,
+      "kind": "Port",
+      "name": "value",
+      "source_file": "examples/two_module_counter_top.rvl",
+      "source_line": 20,
+      "sv_line_end": 25,
+      "sv_line_start": 25,
+      "sv_text_hash": "e276512136b74904"
+    },
+    {
+      "intent_id": 14,
+      "kind": "Instance",
+      "name": "core0",
+      "source_file": "examples/two_module_counter_top.rvl",
+      "source_line": 22,
+      "sv_line_end": 33,
+      "sv_line_start": 28,
+      "sv_text_hash": "65c5beb3590687a9"
+    }
+  ],
+  "schema": "ravel.sv_trace.v1",
+  "source": "examples/two_module_counter_top.rvl"
+}

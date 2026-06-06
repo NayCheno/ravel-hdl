@@ -122,6 +122,15 @@ explicit registers and seq block; it is not a `pipeline` sugar syntax gate.
 `examples/sync_fifo.rvl` covers a depth-4 memory-backed sync FIFO using dual-port
 sync memory, explicit read target register, and ternary-based flow control; it is
 not a full FIFO gate.
+`examples/two_module_counter_top.rvl` covers a C1 same-file hierarchy gate with
+one child counter instance, named port connections, and multi-module
+SystemVerilog emission.
+`examples/rv_pipeline_two_stage_by_instance.rvl` covers a two-stage
+ready/valid-shaped plain-port composition using internal wires and two child
+instances; it is not automatic pipeline scheduling or stage insertion.
+`examples/fifo_wrapper.rvl` covers a C1 wrapper around the fixed-depth FIFO core
+using ready/valid stream instance connections and flattened SystemVerilog port
+binding; parameter override lowering remains unsupported.
 `examples/seq_when_else.rvl` covers the one-level sequential `when/else` slice.
 `examples/seq_when_else_memory.rvl` covers core-style sync memory read/write
 inside mutually exclusive `when/else` branches.

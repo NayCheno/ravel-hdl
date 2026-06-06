@@ -6,6 +6,16 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
+STATUS_JSON = ROOT / "examples" / "status.json"
+
+
+def current_gate_count() -> int:
+    payload = json.loads(STATUS_JSON.read_text(encoding="utf-8"))
+    return sum(
+        1
+        for entry in payload["examples"]
+        if entry["status"] in {"phase0_mvp_gate", "limited_current_gate"}
+    )
 
 
 class ProtocolEvidenceTest(unittest.TestCase):
@@ -35,7 +45,7 @@ class ProtocolEvidenceTest(unittest.TestCase):
         )
         payload = json.loads(summary.read_text(encoding="utf-8"))
         self.assertEqual(payload["schema"], "ravel.protocol_evidence.v1")
-        self.assertEqual(payload["current_gate_count"], 33)
+        self.assertEqual(payload["current_gate_count"], current_gate_count())
         self.assertGreaterEqual(payload["ready_valid_gate_count"], 7)
         ready_valid_paths = {entry["path"] for entry in payload["ready_valid_gates"]}
         self.assertIn("examples/ready_valid_pass.rvl", ready_valid_paths)

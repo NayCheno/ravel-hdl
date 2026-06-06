@@ -171,6 +171,9 @@ Non-Error Payloads。同一个 `tests/golden/check_*.json` 只能登记在一个
 | Ready/Valid FIFO4 register seed ok check payload | `examples/ready_valid_fifo4_register_seed.rvl` | `tests/golden/check_ready_valid_fifo4_register_seed.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
 | sync FIFO ok check payload | `examples/sync_fifo.rvl` | `tests/golden/check_sync_fifo.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
 | ready/valid pipeline ok check payload | `examples/ready_valid_pipeline.rvl` | `tests/golden/check_ready_valid_pipeline.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
+| C1 two-module counter hierarchy ok check payload | `examples/two_module_counter_top.rvl` | `tests/golden/check_two_module_counter_top.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
+| C1 two-stage instance pipeline ok check payload | `examples/rv_pipeline_two_stage_by_instance.rvl` | `tests/golden/check_rv_pipeline_two_stage_by_instance.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
+| C1 FIFO stream wrapper ok check payload | `examples/fifo_wrapper.rvl` | `tests/golden/check_fifo_wrapper.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
 
 ## Known Coverage Notes
 

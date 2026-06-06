@@ -16,8 +16,14 @@ class RenderExampleStatusTablesTest(unittest.TestCase):
         entries = load_entries(ROOT / "examples" / "status.json")
         current = filtered_entries(entries, "current")
         advanced = filtered_entries(entries, "advanced")
+        expected_current = sum(
+            1
+            for entry in entries
+            if entry["status"] in {"phase0_mvp_gate", "limited_current_gate"}
+        )
 
-        self.assertEqual(len(current), 33)
+        self.assertEqual(len(current), expected_current)
+        self.assertGreaterEqual(len(current), 33)
         self.assertEqual(len(advanced), 2)
         self.assertTrue(
             all(

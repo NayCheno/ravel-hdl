@@ -1,0 +1,439 @@
+{
+  "modules": [
+    {
+      "assertions": [],
+      "combs": [],
+      "drives": [
+        {
+          "lhs": "in.ready",
+          "rhs": "count < DEPTH ? 1 : 0",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/fifo_wrapper.rvl",
+            "line": 16,
+            "start": 0
+          }
+        },
+        {
+          "lhs": "out.valid",
+          "rhs": "count != 0 ? 1 : 0",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/fifo_wrapper.rvl",
+            "line": 17,
+            "start": 0
+          }
+        },
+        {
+          "lhs": "out.data",
+          "rhs": "read_data_reg",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/fifo_wrapper.rvl",
+            "line": 18,
+            "start": 0
+          }
+        }
+      ],
+      "memories": [
+        {
+          "depth": 4,
+          "elem_ty": {
+            "UInt": 32
+          },
+          "name": "data",
+          "ports": 2,
+          "read_latency": 1,
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/fifo_wrapper.rvl",
+            "line": 10,
+            "start": 0
+          }
+        }
+      ],
+      "name": "SyncFifoCore",
+      "params": [
+        {
+          "name": "DEPTH",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/fifo_wrapper.rvl",
+            "line": 8,
+            "start": 0
+          },
+          "ty": {
+            "UInt": 32
+          },
+          "value": "4"
+        }
+      ],
+      "ports": [
+        {
+          "direction": "Input",
+          "name": "clk",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/fifo_wrapper.rvl",
+            "line": 2,
+            "start": 0
+          },
+          "ty": "Clock"
+        },
+        {
+          "direction": "Input",
+          "name": "rst",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/fifo_wrapper.rvl",
+            "line": 3,
+            "start": 0
+          },
+          "ty": "Reset"
+        }
+      ],
+      "regs": [
+        {
+          "name": "rptr",
+          "reset": "0",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/fifo_wrapper.rvl",
+            "line": 11,
+            "start": 0
+          },
+          "ty": {
+            "UInt": 2
+          }
+        },
+        {
+          "name": "wptr",
+          "reset": "0",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/fifo_wrapper.rvl",
+            "line": 12,
+            "start": 0
+          },
+          "ty": {
+            "UInt": 2
+          }
+        },
+        {
+          "name": "count",
+          "reset": "0",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/fifo_wrapper.rvl",
+            "line": 13,
+            "start": 0
+          },
+          "ty": {
+            "UInt": 3
+          }
+        },
+        {
+          "name": "read_data_reg",
+          "reset": "0",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/fifo_wrapper.rvl",
+            "line": 14,
+            "start": 0
+          },
+          "ty": {
+            "UInt": 32
+          }
+        }
+      ],
+      "seqs": [
+        {
+          "assigns": [
+            {
+              "lhs": "count",
+              "rhs": "count + (in.fire ? 1 : 0) - (out.fire ? 1 : 0)",
+              "span": {
+                "column": 1,
+                "end": 0,
+                "file": "examples/fifo_wrapper.rvl",
+                "line": 30,
+                "start": 0
+              }
+            }
+          ],
+          "clock": "clk",
+          "memory_reads": [
+            {
+              "addr": "rptr",
+              "memory": "data",
+              "span": {
+                "column": 1,
+                "end": 0,
+                "file": "examples/fifo_wrapper.rvl",
+                "line": 32,
+                "start": 0
+              },
+              "target_reg": "read_data_reg"
+            }
+          ],
+          "memory_writes": [],
+          "reset": "rst",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/fifo_wrapper.rvl",
+            "line": 20,
+            "start": 0
+          },
+          "whens": [
+            {
+              "assigns": [
+                {
+                  "lhs": "wptr",
+                  "rhs": "wptr + 1",
+                  "span": {
+                    "column": 1,
+                    "end": 0,
+                    "file": "examples/fifo_wrapper.rvl",
+                    "line": 23,
+                    "start": 0
+                  }
+                }
+              ],
+              "condition": "in.fire",
+              "memory_reads": [],
+              "memory_writes": [
+                {
+                  "addr": "wptr",
+                  "data": "in.data",
+                  "memory": "data",
+                  "span": {
+                    "column": 1,
+                    "end": 0,
+                    "file": "examples/fifo_wrapper.rvl",
+                    "line": 22,
+                    "start": 0
+                  }
+                }
+              ],
+              "span": {
+                "column": 1,
+                "end": 0,
+                "file": "examples/fifo_wrapper.rvl",
+                "line": 21,
+                "start": 0
+              }
+            },
+            {
+              "assigns": [
+                {
+                  "lhs": "rptr",
+                  "rhs": "rptr + 1",
+                  "span": {
+                    "column": 1,
+                    "end": 0,
+                    "file": "examples/fifo_wrapper.rvl",
+                    "line": 27,
+                    "start": 0
+                  }
+                }
+              ],
+              "condition": "out.fire",
+              "memory_reads": [],
+              "memory_writes": [],
+              "span": {
+                "column": 1,
+                "end": 0,
+                "file": "examples/fifo_wrapper.rvl",
+                "line": 26,
+                "start": 0
+              }
+            }
+          ]
+        }
+      ],
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fifo_wrapper.rvl",
+        "line": 1,
+        "start": 0
+      },
+      "streams": [
+        {
+          "direction": "Input",
+          "name": "in",
+          "payload_ty": {
+            "UInt": 32
+          },
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/fifo_wrapper.rvl",
+            "line": 5,
+            "start": 0
+          }
+        },
+        {
+          "direction": "Output",
+          "name": "out",
+          "payload_ty": {
+            "UInt": 32
+          },
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/fifo_wrapper.rvl",
+            "line": 6,
+            "start": 0
+          }
+        }
+      ],
+      "wires": []
+    },
+    {
+      "assertions": [],
+      "combs": [],
+      "drives": [],
+      "instances": [
+        {
+          "connections": [
+            {
+              "port": "clk",
+              "signal": "clk",
+              "span": {
+                "column": 1,
+                "end": 0,
+                "file": "examples/fifo_wrapper.rvl",
+                "line": 44,
+                "start": 0
+              }
+            },
+            {
+              "port": "rst",
+              "signal": "rst",
+              "span": {
+                "column": 1,
+                "end": 0,
+                "file": "examples/fifo_wrapper.rvl",
+                "line": 45,
+                "start": 0
+              }
+            },
+            {
+              "port": "in",
+              "signal": "in",
+              "span": {
+                "column": 1,
+                "end": 0,
+                "file": "examples/fifo_wrapper.rvl",
+                "line": 46,
+                "start": 0
+              }
+            },
+            {
+              "port": "out",
+              "signal": "out",
+              "span": {
+                "column": 1,
+                "end": 0,
+                "file": "examples/fifo_wrapper.rvl",
+                "line": 47,
+                "start": 0
+              }
+            }
+          ],
+          "module": "SyncFifoCore",
+          "name": "fifo0",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/fifo_wrapper.rvl",
+            "line": 43,
+            "start": 0
+          }
+        }
+      ],
+      "memories": [],
+      "name": "FifoWrapper",
+      "ports": [
+        {
+          "direction": "Input",
+          "name": "clk",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/fifo_wrapper.rvl",
+            "line": 37,
+            "start": 0
+          },
+          "ty": "Clock"
+        },
+        {
+          "direction": "Input",
+          "name": "rst",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/fifo_wrapper.rvl",
+            "line": 38,
+            "start": 0
+          },
+          "ty": "Reset"
+        }
+      ],
+      "regs": [],
+      "seqs": [],
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fifo_wrapper.rvl",
+        "line": 36,
+        "start": 0
+      },
+      "streams": [
+        {
+          "direction": "Input",
+          "name": "in",
+          "payload_ty": {
+            "UInt": 32
+          },
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/fifo_wrapper.rvl",
+            "line": 40,
+            "start": 0
+          }
+        },
+        {
+          "direction": "Output",
+          "name": "out",
+          "payload_ty": {
+            "UInt": 32
+          },
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/fifo_wrapper.rvl",
+            "line": 41,
+            "start": 0
+          }
+        }
+      ],
+      "wires": []
+    }
+  ],
+  "schema": "ravel.ast_compile_unit.v1"
+}

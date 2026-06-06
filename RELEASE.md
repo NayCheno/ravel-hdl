@@ -15,10 +15,10 @@ counts must match `examples/status.json`.
   "commit_hash": "b706f92",
   "gate_count": {
     "phase0_mvp_gate": 1,
-    "limited_current_gate": 32,
+    "limited_current_gate": 35,
     "advanced_design_target": 2,
-    "current_total": 33,
-    "all_examples": 35
+    "current_total": 36,
+    "all_examples": 38
   },
   "known_exceptions": [
     {
@@ -36,7 +36,7 @@ counts must match `examples/status.json`.
     "validate": "make validate",
     "artifact_check": "make artifact-check",
     "release_check": "make release-check",
-    "lint": "build/evidence/summary.json records 32/33 Icarus and 32/33 Verilator with known exceptions.",
+    "lint": "build/evidence/summary.json records current-gate Icarus and Verilator results with known exceptions.",
     "sim_smoke": "build/evidence/sim_summary.json records simulation smoke output when make sim-smoke is run."
   },
   "artifact_bundle": [

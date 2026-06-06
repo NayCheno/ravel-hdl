@@ -1,0 +1,427 @@
+{
+  "modules": [
+    {
+      "assertions": [],
+      "combs": [],
+      "drives": [
+        {
+          "lhs": "in_ready",
+          "rhs": "out_ready",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+            "line": 9,
+            "start": 0
+          }
+        },
+        {
+          "lhs": "out_valid",
+          "rhs": "in_valid",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+            "line": 10,
+            "start": 0
+          }
+        },
+        {
+          "lhs": "out_data",
+          "rhs": "in_data",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+            "line": 11,
+            "start": 0
+          }
+        }
+      ],
+      "memories": [],
+      "name": "ReadyValidStage",
+      "ports": [
+        {
+          "direction": "Input",
+          "name": "in_valid",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+            "line": 2,
+            "start": 0
+          },
+          "ty": "Bit"
+        },
+        {
+          "direction": "Output",
+          "name": "in_ready",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+            "line": 3,
+            "start": 0
+          },
+          "ty": "Bit"
+        },
+        {
+          "direction": "Input",
+          "name": "in_data",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+            "line": 4,
+            "start": 0
+          },
+          "ty": {
+            "UInt": 32
+          }
+        },
+        {
+          "direction": "Output",
+          "name": "out_valid",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+            "line": 5,
+            "start": 0
+          },
+          "ty": "Bit"
+        },
+        {
+          "direction": "Input",
+          "name": "out_ready",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+            "line": 6,
+            "start": 0
+          },
+          "ty": "Bit"
+        },
+        {
+          "direction": "Output",
+          "name": "out_data",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+            "line": 7,
+            "start": 0
+          },
+          "ty": {
+            "UInt": 32
+          }
+        }
+      ],
+      "regs": [],
+      "seqs": [],
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+        "line": 1,
+        "start": 0
+      },
+      "streams": [],
+      "wires": []
+    },
+    {
+      "assertions": [],
+      "combs": [],
+      "drives": [],
+      "instances": [
+        {
+          "connections": [
+            {
+              "port": "in_valid",
+              "signal": "in_valid",
+              "span": {
+                "column": 1,
+                "end": 0,
+                "file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+                "line": 27,
+                "start": 0
+              }
+            },
+            {
+              "port": "in_ready",
+              "signal": "in_ready",
+              "span": {
+                "column": 1,
+                "end": 0,
+                "file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+                "line": 28,
+                "start": 0
+              }
+            },
+            {
+              "port": "in_data",
+              "signal": "in_data",
+              "span": {
+                "column": 1,
+                "end": 0,
+                "file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+                "line": 29,
+                "start": 0
+              }
+            },
+            {
+              "port": "out_valid",
+              "signal": "mid_valid",
+              "span": {
+                "column": 1,
+                "end": 0,
+                "file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+                "line": 30,
+                "start": 0
+              }
+            },
+            {
+              "port": "out_ready",
+              "signal": "mid_ready",
+              "span": {
+                "column": 1,
+                "end": 0,
+                "file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+                "line": 31,
+                "start": 0
+              }
+            },
+            {
+              "port": "out_data",
+              "signal": "mid_data",
+              "span": {
+                "column": 1,
+                "end": 0,
+                "file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+                "line": 32,
+                "start": 0
+              }
+            }
+          ],
+          "module": "ReadyValidStage",
+          "name": "stage0",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+            "line": 26,
+            "start": 0
+          }
+        },
+        {
+          "connections": [
+            {
+              "port": "in_valid",
+              "signal": "mid_valid",
+              "span": {
+                "column": 1,
+                "end": 0,
+                "file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+                "line": 36,
+                "start": 0
+              }
+            },
+            {
+              "port": "in_ready",
+              "signal": "mid_ready",
+              "span": {
+                "column": 1,
+                "end": 0,
+                "file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+                "line": 37,
+                "start": 0
+              }
+            },
+            {
+              "port": "in_data",
+              "signal": "mid_data",
+              "span": {
+                "column": 1,
+                "end": 0,
+                "file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+                "line": 38,
+                "start": 0
+              }
+            },
+            {
+              "port": "out_valid",
+              "signal": "out_valid",
+              "span": {
+                "column": 1,
+                "end": 0,
+                "file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+                "line": 39,
+                "start": 0
+              }
+            },
+            {
+              "port": "out_ready",
+              "signal": "out_ready",
+              "span": {
+                "column": 1,
+                "end": 0,
+                "file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+                "line": 40,
+                "start": 0
+              }
+            },
+            {
+              "port": "out_data",
+              "signal": "out_data",
+              "span": {
+                "column": 1,
+                "end": 0,
+                "file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+                "line": 41,
+                "start": 0
+              }
+            }
+          ],
+          "module": "ReadyValidStage",
+          "name": "stage1",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+            "line": 35,
+            "start": 0
+          }
+        }
+      ],
+      "memories": [],
+      "name": "ReadyValidPipelineTwoStage",
+      "ports": [
+        {
+          "direction": "Input",
+          "name": "in_valid",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+            "line": 15,
+            "start": 0
+          },
+          "ty": "Bit"
+        },
+        {
+          "direction": "Output",
+          "name": "in_ready",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+            "line": 16,
+            "start": 0
+          },
+          "ty": "Bit"
+        },
+        {
+          "direction": "Input",
+          "name": "in_data",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+            "line": 17,
+            "start": 0
+          },
+          "ty": {
+            "UInt": 32
+          }
+        },
+        {
+          "direction": "Output",
+          "name": "out_valid",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+            "line": 18,
+            "start": 0
+          },
+          "ty": "Bit"
+        },
+        {
+          "direction": "Input",
+          "name": "out_ready",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+            "line": 19,
+            "start": 0
+          },
+          "ty": "Bit"
+        },
+        {
+          "direction": "Output",
+          "name": "out_data",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+            "line": 20,
+            "start": 0
+          },
+          "ty": {
+            "UInt": 32
+          }
+        }
+      ],
+      "regs": [],
+      "seqs": [],
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+        "line": 14,
+        "start": 0
+      },
+      "streams": [],
+      "wires": [
+        {
+          "name": "mid_valid",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+            "line": 22,
+            "start": 0
+          },
+          "ty": "Bit"
+        },
+        {
+          "name": "mid_ready",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+            "line": 23,
+            "start": 0
+          },
+          "ty": "Bit"
+        },
+        {
+          "name": "mid_data",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+            "line": 24,
+            "start": 0
+          },
+          "ty": {
+            "UInt": 32
+          }
+        }
+      ]
+    }
+  ],
+  "schema": "ravel.ast_compile_unit.v1"
+}

@@ -83,6 +83,9 @@ Formatter golden inventory is checked path-by-path:
 `tests/golden/format_ready_valid_fifo4_register_seed.rvl`,
 `tests/golden/format_sync_fifo.rvl`,
 `tests/golden/format_ready_valid_pipeline.rvl`.
+`tests/golden/format_two_module_counter_top.rvl`,
+`tests/golden/format_rv_pipeline_two_stage_by_instance.rvl`, and
+`tests/golden/format_fifo_wrapper.rvl`.
 
 SV golden inventory is checked path-by-path:
 `tests/golden/edge_detect.sv`,
@@ -98,7 +101,10 @@ SV golden inventory is checked path-by-path:
 `tests/golden/memory_accumulator_seed.sv`,
 `tests/golden/ready_valid_fifo4_register_seed.sv`,
 `tests/golden/sync_fifo.sv`,
-`tests/golden/ready_valid_pipeline.sv`.
+`tests/golden/ready_valid_pipeline.sv`,
+`tests/golden/two_module_counter_top.sv`,
+`tests/golden/rv_pipeline_two_stage_by_instance.sv`, and
+`tests/golden/fifo_wrapper.sv`.
 
 Trace SV goldens (--trace-comments) are at:
 `tests/golden/trace_counter.sv`,

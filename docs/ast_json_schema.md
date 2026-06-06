@@ -40,6 +40,9 @@ tests/golden/ast_memory_accumulator_seed.json
 tests/golden/ast_ready_valid_fifo4_register_seed.json
 tests/golden/ast_sync_fifo.json
 tests/golden/ast_ready_valid_pipeline.json
+tests/golden/ast_two_module_counter_top.json
+tests/golden/ast_rv_pipeline_two_stage_by_instance.json
+tests/golden/ast_fifo_wrapper.json
 ```
 
 The validating CLI test is:
@@ -53,7 +56,7 @@ Current-gate AST JSON golden coverage is derived from
 
 ## Top-Level Module
 
-The top-level payload is a module object:
+For single-module files, the top-level payload is a module object:
 
 | Field | Shape | Notes |
 | --- | --- | --- |
@@ -74,6 +77,20 @@ Established Phase 0 collections are serialized as empty arrays, not omitted.
 The newer `enums` skeleton field is omitted when empty to avoid rewriting older
 seed goldens. Optional `when/else` and nested `when` fields are omitted when
 they are empty.
+
+For multi-module compile units, the top-level payload is a wrapper:
+
+```json
+{
+  "schema": "ravel.ast_compile_unit.v1",
+  "modules": [
+    { "name": "Child", "ports": [] },
+    { "name": "Top", "instances": [] }
+  ]
+}
+```
+
+Each item in `modules` uses the same module-object shape described above.
 
 ## Node Shapes
 

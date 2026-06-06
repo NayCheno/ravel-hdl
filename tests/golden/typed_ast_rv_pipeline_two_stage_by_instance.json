@@ -1,0 +1,76 @@
+{
+  "modules": [
+    {
+      "assertions": [],
+      "assignments": [],
+      "conditions": [],
+      "drives": [
+        {
+          "assignment_policy": "exact",
+          "lhs": "in_ready",
+          "lhs_expr_kind": "Ident",
+          "lhs_type": "bit",
+          "rhs": "out_ready",
+          "rhs_expr": {
+            "constant": null,
+            "kind": "Ident",
+            "signedness": "unsigned",
+            "type": "bit",
+            "width": 1
+          },
+          "rhs_expr_kind": "Ident",
+          "rhs_type": "bit"
+        },
+        {
+          "assignment_policy": "exact",
+          "lhs": "out_valid",
+          "lhs_expr_kind": "Ident",
+          "lhs_type": "bit",
+          "rhs": "in_valid",
+          "rhs_expr": {
+            "constant": null,
+            "kind": "Ident",
+            "signedness": "unsigned",
+            "type": "bit",
+            "width": 1
+          },
+          "rhs_expr_kind": "Ident",
+          "rhs_type": "bit"
+        },
+        {
+          "assignment_policy": "exact",
+          "lhs": "out_data",
+          "lhs_expr_kind": "Ident",
+          "lhs_type": "u32",
+          "rhs": "in_data",
+          "rhs_expr": {
+            "constant": null,
+            "kind": "Ident",
+            "signedness": "unsigned",
+            "type": "u32",
+            "width": 32
+          },
+          "rhs_expr_kind": "Ident",
+          "rhs_type": "u32"
+        }
+      ],
+      "match_subjects": [],
+      "memory_reads": [],
+      "memory_writes": [],
+      "module": "ReadyValidStage",
+      "schema": "ravel.typed_ast_summary.v1"
+    },
+    {
+      "assertions": [],
+      "assignments": [],
+      "conditions": [],
+      "drives": [],
+      "match_subjects": [],
+      "memory_reads": [],
+      "memory_writes": [],
+      "module": "ReadyValidPipelineTwoStage",
+      "schema": "ravel.typed_ast_summary.v1"
+    }
+  ],
+  "schema": "ravel.typed_ast_compile_unit_summary.v1"
+}

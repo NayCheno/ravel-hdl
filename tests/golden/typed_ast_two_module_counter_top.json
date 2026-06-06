@@ -1,0 +1,61 @@
+{
+  "modules": [
+    {
+      "assertions": [],
+      "assignments": [
+        {
+          "assignment_policy": "exact",
+          "lhs": "count",
+          "lhs_expr_kind": "Ident",
+          "lhs_type": "u8",
+          "rhs": "en ? count + 1 : count",
+          "rhs_expr": {
+            "constant": null,
+            "kind": "Ternary",
+            "signedness": "unsigned",
+            "type": "u8",
+            "width": 8
+          },
+          "rhs_expr_kind": "Ternary",
+          "rhs_type": "u8"
+        }
+      ],
+      "conditions": [],
+      "drives": [
+        {
+          "assignment_policy": "exact",
+          "lhs": "value",
+          "lhs_expr_kind": "Ident",
+          "lhs_type": "u8",
+          "rhs": "count",
+          "rhs_expr": {
+            "constant": null,
+            "kind": "Ident",
+            "signedness": "unsigned",
+            "type": "u8",
+            "width": 8
+          },
+          "rhs_expr_kind": "Ident",
+          "rhs_type": "u8"
+        }
+      ],
+      "match_subjects": [],
+      "memory_reads": [],
+      "memory_writes": [],
+      "module": "CounterCore",
+      "schema": "ravel.typed_ast_summary.v1"
+    },
+    {
+      "assertions": [],
+      "assignments": [],
+      "conditions": [],
+      "drives": [],
+      "match_subjects": [],
+      "memory_reads": [],
+      "memory_writes": [],
+      "module": "CounterTop",
+      "schema": "ravel.typed_ast_summary.v1"
+    }
+  ],
+  "schema": "ravel.typed_ast_compile_unit_summary.v1"
+}

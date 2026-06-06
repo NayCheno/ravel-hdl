@@ -53,7 +53,10 @@
     "examples/memory_accumulator_seed.rvl is a 3-cycle FSM memory accumulator gate with explicit address/data registers and single-port sync_mem (read->compute->writeback); this is a limited seed, not a full accumulator; expression-level memory read remains an advanced_design_target",
     "examples/ready_valid_fifo4_register_seed.rvl is a depth-4 ready/valid FIFO-like buffer gate using explicit registers (no memory array) with occupancy counter; this is a FIFO-like seed, not a full FIFO; full arbitrary-depth memory-backed FIFO and generic arbitrary-depth FIFO remain advanced design targets",
     "examples/sync_fifo.rvl is a fixed-depth memory-backed synchronous FIFO gate using DEPTH=4 sync_mem storage with explicit read/write pointer tracking, occupancy counter, and ready/valid handshake interface; this is a limited fixed-depth gate, not an arbitrary-depth full FIFO with dynamic sizing or overflow handling",
-    "examples/ready_valid_pipeline.rvl is a single-stage pipeline gate with explicit valid and data registers plus ready/valid handshake I/O; this is a single-stage gate, not a multi-stage or variable-depth pipeline"
+    "examples/ready_valid_pipeline.rvl is a single-stage pipeline gate with explicit valid and data registers plus ready/valid handshake I/O; this is a single-stage gate, not a multi-stage or variable-depth pipeline",
+    "examples/two_module_counter_top.rvl is a C1 limited hierarchy gate covering a same-file child module instance with named port connections and multi-module SystemVerilog emission; it is not package/import support",
+    "examples/rv_pipeline_two_stage_by_instance.rvl is a C1 limited hierarchy gate covering two child module instances connected through internal ready/valid-shaped plain wires; it is not pipeline scheduling sugar or automatic stage insertion",
+    "examples/fifo_wrapper.rvl is a C1 limited hierarchy gate wrapping the fixed-depth SyncFifoCore with ready/valid stream instance connections and flattened SystemVerilog port binding; parameter override lowering remains unsupported"
   ],
   "development_baseline": {
     "host": "Windows host with Docker Desktop is recommended",

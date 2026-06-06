@@ -1,0 +1,226 @@
+{
+  "entries": [
+    {
+      "intent_id": 0,
+      "kind": "Module",
+      "name": "ReadyValidStage",
+      "source_file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+      "source_line": 1,
+      "sv_line_end": 13,
+      "sv_line_start": 1,
+      "sv_text_hash": "33267d268e11b81f"
+    },
+    {
+      "intent_id": 1,
+      "kind": "Port",
+      "name": "in_valid",
+      "source_file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+      "source_line": 2,
+      "sv_line_end": 2,
+      "sv_line_start": 2,
+      "sv_text_hash": "d3d5f7fdd8ba15ab"
+    },
+    {
+      "intent_id": 2,
+      "kind": "Port",
+      "name": "in_ready",
+      "source_file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+      "source_line": 3,
+      "sv_line_end": 3,
+      "sv_line_start": 3,
+      "sv_text_hash": "0314f32d3d17373f"
+    },
+    {
+      "intent_id": 3,
+      "kind": "Port",
+      "name": "in_data",
+      "source_file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+      "source_line": 4,
+      "sv_line_end": 4,
+      "sv_line_start": 4,
+      "sv_text_hash": "8c5de775ef4152f3"
+    },
+    {
+      "intent_id": 4,
+      "kind": "Port",
+      "name": "out_valid",
+      "source_file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+      "source_line": 5,
+      "sv_line_end": 5,
+      "sv_line_start": 5,
+      "sv_text_hash": "db392975ccd9df55"
+    },
+    {
+      "intent_id": 5,
+      "kind": "Port",
+      "name": "out_ready",
+      "source_file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+      "source_line": 6,
+      "sv_line_end": 6,
+      "sv_line_start": 6,
+      "sv_text_hash": "1b14f68a47b5baaf"
+    },
+    {
+      "intent_id": 6,
+      "kind": "Port",
+      "name": "out_data",
+      "source_file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+      "source_line": 7,
+      "sv_line_end": 7,
+      "sv_line_start": 7,
+      "sv_text_hash": "a4374ee9b85068a9"
+    },
+    {
+      "intent_id": 7,
+      "kind": "Drive",
+      "name": "drive_in_ready",
+      "source_file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+      "source_line": 9,
+      "sv_line_end": 10,
+      "sv_line_start": 10,
+      "sv_text_hash": "469980a1afce931d"
+    },
+    {
+      "intent_id": 8,
+      "kind": "Drive",
+      "name": "drive_out_valid",
+      "source_file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+      "source_line": 10,
+      "sv_line_end": 11,
+      "sv_line_start": 11,
+      "sv_text_hash": "8351757ae4f0402d"
+    },
+    {
+      "intent_id": 9,
+      "kind": "Drive",
+      "name": "drive_out_data",
+      "source_file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+      "source_line": 11,
+      "sv_line_end": 12,
+      "sv_line_start": 12,
+      "sv_text_hash": "04e19657da910d2f"
+    },
+    {
+      "intent_id": 10,
+      "kind": "Module",
+      "name": "ReadyValidPipelineTwoStage",
+      "source_file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+      "source_line": 14,
+      "sv_line_end": 45,
+      "sv_line_start": 15,
+      "sv_text_hash": "fb595a8cec69ef7a"
+    },
+    {
+      "intent_id": 11,
+      "kind": "Port",
+      "name": "in_valid",
+      "source_file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+      "source_line": 15,
+      "sv_line_end": 16,
+      "sv_line_start": 16,
+      "sv_text_hash": "d3d5f7fdd8ba15ab"
+    },
+    {
+      "intent_id": 12,
+      "kind": "Port",
+      "name": "in_ready",
+      "source_file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+      "source_line": 16,
+      "sv_line_end": 17,
+      "sv_line_start": 17,
+      "sv_text_hash": "0314f32d3d17373f"
+    },
+    {
+      "intent_id": 13,
+      "kind": "Port",
+      "name": "in_data",
+      "source_file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+      "source_line": 17,
+      "sv_line_end": 18,
+      "sv_line_start": 18,
+      "sv_text_hash": "8c5de775ef4152f3"
+    },
+    {
+      "intent_id": 14,
+      "kind": "Port",
+      "name": "out_valid",
+      "source_file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+      "source_line": 18,
+      "sv_line_end": 19,
+      "sv_line_start": 19,
+      "sv_text_hash": "db392975ccd9df55"
+    },
+    {
+      "intent_id": 15,
+      "kind": "Port",
+      "name": "out_ready",
+      "source_file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+      "source_line": 19,
+      "sv_line_end": 20,
+      "sv_line_start": 20,
+      "sv_text_hash": "1b14f68a47b5baaf"
+    },
+    {
+      "intent_id": 16,
+      "kind": "Port",
+      "name": "out_data",
+      "source_file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+      "source_line": 20,
+      "sv_line_end": 21,
+      "sv_line_start": 21,
+      "sv_text_hash": "a4374ee9b85068a9"
+    },
+    {
+      "intent_id": 17,
+      "kind": "Wire",
+      "name": "mid_valid",
+      "source_file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+      "source_line": 22,
+      "sv_line_end": 24,
+      "sv_line_start": 24,
+      "sv_text_hash": "55165b13173980cb"
+    },
+    {
+      "intent_id": 18,
+      "kind": "Wire",
+      "name": "mid_ready",
+      "source_file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+      "source_line": 23,
+      "sv_line_end": 25,
+      "sv_line_start": 25,
+      "sv_text_hash": "d49aa7793fddfb94"
+    },
+    {
+      "intent_id": 19,
+      "kind": "Wire",
+      "name": "mid_data",
+      "source_file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+      "source_line": 24,
+      "sv_line_end": 26,
+      "sv_line_start": 26,
+      "sv_text_hash": "f790769c95e7ed45"
+    },
+    {
+      "intent_id": 20,
+      "kind": "Instance",
+      "name": "stage0",
+      "source_file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+      "source_line": 26,
+      "sv_line_end": 35,
+      "sv_line_start": 28,
+      "sv_text_hash": "84568ff73d9f7088"
+    },
+    {
+      "intent_id": 21,
+      "kind": "Instance",
+      "name": "stage1",
+      "source_file": "examples/rv_pipeline_two_stage_by_instance.rvl",
+      "source_line": 35,
+      "sv_line_end": 43,
+      "sv_line_start": 36,
+      "sv_text_hash": "36e2b90cdc4b5e5a"
+    }
+  ],
+  "schema": "ravel.sv_trace.v1",
+  "source": "examples/rv_pipeline_two_stage_by_instance.rvl"
+}

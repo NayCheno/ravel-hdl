@@ -189,10 +189,14 @@ def check_changelog(record: dict[str, Any], errors: list[str]) -> None:
         return
     text = CHANGELOG_MD.read_text(encoding="utf-8")
     commit = str(record.get("commit_hash", ""))
+    gate_count = record.get("gate_count", {})
+    current_total = ""
+    if isinstance(gate_count, dict):
+        current_total = str(gate_count.get("current_total", ""))
     for token in (
         "## v0.4 Artifact Baseline",
         commit,
-        "33 current gates",
+        f"{current_total} current gates" if current_total else "",
         "examples/status.json",
         "build/evidence/summary.json",
         "build/evidence/sim_summary.json",

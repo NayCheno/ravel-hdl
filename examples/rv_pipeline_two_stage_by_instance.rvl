@@ -1,0 +1,43 @@
+module ReadyValidStage {
+  input in_valid: bit;
+  output in_ready: bit;
+  input in_data: u32;
+  output out_valid: bit;
+  input out_ready: bit;
+  output out_data: u32;
+
+  drive in_ready = out_ready;
+  drive out_valid = in_valid;
+  drive out_data = in_data;
+}
+
+module ReadyValidPipelineTwoStage {
+  input in_valid: bit;
+  output in_ready: bit;
+  input in_data: u32;
+  output out_valid: bit;
+  input out_ready: bit;
+  output out_data: u32;
+
+  wire mid_valid: bit;
+  wire mid_ready: bit;
+  wire mid_data: u32;
+
+  instance stage0: ReadyValidStage {
+    connect in_valid = in_valid;
+    connect in_ready = in_ready;
+    connect in_data = in_data;
+    connect out_valid = mid_valid;
+    connect out_ready = mid_ready;
+    connect out_data = mid_data;
+  }
+
+  instance stage1: ReadyValidStage {
+    connect in_valid = mid_valid;
+    connect in_ready = mid_ready;
+    connect in_data = mid_data;
+    connect out_valid = out_valid;
+    connect out_ready = out_ready;
+    connect out_data = out_data;
+  }
+}
