@@ -1219,6 +1219,45 @@ fn typed_ast_json_reports_folded_integer_constants() {
     let _ = std::fs::remove_dir_all(temp_dir);
 }
 
+#[test]
+fn typed_ast_json_reports_multiplicative_param_constants() {
+    let temp_dir = temp_dir("typed-ast-json-param-fold");
+    let source_path = temp_dir.join("param_fold_typed.rvl");
+    std::fs::write(
+        &source_path,
+        r#"module ParamFoldTyped {
+  param BASE: u32 = 6;
+  param DEPTH: u32 = BASE * 4;
+  param ADDR_W: u32 = log2ceil(DEPTH / 3);
+  output out: u8;
+
+  drive out = 0;
+}
+"#,
+    )
+    .expect("source fixture should be written");
+
+    let output = run("ravel", &["typed-ast-json", source_path.to_str().unwrap()]);
+    assert_succeeded_with_empty_stderr(&output);
+    let payload: Value =
+        serde_json::from_str(&stdout(&output)).expect("typed-ast-json should be valid JSON");
+    let params = payload["param_dependencies"]
+        .as_array()
+        .expect("typed-ast-json should report param dependencies");
+
+    assert_eq!(params[0]["name"], "BASE");
+    assert_eq!(params[0]["const_value"], 6);
+    assert_eq!(params[1]["name"], "DEPTH");
+    assert_eq!(params[1]["value"], "BASE * 4");
+    assert_eq!(params[1]["const_value"], 24);
+    assert_eq!(params[1]["depends_on"], serde_json::json!(["BASE"]));
+    assert_eq!(params[2]["name"], "ADDR_W");
+    assert_eq!(params[2]["const_value"], 3);
+    assert_eq!(params[2]["depends_on"], serde_json::json!(["DEPTH"]));
+
+    let _ = std::fs::remove_dir_all(temp_dir);
+}
+
 // ── trace-comments alignment ────────────────────────────────────────
 
 #[test]

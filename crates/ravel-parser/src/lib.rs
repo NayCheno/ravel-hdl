@@ -1275,7 +1275,7 @@ impl ParseError {
                     line, text
                 ),
                 Some(Span::line(file, *line)),
-                "Parameter values may use decimal literals, earlier parameters, +, -, log2ceil, or clog2; forward references are not supported.",
+                "Parameter values may use decimal literals, earlier parameters, +, -, *, /, %, log2ceil, or clog2; forward references and division by zero are not supported.",
             ),
             ParseError::UnsupportedParamCycle { line, text, name } => diagnostic_with_hint(
                 "RVL0011",
@@ -2162,26 +2162,31 @@ fn eval_const_param_expr(expr: &Expr, params: &[ParamDecl]) -> Result<u32, Const
         Expr::Ident(name) => {
             param_const_value(name, params).ok_or(ConstParamEvalError::Unsupported)
         }
-        Expr::Binary {
-            op: BinaryOp::Add,
-            lhs,
-            rhs,
-        } => eval_const_param_expr(lhs, params)?
-            .checked_add(eval_const_param_expr(rhs, params)?)
-            .ok_or(ConstParamEvalError::Overflow),
-        Expr::Binary {
-            op: BinaryOp::Sub,
-            lhs,
-            rhs,
-        } => eval_const_param_expr(lhs, params)?
-            .checked_sub(eval_const_param_expr(rhs, params)?)
-            .ok_or(ConstParamEvalError::Overflow),
+        Expr::Binary { op, lhs, rhs } => eval_const_param_binary(*op, lhs, rhs, params),
         Expr::Call { callee, args } if matches!(callee.as_str(), "log2ceil" | "clog2") => {
             let [arg] = args.as_slice() else {
                 return Err(ConstParamEvalError::Unsupported);
             };
             log2ceil(eval_const_param_expr(arg, params)?).ok_or(ConstParamEvalError::Unsupported)
         }
+        _ => Err(ConstParamEvalError::Unsupported),
+    }
+}
+
+fn eval_const_param_binary(
+    op: BinaryOp,
+    lhs: &Expr,
+    rhs: &Expr,
+    params: &[ParamDecl],
+) -> Result<u32, ConstParamEvalError> {
+    let lhs = eval_const_param_expr(lhs, params)?;
+    let rhs = eval_const_param_expr(rhs, params)?;
+    match op {
+        BinaryOp::Add => lhs.checked_add(rhs).ok_or(ConstParamEvalError::Overflow),
+        BinaryOp::Sub => lhs.checked_sub(rhs).ok_or(ConstParamEvalError::Overflow),
+        BinaryOp::Mul => lhs.checked_mul(rhs).ok_or(ConstParamEvalError::Overflow),
+        BinaryOp::Div => lhs.checked_div(rhs).ok_or(ConstParamEvalError::Unsupported),
+        BinaryOp::Mod => lhs.checked_rem(rhs).ok_or(ConstParamEvalError::Unsupported),
         _ => Err(ConstParamEvalError::Unsupported),
     }
 }
@@ -4549,6 +4554,38 @@ module BadMatchSubject {
     }
 
     #[test]
+    fn parses_multiplicative_param_expression_decl_skeleton() {
+        let module = parse_module(
+            r#"module ParamExpressionSkeleton {
+  param BASE: u32 = 6;
+  param PRODUCT: u32 = BASE * 4;
+  param QUOTIENT: u32 = PRODUCT / 3;
+  param REMAINDER: u32 = PRODUCT % 5;
+  param MIXED: u32 = BASE + 2 * 3;
+
+  output y: bit;
+  drive y = 0;
+}
+"#,
+            "param_expression_skeleton.rvl",
+        )
+        .expect("limited multiplicative param expression declarations should parse");
+
+        assert_eq!(module.params.len(), 5);
+        assert_eq!(module.params[1].const_value, Some(24));
+        assert_eq!(module.params[2].const_value, Some(8));
+        assert_eq!(module.params[3].const_value, Some(4));
+        assert_eq!(module.params[4].const_value, Some(12));
+        assert!(matches!(
+            module.params[4].value_expr,
+            Some(Expr::Binary {
+                op: BinaryOp::Add,
+                ..
+            })
+        ));
+    }
+
+    #[test]
     fn parses_param_vector_width_types() {
         let module = parse_module(
             r#"module ParamVectorWidth {
@@ -4667,6 +4704,40 @@ module BadMatchSubject {
         assert!(matches!(
             err,
             ParseError::ParamConstOverflow { line: 2, .. }
+        ));
+    }
+
+    #[test]
+    fn rejects_overflowing_multiplicative_param_expression_decl() {
+        let err = parse_module(
+            r#"module ParamSkeleton {
+  param DEPTH: u32 = 65536 * 65536;
+}
+"#,
+            "param_skeleton.rvl",
+        )
+        .expect_err("multiplicative param expressions should reject u32 overflow");
+
+        assert!(matches!(
+            err,
+            ParseError::ParamConstOverflow { line: 2, .. }
+        ));
+    }
+
+    #[test]
+    fn rejects_divide_by_zero_param_expression_decl() {
+        let err = parse_module(
+            r#"module ParamSkeleton {
+  param DEPTH: u32 = 8 / 0;
+}
+"#,
+            "param_skeleton.rvl",
+        )
+        .expect_err("param expressions should reject division by zero");
+
+        assert!(matches!(
+            err,
+            ParseError::UnsupportedParamExpression { line: 2, .. }
         ));
     }
 

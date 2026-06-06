@@ -2290,7 +2290,7 @@ fn forward_param_reference_json_reports_parse_phase_diagnostic() {
     );
     assert_eq!(
         diagnostic["hint"],
-        "Parameter values may use decimal literals, earlier parameters, +, -, log2ceil, or clog2; forward references are not supported."
+        "Parameter values may use decimal literals, earlier parameters, +, -, *, /, %, log2ceil, or clog2; forward references and division by zero are not supported."
     );
 
     let span = &diagnostic["span"];

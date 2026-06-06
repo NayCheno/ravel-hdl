@@ -56,6 +56,7 @@ derived from `examples/status.json`; do not edit counts by hand without running
 - Added typed-IR assignment compatibility labels to `typed-ast-json`
   assignment and drive summaries.
 - Added simple integer constant folding facts to typed expression summaries.
+- Extended module-scope parameter constant evaluation to `*`, `/`, and `%`.
 
 ## v0.4 Artifact Baseline - 2026-06-05
 
