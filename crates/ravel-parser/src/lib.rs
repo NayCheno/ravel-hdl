@@ -1116,6 +1116,52 @@ pub fn parse_module(src: &str, file: &str) -> Result<Module, ParseError> {
     parse_module_legacy(src, file)
 }
 
+pub fn parse_modules(src: &str, file: &str) -> Result<Vec<Module>, ParseError> {
+    let mut modules = Vec::new();
+    let mut current: Option<ModuleSourceSlice> = None;
+
+    for (idx, raw_line) in src.lines().enumerate() {
+        let line_no = idx + 1;
+        let line = strip_comment(raw_line).trim().to_string();
+
+        if let Some(slice) = current.as_mut() {
+            slice.push(raw_line, &line);
+            if slice.is_closed() {
+                let slice = current.take().expect("slice was checked above");
+                modules.push(parse_module_legacy(&slice.to_source(), file)?);
+            }
+            continue;
+        }
+
+        if line.is_empty() {
+            continue;
+        }
+        if parse_module_header(&line).is_some() {
+            let mut slice = ModuleSourceSlice::new(line_no);
+            slice.push(raw_line, &line);
+            if slice.is_closed() {
+                modules.push(parse_module_legacy(&slice.to_source(), file)?);
+            } else {
+                current = Some(slice);
+            }
+            continue;
+        }
+        if let Some(error) = unsupported_enum_decl_error(&line, line_no) {
+            return Err(error);
+        }
+        return Err(ParseError::ExpectedModule { line: line_no });
+    }
+
+    if let Some(slice) = current.take() {
+        parse_module_legacy(&slice.to_source(), file)?;
+    }
+
+    if modules.is_empty() {
+        return Err(ParseError::ExpectedModule { line: 1 });
+    }
+    Ok(modules)
+}
+
 pub fn parse_module_legacy(src: &str, file: &str) -> Result<Module, ParseError> {
     let mut module: Option<Module> = None;
     let mut current_seq: Option<SeqBlock> = None;
@@ -1474,6 +1520,44 @@ pub fn parse_module_legacy(src: &str, file: &str) -> Result<Module, ParseError> 
         return Err(ParseError::UnterminatedModule);
     }
     Ok(module.expect("module was checked above"))
+}
+
+struct ModuleSourceSlice<'a> {
+    start_line: usize,
+    lines: Vec<&'a str>,
+    brace_depth: isize,
+}
+
+impl<'a> ModuleSourceSlice<'a> {
+    fn new(start_line: usize) -> Self {
+        Self {
+            start_line,
+            lines: Vec::new(),
+            brace_depth: 0,
+        }
+    }
+
+    fn push(&mut self, raw_line: &'a str, stripped_line: &str) {
+        self.lines.push(raw_line);
+        self.brace_depth += brace_delta(stripped_line);
+    }
+
+    fn is_closed(&self) -> bool {
+        self.brace_depth <= 0
+    }
+
+    fn to_source(&self) -> String {
+        let mut source = "\n".repeat(self.start_line.saturating_sub(1));
+        source.push_str(&self.lines.join("\n"));
+        source.push('\n');
+        source
+    }
+}
+
+fn brace_delta(line: &str) -> isize {
+    let opens = line.chars().filter(|ch| *ch == '{').count() as isize;
+    let closes = line.chars().filter(|ch| *ch == '}').count() as isize;
+    opens - closes
 }
 
 fn new_seq_when(condition: &str, file: &str, line_no: usize) -> SeqWhen {
@@ -2753,6 +2837,56 @@ module MultiLine {
             module.drives[0].rhs_expr,
             Some(Expr::Ident("count".to_string()))
         );
+    }
+
+    #[test]
+    fn parses_multiple_top_level_modules_with_original_spans() {
+        let modules = parse_modules(
+            r#"module First {
+  output y: u1;
+  drive y = 0;
+}
+
+module Second {
+  output z: u1;
+  drive z = 0;
+}
+"#,
+            "multi.rvl",
+        )
+        .expect("two modules should parse");
+
+        assert_eq!(modules.len(), 2);
+        assert_eq!(modules[0].name, "First");
+        assert_eq!(modules[0].span.line, 1);
+        assert_eq!(modules[1].name, "Second");
+        assert_eq!(modules[1].span.line, 6);
+        assert_eq!(modules[1].drives[0].span.line, 8);
+    }
+
+    #[test]
+    fn parse_modules_reports_errors_with_original_line_numbers() {
+        let err = parse_modules(
+            r#"module First {
+  output y: u1;
+  drive y = 0;
+}
+
+module Broken {
+  not valid;
+}
+"#,
+            "multi_bad.rvl",
+        )
+        .expect_err("second module bad line should fail");
+
+        match err {
+            ParseError::BadLine { line, text } => {
+                assert_eq!(line, 7);
+                assert_eq!(text, "not valid;");
+            }
+            other => panic!("expected bad line from second module, got {other:?}"),
+        }
     }
 
     #[test]
