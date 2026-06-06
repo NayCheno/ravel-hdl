@@ -185,7 +185,7 @@ explicit clock/reset and records clockless combinational gates as
 ready/valid checker fixtures for `RVL0701`-`RVL0708` and verifies that their
 checked-in JSON goldens are check-error payloads. When Icarus Verilog is
 available, the summary includes `monitor_case_results` for passing ready/valid,
-pipeline latency, arbiter fairness, and memory latency monitor fixtures and
+FIFO, pipeline latency, arbiter fairness, and memory latency monitor fixtures and
 `mutant_results` showing whether the generated monitor/property skeletons
 detect the six expected-failing ready/valid, FIFO, pipeline-latency,
 arbiter-fairness, and memory-latency mutant fixtures; otherwise those rows are

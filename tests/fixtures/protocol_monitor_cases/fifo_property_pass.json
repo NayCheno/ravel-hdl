@@ -1,0 +1,11 @@
+{
+  "schema": "ravel.protocol_monitor_case.v1",
+  "name": "fifo_property_pass",
+  "category": "fifo",
+  "gate_family": "fifo_property_skeleton",
+  "expected_monitor": "ravel_fifo_property_skeleton",
+  "expected_property": "no_push_when_full_and_no_pop_when_empty",
+  "expected_result": "pass",
+  "status": "expected_pass_seed",
+  "source": "tests/fixtures/protocol_monitor_cases/fifo_property_pass.sv"
+}
