@@ -1,3 +1,4 @@
+import re
 import unittest
 from pathlib import Path
 
@@ -29,11 +30,24 @@ class DockerBaselineTest(unittest.TestCase):
     def test_dockerfile_uses_ubuntu_2404_and_stable_rust(self) -> None:
         dockerfile = DOCKERFILE.read_text(encoding="utf-8")
 
-        self.assertIn("FROM ubuntu:24.04", dockerfile)
+        self.assertRegex(
+            dockerfile,
+            r"FROM ubuntu:24\.04@sha256:[0-9a-f]{64}",
+        )
         self.assertIn('/root/.cargo/bin:/root/.local/bin:${PATH}', dockerfile)
         self.assertIn("https://sh.rustup.rs", dockerfile)
         self.assertIn("--default-toolchain stable", dockerfile)
         self.assertIn("rustup component add rustfmt clippy", dockerfile)
+
+    def test_dockerfile_base_digest_is_recorded_in_docs(self) -> None:
+        dockerfile = DOCKERFILE.read_text(encoding="utf-8")
+        match = re.search(r"ubuntu:24\.04@(sha256:[0-9a-f]{64})", dockerfile)
+        self.assertIsNotNone(match)
+        assert match is not None
+        digest = match.group(1)
+
+        for rel in ("README.md", "TOOLCHAIN.md", "PROJECT_MANIFEST.json"):
+            self.assertIn(digest, (ROOT / rel).read_text(encoding="utf-8"))
 
     def test_dockerfile_installs_phase0_package_baseline(self) -> None:
         dockerfile = DOCKERFILE.read_text(encoding="utf-8")

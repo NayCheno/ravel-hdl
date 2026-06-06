@@ -64,7 +64,8 @@
   "development_baseline": {
     "host": "Windows host with Docker Desktop is recommended",
     "container": "Docker Ubuntu 24.04 development image",
-    "phase0_gate": "make validate"
+    "phase0_gate": "make validate",
+    "docker_base": "ubuntu:24.04@sha256:786a8b558f7be160c6c8c4a54f9a57274f3b4fb1491cf65146521ae77ff1dc54"
   },
   "open_source_metadata": {
     "contributing": "CONTRIBUTING.md documents scoped changes, validation, FILE_LIST.json refreshes, and gate graduation requirements",

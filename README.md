@@ -82,6 +82,16 @@ docker build -t ravel-hdl-dev:ubuntu24.04 .
 docker run --rm -v "${PWD}:/workspace" -w /workspace ravel-hdl-dev:ubuntu24.04 make validate
 ```
 
+The Docker base image is pinned in `Dockerfile` as
+`ubuntu:24.04@sha256:786a8b558f7be160c6c8c4a54f9a57274f3b4fb1491cf65146521ae77ff1dc54`.
+Artifact reviewers can reproduce the core release profile with:
+
+```bash
+make docker-release-check
+make docker-artifact
+make paper-tables
+```
+
 The included Rust compiler skeleton is intentionally small. It supports a narrow subset of RavelHDL for bootstrapping:
 
 ```ravel

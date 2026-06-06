@@ -12,6 +12,8 @@ derived from `examples/status.json`; do not edit counts by hand without running
   generation targets with a machine-readable release manifest.
 - Added open-source metadata for contribution, security disclosure, citation,
   and GitHub issue reporting, and included it in the release artifact bundle.
+- Pinned the Docker Ubuntu 24.04 base image by digest and record that digest in
+  generated release artifact manifests.
 
 ## v0.4 Artifact Baseline - 2026-06-05
 

@@ -41,7 +41,7 @@ counts must match `examples/status.json`.
     "protocol_evidence": "build/evidence/protocol_summary.json records ready/valid monitor skeleton coverage when make protocol-evidence is run.",
     "formal_smoke": "build/evidence/formal_summary.json records bounded FIFO, arbiter, ready/valid, and FSM formal-smoke summaries when make formal-smoke is run.",
     "paper_tables": "build/paper/tables/ records generated paper-facing Markdown tables when make paper-tables is run.",
-    "artifact_bundle": "build/release_artifacts/MANIFEST.json records copied release artifact inputs when make artifact or make docker-artifact is run."
+    "artifact_bundle": "build/release_artifacts/MANIFEST.json records copied release artifact inputs, tool versions, and the pinned Docker base digest when make artifact or make docker-artifact is run."
   },
   "artifact_bundle": [
     ".github/ISSUE_TEMPLATE/",
@@ -90,6 +90,7 @@ released, it must include:
 - Paper table and figure generation commands, including `make paper-tables`.
 - Docker artifact reproduction via `make docker-release-check` and
   `make docker-artifact`.
+- A pinned Docker base image digest recorded by the artifact manifest.
 - Open-source metadata (`CONTRIBUTING.md`, `SECURITY.md`, `CITATION.cff`, and
   GitHub issue templates) copied into the artifact bundle.
 - A release record with a concrete commit hash for the tagged artifact.

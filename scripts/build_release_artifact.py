@@ -118,7 +118,7 @@ def copy_dir(src: Path, dst: Path) -> dict[str, object]:
     }
 
 
-def docker_base_image() -> str:
+def docker_base_reference() -> str:
     dockerfile = ROOT / "Dockerfile"
     if not dockerfile.is_file():
         return "unknown"
@@ -126,6 +126,17 @@ def docker_base_image() -> str:
         if line.startswith("FROM "):
             return line.split(maxsplit=1)[1]
     return "unknown"
+
+
+def docker_base_image() -> str:
+    return docker_base_reference().split("@", maxsplit=1)[0]
+
+
+def docker_base_digest() -> str | None:
+    reference = docker_base_reference()
+    if "@" in reference:
+        return reference.split("@", maxsplit=1)[1]
+    return os.environ.get("RAVEL_DOCKER_DIGEST") or None
 
 
 def tool_versions() -> dict[str, str | None]:
@@ -136,8 +147,9 @@ def tool_versions() -> dict[str, str | None]:
         "python": run_version(["python", "--version"]),
         "uv": run_version(["uv", "--version"]),
         "docker": run_version(["docker", "--version"]),
+        "docker_base_reference": docker_base_reference(),
         "docker_base_image": docker_base_image(),
-        "docker_digest": os.environ.get("RAVEL_DOCKER_DIGEST") or None,
+        "docker_digest": docker_base_digest(),
     }
 
 

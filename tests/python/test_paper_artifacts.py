@@ -127,6 +127,11 @@ class PaperArtifactTest(unittest.TestCase):
         self.assertIn(str((output / "build" / "paper").as_posix()), copied_paths)
         self.assertIn("git_commit", manifest["tool_versions"])
         self.assertIn("docker_base_image", manifest["tool_versions"])
+        self.assertEqual(manifest["tool_versions"]["docker_base_image"], "ubuntu:24.04")
+        self.assertRegex(
+            manifest["tool_versions"]["docker_digest"],
+            r"^sha256:[0-9a-f]{64}$",
+        )
 
     def test_makefile_exposes_artifact_targets(self) -> None:
         makefile = (ROOT / "Makefile").read_text(encoding="utf-8")

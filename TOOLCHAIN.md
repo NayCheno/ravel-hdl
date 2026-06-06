@@ -13,6 +13,11 @@ docker build -t ravel-hdl-dev:ubuntu24.04 .
 docker run --rm -v "${PWD}:/workspace" -w /workspace ravel-hdl-dev:ubuntu24.04 make validate
 ```
 
+The repository Dockerfile pins the Ubuntu base image by digest:
+`ubuntu:24.04@sha256:786a8b558f7be160c6c8c4a54f9a57274f3b4fb1491cf65146521ae77ff1dc54`.
+This keeps the readable LTS tag while making artifact builds reproducible
+against a concrete manifest.
+
 Host commands, Make available:
 
 ```bash

@@ -71,7 +71,8 @@ class ToolchainDocTest(unittest.TestCase):
         dockerfile = DOCKERFILE.read_text(encoding="utf-8")
 
         self.assertIn("Ubuntu 24.04", doc)
-        self.assertIn("FROM ubuntu:24.04", dockerfile)
+        self.assertRegex(dockerfile, r"FROM ubuntu:24\.04@sha256:[0-9a-f]{64}")
+        self.assertRegex(doc, r"ubuntu:24\.04@sha256:[0-9a-f]{64}")
         self.assertIn("Rust stable, cargo, rustfmt, clippy", doc)
         self.assertIn("--default-toolchain stable", dockerfile)
         self.assertIn("rustup component add rustfmt clippy", dockerfile)
