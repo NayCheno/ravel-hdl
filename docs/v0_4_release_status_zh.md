@@ -423,7 +423,7 @@ benchmark v2 对齐的 replay stage fields（`parse_ok`、`check_ok`、
 ### 7.4 其他
 
 - **多模块 / 层次化实例化**：同一 compile unit 内 named instance、stream flattening wrapper 和 scalar child param override 已有 limited gates；跨 module stream scheduling、package/import 和更完整 backend parameterization 仍不支持。
-- **完整参数系统**：`param` 目前只支持 decimal literal、此前声明 param reference、`+`/`-` 常量表达式和 `log2ceil` / `clog2` 单参 helper；支持 `sync_mem` 的 `depth=PARAM`、`uWIDTH` / `iWIDTH` vector width、parsed RHS 中的 param 引用，以及同一 compile unit 内 scalar child param override 的 SV `parameter` / `#(...)` lowering；SystemVerilog emitter 会生成 module-local `localparam`，被 override 的 child param 生成 `parameter`。不做 general constant folding、前向引用、symbolic memory depth ranges 或 scalar override 之外的 parameterized backend lowering。
+- **完整参数系统**：`param` 目前支持 decimal / `0b` / `0x` / sized based integer literal、此前声明 param reference、`+` / `-` / `*` / `/` / `%` 常量表达式和 `log2ceil` / `clog2` 单参 helper；支持 `sync_mem` 的 `depth=PARAM`、`uWIDTH` / `iWIDTH` vector width、parsed RHS 中的 param 引用，以及同一 compile unit 内 scalar child param override 的 SV `parameter` / `#(...)` lowering；SystemVerilog emitter 会生成 module-local `localparam`，被 override 的 child param 生成 `parameter`。不做 general constant folding、前向引用、symbolic memory depth ranges 或 scalar override 之外的 parameterized backend lowering。
 - **完整表达式语义**：无完整类型推导、位宽兼容检查、隐式/显式扩展规则。当前只覆盖 arithmetic / shift / bitwise 的保守 exact-match 小切片，不代表完整 SystemVerilog 表达式语义。
 - **Expression-level memory read**：`ram.read(addr)` 作为 RHS 表达式不支持，触发 `RVL0605`。仅支持 statement-level read 语法糖。
 - **Arbiter-scale FSM**：`fsm_arbiter.rvl` 仅覆盖 C3 有限 2-request canonical priority arbiter；N-request generic 仲裁器不在 Phase 0 范围内。

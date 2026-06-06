@@ -394,7 +394,8 @@ git diff --check
 验收：
 
 - parser unit tests 覆盖 module-scope param declaration。
-- parser 拒绝 expression-valued param value；当前仅接受 decimal literal。
+- parser 这个历史切片当时拒绝 expression-valued param value，并且仅接受
+  decimal literal；后续参数切片已扩展到 limited `const_expr`。
 - formatter crate-local test 覆盖 canonical param declaration 输出。
 - 该历史切片当时没有改变 `examples/status.json`；`sync_fifo.rvl` 的 diagnostic
   已越过 `param DEPTH` 阻塞并推进到 parameterized/two-port memory declaration。
@@ -602,11 +603,14 @@ git diff --check
 
 范围：
 
-- 将 prior module-scope decimal-literal `param` 注册为只读 RHS constant symbol。
+- 将 prior module-scope decimal-literal `param` 注册为只读 RHS constant symbol；
+  后续切片已扩展到 based/sized literal 和有限 param arithmetic。
 - checker 在当前 parsed RHS expression slice 中允许 param reference，并在
   comparison expression 中复用 existing unsigned contextual integer literal fit checks。
-- emitter 将 RHS param ident lower 为 decimal literal，不生成 SystemVerilog
-  `parameter` / `localparam`。
+- 该历史切片中的 emitter 将 RHS param ident lower 为 decimal literal，不生成
+  SystemVerilog `parameter` / `localparam`；后续 current gate 已改为生成
+  module-local `localparam`，并支持 same-file scalar child override 的
+  `parameter` / `#(...)` binding。
 - 不支持 parameter expression、前向引用、完整 constant propagation、
   FIFO lowering 或 two-port memory。
 

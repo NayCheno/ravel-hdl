@@ -22,9 +22,10 @@ memory data: sync_mem<u32, depth=DEPTH, read_latency=1, ports=2>;
 
 `depth=DEPTH` 会解析为 `DEPTH` 的求值后常量；RHS expression 中的 `DEPTH`
 也会作为 constant reference 处理，并在 SystemVerilog 中引用 module-local
-`localparam`。当前已支持 decimal literal、此前声明 param reference、
-`+` / `-` 常量表达式和 `log2ceil` / `clog2` 单参 helper，但 memory array
-range 仍使用已求值 numeric depth；这仍不代表完整 constant propagation、
+`localparam`。当前已支持 decimal / `0b` / `0x` / sized based integer
+literal、此前声明 param reference、`+` / `-` / `*` / `/` / `%` 常量表达式和
+`log2ceil` / `clog2` 单参 helper，但 memory array range 仍使用已求值
+numeric depth；这仍不代表完整 constant propagation、
 前向引用、SV `parameter` override lowering 或 arbitrary-depth FIFO。
 `data.write(...)` statement sugar 已 desugar 到现有 core write，`ports=2` 的
 limited two-port memory gate 已支持。v0.4 的 `sync_fifo.rvl` 使用 fixed-depth、
@@ -43,7 +44,9 @@ explicit-register/pointer/count pattern 毕业为 current gate。
 
 - parser/AST 接受 `param NAME: type = const_expr;`；
 - formatter 能输出 canonical param declaration；
-- parser 当前支持 decimal literal、此前声明 param reference 和 `+` / `-`；
+- parser 这个历史切片当时只支持 decimal literal、此前声明 param reference
+  和 `+` / `-`；后续切片已扩展到 `*` / `/` / `%`、`log2ceil` / `clog2`
+  以及 based/sized integer literal；
 - checker 当时不把 params 当作 RHS symbols，也不做 general constant evaluator；
 - `examples/status.json` 不变。
 

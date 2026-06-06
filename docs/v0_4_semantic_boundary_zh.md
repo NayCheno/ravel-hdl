@@ -101,7 +101,7 @@ v0.4 中，同一 cycle 对同一地址的 read/write 冲突行为未定义：
 | 声明 | 说明 | 示例 |
 |---|---|---|
 | `memory name: sync_mem<T, depth=N, read_latency=1, ports=1\|2>` | 基本格式 | `memory ram: sync_mem<u32, depth=16, read_latency=1, ports=1>` |
-| `depth=PARAM` | 可引用此前声明并可求值的 param；param value 支持 decimal literal、此前声明 param、`+`/`-`、`log2ceil` / `clog2` | `param DEPTH: u32 = 16; param ADDR_W: u32 = log2ceil(DEPTH);` |
+| `depth=PARAM` | 可引用此前声明并可求值的 param；param value 支持 decimal / `0b` / `0x` / sized based integer literal、此前声明 param、`+` / `-` / `*` / `/` / `%`、`log2ceil` / `clog2` | `param DEPTH: u32 = 16; param ADDR_W: u32 = log2ceil(DEPTH);` |
 | `uWIDTH` / `iWIDTH` | vector width 可引用此前声明并可求值的 positive param；bad width 触发 `RVL0011` | `param WIDTH: u32 = 8; input a: uWIDTH;` |
 
 - `read_latency` 当前固定为 `1`，未来扩展。
@@ -363,7 +363,7 @@ sim evidence 的初始目标：
 ### 8.5 其他
 
 - 同一 compile unit 内 named instance、stream flattening wrapper 和 scalar child param override 已有 limited gates；跨 module stream scheduling、package/import 和完整层次化 backend 仍不支持。
-- `param` 仅支持 decimal literal、此前声明 param reference、`+`/`-` 常量表达式和 `log2ceil` / `clog2` 单参 helper；用于 `sync_mem` depth、`uWIDTH` / `iWIDTH` vector width 和 RHS 常量引用；SystemVerilog emitter 会生成 module-local `localparam` 并在 supported RHS 中引用它，同一 compile unit 内被 child instance override 的 scalar param 会生成 SV `parameter` / `#(...)` binding，但 memory array range 和 vector width 仍使用已求值 numeric value；不支持前向引用、symbolic memory depth lowering、parameterized port-width recomputation 或完整参数化 backend。
+- `param` 支持 decimal / `0b` / `0x` / sized based integer literal、此前声明 param reference、`+` / `-` / `*` / `/` / `%` 常量表达式和 `log2ceil` / `clog2` 单参 helper；用于 `sync_mem` depth、`uWIDTH` / `iWIDTH` vector width 和 RHS 常量引用；SystemVerilog emitter 会生成 module-local `localparam` 并在 supported RHS 中引用它，同一 compile unit 内被 child instance override 的 scalar param 会生成 SV `parameter` / `#(...)` binding，但 memory array range 和 vector width 仍使用已求值 numeric value；不支持前向引用、symbolic memory depth lowering、parameterized port-width recomputation 或完整参数化 backend。
 
 ---
 

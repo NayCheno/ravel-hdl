@@ -25,7 +25,9 @@ Parser v1 的 supported subset 冻结为 v0.4 current gates 已经验证的组�
 - `module Name { ... }` 单模块编译单元。
 - `input` / `output` scalar ports and `stream name: direction ready_valid<T>;`。
 - module-scope `enum`，仅用于当前 minimal FSM / match slice。
-- module-scope `param NAME: type = literal-or-prior-param +/- literal;` limited slice。
+- module-scope `param NAME: type = const_expr;` limited slice with decimal /
+  `0b` / `0x` / sized based integer literals, prior params, `+` / `-` / `*` /
+  `/` / `%`, and `log2ceil` / `clog2`。
 - `reg` with `reset`, `wire`, and limited `sync_mem<T, depth=N|PARAM,
   read_latency=1, ports=1|2>` declarations。
 - module-scope `drive target = expr;`。
