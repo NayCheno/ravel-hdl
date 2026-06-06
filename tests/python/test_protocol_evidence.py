@@ -110,6 +110,27 @@ class ProtocolEvidenceTest(unittest.TestCase):
             self.assertTrue((ROOT / entry["manifest"]).exists(), entry["manifest"])
             self.assertTrue((ROOT / entry["source"]).exists(), entry["source"])
 
+        mutant_results = payload["mutant_results"]
+        self.assertEqual(len(mutant_results), 3)
+        self.assertEqual(
+            {entry["name"] for entry in mutant_results},
+            mutant_names,
+        )
+        statuses = {entry["status"] for entry in mutant_results}
+        self.assertTrue(
+            statuses <= {"detected", "skipped_no_simulator"},
+            mutant_results,
+        )
+        if statuses == {"detected"}:
+            self.assertTrue(all(entry["detected"] for entry in mutant_results))
+            self.assertTrue(all(entry["compile_ok"] for entry in mutant_results))
+            for entry in mutant_results:
+                stdout = "\n".join(entry["stdout"])
+                self.assertIn("ASSERTION_FAILURE:", stdout)
+                self.assertNotIn("UNDETECTED:", stdout)
+        else:
+            self.assertEqual(statuses, {"skipped_no_simulator"})
+
         checker_fixtures = payload["checker_fixtures"]
         self.assertEqual(len(checker_fixtures), 9)
         self.assertEqual(

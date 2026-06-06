@@ -181,8 +181,11 @@ file contains per-stream `bind` skeletons for ready/valid current gates with an
 explicit clock/reset and records clockless combinational gates as
 `missing_clock_or_reset` in the JSON summary. The summary also records
 ready/valid checker fixtures for `RVL0701`-`RVL0708` and verifies that their
-checked-in JSON goldens are check-error payloads. This is reusable monitor and
-checker-fixture evidence, not bounded formal proof.
+checked-in JSON goldens are check-error payloads. When Icarus Verilog is
+available, the summary includes `mutant_results` showing whether the generated
+monitor/property skeletons detect the three expected-failing ready/valid/FIFO
+mutant fixtures; otherwise those rows are marked `skipped_no_simulator`. This
+is reusable monitor and checker-fixture evidence, not bounded formal proof.
 
 Fixed arbiter bounded state-space evidence is generated separately:
 

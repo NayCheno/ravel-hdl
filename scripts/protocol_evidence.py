@@ -6,6 +6,8 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import shutil
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -90,12 +92,40 @@ module ravel_ready_valid_hold_monitor #(
   input logic ready,
   input logic [DATA_WIDTH-1:0] data
 );
+`ifndef RAVEL_SIM_ASSERTS_ONLY
   property hold_valid_and_data_under_backpressure;
     @(posedge clk) disable iff (rst)
       valid && !ready |=> valid && $stable(data);
   endproperty
 
   assert property (hold_valid_and_data_under_backpressure);
+`endif
+
+  logic prev_valid;
+  logic prev_ready;
+  logic [DATA_WIDTH-1:0] prev_data;
+
+  always_ff @(posedge clk) begin
+    if (rst) begin
+      prev_valid <= 1'b0;
+      prev_ready <= 1'b0;
+      prev_data <= '0;
+    end else begin
+      if (prev_valid && !prev_ready) begin
+        if (!valid) begin
+          $display("ASSERTION_FAILURE: hold_valid_and_data_under_backpressure: valid dropped");
+          $finish(1);
+        end
+        if (data !== prev_data) begin
+          $display("ASSERTION_FAILURE: hold_valid_and_data_under_backpressure: data changed");
+          $finish(1);
+        end
+      end
+      prev_valid <= valid;
+      prev_ready <= ready;
+      prev_data <= data;
+    end
+  end
 endmodule
 """
 
@@ -114,6 +144,7 @@ module ravel_fifo_property_skeleton #(
   input logic full,
   input logic empty
 );
+`ifndef RAVEL_SIM_ASSERTS_ONLY
   property no_push_when_full;
     @(posedge clk) disable iff (rst)
       full |-> !push || pop;
@@ -126,6 +157,20 @@ module ravel_fifo_property_skeleton #(
 
   assert property (no_push_when_full);
   assert property (no_pop_when_empty);
+`endif
+
+  always_ff @(posedge clk) begin
+    if (!rst) begin
+      if (full && push && !pop) begin
+        $display("ASSERTION_FAILURE: no_push_when_full");
+        $finish(1);
+      end
+      if (empty && pop && !push) begin
+        $display("ASSERTION_FAILURE: no_pop_when_empty");
+        $finish(1);
+      end
+    end
+  end
 endmodule
 """
 
@@ -384,6 +429,161 @@ def load_checker_fixture_evidence() -> list[dict[str, str]]:
     return fixtures
 
 
+def find_iverilog() -> str | None:
+    found = shutil.which("iverilog")
+    if found:
+        return found
+
+    for candidate in [
+        Path(r"C:\iverilog\bin\iverilog.exe"),
+        Path(r"C:\iverilog\bin\iverilog"),
+    ]:
+        if candidate.is_file():
+            return str(candidate)
+    return None
+
+
+def vvp_for(iverilog: str) -> str:
+    path = Path(iverilog)
+    return str(path.parent / ("vvp.exe" if path.suffix == ".exe" else "vvp"))
+
+
+def render_mutant_testbench(module_name: str) -> str:
+    return f"""\
+`default_nettype none
+
+module tb;
+  logic clk = 1'b0;
+  logic rst = 1'b1;
+
+  {module_name} dut (
+    .clk(clk),
+    .rst(rst)
+  );
+
+  always #5 clk = ~clk;
+
+  initial begin
+    $display("TEST: protocol mutant {module_name}");
+    repeat (2) @(posedge clk);
+    #1 rst = 1'b0;
+    repeat (4) @(posedge clk);
+    #1;
+    $display("UNDETECTED: protocol mutant {module_name}");
+    $finish(1);
+  end
+endmodule
+
+`default_nettype wire
+"""
+
+
+def run_mutant_simulations(
+    mutant_fixtures: list[dict[str, str]],
+    out_dir: Path,
+    ready_valid_monitor: Path,
+    fifo_properties: Path,
+) -> list[dict[str, object]]:
+    iverilog = find_iverilog()
+    if iverilog is None:
+        return [
+            {
+                "name": fixture["name"],
+                "source": fixture["source"],
+                "expected_result": fixture["expected_result"],
+                "simulator": "iverilog",
+                "status": "skipped_no_simulator",
+                "detected": False,
+                "reason": "iverilog not found on PATH or in C:\\iverilog\\bin",
+            }
+            for fixture in mutant_fixtures
+        ]
+
+    vvp = vvp_for(iverilog)
+    tb_dir = out_dir / "mutant_tbs"
+    tb_dir.mkdir(parents=True, exist_ok=True)
+    results: list[dict[str, object]] = []
+
+    for fixture in mutant_fixtures:
+        name = fixture["name"]
+        source = ROOT / fixture["source"]
+        tb_path = tb_dir / f"{name}_tb.sv"
+        out_path = tb_dir / f"{name}.vvp"
+        tb_path.write_text(render_mutant_testbench(name), encoding="utf-8")
+
+        monitor_path = (
+            ready_valid_monitor
+            if fixture["expected_monitor"] == "ravel_ready_valid_hold_monitor"
+            else fifo_properties
+        )
+        compile_result = subprocess.run(
+            [
+                iverilog,
+                "-g2012",
+                "-gno-assertions",
+                "-D",
+                "RAVEL_SIM_ASSERTS_ONLY",
+                "-I",
+                str(ROOT),
+                "-o",
+                str(out_path),
+                str(monitor_path),
+                str(source),
+                str(tb_path),
+            ],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+        )
+        if compile_result.returncode != 0:
+            results.append(
+                {
+                    "name": name,
+                    "source": fixture["source"],
+                    "expected_result": fixture["expected_result"],
+                    "simulator": "iverilog",
+                    "status": "compile_failed",
+                    "compile_ok": False,
+                    "run_ok": False,
+                    "detected": False,
+                    "diagnostics": compile_result.stderr.strip().splitlines()[:5],
+                    "testbench": relative_path(tb_path),
+                }
+            )
+            continue
+
+        run_result = subprocess.run(
+            [vvp, str(out_path)],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        combined_output = "\n".join([run_result.stdout, run_result.stderr])
+        detected = (
+            "ASSERTION_FAILURE:" in combined_output
+            and "UNDETECTED:" not in combined_output
+        )
+        results.append(
+            {
+                "name": name,
+                "source": fixture["source"],
+                "expected_result": fixture["expected_result"],
+                "simulator": "iverilog",
+                "status": "detected" if detected else "not_detected",
+                "compile_ok": True,
+                "run_ok": run_result.returncode == 0,
+                "run_exit_code": run_result.returncode,
+                "detected": detected,
+                "testbench": relative_path(tb_path),
+                "stdout": run_result.stdout.strip().splitlines()[:8],
+                "stderr": run_result.stderr.strip().splitlines()[:8],
+            }
+        )
+
+    return results
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Generate protocol evidence skeletons")
     parser.add_argument("--out-dir", type=Path, default=Path("build/evidence/protocol"))
@@ -436,6 +636,12 @@ def main() -> None:
         render_monitor_bindings(monitor_bindings),
         encoding="utf-8",
     )
+    mutant_results = run_mutant_simulations(
+        mutant_fixtures,
+        out_dir,
+        ready_valid_monitor,
+        fifo_properties,
+    )
 
     summary = {
         "schema": "ravel.protocol_evidence.v1",
@@ -460,6 +666,7 @@ def main() -> None:
             }
         ],
         "mutant_fixtures": mutant_fixtures,
+        "mutant_results": mutant_results,
         "checker_fixtures": checker_fixtures,
         "formal_status": "not_run",
     }
@@ -472,6 +679,8 @@ def main() -> None:
         "monitor binds, "
         f"{len(fifo_candidates)} FIFO candidates, "
         f"{len(mutant_fixtures)} mutant fixtures, "
+        f"{sum(1 for result in mutant_results if result['status'] == 'detected')} "
+        "mutants detected, "
         f"{len(checker_fixtures)} checker fixtures, "
         f"summary {args.summary.as_posix()}"
     )
