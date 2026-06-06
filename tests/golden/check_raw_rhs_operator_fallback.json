@@ -2,7 +2,7 @@
   "diagnostics": [
     {
       "code": "RVL0630",
-      "hint": "Rewrite using supported expression forms (identifiers, literals, +/-, comparisons, ternary, boolean operators). Raw RHS fallback is legacy and will be removed.",
+      "hint": "Rewrite using supported expression forms (identifiers, literals, arithmetic/shift/bitwise/logical operators, comparisons, ternary, or width helpers). Raw RHS fallback is legacy and will be removed.",
       "message": "unsupported raw RHS expression in assignment to `y`: `a ** b`; parsed expression is not available and would require raw string fallback",
       "severity": "Error",
       "span": {

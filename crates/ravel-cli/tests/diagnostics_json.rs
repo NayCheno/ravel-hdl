@@ -1519,7 +1519,7 @@ fn raw_rhs_operator_fallback_json_preserves_assignment_span_and_hint() {
     );
     assert_eq!(
         diagnostic["hint"],
-        "Rewrite using supported expression forms (identifiers, literals, +/-, comparisons, ternary, boolean operators). Raw RHS fallback is legacy and will be removed."
+        "Rewrite using supported expression forms (identifiers, literals, arithmetic/shift/bitwise/logical operators, comparisons, ternary, or width helpers). Raw RHS fallback is legacy and will be removed."
     );
 
     let span = &diagnostic["span"];
