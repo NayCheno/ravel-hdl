@@ -94,6 +94,7 @@ pub fn check_module(module: &Module) -> Vec<Diagnostic> {
     cx.check_seq_blocks(module);
     cx.check_comb_blocks(module);
     cx.check_drives(module);
+    cx.check_wire_driver_coverage(module);
     cx.check_ready_valid_registered_holds(module);
     cx.check_rhs_references(module);
     cx.check_assignment_expression_widths(module);
@@ -1131,6 +1132,63 @@ impl Checker {
                     None,
                 )
                 .with_hint(format!("Add `drive {field} = <expr>;` at module scope."));
+            }
+        }
+    }
+
+    fn check_wire_driver_coverage(&mut self, module: &Module) {
+        let mut driven_wires = HashSet::<String>::new();
+
+        for comb in &module.combs {
+            for assign in &comb.assigns {
+                if assign
+                    .lhs_target
+                    .as_ref()
+                    .is_some_and(TargetRef::has_field_access)
+                {
+                    continue;
+                }
+                if matches!(
+                    self.symbols.get(&assign.lhs).map(|symbol| &symbol.kind),
+                    Some(SymbolKind::Wire)
+                ) {
+                    driven_wires.insert(assign.lhs.clone());
+                }
+            }
+        }
+
+        for drive in &module.drives {
+            if drive
+                .lhs_target
+                .as_ref()
+                .is_some_and(TargetRef::has_field_access)
+            {
+                continue;
+            }
+            if matches!(
+                self.symbols.get(&drive.lhs).map(|symbol| &symbol.kind),
+                Some(SymbolKind::Wire)
+            ) {
+                driven_wires.insert(drive.lhs.clone());
+            }
+        }
+
+        for wire in &module.wires {
+            if !matches!(
+                self.symbols.get(&wire.name).map(|symbol| &symbol.kind),
+                Some(SymbolKind::Wire)
+            ) {
+                continue;
+            }
+            if !driven_wires.contains(&wire.name) {
+                self.error(
+                    "RVL0407",
+                    format!("wire `{}` has no driver", wire.name),
+                    Some(wire.span.clone()),
+                )
+                .with_hint(
+                    "Assign the wire in `comb { wire = expr; }`, drive it once at module scope, or remove it.",
+                );
             }
         }
     }
@@ -5155,6 +5213,26 @@ module CombSelfDependency {
                 "Break the combinational cycle by using a separate input/wire or a registered `seq` update."
             )
         );
+    }
+
+    #[test]
+    fn reports_undriven_wire() {
+        let diagnostics = diagnostics_for(
+            r#"
+module CombPartialAssignment {
+  output y: u1;
+  wire tmp: u1;
+
+  drive y = tmp;
+}
+"#,
+        );
+
+        let diagnostic = diagnostics
+            .iter()
+            .find(|diagnostic| diagnostic.code == "RVL0407")
+            .expect("RVL0407 should be reported");
+        assert_eq!(diagnostic.message, "wire `tmp` has no driver");
     }
 
     #[test]

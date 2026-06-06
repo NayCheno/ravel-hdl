@@ -1,0 +1,6 @@
+module CombPartialAssignment {
+  output y: u1;
+  wire tmp: u1;
+
+  drive y = tmp;
+}

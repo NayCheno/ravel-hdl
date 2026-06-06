@@ -285,6 +285,10 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_comb_param_target.json"),
         ),
         (
+            "examples/invalid/comb_partial_assignment.rvl",
+            include_str!("../../../tests/golden/check_comb_partial_assignment.json"),
+        ),
+        (
             "examples/invalid/comb_input_target.rvl",
             include_str!("../../../tests/golden/check_comb_input_target.json"),
         ),
@@ -1017,6 +1021,37 @@ fn comb_target_diagnostics_json_preserve_assignment_spans_and_hints() {
             Some(hint) => assert_eq!(diagnostic["hint"], hint, "fixture: {path}"),
             None => assert_eq!(diagnostic["hint"], Value::Null, "fixture: {path}"),
         }
+
+        let span = &diagnostic["span"];
+        assert!(
+            span.is_object(),
+            "{expected_code} should include a source span"
+        );
+        assert!(normalized_path(&span["file"]).ends_with(path));
+        assert_eq!(span["line"], expected_line);
+        assert_eq!(span["column"], 1);
+    }
+}
+
+#[test]
+fn wire_driver_diagnostics_json_preserve_spans_and_hints() {
+    let cases = [(
+        "examples/invalid/comb_partial_assignment.rvl",
+        "RVL0407",
+        "wire `tmp` has no driver",
+        "Assign the wire in `comb { wire = expr; }`, drive it once at module scope, or remove it.",
+        3,
+    )];
+
+    for (path, expected_code, expected_message, expected_hint, expected_line) in cases {
+        let payload = payload_for(workspace_path(path));
+
+        assert_check_payload_contract(&payload, false);
+        let diagnostic = &payload["diagnostics"][0];
+        assert_eq!(diagnostic["code"], expected_code, "fixture: {path}");
+        assert_eq!(diagnostic["severity"], "Error", "fixture: {path}");
+        assert_eq!(diagnostic["message"], expected_message, "fixture: {path}");
+        assert_eq!(diagnostic["hint"], expected_hint, "fixture: {path}");
 
         let span = &diagnostic["span"];
         assert!(
@@ -2421,6 +2456,7 @@ fn checker_json_covers_current_code_taxonomy() {
         ("examples/invalid/comb_undeclared_target.rvl", "RVL0404"),
         ("examples/invalid/comb_duplicate_wire_target.rvl", "RVL0405"),
         ("examples/invalid/comb_self_dependency.rvl", "RVL0406"),
+        ("examples/invalid/comb_partial_assignment.rvl", "RVL0407"),
         ("examples/invalid/undeclared_rhs_symbol.rvl", "RVL0501"),
         ("examples/invalid/bad_width_helper.rvl", "RVL0601"),
         (

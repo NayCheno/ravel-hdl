@@ -145,6 +145,7 @@
     "examples/invalid/comb_input_target.rvl",
     "examples/invalid/comb_output_target.rvl",
     "examples/invalid/comb_param_target.rvl",
+    "examples/invalid/comb_partial_assignment.rvl",
     "examples/invalid/comb_register_target.rvl",
     "examples/invalid/comb_self_dependency.rvl",
     "examples/invalid/comb_undeclared_rhs_symbol.rvl",
@@ -341,6 +342,7 @@
     "tests/golden/check_comb_input_target.json",
     "tests/golden/check_comb_output_target.json",
     "tests/golden/check_comb_param_target.json",
+    "tests/golden/check_comb_partial_assignment.json",
     "tests/golden/check_comb_register_target.json",
     "tests/golden/check_comb_self_dependency.json",
     "tests/golden/check_comb_undeclared_rhs_symbol.json",
@@ -652,5 +654,5 @@
     "tests/sim/sync_fifo_tb.sv",
     "uv.lock"
   ],
-  "count": 651
+  "count": 653
 }
