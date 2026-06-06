@@ -12,7 +12,7 @@
 | 算术/比较/布尔/三元 | `+`、`-`、比较、`&&`、`\|\|`、`!`、`?:`，并由 current gates 覆盖 | 位移、更多 bitwise operator 检查 | 完整 signed/unsigned promotion 和隐式宽度规则 |
 | 参数 | decimal-literal `param`、此前声明 param reference、`PARAM +/- literal/param` constant expression；支持 `depth=PARAM` 和 RHS param reference | `log2ceil(PARAM)` 等硬件常用 helper | general constant folding、前向引用、SV `parameter` emission |
 | memory read | statement-level `read ram[addr] -> reg` 和 `ram.read(addr) -> reg` sugar | latency-aware expression-level read seed | full read-side method-call surface |
-| raw fallback | current gates 不依赖 raw RHS；non-trivial raw RHS 触发 `RVL0630`/`RVL0631` | 删除更多 legacy raw RHS 逃逸 | 完整 AST JSON v2 parsed expression contract |
+| raw fallback | current gates 不依赖 raw RHS；non-trivial raw RHS 触发 `RVL0630`，backend support check 对非平凡 raw expression 触发 `RVL0905` | 删除更多 legacy raw RHS 逃逸 | 完整 AST JSON v2 parsed expression contract |
 
 ## 状态标记
 
@@ -72,6 +72,7 @@
 | 非 width-helper call `foo(a)` | `parsed_unsupported` | checker 拒绝（RVL0603 undeclared callee）；`check_emit_supported` 拒绝（RVL0903）。 |
 | Statement-level `.write(addr, data)` | `parsed_supported` | Parser 降为 core `write`；Formatter canonicalizes；Emitter lowers。 |
 | RHS method call `.read()`, `.fire()` | `parsed_unsupported` | 非 `.fire` method call 由 Checker 拒绝（RVL0605）；`check_emit_supported` 拒绝（RVL0904）。 |
+| `.fire` RHS helper | `parsed_supported` | Ready/valid stream helper；Emitter 降为 `valid && ready`，仅 RHS 合法。 |
 
 ## Assertion Property
 
@@ -95,14 +96,17 @@
 | `RVL0603` | 非流 RHS 字段访问 |
 | `RVL0604` | 非流 LHS 字段 target |
 | `RVL0605` | 非 `.fire` RHS method call |
+| `RVL0630` | non-trivial RHS did not parse and would require raw fallback |
 | `RVL0902` | Unsupported binary operator |
 | `RVL0903` | Unsupported call（非 width helper） |
 | `RVL0904` | Unsupported method call（所有） |
+| `RVL0905` | backend support check saw a non-trivial raw expression without parsed Expr |
 
 ## 验证
 
 ```bash
 uv run python -m unittest tests.python.test_expression_support_matrix
+uv run python scripts/check_expression_support_matrix.py
 cargo test -p ravel-check
 cargo test -p ravel-emit-sv
 ```

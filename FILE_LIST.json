@@ -256,6 +256,7 @@
     "pyproject.toml",
     "scripts/analyze_results.py",
     "scripts/check_current_gate_artifacts.py",
+    "scripts/check_expression_support_matrix.py",
     "scripts/check_release_consistency.py",
     "scripts/llm_repair_loop.py",
     "scripts/render_example_status_tables.py",
@@ -635,5 +636,5 @@
     "tests/sim/sync_fifo_tb.sv",
     "uv.lock"
   ],
-  "count": 634
+  "count": 635
 }

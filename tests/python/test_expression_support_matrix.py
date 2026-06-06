@@ -1,6 +1,8 @@
 """P9-3: Tests for docs/expression_support_matrix_zh.md consistency."""
 
 import json
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 
@@ -11,6 +13,23 @@ STATUS_JSON = ROOT / "examples" / "status.json"
 
 
 class ExpressionSupportMatrixTest(unittest.TestCase):
+    def test_matrix_script_passes(self) -> None:
+        result = subprocess.run(
+            [sys.executable, "scripts/check_expression_support_matrix.py"],
+            cwd=ROOT,
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            check=False,
+        )
+
+        self.assertEqual(
+            result.returncode,
+            0,
+            f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}",
+        )
+        self.assertIn("expression support matrix ok", result.stdout)
+
     def test_matrix_exists_and_references_current_gate_status(self) -> None:
         doc = MATRIX_DOC.read_text(encoding="utf-8")
         self.assertIn("parsed_supported", doc)
@@ -18,8 +37,10 @@ class ExpressionSupportMatrixTest(unittest.TestCase):
         self.assertIn("raw_allowed", doc)
         self.assertIn("raw_rejected", doc)
         self.assertIn("RVL0603", doc)
+        self.assertIn("RVL0630", doc)
         self.assertIn("RVL0903", doc)
         self.assertIn("RVL0904", doc)
+        self.assertIn("RVL0905", doc)
 
     def test_matrix_documented_categories_cover_all_status_entries(self) -> None:
         """Every current gate in status.json must have category coverage in the matrix."""
