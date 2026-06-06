@@ -916,7 +916,9 @@ impl Checker {
                 if self.report_unsupported_field_target(assign.lhs_target.as_ref(), &assign.span) {
                     continue;
                 }
-                match self.symbols.get(&assign.lhs).map(|s| s.kind.clone()) {
+                let target_kind = self.symbols.get(&assign.lhs).map(|s| s.kind.clone());
+                let is_wire_target = matches!(&target_kind, Some(SymbolKind::Wire));
+                match target_kind {
                     Some(SymbolKind::Wire) => {}
                     Some(SymbolKind::Output) => {
                         self.error(
@@ -978,6 +980,22 @@ impl Checker {
                         )
                         .with_hint("Declare it with `wire name: type;`.");
                     }
+                }
+
+                if is_wire_target
+                    && assign
+                        .rhs_expr
+                        .as_ref()
+                        .is_some_and(|expr| expr.identifier_refs().contains(&assign.lhs.as_str()))
+                {
+                    self.error(
+                        "RVL0406",
+                        format!("comb assignment to `{}` depends on itself", assign.lhs),
+                        Some(assign.span.clone()),
+                    )
+                    .with_hint(
+                        "Break the combinational cycle by using a separate input/wire or a registered `seq` update.",
+                    );
                 }
 
                 if !assigned.insert(assign.lhs.clone()) {
@@ -5083,6 +5101,39 @@ module ParsedRhsRefs {
         assert!(
             !codes(&diagnostics).contains(&"RVL0501"),
             "checker should use parsed rhs_expr before raw fallback, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_comb_direct_self_dependency() {
+        let diagnostics = diagnostics_for(
+            r#"
+module CombSelfDependency {
+  output y: u8;
+  wire tmp: u8;
+
+  comb {
+    tmp = tmp + 1;
+  }
+
+  drive y = tmp;
+}
+"#,
+        );
+
+        let diagnostic = diagnostics
+            .iter()
+            .find(|diagnostic| diagnostic.code == "RVL0406")
+            .expect("RVL0406 should be reported");
+        assert_eq!(
+            diagnostic.message,
+            "comb assignment to `tmp` depends on itself"
+        );
+        assert_eq!(
+            diagnostic.hint.as_deref(),
+            Some(
+                "Break the combinational cycle by using a separate input/wire or a registered `seq` update."
+            )
         );
     }
 

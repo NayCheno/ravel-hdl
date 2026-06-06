@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0406",
+      "hint": "Break the combinational cycle by using a separate input/wire or a registered `seq` update.",
+      "message": "comb assignment to `tmp` depends on itself",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/comb_self_dependency.rvl",
+        "line": 6,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}

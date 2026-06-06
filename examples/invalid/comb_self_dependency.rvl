@@ -1,0 +1,10 @@
+module CombSelfDependency {
+  output y: u8;
+  wire tmp: u8;
+
+  comb {
+    tmp = tmp + 1;
+  }
+
+  drive y = tmp;
+}
