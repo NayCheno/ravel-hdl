@@ -637,18 +637,79 @@ impl TypedScope {
             Expr::Ident(name) => self.symbol(name).and_then(|symbol| symbol.constant.clone()),
             Expr::IntLiteral(value) => Some(value.clone()),
             Expr::BoolLiteral(value) => Some(value.to_string()),
-            Expr::Binary { op, lhs, rhs } => self
-                .fold_binary_int_constant(*op, lhs, rhs)
-                .map(|value| value.to_string()),
+            Expr::Unary { op, expr } => self.fold_unary_constant(*op, expr),
+            Expr::Binary { op, lhs, rhs } => self.fold_binary_constant(*op, lhs, rhs),
+            Expr::Ternary {
+                cond,
+                when_true,
+                when_false,
+            } => {
+                if self.infer_expr_bool_constant(cond)? {
+                    self.infer_expr_constant(when_true)
+                } else {
+                    self.infer_expr_constant(when_false)
+                }
+            }
             Expr::Call { callee, args } => self
                 .fold_int_constant_call(callee, args)
                 .map(|value| value.to_string()),
-            _ => None,
+            Expr::FieldAccess { .. } | Expr::MethodCall { .. } => None,
         }
     }
 
     fn infer_expr_int_constant(&self, expr: &Expr) -> Option<i128> {
         parse_int_literal(&self.infer_expr_constant(expr)?)?.signed_value()
+    }
+
+    fn infer_expr_uint_constant(&self, expr: &Expr) -> Option<u128> {
+        parse_int_literal(&self.infer_expr_constant(expr)?)?.unsigned_value()
+    }
+
+    fn infer_expr_bool_constant(&self, expr: &Expr) -> Option<bool> {
+        match self.infer_expr_constant(expr)?.as_str() {
+            "true" => Some(true),
+            "false" => Some(false),
+            value => parse_int_literal(value)
+                .and_then(|literal| literal.unsigned_value())
+                .and_then(|value| match value {
+                    0 => Some(false),
+                    1 => Some(true),
+                    _ => None,
+                }),
+        }
+    }
+
+    fn fold_unary_constant(&self, op: UnaryOp, expr: &Expr) -> Option<String> {
+        match op {
+            UnaryOp::Not => Some((!self.infer_expr_bool_constant(expr)?).to_string()),
+            UnaryOp::BitNot => None,
+        }
+    }
+
+    fn fold_binary_constant(&self, op: BinaryOp, lhs: &Expr, rhs: &Expr) -> Option<String> {
+        match op {
+            BinaryOp::Add | BinaryOp::Sub | BinaryOp::Mul | BinaryOp::Div | BinaryOp::Mod => self
+                .fold_binary_int_constant(op, lhs, rhs)
+                .map(|value| value.to_string()),
+            BinaryOp::Shl
+            | BinaryOp::Shr
+            | BinaryOp::BitAnd
+            | BinaryOp::BitOr
+            | BinaryOp::BitXor => self
+                .fold_binary_uint_constant(op, lhs, rhs)
+                .map(|value| value.to_string()),
+            BinaryOp::Eq
+            | BinaryOp::NotEq
+            | BinaryOp::Lt
+            | BinaryOp::Le
+            | BinaryOp::Gt
+            | BinaryOp::Ge => self
+                .fold_comparison_constant(op, lhs, rhs)
+                .map(|value| if value { "1" } else { "0" }.to_string()),
+            BinaryOp::And | BinaryOp::Or => self
+                .fold_binary_bool_constant(op, lhs, rhs)
+                .map(|value| value.to_string()),
+        }
     }
 
     fn fold_binary_int_constant(&self, op: BinaryOp, lhs: &Expr, rhs: &Expr) -> Option<i128> {
@@ -660,6 +721,49 @@ impl TypedScope {
             BinaryOp::Mul => lhs.checked_mul(rhs),
             BinaryOp::Div => (rhs != 0).then(|| lhs.checked_div(rhs)).flatten(),
             BinaryOp::Mod => (rhs != 0).then(|| lhs.checked_rem(rhs)).flatten(),
+            _ => None,
+        }
+    }
+
+    fn fold_binary_uint_constant(&self, op: BinaryOp, lhs: &Expr, rhs: &Expr) -> Option<u128> {
+        let lhs = self.infer_expr_uint_constant(lhs)?;
+        let rhs = self.infer_expr_uint_constant(rhs)?;
+        match op {
+            BinaryOp::Shl => {
+                let shift = u32::try_from(rhs).ok()?;
+                lhs.checked_shl(shift)
+            }
+            BinaryOp::Shr => {
+                let shift = u32::try_from(rhs).ok()?;
+                lhs.checked_shr(shift)
+            }
+            BinaryOp::BitAnd => Some(lhs & rhs),
+            BinaryOp::BitOr => Some(lhs | rhs),
+            BinaryOp::BitXor => Some(lhs ^ rhs),
+            _ => None,
+        }
+    }
+
+    fn fold_comparison_constant(&self, op: BinaryOp, lhs: &Expr, rhs: &Expr) -> Option<bool> {
+        let lhs = self.infer_expr_int_constant(lhs)?;
+        let rhs = self.infer_expr_int_constant(rhs)?;
+        match op {
+            BinaryOp::Eq => Some(lhs == rhs),
+            BinaryOp::NotEq => Some(lhs != rhs),
+            BinaryOp::Lt => Some(lhs < rhs),
+            BinaryOp::Le => Some(lhs <= rhs),
+            BinaryOp::Gt => Some(lhs > rhs),
+            BinaryOp::Ge => Some(lhs >= rhs),
+            _ => None,
+        }
+    }
+
+    fn fold_binary_bool_constant(&self, op: BinaryOp, lhs: &Expr, rhs: &Expr) -> Option<bool> {
+        let lhs = self.infer_expr_bool_constant(lhs)?;
+        let rhs = self.infer_expr_bool_constant(rhs)?;
+        match op {
+            BinaryOp::And => Some(lhs && rhs),
+            BinaryOp::Or => Some(lhs || rhs),
             _ => None,
         }
     }
@@ -1516,6 +1620,41 @@ mod tests {
     }
 
     #[test]
+    fn typed_scope_folds_extended_expression_constants() {
+        let scope = TypedScope::default();
+
+        let shifted = binary(BinaryOp::Shl, int("3"), int("2"));
+        assert_eq!(scope.infer_expr_constant(&shifted), Some("12".into()));
+
+        let bitwise = binary(
+            BinaryOp::BitOr,
+            binary(BinaryOp::BitAnd, int("0b1010"), int("0x6")),
+            int("1"),
+        );
+        assert_eq!(scope.infer_expr_constant(&bitwise), Some("3".into()));
+
+        let comparison = binary(BinaryOp::Gt, int("4'h9"), int("0x8"));
+        assert_eq!(scope.infer_expr_constant(&comparison), Some("1".into()));
+
+        let boolean = binary(
+            BinaryOp::And,
+            Expr::BoolLiteral(true),
+            Expr::Unary {
+                op: UnaryOp::Not,
+                expr: Box::new(Expr::BoolLiteral(false)),
+            },
+        );
+        assert_eq!(scope.infer_expr_constant(&boolean), Some("true".into()));
+
+        let ternary = Expr::Ternary {
+            cond: Box::new(comparison),
+            when_true: Box::new(int("7")),
+            when_false: Box::new(int("9")),
+        };
+        assert_eq!(scope.infer_expr_constant(&ternary), Some("7".into()));
+    }
+
+    #[test]
     fn typed_scope_keeps_unsafe_constant_folds_unknown() {
         let scope = TypedScope::default();
 
@@ -1537,6 +1676,15 @@ mod tests {
             args: vec![int("0")],
         };
         assert_eq!(scope.infer_expr_constant(&zero_log2), None);
+
+        let width_dependent_bit_not = Expr::Unary {
+            op: UnaryOp::BitNot,
+            expr: Box::new(int("0")),
+        };
+        assert_eq!(scope.infer_expr_constant(&width_dependent_bit_not), None);
+
+        let signed_bitwise = binary(BinaryOp::BitAnd, int("8'shff"), int("1"));
+        assert_eq!(scope.infer_expr_constant(&signed_bitwise), None);
     }
 
     #[test]

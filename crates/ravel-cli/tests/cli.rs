@@ -1220,6 +1220,40 @@ fn typed_ast_json_reports_folded_integer_constants() {
 }
 
 #[test]
+fn typed_ast_json_reports_extended_folded_constants() {
+    let temp_dir = temp_dir("typed-ast-json-extended-const-fold");
+    let source_path = temp_dir.join("extended_const_fold_typed.rvl");
+    std::fs::write(
+        &source_path,
+        r#"module ExtendedConstFoldTyped {
+  output out: u4;
+  output flag: bool;
+  wire folded: u8;
+
+  comb {
+    folded = (8'd3 << 3'd2) | 8'd1;
+  }
+
+  drive out = 4'h9 > 0x8 ? 4'd7 : 4'd9;
+  drive flag = true && !false;
+}
+"#,
+    )
+    .expect("source fixture should be written");
+
+    let output = run("ravel", &["typed-ast-json", source_path.to_str().unwrap()]);
+    assert_succeeded_with_empty_stderr(&output);
+    let payload: Value =
+        serde_json::from_str(&stdout(&output)).expect("typed-ast-json should be valid JSON");
+
+    assert_eq!(payload["assignments"][0]["rhs_expr"]["constant"], "13");
+    assert_eq!(payload["drives"][0]["rhs_expr"]["constant"], "4'd7");
+    assert_eq!(payload["drives"][1]["rhs_expr"]["constant"], "true");
+
+    let _ = std::fs::remove_dir_all(temp_dir);
+}
+
+#[test]
 fn typed_ast_json_reports_based_width_helper_literals() {
     let temp_dir = temp_dir("typed-ast-json-width-helper");
     let source_path = temp_dir.join("based_width_helper_typed.rvl");

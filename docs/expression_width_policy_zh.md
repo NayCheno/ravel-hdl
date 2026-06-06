@@ -80,11 +80,13 @@
   `!`、binary `&&` / `||` 的 operand 必须是 `bool` 或 one-bit signal，错误
   使用 `RVL0616`；result type 当前为 `bool` 并继续用于 assignment
   compatibility。
-- typed expression summary 会对可证明的简单整数常量报告 folded `constant`：
-  direct literal / param、`+` / `-` / `*` / `/` / `%`，以及单参数
-  `log2ceil` / `clog2`；overflow、除零、`log2ceil(0)` 或非整数 constant
-  仍报告 `constant: null`。这只影响 `typed-ast-json` 的 review facts，不代表
-  完整 constant folding、algebraic rewrite 或 checker 放宽。
+- typed expression summary 会对可证明的简单常量报告 folded `constant`：
+  direct literal / bool / param、`+` / `-` / `*` / `/` / `%`、非负整数
+  shift / bitwise、integer comparison、boolean operator、ternary 和单参数
+  `log2ceil` / `clog2`；overflow、除零、`log2ceil(0)`、width-dependent
+  bitwise not 或非整数 constant 仍报告 `constant: null`。这只影响
+  `typed-ast-json` 的 review facts，不代表完整 constant folding、algebraic
+  rewrite 或 checker 放宽。
 - sequential `when` / `when else` / `else if` condition 复用当前 inferable expression type
   边界：条件必须是 `bool` 或 one-bit signal，错误使用 `RVL0310`。当前只支持
   `seq` 内 one-level guard、`when else` guard、`else if` parser sugar 和自然递归
@@ -141,8 +143,8 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 - advanced `match` guard semantics beyond the current minimal gates；
 - protocol scheduling beyond a single guarded seq block；
 - expression-level memory read、memory accumulator 或 FIFO integration；
-- 超出 direct literal / param arithmetic / `log2ceil` review facts 的 constant
-  folding 和 algebraic rewrite；
+- 超出 supported typed summary review facts 的 algebraic rewrite、width-aware
+  bitwise-not folding 和跨 statement constant propagation；
 - assertion property language。
 
 ## 位宽和类型规则

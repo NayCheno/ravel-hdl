@@ -67,9 +67,11 @@ typed expression facts used by current gates. Assignment and drive entries
 record raw `lhs` / `rhs`, parsed RHS kind and type metadata, `lhs_type`,
 `rhs_type`, typed-IR `assignment_compatibility` (`compatible`, `incompatible`,
 or `unknown`), and the current `assignment_policy` string used by review tools.
-The nested `rhs_expr.constant` field reports direct literals/params and the
-supported simple folded integer constants (`+`, `-`, `*`, `/`, `%`,
-`log2ceil`, `clog2`) as strings; unsafe or unsupported folds remain `null`.
+The nested `rhs_expr.constant` field reports direct literals/bools/params and
+the supported simple folded constants (`+`, `-`, `*`, `/`, `%`, non-negative
+integer shift/bitwise operators, integer comparisons, boolean operators,
+ternary, `log2ceil`, `clog2`) as strings; unsafe or unsupported folds remain
+`null`.
 Modules with `param` declarations
 include `param_dependencies`, where each entry records `name`, `type`, raw
 `value`, evaluated `const_value`, and sorted prior-parameter `depends_on`
