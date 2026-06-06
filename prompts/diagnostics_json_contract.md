@@ -68,7 +68,7 @@ Current Phase 0 code taxonomy:
 | `RVL0301`-`RVL0309` | checker | sequential block clock/reset, single-domain, and `:=` assignment errors |
 | `RVL0310` | checker | sequential `when` / `else if` condition is not bool or one-bit |
 | `RVL0311`-`RVL0314` | checker | parsed sequential `match` subject, case-label, and coverage diagnostics for the minimal enum-state FSM gate |
-| `RVL0401`-`RVL0408` | checker | limited `comb` assignment errors, including direct/indirect dependency cycles, wire driver coverage, and cross-driver checks |
+| `RVL0401`-`RVL0408` | checker | limited `comb` assignment errors, including direct/indirect dependency cycles, latch/partial-driver coverage, and cross-driver checks |
 | `RVL0501` | checker | RHS undeclared symbol reference; parsed RHS refs are used when available, with raw scanner fallback |
 | `RVL0601` | checker | parsed width helper call shape errors for `zext` / `sext` / `trunc` |
 | `RVL0602` | checker | parsed width helper operand type errors |

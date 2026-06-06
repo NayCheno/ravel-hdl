@@ -1,5 +1,5 @@
 {
-  "count": 718,
+  "count": 720,
   "files": [
     ".codex/skills/git-commit/SKILL.md",
     ".codex/skills/git-commit/agents/openai.yaml",
@@ -148,6 +148,7 @@
     "examples/invalid/comb_duplicate_wire_target.rvl",
     "examples/invalid/comb_indirect_dependency_cycle.rvl",
     "examples/invalid/comb_input_target.rvl",
+    "examples/invalid/comb_latch_inference.rvl",
     "examples/invalid/comb_multi_driver.rvl",
     "examples/invalid/comb_output_target.rvl",
     "examples/invalid/comb_param_target.rvl",
@@ -364,6 +365,7 @@
     "tests/golden/check_comb_duplicate_wire_target.json",
     "tests/golden/check_comb_indirect_dependency_cycle.json",
     "tests/golden/check_comb_input_target.json",
+    "tests/golden/check_comb_latch_inference.json",
     "tests/golden/check_comb_multi_driver.json",
     "tests/golden/check_comb_output_target.json",
     "tests/golden/check_comb_param_target.json",

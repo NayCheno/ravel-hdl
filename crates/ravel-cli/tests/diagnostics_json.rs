@@ -323,6 +323,10 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_comb_partial_assignment.json"),
         ),
         (
+            "examples/invalid/comb_latch_inference.rvl",
+            include_str!("../../../tests/golden/check_comb_latch_inference.json"),
+        ),
+        (
             "examples/invalid/comb_input_target.rvl",
             include_str!("../../../tests/golden/check_comb_input_target.json"),
         ),
@@ -1113,6 +1117,13 @@ fn wire_driver_diagnostics_json_preserve_spans_and_hints() {
             "examples/invalid/comb_partial_assignment.rvl",
             "RVL0407",
             "wire `tmp` has no driver",
+            "Assign the wire in `comb { wire = expr; }`, drive it once at module scope, or remove it.",
+            3,
+        ),
+        (
+            "examples/invalid/comb_latch_inference.rvl",
+            "RVL0407",
+            "wire `maybe_y` has no driver",
             "Assign the wire in `comb { wire = expr; }`, drive it once at module scope, or remove it.",
             3,
         ),
@@ -2668,6 +2679,7 @@ fn checker_json_covers_current_code_taxonomy() {
             "RVL0406",
         ),
         ("examples/invalid/comb_partial_assignment.rvl", "RVL0407"),
+        ("examples/invalid/comb_latch_inference.rvl", "RVL0407"),
         ("examples/invalid/comb_multi_driver.rvl", "RVL0408"),
         ("examples/invalid/undeclared_rhs_symbol.rvl", "RVL0501"),
         ("examples/invalid/bad_width_helper.rvl", "RVL0601"),

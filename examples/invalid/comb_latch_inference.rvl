@@ -1,0 +1,6 @@
+module CombLatchInference {
+  output y: u1;
+  wire maybe_y: u1;
+
+  drive y = maybe_y;
+}
