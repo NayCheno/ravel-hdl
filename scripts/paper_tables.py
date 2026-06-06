@@ -17,6 +17,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 STATUS_JSON = ROOT / "examples" / "status.json"
 DEFAULT_EVIDENCE_DIR = ROOT / "build" / "evidence"
+DEFAULT_BENCHMARK_DIR = ROOT / "build" / "benchmarks"
 DEFAULT_OUT_DIR = ROOT / "build" / "paper" / "tables"
 DEFAULT_ABLATION_REGISTRY = ROOT / "benchmarks" / "ablations.json"
 DEFAULT_BASELINE_REGISTRY = ROOT / "benchmarks" / "baselines.json"
@@ -163,6 +164,52 @@ def summarize_evidence_file(evidence_dir: Path, name: str) -> dict[str, object]:
     }
 
 
+def format_count_map(value: object) -> str:
+    if not isinstance(value, dict) or not value:
+        return ""
+    return ", ".join(f"{key}={value[key]}" for key in sorted(value))
+
+
+def summarize_benchmark_artifacts(benchmark_dir: Path) -> list[dict[str, object]]:
+    path = benchmark_dir / "benchmark_artifacts_summary.json"
+    payload = load_json(path)
+    if payload is None:
+        return [
+            {
+                "artifact": relative(path),
+                "summary": None,
+                "status": "missing",
+                "mode": "missing",
+                "schema": None,
+                "rows": None,
+                "stage_counts": {},
+                "sim_status_counts": {},
+            }
+        ]
+
+    artifacts = payload.get("artifacts")
+    if not isinstance(artifacts, list):
+        raise SystemExit(f"benchmark artifact summary has no artifacts list: {relative(path)}")
+
+    rows: list[dict[str, object]] = []
+    for item in artifacts:
+        if not isinstance(item, dict):
+            raise SystemExit(f"benchmark artifact entry is not an object: {relative(path)}")
+        rows.append(
+            {
+                "artifact": item.get("jsonl"),
+                "summary": item.get("summary"),
+                "status": "present",
+                "mode": item.get("mode"),
+                "schema": item.get("schema"),
+                "rows": item.get("rows"),
+                "stage_counts": item.get("stage_counts", {}),
+                "sim_status_counts": item.get("sim_status_counts", {}),
+            }
+        )
+    return rows
+
+
 def write_evidence_table(out_dir: Path, evidence_rows: list[dict[str, object]]) -> dict[str, object]:
     path = out_dir / "evidence_summary.md"
     lines = [
@@ -183,6 +230,31 @@ def write_evidence_table(out_dir: Path, evidence_rows: list[dict[str, object]]) 
     lines.append("")
     path.write_text("\n".join(lines), encoding="utf-8")
     return {"path": relative(path), "artifact_count": len(evidence_rows)}
+
+
+def write_benchmark_artifact_table(
+    out_dir: Path,
+    benchmark_rows: list[dict[str, object]],
+) -> dict[str, object]:
+    path = out_dir / "benchmark_artifacts.md"
+    lines = [
+        "# Benchmark Artifacts",
+        "",
+        "| Artifact | Mode | Rows | Stage Counts | Sim Status Counts |",
+        "|---|---|---:|---|---|",
+    ]
+    for row in benchmark_rows:
+        lines.append(
+            "| "
+            f"`{row['artifact']}` | "
+            f"`{row['mode']}` | "
+            f"{row['rows']} | "
+            f"{format_count_map(row.get('stage_counts'))} | "
+            f"{format_count_map(row.get('sim_status_counts'))} |"
+        )
+    lines.append("")
+    path.write_text("\n".join(lines), encoding="utf-8")
+    return {"path": relative(path), "artifact_count": len(benchmark_rows)}
 
 
 def write_ablation_table(out_dir: Path, ablations: list[dict[str, Any]]) -> dict[str, object]:
@@ -315,6 +387,7 @@ def write_human_review_table(out_dir: Path, review_payload: dict[str, Any]) -> d
 def build_tables(
     out_dir: Path,
     evidence_dir: Path,
+    benchmark_dir: Path = DEFAULT_BENCHMARK_DIR,
     ablation_registry: Path = DEFAULT_ABLATION_REGISTRY,
     baseline_registry: Path = DEFAULT_BASELINE_REGISTRY,
     trace_localization_registry: Path = DEFAULT_TRACE_LOCALIZATION_REGISTRY,
@@ -325,12 +398,14 @@ def build_tables(
     evidence_rows = [
         summarize_evidence_file(evidence_dir, name) for name in EVIDENCE_FILES
     ]
+    benchmark_rows = summarize_benchmark_artifacts(benchmark_dir)
     ablations = load_ablations(ablation_registry)
     baseline_payload = load_baselines(baseline_registry)
     trace_payload = load_trace_localization(trace_localization_registry)
     review_payload = load_human_review(human_review_registry)
     gate_table = write_gate_status_table(out_dir, counts)
     evidence_table = write_evidence_table(out_dir, evidence_rows)
+    benchmark_table = write_benchmark_artifact_table(out_dir, benchmark_rows)
     ablation_table = write_ablation_table(out_dir, ablations)
     baseline_table = write_baseline_table(out_dir, baseline_payload)
     trace_table = write_trace_localization_table(out_dir, trace_payload)
@@ -340,12 +415,14 @@ def build_tables(
         "tables": [
             gate_table,
             evidence_table,
+            benchmark_table,
             ablation_table,
             baseline_table,
             trace_table,
             review_table,
         ],
         "evidence": evidence_rows,
+        "benchmark_artifacts": benchmark_rows,
         "ablations": ablations,
         "baselines": baseline_payload["baselines"],
         "baseline_controls": baseline_payload.get("shared_controls", {}),
@@ -355,6 +432,9 @@ def build_tables(
         "human_review_metrics": review_payload.get("metrics", []),
         "human_review_pilot_target": review_payload.get("pilot_target", {}),
         "source": relative(STATUS_JSON),
+        "benchmark_artifact_summary": relative(
+            benchmark_dir / "benchmark_artifacts_summary.json"
+        ),
         "ablation_registry": relative(ablation_registry),
         "baseline_registry": relative(baseline_registry),
         "trace_localization_registry": relative(trace_localization_registry),
@@ -370,6 +450,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Generate paper table artifacts")
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
     parser.add_argument("--evidence-dir", type=Path, default=DEFAULT_EVIDENCE_DIR)
+    parser.add_argument("--benchmark-dir", type=Path, default=DEFAULT_BENCHMARK_DIR)
     parser.add_argument("--ablation-registry", type=Path, default=DEFAULT_ABLATION_REGISTRY)
     parser.add_argument("--baseline-registry", type=Path, default=DEFAULT_BASELINE_REGISTRY)
     parser.add_argument(
@@ -390,6 +471,7 @@ def main() -> None:
     payload = build_tables(
         args.out_dir,
         args.evidence_dir,
+        args.benchmark_dir,
         args.ablation_registry,
         args.baseline_registry,
         args.trace_localization_registry,

@@ -14,7 +14,9 @@ class PaperArtifactTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp_dir:
             temp = Path(temp_dir)
             evidence = temp / "evidence"
+            benchmarks = temp / "benchmarks"
             evidence.mkdir()
+            benchmarks.mkdir()
             (evidence / "formal_summary.json").write_text(
                 json.dumps(
                     {
@@ -38,6 +40,35 @@ class PaperArtifactTest(unittest.TestCase):
                 ),
                 encoding="utf-8",
             )
+            (benchmarks / "benchmark_artifacts_summary.json").write_text(
+                json.dumps(
+                    {
+                        "schema": "ravel.benchmark_artifacts.v1",
+                        "artifacts": [
+                            {
+                                "suite": "benchmark_v1",
+                                "mode": "todo",
+                                "jsonl": "build/benchmarks/benchmark_v1_todo.jsonl",
+                                "summary": "build/benchmarks/benchmark_v1_todo_summary.json",
+                                "rows": 64,
+                            },
+                            {
+                                "suite": "benchmark_v1",
+                                "mode": "check",
+                                "schema": "v2",
+                                "jsonl": "build/benchmarks/benchmark_v1_check_v2.jsonl",
+                                "summary": (
+                                    "build/benchmarks/benchmark_v1_check_v2_summary.json"
+                                ),
+                                "rows": 64,
+                                "stage_counts": {"check_ok": 42, "emit_ok": 42},
+                                "sim_status_counts": {"no_testbench": 58, "pass": 6},
+                            },
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
 
             tables_dir = temp / "tables"
             figures_dir = temp / "figures"
@@ -49,6 +80,8 @@ class PaperArtifactTest(unittest.TestCase):
                     str(tables_dir),
                     "--evidence-dir",
                     str(evidence),
+                    "--benchmark-dir",
+                    str(benchmarks),
                 ],
                 cwd=ROOT,
                 text=True,
@@ -75,12 +108,15 @@ class PaperArtifactTest(unittest.TestCase):
             table_summary = json.loads(
                 (tables_dir / "paper_tables_summary.json").read_text(encoding="utf-8")
             )
+            benchmark_table = (tables_dir / "benchmark_artifacts.md").read_text(
+                encoding="utf-8"
+            )
             figure_summary = json.loads(
                 (figures_dir / "paper_figures_summary.json").read_text(encoding="utf-8")
             )
 
         self.assertEqual(table_summary["schema"], "ravel.paper_tables.v1")
-        self.assertEqual(len(table_summary["tables"]), 6)
+        self.assertEqual(len(table_summary["tables"]), 7)
         self.assertEqual(table_summary["ablation_registry"], "benchmarks/ablations.json")
         self.assertEqual(table_summary["baseline_registry"], "benchmarks/baselines.json")
         self.assertEqual(
@@ -93,6 +129,10 @@ class PaperArtifactTest(unittest.TestCase):
         )
         self.assertEqual(len(table_summary["ablations"]), 8)
         self.assertEqual(len(table_summary["baselines"]), 7)
+        self.assertEqual(len(table_summary["benchmark_artifacts"]), 2)
+        self.assertEqual(
+            table_summary["benchmark_artifacts"][1]["sim_status_counts"]["pass"], 6
+        )
         self.assertGreaterEqual(len(table_summary["trace_localization_cases"]), 6)
         self.assertGreaterEqual(len(table_summary["human_review_tasks"]), 5)
         self.assertEqual(table_summary["human_review_pilot_target"]["completed_participants"], 0)
@@ -101,6 +141,12 @@ class PaperArtifactTest(unittest.TestCase):
         )
         self.assertTrue(
             any(table["path"].endswith("baseline_plan.md") for table in table_summary["tables"])
+        )
+        self.assertTrue(
+            any(
+                table["path"].endswith("benchmark_artifacts.md")
+                for table in table_summary["tables"]
+            )
         )
         self.assertTrue(
             any(
@@ -133,6 +179,8 @@ class PaperArtifactTest(unittest.TestCase):
         self.assertIn("property_count=33", formal_rows[0]["metric"])
         self.assertEqual(synthesis_rows[0]["status"], "present")
         self.assertIn("target_count=5", synthesis_rows[0]["metric"])
+        self.assertIn("check_ok=42", benchmark_table)
+        self.assertIn("pass=6", benchmark_table)
         self.assertEqual(figure_summary["schema"], "ravel.paper_figures.v1")
         self.assertEqual(figure_summary["figures"][0]["format"], "mermaid")
 

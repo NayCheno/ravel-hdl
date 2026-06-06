@@ -42,6 +42,8 @@ Current automated seed coverage:
 - Python unittest coverage for benchmark artifact generation and release-bundle
   copying of `build/benchmarks/` registry-smoke plus no-model check JSONL and
   summaries;
+- Python unittest coverage for paper table generation from benchmark artifact
+  summaries, including v2 stage and simulation-status breakdowns;
 - Python unittest coverage for benchmark v2 `--sim icarus` status recording,
   including deterministic no-testbench rows that do not require local Icarus;
 - Python unittest coverage for benchmark analysis summaries that count v2

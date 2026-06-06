@@ -41,6 +41,8 @@ derived from `examples/status.json`; do not edit counts by hand without running
 - Added benchmark analysis counts for v2 `sim_status` values.
 - Extended benchmark artifact generation to archive no-model check-mode v2 JSONL
   and summaries alongside registry-smoke rows.
+- Added paper table generation for benchmark artifact summaries and ordered
+  `make artifact` so benchmark artifacts are generated before paper tables.
 
 ## v0.4 Artifact Baseline - 2026-06-05
 

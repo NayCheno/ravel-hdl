@@ -176,7 +176,10 @@ paper-figures:
 benchmark-artifacts:
 	uv run python scripts/generate_benchmark_artifacts.py
 
-artifact: release-check paper-tables paper-figures benchmark-artifacts
+artifact: release-check
+	uv run python scripts/generate_benchmark_artifacts.py
+	uv run python scripts/paper_tables.py
+	uv run python scripts/paper_figures.py
 	uv run python scripts/build_release_artifact.py
 
 docker-artifact: docker-build
