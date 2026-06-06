@@ -425,6 +425,10 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_unsupported_enum_decl_parse_error.json"),
         ),
         (
+            "examples/invalid/forward_param_reference.rvl",
+            include_str!("../../../tests/golden/check_forward_param_reference_parse_error.json"),
+        ),
+        (
             "examples/invalid/unsupported_field_access.rvl",
             include_str!("../../../tests/golden/check_unsupported_field_access.json"),
         ),
@@ -2239,6 +2243,32 @@ fn expected_module_json_reports_parse_phase_diagnostic() {
     let span = &diagnostic["span"];
     assert!(span.is_object(), "RVL0001 should include a source span");
     assert!(normalized_path(&span["file"]).ends_with("examples/invalid/expected_module.rvl"));
+    assert_eq!(span["line"], 2);
+    assert_eq!(span["column"], 1);
+}
+
+#[test]
+fn forward_param_reference_json_reports_parse_phase_diagnostic() {
+    let payload = payload_for_relative("examples/invalid/forward_param_reference.rvl");
+
+    assert_parse_payload_contract(&payload);
+    let diagnostic = &payload["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "RVL0011");
+    assert_eq!(diagnostic["severity"], "Error");
+    assert_eq!(
+        diagnostic["message"],
+        "unsupported parameter constant expression at line 2: param DEPTH: u32 = BASE + 1;"
+    );
+    assert_eq!(
+        diagnostic["hint"],
+        "Parameter values may use decimal literals, earlier parameters, +, -, log2ceil, or clog2; forward references are not supported."
+    );
+
+    let span = &diagnostic["span"];
+    assert!(span.is_object(), "RVL0011 should include a source span");
+    assert!(
+        normalized_path(&span["file"]).ends_with("examples/invalid/forward_param_reference.rvl")
+    );
     assert_eq!(span["line"], 2);
     assert_eq!(span["column"], 1);
 }

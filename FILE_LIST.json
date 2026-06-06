@@ -1,6 +1,6 @@
 {
   "schema": "ravel.file_list.v1",
-  "count": 699,
+  "count": 701,
   "files": [
     ".codex/skills/git-commit/SKILL.md",
     ".codex/skills/git-commit/agents/openai.yaml",
@@ -174,6 +174,7 @@
     "examples/invalid/fifo_bad_sync_mem_depth.rvl",
     "examples/invalid/fifo_bad_sync_mem_ports.rvl",
     "examples/invalid/fifo_read_target_not_reg.rvl",
+    "examples/invalid/forward_param_reference.rvl",
     "examples/invalid/helper_operand_type_mismatch.rvl",
     "examples/invalid/helper_result_width_mismatch.rvl",
     "examples/invalid/helper_width_direction_mismatch.rvl",
@@ -385,6 +386,7 @@
     "tests/golden/check_empty_reset.json",
     "tests/golden/check_expected_module_parse_error.json",
     "tests/golden/check_fifo_wrapper.json",
+    "tests/golden/check_forward_param_reference_parse_error.json",
     "tests/golden/check_fsm_3state.json",
     "tests/golden/check_fsm_arbiter.json",
     "tests/golden/check_fsm_arbiter_match_seed.json",

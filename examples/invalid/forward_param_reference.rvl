@@ -1,0 +1,7 @@
+module ForwardParamReference {
+  param DEPTH: u32 = BASE + 1;
+  param BASE: u32 = 3;
+  output y: bit;
+
+  drive y = 0;
+}

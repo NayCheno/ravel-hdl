@@ -9,6 +9,8 @@ pub enum ParseError {
     ExpectedModule { line: usize },
     #[error("could not parse line {line}: {text}")]
     BadLine { line: usize, text: String },
+    #[error("unsupported parameter constant expression at line {line}: {text}")]
+    UnsupportedParamExpression { line: usize, text: String },
     #[error("pipeline blocks are not supported at line {line}: {text}")]
     UnsupportedPipeline { line: usize, text: String },
     #[error("unsupported sequential `else` form at line {line}: {text}")]
@@ -1028,6 +1030,15 @@ impl ParseError {
                 Some(Span::line(file, *line)),
                 "Use the current module/port/stream/reg/seq/drive subset.",
             ),
+            ParseError::UnsupportedParamExpression { line, text } => diagnostic_with_hint(
+                "RVL0011",
+                format!(
+                    "unsupported parameter constant expression at line {}: {}",
+                    line, text
+                ),
+                Some(Span::line(file, *line)),
+                "Parameter values may use decimal literals, earlier parameters, +, -, log2ceil, or clog2; forward references are not supported.",
+            ),
             ParseError::UnsupportedPipeline { line, text } => diagnostic_with_hint(
                 "RVL0005",
                 format!("pipeline blocks are not supported at line {}: {}", line, text),
@@ -1795,12 +1806,18 @@ fn parse_param(
         })?;
     let name = name.trim();
     let value = value.trim();
+    if !is_ident(name) || value.is_empty() {
+        return Err(ParseError::BadLine {
+            line: line_no,
+            text: line.to_string(),
+        });
+    }
     let value_expr = parse_expr(value).ok();
     let const_value = value_expr
         .as_ref()
         .and_then(|expr| eval_const_param_expr(expr, params));
-    if !is_ident(name) || value.is_empty() || const_value.is_none() {
-        return Err(ParseError::BadLine {
+    if value_expr.is_none() || const_value.is_none() {
+        return Err(ParseError::UnsupportedParamExpression {
             line: line_no,
             text: line.to_string(),
         });
@@ -4014,7 +4031,10 @@ module BadMatchSubject {
         )
         .expect_err("param expressions should only reference earlier params");
 
-        assert!(matches!(err, ParseError::BadLine { line: 2, .. }));
+        assert!(matches!(
+            err,
+            ParseError::UnsupportedParamExpression { line: 2, .. }
+        ));
     }
 
     #[test]
@@ -4053,7 +4073,10 @@ module BadMatchSubject {
         )
         .expect_err("log2ceil(0) should remain invalid");
 
-        assert!(matches!(err, ParseError::BadLine { line: 3, .. }));
+        assert!(matches!(
+            err,
+            ParseError::UnsupportedParamExpression { line: 3, .. }
+        ));
     }
 
     #[test]
