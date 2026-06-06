@@ -1,0 +1,11 @@
+{
+  "schema": "ravel.protocol_monitor_case.v1",
+  "name": "arbiter_fairness_pass",
+  "category": "arbiter_fairness",
+  "gate_family": "fsm_round_robin_arbiter_2",
+  "expected_monitor": "ravel_arbiter_fairness_monitor",
+  "expected_property": "contested_grant_event_rotation",
+  "expected_result": "pass",
+  "status": "expected_pass_seed",
+  "source": "tests/fixtures/protocol_monitor_cases/arbiter_fairness_pass.sv"
+}

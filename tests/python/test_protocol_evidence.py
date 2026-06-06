@@ -55,10 +55,13 @@ class ProtocolEvidenceTest(unittest.TestCase):
         bindings = out_dir / "ready_valid_monitor_bindings.sv"
         fifo = out_dir / "fifo_property_skeleton.sv"
         pipeline = out_dir / "pipeline_latency_monitor.sv"
+        arbiter = out_dir / "arbiter_fairness_monitor.sv"
         self.assertIn("ravel_ready_valid_hold_monitor", monitor.read_text(encoding="utf-8"))
         self.assertIn("hold_valid_and_data_under_backpressure", monitor.read_text(encoding="utf-8"))
         self.assertIn("ravel_pipeline_latency_monitor", pipeline.read_text(encoding="utf-8"))
         self.assertIn("pipeline_latency: data mismatch", pipeline.read_text(encoding="utf-8"))
+        self.assertIn("ravel_arbiter_fairness_monitor", arbiter.read_text(encoding="utf-8"))
+        self.assertIn("contested grant did not rotate", arbiter.read_text(encoding="utf-8"))
         bindings_text = bindings.read_text(encoding="utf-8")
         self.assertIn("bind SyncFifo ravel_ready_valid_hold_monitor", bindings_text)
         self.assertIn(".DATA_WIDTH(32)", bindings_text)
@@ -73,6 +76,7 @@ class ProtocolEvidenceTest(unittest.TestCase):
         monitor_skeleton_names = {entry["name"] for entry in payload["monitor_skeletons"]}
         self.assertIn("ravel_ready_valid_hold_monitor", monitor_skeleton_names)
         self.assertIn("ravel_pipeline_latency_monitor", monitor_skeleton_names)
+        self.assertIn("ravel_arbiter_fairness_monitor", monitor_skeleton_names)
 
         monitor_bindings = payload["monitor_bindings"]
         self.assertGreaterEqual(len(monitor_bindings), payload["ready_valid_gate_count"])
@@ -94,11 +98,12 @@ class ProtocolEvidenceTest(unittest.TestCase):
         self.assertTrue(missing_clock)
 
         mutants = payload["mutant_fixtures"]
-        self.assertEqual(len(mutants), 4)
+        self.assertEqual(len(mutants), 5)
         mutant_names = {entry["name"] for entry in mutants}
         self.assertEqual(
             mutant_names,
             {
+                "arbiter_fairness_repeat_grant",
                 "fifo_pop_when_empty",
                 "pipeline_latency_data_mismatch",
                 "ready_valid_data_change_under_backpressure",
@@ -118,7 +123,7 @@ class ProtocolEvidenceTest(unittest.TestCase):
             self.assertTrue((ROOT / entry["source"]).exists(), entry["source"])
 
         mutant_results = payload["mutant_results"]
-        self.assertEqual(len(mutant_results), 4)
+        self.assertEqual(len(mutant_results), 5)
         self.assertEqual(
             {entry["name"] for entry in mutant_results},
             mutant_names,
@@ -139,11 +144,14 @@ class ProtocolEvidenceTest(unittest.TestCase):
             self.assertEqual(statuses, {"skipped_no_simulator"})
 
         monitor_cases = payload["monitor_cases"]
-        self.assertEqual(len(monitor_cases), 1)
-        self.assertEqual(monitor_cases[0]["name"], "pipeline_latency_pass")
-        self.assertEqual(monitor_cases[0]["expected_result"], "pass")
+        self.assertEqual(len(monitor_cases), 2)
+        self.assertEqual(
+            {entry["name"] for entry in monitor_cases},
+            {"arbiter_fairness_pass", "pipeline_latency_pass"},
+        )
+        self.assertEqual({entry["expected_result"] for entry in monitor_cases}, {"pass"})
         monitor_case_results = payload["monitor_case_results"]
-        self.assertEqual(len(monitor_case_results), 1)
+        self.assertEqual(len(monitor_case_results), 2)
         case_statuses = {entry["status"] for entry in monitor_case_results}
         self.assertTrue(case_statuses <= {"passed", "skipped_no_simulator"})
         if case_statuses == {"passed"}:
@@ -184,7 +192,7 @@ class ProtocolEvidenceTest(unittest.TestCase):
     def test_protocol_mutant_fixture_manifests_are_stable(self) -> None:
         fixture_dir = ROOT / "tests" / "fixtures" / "protocol_mutants"
         manifests = sorted(fixture_dir.glob("*.json"))
-        self.assertEqual(len(manifests), 4)
+        self.assertEqual(len(manifests), 5)
 
         for manifest in manifests:
             payload = json.loads(manifest.read_text(encoding="utf-8"))
@@ -196,7 +204,7 @@ class ProtocolEvidenceTest(unittest.TestCase):
     def test_protocol_monitor_case_manifests_are_stable(self) -> None:
         fixture_dir = ROOT / "tests" / "fixtures" / "protocol_monitor_cases"
         manifests = sorted(fixture_dir.glob("*.json"))
-        self.assertEqual(len(manifests), 1)
+        self.assertEqual(len(manifests), 2)
 
         for manifest in manifests:
             payload = json.loads(manifest.read_text(encoding="utf-8"))
