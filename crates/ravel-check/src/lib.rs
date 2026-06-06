@@ -3129,6 +3129,7 @@ impl Checker {
     }
 
     fn check_clock_reset(&mut self, module: &Module) {
+        let mut module_domain: Option<(String, String, Span)> = None;
         for seq in &module.seqs {
             let clock_ty = self.symbols.get(&seq.clock).map(|symbol| symbol.ty.clone());
             match clock_ty {
@@ -3170,6 +3171,25 @@ impl Checker {
                     )
                     .with_hint("Declare the reset as `input rst: reset;`.");
                 }
+            }
+
+            if let Some((clock, reset, first_span)) = &module_domain {
+                if seq.clock != *clock || seq.reset != *reset {
+                    self.error(
+                        "RVL0309",
+                        format!(
+                            "seq block uses clock/reset domain `{}`/`{}`, but module domain is `{clock}`/`{reset}`",
+                            seq.clock, seq.reset
+                        ),
+                        Some(seq.span.clone()),
+                    )
+                    .with_hint(format!(
+                        "Keep one clock/reset domain per module in the current profile, or split logic from the domain first declared near line {} into a separate module.",
+                        first_span.line
+                    ));
+                }
+            } else {
+                module_domain = Some((seq.clock.clone(), seq.reset.clone(), seq.span.clone()));
             }
         }
     }
@@ -6323,5 +6343,42 @@ module BadClockReset {
 
         assert!(codes.contains(&"RVL0301"));
         assert!(codes.contains(&"RVL0307"));
+    }
+
+    #[test]
+    fn reports_mixed_seq_clock_domains() {
+        let diagnostics = diagnostics_for(
+            r#"
+module BadClockDomain {
+  input clk_a: clock;
+  input rst_a: reset;
+  input clk_b: clock;
+  input rst_b: reset;
+  output y: u1;
+
+  reg a: u1 reset 0;
+  reg b: u1 reset 0;
+
+  seq on rising(clk_a) reset rst_a {
+    a := b;
+  }
+
+  seq on rising(clk_b) reset rst_b {
+    b := a;
+  }
+
+  drive y = a;
+}
+"#,
+        );
+
+        let diagnostic = diagnostics
+            .iter()
+            .find(|diagnostic| diagnostic.code == "RVL0309")
+            .expect("RVL0309 should be reported");
+        assert_eq!(
+            diagnostic.message,
+            "seq block uses clock/reset domain `clk_b`/`rst_b`, but module domain is `clk_a`/`rst_a`"
+        );
     }
 }

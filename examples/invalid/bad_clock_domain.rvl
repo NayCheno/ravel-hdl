@@ -1,0 +1,20 @@
+module BadClockDomain {
+  input clk_a: clock;
+  input rst_a: reset;
+  input clk_b: clock;
+  input rst_b: reset;
+  output y: u1;
+
+  reg a: u1 reset 0;
+  reg b: u1 reset 0;
+
+  seq on rising(clk_a) reset rst_a {
+    a := b;
+  }
+
+  seq on rising(clk_b) reset rst_b {
+    b := a;
+  }
+
+  drive y = a;
+}

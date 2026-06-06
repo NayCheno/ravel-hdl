@@ -19,7 +19,7 @@ RavelHDL 是一门面向 LLM 辅助 RTL 生成的人类可审查硬件意图语�
 
 - 解析单个 `module`。
 - 解析 `input` / `output` port、`reg ... reset ...`、`seq on rising(clk) reset rst { ... }`、`drive ... = ...;`。
-- 对重复符号、未驱动输出、非法 `:=` 目标、重复 seq assignment、clock/reset 类型、RHS 未声明标识符和当前表达式小切片做基础检查。
+- 对重复符号、未驱动输出、非法 `:=` 目标、重复 seq assignment、clock/reset 类型、single clock/reset domain policy、RHS 未声明标识符和当前表达式小切片做基础检查。
 - 输出简单 SystemVerilog，包括 port declaration、register declaration、`always_ff` reset branch 和 continuous assign。
 - `ravel` 与 `ravelc` 两个 binary 共享同一 CLI driver；`format` 子命令可预览 canonical source 到 stdout。
 - Python benchmark / analysis / repair-loop 脚本已从 harness skeleton 迭代为可用工具链：benchmark runner 支持 placeholder mode 和 no-model local check mode，repair-loop 支持 deterministic JSON replay（`--replay`）和 live LLM repair（`--repair`，通过 stdlib-based OpenAI-compatible chat completions client 实现，无第三方包依赖），并能解析脱敏的 provider config。
@@ -84,7 +84,7 @@ Phase 1：parser / AST hardening。
 
 Phase 2：checker hardening。
 
-- 为 duplicate symbol、missing drive、bad reg assignment、clock/reset 类型错误补 diagnostics tests。
+- 为 duplicate symbol、missing drive、bad reg assignment、clock/reset 类型和 domain policy 错误补 diagnostics tests。
 - 保持 diagnostics JSON 稳定，服务后续 LLM repair loop。
 - raw RHS 未声明标识符 scanner 仍作为 fallback；当前只接入有限 parsed expression / width checker 小切片，不代表完整表达式系统。
 

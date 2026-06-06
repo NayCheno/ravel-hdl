@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0309",
+      "hint": "Keep one clock/reset domain per module in the current profile, or split logic from the domain first declared near line 11 into a separate module.",
+      "message": "seq block uses clock/reset domain `clk_b`/`rst_b`, but module domain is `clk_a`/`rst_a`",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/bad_clock_domain.rvl",
+        "line": 15,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}

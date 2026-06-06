@@ -118,6 +118,7 @@
     "examples/fsm_round_robin_arbiter_2.rvl",
     "examples/fsm_traffic.rvl",
     "examples/guarded_sync_memory.rvl",
+    "examples/invalid/bad_clock_domain.rvl",
     "examples/invalid/bad_clock_type.rvl",
     "examples/invalid/bad_enum_assignment_variant.rvl",
     "examples/invalid/bad_enum_reset_variant.rvl",
@@ -313,6 +314,7 @@
     "tests/golden/ast_sync_fifo.json",
     "tests/golden/binary_helper_lowering.sv",
     "tests/golden/boolean_lowering.sv",
+    "tests/golden/check_bad_clock_domain.json",
     "tests/golden/check_bad_clock_type.json",
     "tests/golden/check_bad_enum_assignment_variant.json",
     "tests/golden/check_bad_enum_reset_variant.json",
@@ -650,5 +652,5 @@
     "tests/sim/sync_fifo_tb.sv",
     "uv.lock"
   ],
-  "count": 649
+  "count": 651
 }

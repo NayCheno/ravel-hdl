@@ -229,6 +229,10 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_bad_clock_type.json"),
         ),
         (
+            "examples/invalid/bad_clock_domain.rvl",
+            include_str!("../../../tests/golden/check_bad_clock_domain.json"),
+        ),
+        (
             "examples/invalid/missing_clock.rvl",
             include_str!("../../../tests/golden/check_missing_clock.json"),
         ),
@@ -913,6 +917,13 @@ fn seq_clock_reset_and_duplicate_diagnostics_json_preserve_spans_and_hints() {
             "reset `rst` is not typed as `reset`",
             "Declare the reset as `input rst: reset;`.",
             8,
+        ),
+        (
+            "examples/invalid/bad_clock_domain.rvl",
+            "RVL0309",
+            "seq block uses clock/reset domain `clk_b`/`rst_b`, but module domain is `clk_a`/`rst_a`",
+            "Keep one clock/reset domain per module in the current profile, or split logic from the domain first declared near line 11 into a separate module.",
+            15,
         ),
     ];
 
@@ -2381,6 +2392,7 @@ fn checker_json_covers_current_code_taxonomy() {
         ("examples/invalid/multi_seq_assignment.rvl", "RVL0306"),
         ("examples/invalid/bad_reset_type.rvl", "RVL0307"),
         ("examples/invalid/missing_reset.rvl", "RVL0308"),
+        ("examples/invalid/bad_clock_domain.rvl", "RVL0309"),
         ("examples/invalid/bad_seq_when_condition.rvl", "RVL0310"),
         ("examples/invalid/bad_seq_else_if_condition.rvl", "RVL0310"),
         (
