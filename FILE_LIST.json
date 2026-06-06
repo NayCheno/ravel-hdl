@@ -1,5 +1,5 @@
 {
-  "count": 802,
+  "count": 803,
   "files": [
     ".codex/skills/git-commit/SKILL.md",
     ".codex/skills/git-commit/agents/openai.yaml",
@@ -307,6 +307,7 @@
     "scripts/fifo_bounded_formal.py",
     "scripts/fifo_depth_evidence.py",
     "scripts/formal_smoke_summary.py",
+    "scripts/generate_benchmark_artifacts.py",
     "scripts/llm_repair_loop.py",
     "scripts/paper_figures.py",
     "scripts/paper_tables.py",

@@ -113,19 +113,23 @@ evidence, simulation smoke, and release consistency tests.
 `make docker-artifact` reruns the release profile and then writes
 `build/release_artifacts/MANIFEST.json`. The manifest records copied source
 truth files, docs, prompts, golden artifacts, evidence summaries, paper outputs,
-tool versions, the current git commit, and the pinned Docker base digest.
+benchmark registry-smoke JSONL, tool versions, the current git commit, and the
+pinned Docker base digest.
 
 Paper-facing derived assets are generated separately with:
 
 ```bash
 make paper-tables
 make paper-figures
+make benchmark-artifacts
 ```
 
 The generated tables and figure sources live under `build/paper/`. They are
 derived from checked registries and evidence summaries; they are not a
 substitute for completed live LLM, human-participant, or QoR experiments unless
 the corresponding raw results are present in the artifact.
+`make benchmark-artifacts` writes deterministic benchmark registry-smoke JSONL
+and summaries under `build/benchmarks/`; it does not run live model generation.
 
 The included Rust compiler skeleton is intentionally small. It supports a narrow subset of RavelHDL for bootstrapping:
 

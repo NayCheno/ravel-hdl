@@ -106,7 +106,9 @@ class ReadmeStatusTest(unittest.TestCase):
         self.assertIn("pinned Docker base digest", doc)
         self.assertIn("make paper-tables", doc)
         self.assertIn("make paper-figures", doc)
+        self.assertIn("make benchmark-artifacts", doc)
         self.assertIn("build/paper/", doc)
+        self.assertIn("build/benchmarks/", doc)
         self.assertIn("substitute for completed live LLM", doc)
 
 

@@ -34,6 +34,8 @@ derived from `examples/status.json`; do not edit counts by hand without running
 - Tightened paper draft claim boundaries around benchmark registries,
   human-review protocol status, trace-localization plans, and incomplete live
   experiment results.
+- Added deterministic benchmark registry-smoke artifacts to the release bundle
+  path via `make benchmark-artifacts`.
 
 ## v0.4 Artifact Baseline - 2026-06-05
 

@@ -141,9 +141,11 @@ class PaperArtifactTest(unittest.TestCase):
             temp = Path(temp_dir)
             evidence = temp / "evidence"
             paper = temp / "paper"
+            benchmarks = temp / "benchmarks"
             output = temp / "artifact"
             evidence.mkdir()
             paper.mkdir()
+            benchmarks.mkdir()
             (evidence / "formal_summary.json").write_text(
                 json.dumps({"schema": "ravel.formal_smoke.summary.v1", "all_ok": True}),
                 encoding="utf-8",
@@ -153,6 +155,10 @@ class PaperArtifactTest(unittest.TestCase):
                 encoding="utf-8",
             )
             (paper / "table.md").write_text("| A | B |\n", encoding="utf-8")
+            (benchmarks / "benchmark_v1_todo.jsonl").write_text(
+                '{"schema":"ravel.benchmark.result.v2","task_id":"t","status":"todo"}\n',
+                encoding="utf-8",
+            )
 
             proc = subprocess.run(
                 [
@@ -164,6 +170,8 @@ class PaperArtifactTest(unittest.TestCase):
                     str(evidence),
                     "--paper-dir",
                     str(paper),
+                    "--benchmark-dir",
+                    str(benchmarks),
                 ],
                 cwd=ROOT,
                 text=True,
@@ -202,6 +210,7 @@ class PaperArtifactTest(unittest.TestCase):
             copied_paths,
         )
         self.assertIn(str((output / "build" / "paper").as_posix()), copied_paths)
+        self.assertIn(str((output / "build" / "benchmarks").as_posix()), copied_paths)
         self.assertIn("git_commit", manifest["tool_versions"])
         self.assertIn("docker_base_image", manifest["tool_versions"])
         self.assertEqual(manifest["tool_versions"]["docker_base_image"], "ubuntu:24.04")
@@ -217,11 +226,44 @@ class PaperArtifactTest(unittest.TestCase):
             "docker-artifact:",
             "paper-tables:",
             "paper-figures:",
+            "benchmark-artifacts:",
         ):
             self.assertIn(target, makefile)
         self.assertIn("scripts/build_release_artifact.py", makefile)
         self.assertIn("scripts/paper_tables.py", makefile)
         self.assertIn("scripts/paper_figures.py", makefile)
+        self.assertIn("scripts/generate_benchmark_artifacts.py", makefile)
+
+    def test_benchmark_artifact_script_writes_jsonl_and_summary(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output = Path(temp_dir) / "benchmarks"
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    "scripts/generate_benchmark_artifacts.py",
+                    "--out-dir",
+                    str(output),
+                    "--suite",
+                    "benchmark_v1",
+                ],
+                cwd=ROOT,
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=False,
+            )
+
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            manifest = json.loads(
+                (output / "benchmark_artifacts_summary.json").read_text(encoding="utf-8")
+            )
+            summary = json.loads((output / "benchmark_v1_todo_summary.json").read_text())
+
+        self.assertEqual(manifest["schema"], "ravel.benchmark_artifacts.v1")
+        self.assertEqual(manifest["artifacts"][0]["suite"], "benchmark_v1")
+        self.assertEqual(manifest["artifacts"][0]["mode"], "todo")
+        self.assertEqual(summary["total_tasks"], 64)
+        self.assertIn("failure_taxonomy", summary)
 
 
 if __name__ == "__main__":

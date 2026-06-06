@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUTPUT_DIR = ROOT / "build" / "release_artifacts"
 DEFAULT_EVIDENCE_DIR = ROOT / "build" / "evidence"
 DEFAULT_PAPER_DIR = ROOT / "build" / "paper"
+DEFAULT_BENCHMARK_DIR = ROOT / "build" / "benchmarks"
 
 SOURCE_FILES = [
     "README.md",
@@ -160,7 +161,12 @@ def tool_versions() -> dict[str, str | None]:
     }
 
 
-def build_artifact(output_dir: Path, evidence_dir: Path, paper_dir: Path) -> dict[str, object]:
+def build_artifact(
+    output_dir: Path,
+    evidence_dir: Path,
+    paper_dir: Path,
+    benchmark_dir: Path,
+) -> dict[str, object]:
     output_dir.mkdir(parents=True, exist_ok=True)
     entries: list[dict[str, object]] = []
     missing: list[str] = []
@@ -192,6 +198,11 @@ def build_artifact(output_dir: Path, evidence_dir: Path, paper_dir: Path) -> dic
     else:
         missing.append(relative(paper_dir))
 
+    if benchmark_dir.is_dir():
+        entries.append(copy_dir(benchmark_dir, output_dir / "build" / "benchmarks"))
+    else:
+        missing.append(relative(benchmark_dir))
+
     manifest = {
         "schema": "ravel.release_artifact_manifest.v1",
         "release": "v0.4",
@@ -211,12 +222,18 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR)
     parser.add_argument("--evidence-dir", type=Path, default=DEFAULT_EVIDENCE_DIR)
     parser.add_argument("--paper-dir", type=Path, default=DEFAULT_PAPER_DIR)
+    parser.add_argument("--benchmark-dir", type=Path, default=DEFAULT_BENCHMARK_DIR)
     return parser.parse_args()
 
 
 def main() -> None:
     args = parse_args()
-    manifest = build_artifact(args.output_dir, args.evidence_dir, args.paper_dir)
+    manifest = build_artifact(
+        args.output_dir,
+        args.evidence_dir,
+        args.paper_dir,
+        args.benchmark_dir,
+    )
     print(
         "Release artifact: "
         f"{len(manifest['entries'])} copied items, "

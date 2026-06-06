@@ -39,6 +39,8 @@ Current automated seed coverage:
   registries from completed live LLM, human-participant, localization, and QoR
   results;
 - Python unittest coverage for paper table generation including ablation, baseline, trace-localization, and human-review plan tables, Mermaid figure-source generation, release artifact manifest generation, and `make artifact` / `make docker-artifact` wiring;
+- Python unittest coverage for benchmark artifact generation and release-bundle
+  copying of `build/benchmarks/` registry-smoke JSONL and summaries;
 - Python unittest coverage for open-source metadata: CONTRIBUTING, SECURITY, CITATION, LICENSE, and GitHub issue templates including artifact reproduction reports;
 - Python unittest coverage for `FILE_LIST.json` consistency against `git ls-files`;
 - Python unittest coverage for `PROJECT_MANIFEST.json` identity fields, scope lists, referenced paths, limited gates, limited-gate SV golden test registration, `make validate` gate registration, and advanced-target limitations;

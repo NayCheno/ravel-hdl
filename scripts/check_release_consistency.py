@@ -52,6 +52,7 @@ REQUIRED_BUNDLE_ITEMS = {
     "build/evidence/synthesis_qor_summary.json",
     "build/paper/tables/",
     "build/paper/figures/",
+    "build/benchmarks/",
     "build/release_artifacts/MANIFEST.json",
 }
 REQUIRED_V05_TOKENS = [
@@ -67,6 +68,7 @@ REQUIRED_V10_TOKENS = [
     "Formal",
     "Synthesis",
     "make paper-tables",
+    "make benchmark-artifacts",
     "make docker-release-check",
     "make docker-artifact",
     "commit hash",
@@ -249,6 +251,7 @@ def check_makefile_hook(errors: list[str]) -> None:
         "artifact:",
         "paper-tables:",
         "paper-figures:",
+        "benchmark-artifacts:",
         "synthesis-qor-smoke:",
         "docker-synthesis-qor-smoke:",
         "claim-check:",
