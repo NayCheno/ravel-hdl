@@ -1,0 +1,5 @@
+module SignedIntLiteralOverflow {
+  output y: i4;
+
+  drive y = 4'd8;
+}

@@ -606,7 +606,7 @@ git diff --check
 - 将 prior module-scope decimal-literal `param` 注册为只读 RHS constant symbol；
   后续切片已扩展到 based/sized literal 和有限 param arithmetic。
 - checker 在当前 parsed RHS expression slice 中允许 param reference，并在
-  comparison expression 中复用 existing unsigned contextual integer literal fit checks。
+  comparison expression 中复用 existing contextual integer literal fit checks。
 - 该历史切片中的 emitter 将 RHS param ident lower 为 decimal literal，不生成
   SystemVerilog `parameter` / `localparam`；后续 current gate 已改为生成
   module-local `localparam`，并支持 same-file scalar child override 的

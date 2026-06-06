@@ -47,14 +47,13 @@
   `RVL0620`。这仍不是完整 typed width checking。
 - helper width direction 已做最小检查：`zext` / `sext` 不能变窄，`trunc`
   不能变宽；错误使用 `RVL0611`。
-- direct integer literal assignment 已对 `bit` / `uN` target 做最小 fit check；
+- direct integer literal assignment 已对 `bit` / `uN` / `iN` target 做最小 fit check；
   based binary/hex literal、sized literal 和 signed sized literal 已进入 parser /
-  typed inference；comparison 中的 unsigned contextual integer literal 也会按已知
-  operand width 检查；ternary branch 中的 unsigned contextual integer literal 也会
+  typed inference；comparison 中的 contextual integer literal 会按已知 `bit` /
+  `uN` / `iN` operand width 检查；ternary branch 中的 contextual integer literal 也会
   按另一侧已知 branch width 检查；reset literal 会按 `bit` / `uN` / `iN`
-  register width 检查；放不下时报 `RVL0610`。signed assignment/comparison/
-  ternary target、arbitrary reset expression 和其他 expression literal contexts
-  仍未纳入。
+  register width 检查；放不下时报 `RVL0610`。arbitrary reset expression 和其他
+  expression literal contexts 仍未纳入。
 - simple identifier assignment 已做最小 compatibility check；`bit` 和 `u1`
   视作兼容，`uN` / `iN` 要求同 signedness 和同宽度，错误使用 `RVL0620`。
   `Custom` / `Raw` 类型和复杂表达式仍未纳入。
@@ -70,12 +69,12 @@
 - comparison 已对 inferable operands 做最小 exact-match type inference：两侧
   必须是同 signedness、同宽度的 integer-like 类型，错误使用 `RVL0613`；
   result type 当前为 one-bit `bit` 并继续用于 assignment compatibility。comparison
-  已支持 unsigned contextual integer literal，例如 `sum > 255`；也支持 enum-typed
+  已支持 `bit` / `uN` / `iN` contextual integer literal，例如 `sum > 255`；也支持 enum-typed
   signal 与同 enum variant 或 same-typed enum signal 的 `==` / `!=`。
 - ternary 已对 inferable expressions 做最小 type inference：condition 必须是
   `bool` 或 one-bit signal，错误使用 `RVL0614`；两个 branch 必须是同
   signedness、同宽度的 integer-like 类型、同 one-bit 类型或同 `bool`，错误
-  使用 `RVL0615`。ternary branch 已支持 unsigned contextual integer literal。
+  使用 `RVL0615`。ternary branch 已支持 `bit` / `uN` / `iN` contextual integer literal。
 - boolean operator 已对 inferable expressions 做最小 type inference：unary
   `!`、binary `&&` / `||` 的 operand 必须是 `bool` 或 one-bit signal，错误
   使用 `RVL0616`；result type 当前为 `bool` 并继续用于 assignment
@@ -217,7 +216,7 @@ must reuse that matrix instead of duplicating a separate policy.
 | `RVL0604` | checker | non-stream LHS field target is parsed but unsupported until field-level symbols/ownership checks exist |
 | `RVL0605` | checker | RHS method call is parsed but unsupported until expression-level memory semantics/lowering exist |
 | `RVL0606`-`RVL0609` | checker | expression name / literal / additional helper shape errors |
-| `RVL0610` | checker | integer literal does not fit assignment/comparison/ternary `bit` / `uN` context, or decimal reset `bit` / `uN` / `iN` context |
+| `RVL0610` | checker | integer literal does not fit assignment/comparison/ternary `bit` / `uN` / `iN` context, or reset `bit` / `uN` / `iN` context |
 | `RVL0611` | checker | width helper direction does not match widening/narrowing semantics |
 | `RVL0612` | checker | binary arithmetic operand type/width mismatch |
 | `RVL0613` | checker | comparison operand type/width mismatch, including enum comparison operand mismatch |

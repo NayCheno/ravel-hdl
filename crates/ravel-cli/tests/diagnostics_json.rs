@@ -575,6 +575,10 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_int_literal_overflow.json"),
         ),
         (
+            "examples/invalid/signed_int_literal_overflow.rvl",
+            include_str!("../../../tests/golden/check_signed_int_literal_overflow.json"),
+        ),
+        (
             "examples/invalid/reset_literal_overflow.rvl",
             include_str!("../../../tests/golden/check_reset_literal_overflow.json"),
         ),
@@ -1767,6 +1771,33 @@ fn int_literal_overflow_json_preserves_assignment_span_and_hint() {
 }
 
 #[test]
+fn signed_int_literal_overflow_json_preserves_assignment_span_and_hint() {
+    let payload = payload_for(workspace_path(
+        "examples/invalid/signed_int_literal_overflow.rvl",
+    ));
+
+    assert_check_payload_contract(&payload, false);
+    let diagnostic = &payload["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "RVL0610");
+    assert_eq!(diagnostic["severity"], "Error");
+    assert_eq!(
+        diagnostic["message"],
+        "integer literal `4'd8` does not fit target `y` of type i4"
+    );
+    assert_eq!(
+        diagnostic["hint"],
+        "Use a literal within the target width or increase the target type width."
+    );
+
+    let span = &diagnostic["span"];
+    assert!(span.is_object(), "RVL0610 should include a source span");
+    assert!(normalized_path(&span["file"])
+        .ends_with("examples/invalid/signed_int_literal_overflow.rvl"));
+    assert_eq!(span["line"], 4);
+    assert_eq!(span["column"], 1);
+}
+
+#[test]
 fn reset_literal_overflow_json_preserves_register_span_and_hint() {
     let payload = payload_for(workspace_path(
         "examples/invalid/reset_literal_overflow.rvl",
@@ -2723,6 +2754,10 @@ fn checker_json_covers_current_code_taxonomy() {
             "RVL0632",
         ),
         ("examples/invalid/int_literal_overflow.rvl", "RVL0610"),
+        (
+            "examples/invalid/signed_int_literal_overflow.rvl",
+            "RVL0610",
+        ),
         ("examples/invalid/reset_literal_overflow.rvl", "RVL0610"),
         (
             "examples/invalid/signed_reset_literal_overflow.rvl",

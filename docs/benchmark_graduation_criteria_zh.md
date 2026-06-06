@@ -78,7 +78,7 @@ Raw-expression arithmetic tasks:
 - binary arithmetic helper lowering tests proving helper calls inside `+` / `-`
   expressions are not raw passthrough;
 - comparison operand checker tests for inferable operands;
-- comparison unsigned contextual integer literal tests;
+- comparison contextual integer literal tests;
 - comparison lowering tests;
 - ternary expression checker tests;
 - ternary lowering tests;

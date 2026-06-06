@@ -2751,11 +2751,11 @@ impl Checker {
         let Some(target_ty) = self.symbols.get(lhs).map(|symbol| symbol.ty.clone()) else {
             return;
         };
-        let Some(width) = unsigned_target_width(&target_ty) else {
+        let Some(fits) = int_literal_fits_context_type(value, &target_ty) else {
             return;
         };
 
-        if !int_literal_fits_unsigned_width(value, width) {
+        if !fits {
             self.error(
                 "RVL0610",
                 format!(
@@ -3177,9 +3177,9 @@ impl Checker {
         span: &Span,
     ) -> Option<Type> {
         let value = self.contextual_int_literal_value(expr)?;
-        let width = unsigned_target_width(context_ty)?;
+        let fits = int_literal_fits_context_type(&value, context_ty)?;
 
-        if !int_literal_fits_unsigned_width(&value, width) {
+        if !fits {
             self.error(
                 "RVL0610",
                 format!(
@@ -3306,9 +3306,9 @@ impl Checker {
         let Expr::IntLiteral(value) = expr else {
             return None;
         };
-        let width = unsigned_target_width(context_ty)?;
+        let fits = int_literal_fits_context_type(value, context_ty)?;
 
-        if !int_literal_fits_unsigned_width(value, width) {
+        if !fits {
             self.error(
                 "RVL0610",
                 format!(
@@ -4391,6 +4391,15 @@ fn int_literal_fits_unsigned_width(value: &str, width: u32) -> bool {
         return true;
     }
     value <= ((1u128 << width) - 1)
+}
+
+fn int_literal_fits_context_type(value: &str, ty: &Type) -> Option<bool> {
+    match type_family(ty)? {
+        TypeFamily::SingleBit => Some(int_literal_fits_unsigned_width(value, 1)),
+        TypeFamily::UInt(width) => Some(int_literal_fits_unsigned_width(value, width)),
+        TypeFamily::Int(width) => Some(int_literal_fits_signed_width(value, width)),
+        TypeFamily::Bool | TypeFamily::Clock | TypeFamily::Reset => None,
+    }
 }
 
 fn int_literal_fits_signed_width(value: &str, width: u32) -> bool {
@@ -6623,6 +6632,15 @@ module BadSeqLiteral {
 }
 "#,
             ),
+            (
+                "signed-drive-literal",
+                r#"
+module BadSignedDriveLiteral {
+  output y: i4;
+  drive y = 4'd8;
+}
+"#,
+            ),
         ];
 
         for (name, source) in cases {
@@ -6632,6 +6650,26 @@ module BadSeqLiteral {
                 "case {name} should report RVL0610, got {diagnostics:#?}"
             );
         }
+    }
+
+    #[test]
+    fn accepts_signed_integer_literal_assignment_bounds() {
+        let diagnostics = diagnostics_for(
+            r#"
+module SignedLiteralAssignmentBounds {
+  output lo: i4;
+  output hi: i4;
+
+  drive lo = 4'sh8;
+  drive hi = 4'd7;
+}
+"#,
+        );
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected signed literal assignment bounds to pass, got {diagnostics:#?}"
+        );
     }
 
     #[test]
@@ -7301,6 +7339,46 @@ module ComparisonLiteralOverflow {
     }
 
     #[test]
+    fn accepts_signed_comparison_contextual_integer_literals() {
+        let diagnostics = diagnostics_for(
+            r#"
+module SignedComparisonLiteralOk {
+  input a: i4;
+  output lo: bit;
+  output hi: bit;
+
+  drive lo = a == 4'sh8;
+  drive hi = a == 7;
+}
+"#,
+        );
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected signed comparison literals to pass, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_signed_comparison_contextual_integer_literal_overflow() {
+        let diagnostics = diagnostics_for(
+            r#"
+module SignedComparisonLiteralOverflow {
+  input a: i4;
+  output y: bit;
+
+  drive y = a == 4'd8;
+}
+"#,
+        );
+
+        assert!(
+            codes(&diagnostics).contains(&"RVL0610"),
+            "expected signed comparison literal overflow, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
     fn accepts_ternary_inferred_result_assignment() {
         let diagnostics = diagnostics_for(
             r#"
@@ -7448,6 +7526,46 @@ module TernaryLiteralOverflow {
         assert!(
             codes(&diagnostics).contains(&"RVL0610"),
             "expected ternary literal overflow, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn accepts_signed_ternary_contextual_integer_literals() {
+        let diagnostics = diagnostics_for(
+            r#"
+module SignedTernaryLiteralOk {
+  input cond: bit;
+  input a: i4;
+  output y: i4;
+
+  drive y = cond ? 4'sh8 : a;
+}
+"#,
+        );
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected signed ternary literal to pass, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_signed_ternary_contextual_integer_literal_overflow() {
+        let diagnostics = diagnostics_for(
+            r#"
+module SignedTernaryLiteralOverflow {
+  input cond: bit;
+  input a: i4;
+  output y: i4;
+
+  drive y = cond ? 4'd8 : a;
+}
+"#,
+        );
+
+        assert!(
+            codes(&diagnostics).contains(&"RVL0610"),
+            "expected signed ternary literal overflow, got {diagnostics:#?}"
         );
     }
 

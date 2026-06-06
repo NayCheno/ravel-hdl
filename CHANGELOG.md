@@ -63,6 +63,8 @@ derived from `examples/status.json`; do not edit counts by hand without running
   integer literals.
 - Extended typed expression constant review facts to safe shift, bitwise,
   comparison, boolean, and ternary folds.
+- Extended integer literal fit diagnostics to signed assignment, comparison,
+  and ternary contexts.
 
 ## v0.4 Artifact Baseline - 2026-06-05
 

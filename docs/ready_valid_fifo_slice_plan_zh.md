@@ -77,7 +77,7 @@ explicit-register/pointer/count pattern 毕业为 current gate。
 
 - checker 将 prior evaluated param 作为只读 RHS constant symbol 处理；
 - current parsed RHS expression slice 可引用 param；comparison 中的 param 会复用
-  现有 unsigned contextual integer literal fit 检查；
+  现有 contextual integer literal fit 检查；
 - emitter 现在会生成 module-local `localparam`，并将 supported RHS param ident
   lower 为对应 localparam 名称；memory array range 仍使用已求值 numeric depth；
 - 不支持 arbitrary parameter expression、前向引用、完整 param constant propagation 或
