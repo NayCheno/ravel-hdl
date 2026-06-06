@@ -1,0 +1,6 @@
+module UnsupportedAssertProperty {
+  output y: bit;
+
+  drive y = 0;
+  assert eventually y == 1;
+}

@@ -22,5 +22,5 @@ module LimitedSurface (
 
   assign y = acc;
 
-  // assert never tmp == 8'hff;
+  assert property (@(posedge clk) disable iff (rst) ((!(tmp == 8'hff))));
 endmodule

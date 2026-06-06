@@ -8,7 +8,7 @@
       "source_line": 1,
       "sv_line_end": 58,
       "sv_line_start": 1,
-      "sv_text_hash": "9b2aee652fe6108f"
+      "sv_text_hash": "cf7482a4502f18e8"
     },
     {
       "intent_id": 1,
@@ -345,30 +345,30 @@
       "kind": "Assertion",
       "name": "assert",
       "source_file": "examples/ready_valid_fifo4_register_seed.rvl",
-      "source_line": 49,
+      "source_line": 48,
       "sv_line_end": 55,
       "sv_line_start": 55,
-      "sv_text_hash": "eb0274ef52d82135"
+      "sv_text_hash": "59245ff6462145fc"
     },
     {
       "intent_id": 35,
       "kind": "Assertion",
       "name": "assert",
       "source_file": "examples/ready_valid_fifo4_register_seed.rvl",
-      "source_line": 50,
+      "source_line": 49,
       "sv_line_end": 55,
       "sv_line_start": 55,
-      "sv_text_hash": "eb0274ef52d82135"
+      "sv_text_hash": "59245ff6462145fc"
     },
     {
       "intent_id": 36,
       "kind": "Assertion",
       "name": "assert",
       "source_file": "examples/ready_valid_fifo4_register_seed.rvl",
-      "source_line": 51,
+      "source_line": 50,
       "sv_line_end": 55,
       "sv_line_start": 55,
-      "sv_text_hash": "eb0274ef52d82135"
+      "sv_text_hash": "59245ff6462145fc"
     }
   ],
   "schema": "ravel.sv_trace.v1",

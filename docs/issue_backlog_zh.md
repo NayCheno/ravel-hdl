@@ -2416,15 +2416,15 @@ make validate
 
 范围：
 
-- 基于 P1-01 的状态决策：`wire` / `comb` 是 limited seed surface，`assert` 是 parser/comment skeleton。
+- 基于 P1-01 的状态决策：`wire` / `comb` 是 limited seed surface，`assert` 是 parseable-property SVA lowering skeleton。
 - 为 `wire` / `comb` 增加对应 SV golden，并明确 RHS raw string 不代表宽度或函数 lowering。
-- 为 `assert` 注释输出增加 golden 或 CLI fixture，并明确它不是 synthesizable/formal gate。
+- 为 `assert` SVA lowering 增加 golden 或 CLI fixture，并明确它不是 synthesizable/formal gate。
 
 验收：
 
-- `assert` 注释输出不被宣传为 formal assertion lowering。
+- `assert` limited SVA 输出不被宣传为 formal proof flow。
 - `comb` / `wire` 的 golden test 不暗示表达式宽度检查。
-- `tests/golden/limited_wire_comb_assert.sv` 锁定 wire declaration、`always_comb` 和 assertion comment preservation 的当前输出契约。
+- `tests/golden/limited_wire_comb_assert.sv` 锁定 wire declaration、`always_comb` 和 limited assertion lowering 的当前输出契约。
 
 验证：
 

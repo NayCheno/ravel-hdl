@@ -85,6 +85,7 @@ Current Phase 0 code taxonomy:
 | `RVL0618` | checker | shift lhs is not integer-like or shift amount is not unsigned integer-like |
 | `RVL0620` | checker | identifier, helper-result, binary arithmetic result, comparison result, ternary result, or boolean result assignment type or width incompatibility |
 | `RVL0630` | checker | non-trivial RHS did not parse and would require raw fallback |
+| `RVL0632` | checker | assertion property did not parse and is rejected before emission |
 | `RVL0701` | checker | ready/valid stream field name is unknown |
 | `RVL0702` | checker | ready/valid stream field is driven from the wrong direction or assignment surface |
 | `RVL0703` | checker | module-owned ready/valid stream field is missing a drive |

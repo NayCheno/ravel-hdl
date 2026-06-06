@@ -82,13 +82,14 @@
 | 表达式 | 状态 | 说明 |
 | --- | --- | --- |
 | Parseable property `x == 1` | `parsed_supported` | Emitter 生成 `assert (expr);` 或 clocked SVA。 |
-| 非 parseable property `never overflow` | `raw_allowed` | Emitter 生成 `// assert never overflow;` 注释。 |
+| `assert always overflow` | `parsed_supported` | Parser 将 `always expr` 规范化为 simple boolean property；Emitter 生成 immediate 或 clocked assertion。 |
+| `assert never overflow` | `parsed_supported` | Parser 将 `never expr` 规范化为 negated boolean property；Emitter 生成 immediate 或 clocked assertion。 |
+| 非 parseable property `eventually overflow` | `raw_rejected` | Checker 报告 `RVL0632`，不允许 current gate 静默降级。 |
 
 ## Raw Fallback 允许场景
 
 以下场景 Emitter 保留 raw RHS fallback，但已文档化和测试：
 
-- `assert` 的 unparseable property（comment fallback）
 - 有限 `wire` / `comb` 的 raw RHS（seed surface，不扩展）
 
 ## Unsupported Expression 诊断覆盖
@@ -101,6 +102,7 @@
 | `RVL0617` | bitwise operand mismatch |
 | `RVL0618` | shift lhs / amount type mismatch |
 | `RVL0630` | non-trivial RHS did not parse and would require raw fallback |
+| `RVL0632` | assertion property did not parse and is rejected before emission |
 | `RVL0902` | Unsupported binary operator |
 | `RVL0903` | Unsupported call（非 width helper） |
 | `RVL0904` | Unsupported method call（所有） |

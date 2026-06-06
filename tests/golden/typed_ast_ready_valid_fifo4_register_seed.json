@@ -4,34 +4,34 @@
       "property": "never count > 4",
       "property_expr": {
         "constant": null,
-        "kind": "Raw",
-        "signedness": "unknown",
-        "type": null,
-        "width": null
-      },
-      "property_expr_kind": "Raw"
-    },
-    {
-      "property": "never (out.valid == 1) && (count == 0)",
-      "property_expr": {
-        "constant": null,
-        "kind": "Binary",
+        "kind": "Unary",
         "signedness": "none",
         "type": "bool",
         "width": 1
       },
-      "property_expr_kind": "Binary"
+      "property_expr_kind": "Unary"
     },
     {
-      "property": "never (in.ready == 1) && (count == 4)",
+      "property": "never (out_valid == 1) && (count == 0)",
       "property_expr": {
         "constant": null,
-        "kind": "Binary",
+        "kind": "Unary",
         "signedness": "none",
         "type": "bool",
         "width": 1
       },
-      "property_expr_kind": "Binary"
+      "property_expr_kind": "Unary"
+    },
+    {
+      "property": "never (in_ready == 1) && (count == 4)",
+      "property_expr": {
+        "constant": null,
+        "kind": "Unary",
+        "signedness": "none",
+        "type": "bool",
+        "width": 1
+      },
+      "property_expr_kind": "Unary"
     }
   ],
   "assignments": [

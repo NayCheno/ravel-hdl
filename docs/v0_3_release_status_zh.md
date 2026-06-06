@@ -259,7 +259,7 @@ uv run python scripts/llm_repair_loop.py --repair --replay <jsonl> --rounds 3
 
 ### 6.2 形式验证
 
-- **无 formal assertion gate**：`assert` 目前支持 property-parsing SVA immediate assertion lowering（可 parse 的表达式 → `assert (expr);`），不可 parse 的 property（如 `never` 关键字）保留 comment fallback `// assert property;`。这不是 full formal assertion、assume/cover lowering 或 SVA property language 支持。
+- **无 formal assertion gate**：`assert` 目前支持 property-parsing SVA immediate / clocked assertion lowering（可 parse 的表达式 → `assert (expr);` 或 clocked `assert property`），`assert never expr` 会 lower 为 negated property；不可 parse 的 property 使用 `RVL0632` 拒绝。这不是 full formal assertion、assume/cover lowering 或 SVA property language 支持。
 - 无 Yosys formal 或 SymbiYosys 集成。
 - 当前 SVA 输出中 `ready_valid_register_slice.rvl` 包含的 clocked `assert property` 可用作协议验证冒烟测试，但不能作为形式验证覆盖。
 

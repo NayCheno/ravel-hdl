@@ -2119,12 +2119,26 @@ fn parse_assert(line: &str, file: &str, line_no: usize) -> Result<Option<Asserti
         text: line.to_string(),
     })?;
     let property = rest.trim().to_string();
-    let property_expr = parse_expr(&property).ok();
+    let property_expr = parse_assert_property_expr(&property);
     Ok(Some(Assertion {
         property,
         property_expr,
         span: Span::line(file, line_no),
     }))
+}
+
+fn parse_assert_property_expr(property: &str) -> Option<Expr> {
+    if let Some(expr) = property.strip_prefix("never ") {
+        let expr = parse_expr(expr.trim()).ok()?;
+        return Some(Expr::Unary {
+            op: UnaryOp::Not,
+            expr: Box::new(expr),
+        });
+    }
+    if let Some(expr) = property.strip_prefix("always ") {
+        return parse_expr(expr.trim()).ok();
+    }
+    parse_expr(property).ok()
 }
 
 fn parse_seq_header(line: &str) -> Option<(String, String)> {
@@ -4102,6 +4116,13 @@ module BadMatchSubject {
         assert_eq!(seq.assigns[0].rhs, "tmp");
 
         assert_eq!(module.assertions[0].property, "never tmp == 9'h1ff");
+        assert!(matches!(
+            module.assertions[0].property_expr,
+            Some(Expr::Unary {
+                op: UnaryOp::Not,
+                ..
+            })
+        ));
         assert_eq!(module.drives[0].lhs, "y");
         assert_eq!(module.drives[0].rhs, "tmp");
     }

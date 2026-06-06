@@ -34,8 +34,9 @@ counter-class subset: `module`, ports, `reg reset`, `seq`, and `drive`.
   the current parsed-expression slice when available, then emits simple
   `always_comb` blocks. RHS source text still remains raw outside the supported
   expression lowering slice.
-- `assert` is not part of default v0.1 generation. The parser/AST accept it,
-  but the SystemVerilog emitter preserves it as a comment only.
+- `assert` is not part of default v0.1 generation. The parser/AST accept
+  simple expression properties and `never expr`; unsupported assertion
+  properties are checker errors rather than generation targets.
 - Module-scope `enum` declarations and well-formed sequential `match` blocks
   now have minimal `examples/fsm_minimal.rvl`, `examples/fsm_memory.rvl`, and
   `examples/fsm_memory_guarded.rvl` gates with checker, formatter, `ast-json`,

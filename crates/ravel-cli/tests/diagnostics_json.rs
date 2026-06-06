@@ -437,6 +437,10 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_unsupported_method_call.json"),
         ),
         (
+            "examples/invalid/unsupported_assert_property.rvl",
+            include_str!("../../../tests/golden/check_unsupported_assert_property.json"),
+        ),
+        (
             "examples/invalid/raw_rhs_operator_fallback.rvl",
             include_str!("../../../tests/golden/check_raw_rhs_operator_fallback.json"),
         ),
@@ -1675,6 +1679,33 @@ fn raw_rhs_operator_fallback_json_preserves_assignment_span_and_hint() {
 }
 
 #[test]
+fn unsupported_assert_property_json_preserves_assignment_span_and_hint() {
+    let payload = payload_for(workspace_path(
+        "examples/invalid/unsupported_assert_property.rvl",
+    ));
+
+    assert_check_payload_contract(&payload, false);
+    let diagnostic = &payload["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "RVL0632");
+    assert_eq!(diagnostic["severity"], "Error");
+    assert_eq!(
+        diagnostic["message"],
+        "unsupported raw assertion property expression: `eventually y == 1`; parsed expression is not available"
+    );
+    assert_eq!(
+        diagnostic["hint"],
+        "Use `assert expr;`, `assert always expr;`, or `assert never expr;` with a supported boolean expression. Complex SVA property sequences are not supported."
+    );
+
+    let span = &diagnostic["span"];
+    assert!(span.is_object(), "RVL0632 should include a source span");
+    assert!(normalized_path(&span["file"])
+        .ends_with("examples/invalid/unsupported_assert_property.rvl"));
+    assert_eq!(span["line"], 5);
+    assert_eq!(span["column"], 1);
+}
+
+#[test]
 fn int_literal_overflow_json_preserves_assignment_span_and_hint() {
     let payload = payload_for(workspace_path("examples/invalid/int_literal_overflow.rvl"));
 
@@ -2497,6 +2528,10 @@ fn checker_json_covers_current_code_taxonomy() {
         ("examples/invalid/unsupported_field_access.rvl", "RVL0603"),
         ("examples/invalid/unsupported_field_target.rvl", "RVL0604"),
         ("examples/invalid/unsupported_method_call.rvl", "RVL0605"),
+        (
+            "examples/invalid/unsupported_assert_property.rvl",
+            "RVL0632",
+        ),
         ("examples/invalid/int_literal_overflow.rvl", "RVL0610"),
         ("examples/invalid/reset_literal_overflow.rvl", "RVL0610"),
         (

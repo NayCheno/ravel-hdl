@@ -11,7 +11,7 @@
 | --- | --- |
 | `immediate_assert` | Emitter 生成 `assert (expr);` —— 无时钟的立即断言。 |
 | `clocked_sva_property` | Emitter 生成 `assert property (@(posedge clk) disable iff (rst) (expr));`。 |
-| `comment_fallback` | Emitter 生成 `// assert …;` 注释 —— 不产生可执行 SV 断言。 |
+| `checker_error` | Checker 拒绝该 assertion property，不允许 current gate 静默降级。 |
 | `unsupported` | Parser / Emitter 显式拒绝或有已知限制。 |
 
 ## Assertion 类型矩阵
@@ -19,8 +19,9 @@
 | 断言形式 | 支持状态 | 输出形式 | 说明 |
 | --- | --- | --- | --- |
 | `assert (expr)` —— property 可 parse 为 Expr | `clocked_sva_property` (module 有 clock 上下文), `immediate_assert` (module 无 clock) | `assert property (@(posedge clk) disable iff (rst) (expr));` 或 `assert (expr);` | 推荐形式。property 必须是单个 parseable Expr（布尔表达式、比较、三元等，见 `expression_support_matrix_zh.md`）。 |
-| `assert never property` | `comment_fallback` | `// assert never property;` | `never` 关键字不可 parse 为 Expr。Emitter 保留 raw 行作为注释。见下文「Smoke Assertion」说明。 |
-| `assert s_eventually expr` | `unsupported` | — | Parser 不识别，G4 语法不覆盖。 |
+| `assert always expr` | `clocked_sva_property` (module 有 clock 上下文), `immediate_assert` (module 无 clock) | `assert property (... (expr));` 或 `assert (expr);` | `always expr` 被 parser 规范化为 simple boolean property；不支持任意 SVA temporal expression。 |
+| `assert never expr` | `clocked_sva_property` (module 有 clock 上下文), `immediate_assert` (module 无 clock) | `assert property (... (!(expr)));` 或 `assert (!(expr));` | `never expr` 被 parser 规范化为 negated boolean property；仍只是 runtime/SVA smoke，不是 formal proof。 |
+| `assert s_eventually expr` / `assert eventually expr` | `checker_error` | — | Parser 不识别为当前 property Expr，checker 报告 `RVL0632`。 |
 | 含 `##N` 时序操作符 | `unsupported` | — | G4 语法不包含 cycle delay。 |
 | 含 `|->` / `|=>` property | `unsupported` | — | G4 语法不包含 implication operator。 |
 | `assume property (…)` | `unsupported` | — | 未来设计目标。 |
@@ -32,8 +33,8 @@
 | --- | --- |
 | `assert (out.valid == full) && (in.ready == (full ? out.ready : 1));` | `assert property (@(posedge clk) disable iff (rst) (((out_valid == full) && (in_ready == (full ? out_ready : 1)))));` |
 | `assert out.data == data_q;` | `assert property (@(posedge clk) disable iff (rst) ((out_data == data_q)));` |
-| `assert never tmp == 8'hff;` | `// assert never tmp == 8'hff;` |
-| `assert never g0 == 1 && g1 == 1;` | `// assert never g0 == 1 && g1 == 1;` |
+| `assert never tmp == 8'hff;` | `assert property (@(posedge clk) disable iff (rst) ((!(tmp == 8'hff))));` |
+| `assert never g0 == 1 && g1 == 1;` | `assert property (@(posedge clk) disable iff (rst) ((!((g0 == 1) && (g1 == 1)))));` |
 
 ## Clocked SVA Property —— Limited（Simple Boolean Property Only）
 
@@ -57,33 +58,27 @@ assert (out.valid == full) && (in.ready == (full ? out.ready : 1));
 - **Sequence concatenation** `seq_a ##N seq_b` —— 多 cycle sequences 不是当前目标
 - **Repetition** `[*N]` / `[->N]` —— goto / non-consecutive repetition 不在 surface 中
 - **`$past` / `$stable` / `$rose` / `$fell`** —— system functions 未在 parser 中注册
-- **`s_eventually` / `always` / `s_until`** —— temporal operators 不在 G4 语法中
+- **`s_eventually` / `s_until` / nested temporal operators** —— temporal operators 不在 G4 语法中；只支持 `assert always expr` 这个 simple boolean wrapper
 - **`intersect` / `within` / `throughout`** —— sequence operators 不在支持范围内
 
-这些语法被 Verilator Icarus 接受，但 RavelHDL parser 不解析且 Emitter 不 lowering。如果未来需要 advanced sequential assertion，需要通过 comment fallback 手动编写。
+这些语法被 Verilator / Icarus 接受，但 RavelHDL parser 不解析且 current-gate checker 会拒绝。如果未来需要 advanced sequential assertion，需要先扩展 property AST/checker，而不是依赖静默注释回退。
 
-## Comment Fallback（Unsupported SVA）
+## Unsupported Property（No Silent Fallback）
 
-当 `assert` 的 property 字符串不可 parse 为 `Expr` 时，Emitter 采用 comment fallback：
+当 `assert` 的 property 字符串不可 parse 为 `Expr` 时，Checker 使用 `RVL0632` 拒绝：
 
-```systemverilog
-// assert never grant0 && grant1;
+```text
+error[RVL0632]: unsupported raw assertion property expression
 ```
 
 **行为规则：**
-- Emitter 保留 RavelHDL 源行中的原始 raw property 字符串
-- 在 SV 输出中生成 `// assert <raw_property>;` 注释行
-- Checker 不拆卸、不验证 raw string 的内容
-- 不从 comment 中恢复可执行 SV assertion（即使 raw string 恰好合法）
-- Comment fallback 的结果是文本保留，不是断言生成
+- Parser 支持 `assert expr;`、`assert always expr;` 和 `assert never expr;`
+- Checker 会验证可解析 property 中引用的 symbol
+- 不可解析 property 不进入 SV emission
 
-**当前触发 comment fallback 的内置 G4 场景：**
-- `assert never <expr>` —— `never` 不是 `Expr` 的合法 token
-
-**可预期但未测试的 comment fallback 场景：**
-- property 包含 parser 不识别的符号（如 `##`、`|->`、`$past`）
-- property 拼写错误但 parser 拒绝（如 `assret`）
-- property 使用未声明标识符（parser 无法 parse，但不会被 emit-expr 接受）
+**可预期的 checker error 场景：**
+- property 包含 parser 不识别的符号（如 `##`、`|->`、`$past`）会触发 `RVL0632`，不会注释回退
+- property 拼写错误但 parser 拒绝（如 `eventually`）会触发 `RVL0632`，不会注释回退
 
 ## Unc/SVA 仿真器接受差异：Icarus vs Verilator
 
@@ -93,25 +88,21 @@ assert (out.valid == full) && (in.ready == (full ? out.ready : 1));
 | `assert property (@(posedge clk) …);` | ✅ | ⚠️ 2015+ 或 v11+ 才支持 | 旧版 Icarus 可能报 `syntax error`；Verilator 默认接受但需要 `--assert` flag 开启 runtime checking。 |
 | `assert property (disable iff (rst) …);` | ✅ | ⚠️ 取决于版本 | `disable iff` 在 Icarus 的 SVA 支持有限；Verilator >= 4.0 支持。 |
 | 非 cyclic 的 clocked property | ✅ 仿真 | ✅ 仿真 | 仅 boolean expression 作为 property 时两工具均可接受。 |
-| `// assert …;` comment | ✅ 忽略 | ✅ 忽略 | Comment 无 semantic effect。 |
-
 **对 RavelHDL 的影响：**
 - RavelHDL 当前输出少量 `assert property`（仅 simple boolean property）。Verilator 接受。Icarus 在足够新版本（v11+）上接受，旧版本可能需要手动删除或替换为 `assert (expr);`。
 - Default Emitter 选择 clocked SVA 形式（当 module 有 clock 上下文时）。Verilator tb 使用 `--assert` 检查。Icarus tb 可能需要去 clock 或升级。
-- Comment fallback 行在两工具中均安全忽略，不产生 runtime assert 效果。
 
-## assert never 是 Smoke Assertion，不是 Formal Proof
+## assert never 是 Runtime/SVA Smoke，不是 Formal Proof
 
-RavelHDL 中的 `assert never` 行为由 parser 不识别 `never` 关键字决定 —— **不是** 由 formal tool 验证。因此：
+RavelHDL 中的 `assert never expr` 会 lower 为 `assert property (... (!(expr)))` 或无 clock 的 `assert (!(expr));`。因此：
 
-- `assert never grant0 && grant1;` 在 RavelHDL 中 **没有** logic effect
-- Emitter 仅将其作为 `// assert never …` 注释传过
-- 如果要在仿真中检查该 invariants，必须 **手动** 将 `never` property 改写为 `assert (grant0 && grant1 == 0);`（可 parse 形式）
+- `assert never grant0 && grant1;` 在仿真/SVA smoke 中检查两个 signal 不同时为 1
+- 该 assertion 不是 bounded proof 或 induction proof
 - 未来 formal tool 可以识别 SV golden `assert property (…)` 并做 formal proof。RavelHDL 当前不承诺 formal verification 集成
 
 **Terminology 说明：** 内部文档和 issue 中将 `assert never` 称为 "smoke assertion" 或 "smoke check"，即：
 - 对 human reviewer 的意图文档（「这块不应该 deadlock」或「这两个信号永远不会同时为 1」）
-- 在 formal 语境下，property 形式是可证明的，RavelHDL 当前的 comment fallback 不做证明
+- 在 formal 语境下，property 形式是可证明的，RavelHDL 当前只提供 SVA lowering，不提供 proof flow
 - 「Smoke」指项目质量的轻量警示，不是 formal correctness guarantee
 
 ## ready_valid_register_slice Protocol Invariants 是 Smoke，不是 Proof
@@ -165,8 +156,8 @@ Formal proof 在 RavelHDL 路线图中是上层集成问题：
 # 验证 assertion emitter contract
 cargo test -p ravel-emit-sv
 
-# 验证 comment fallback golden
-cargo test -p ravel-emit-sv -- test_limited_wire_comb_assert
+# 验证 assert-never lowering golden
+cargo test -p ravel-emit-sv -- emits_limited_wire_comb_assert_contract
 # 或等效 CLI golden test
 cargo test -p ravel-cli
 

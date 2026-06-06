@@ -137,6 +137,7 @@ fn check_module_with_external_drivers(
     cx.check_wire_driver_coverage(module);
     cx.check_ready_valid_registered_holds(module);
     cx.check_rhs_references(module);
+    cx.check_assertions(module);
     cx.check_assignment_expression_widths(module);
     cx.check_seq_when_conditions(module);
     cx.check_memory_operations(module);
@@ -2074,10 +2075,18 @@ impl Checker {
                 self.report_raw_rhs_fallback(&drive.lhs, &drive.rhs, &drive.span);
             }
         }
-        // RVL0632 (raw assertion property) is registered but not emitted at
-        // runtime: unsupported assertion properties that fail parsing already
-        // emit a comment fallback in the SV emitter per assertion_support_matrix.
-        // The diagnostic code is reserved for future hardening.
+    }
+
+    fn check_assertions(&mut self, module: &Module) {
+        for assertion in &module.assertions {
+            let Some(property_expr) = assertion.property_expr.as_ref() else {
+                self.report_raw_assertion_property_fallback(&assertion.property, &assertion.span);
+                continue;
+            };
+
+            let mut reported = HashSet::<String>::new();
+            self.check_expr_symbols(property_expr, &assertion.span, &mut reported);
+        }
     }
 
     /// Returns true when a raw RHS string looks like it should have been parsed
@@ -3715,18 +3724,17 @@ impl Checker {
         );
     }
 
-    #[allow(dead_code)]
     fn report_raw_assertion_property_fallback(&mut self, property: &str, span: &Span) {
         self.error(
             "RVL0632",
             format!(
-                "unsupported raw assertion property expression: `{}`; parsed expression is not available, emitter will use comment fallback only",
+                "unsupported raw assertion property expression: `{}`; parsed expression is not available",
                 property
             ),
             Some(span.clone()),
         )
         .with_hint(
-            "For assertion properties, use simple boolean expressions (identifiers, comparisons). Complex SVA property sequences are not supported.",
+            "Use `assert expr;`, `assert always expr;`, or `assert never expr;` with a supported boolean expression. Complex SVA property sequences are not supported.",
         );
     }
     fn check_method_receiver_symbols(
@@ -6301,6 +6309,29 @@ module CombIndirectDependencyCycle {
             Some(
                 "Break the combinational cycle by using a separate input/wire or a registered `seq` update."
             )
+        );
+    }
+
+    #[test]
+    fn reports_raw_assertion_property_fallback() {
+        let diagnostics = diagnostics_for(
+            r#"
+module UnsupportedAssertProperty {
+  output y: bit;
+
+  drive y = 0;
+  assert eventually y == 1;
+}
+"#,
+        );
+
+        let diagnostic = diagnostics
+            .iter()
+            .find(|diagnostic| diagnostic.code == "RVL0632")
+            .expect("RVL0632 should be reported");
+        assert_eq!(
+            diagnostic.message,
+            "unsupported raw assertion property expression: `eventually y == 1`; parsed expression is not available"
         );
     }
 

@@ -85,5 +85,5 @@ module FsmRoundRobinArbiter2 (
   assign gnt0 = g0;
   assign gnt1 = g1;
 
-  // assert never g0 == 1 && g1 == 1;
+  assert property (@(posedge clk) disable iff (rst) ((!((g0 == 1) && (g1 == 1)))));
 endmodule

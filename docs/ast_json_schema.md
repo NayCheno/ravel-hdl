@@ -72,7 +72,7 @@ For single-module files, the top-level payload is a module object:
 | `combs` | array of comb block objects | Limited skeleton surface; assignments keep raw RHS strings. |
 | `seqs` | array of seq block objects | Sequential blocks in source order. |
 | `drives` | array of drive objects | Module-scope continuous output/wire drives. |
-| `assertions` | array of assertion objects | SVA immediate assertion lowering from parseable properties; unsupported syntax preserved as comments. |
+| `assertions` | array of assertion objects | SVA immediate or clocked assertion lowering from parseable properties; unsupported syntax is rejected by checker diagnostics. |
 | `span` | span object | Source location for the module header. |
 
 Established Phase 0 collections are serialized as empty arrays, not omitted.

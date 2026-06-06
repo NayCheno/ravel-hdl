@@ -8,7 +8,7 @@
       "source_line": 1,
       "sv_line_end": 63,
       "sv_line_start": 1,
-      "sv_text_hash": "96516c00a042ad43"
+      "sv_text_hash": "be0c131ec7949e8c"
     },
     {
       "intent_id": 1,
@@ -348,7 +348,7 @@
       "source_line": 57,
       "sv_line_end": 62,
       "sv_line_start": 62,
-      "sv_text_hash": "4d00a475812c8867"
+      "sv_text_hash": "0dc7e3aeb3a0fdc0"
     }
   ],
   "schema": "ravel.sv_trace.v1",

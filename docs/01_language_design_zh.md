@@ -166,7 +166,7 @@ after[N] expr
 delay(expr, N)
 ```
 
-当前 parser/AST 支持 `assert` skeleton，SystemVerilog emitter 对可解析 property 形式的断言做 SVA lowering（含 `always_comb` 封装和标签命名），遇到不支持的语法（property block、sequence、timing 表达式、连续蕴含等）时降级为注释保留。
+当前 parser/AST 支持 `assert` skeleton，SystemVerilog emitter 对可解析 property 形式的断言做 SVA lowering；`assert never expr;` 会作为 negated boolean property lowering。不支持的语法（property block、sequence、timing 表达式、连续蕴含等）由 checker 以 `RVL0632` 拒绝，避免 current gate 静默注释回退。
 
 ## 6. Human Profile vs Canonical Profile
 

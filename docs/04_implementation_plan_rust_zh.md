@@ -104,7 +104,7 @@ spec → model → RavelHDL → ravelc check → diagnostics JSON → model repa
 
 - `property` block AST；
 - basic property checker；
-- SVA/comment-preserving lowering path；
+- SVA lowering path with checker rejection for unsupported property syntax；
 - AST `Span` preservation audit；
 - `IntentId` allocation（已完成：ravel-ir canonicalization 中分配）；
 - source-to-RTL trace map schema and emission（已完成：ravel-ir 中 TraceMap）。

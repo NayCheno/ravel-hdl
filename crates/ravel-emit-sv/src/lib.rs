@@ -973,19 +973,23 @@ fn emit_systemverilog_with_modules(
         .map(|p| p.name.as_str())
         .unwrap_or("rst");
 
-    if !module.assertions.is_empty() {
+    if module
+        .assertions
+        .iter()
+        .any(|assertion| assertion.property_expr.is_some())
+    {
         out.push('\n');
         for assertion in &module.assertions {
-            let property_sv =
-                lower_assignment_expr(assertion.property_expr.as_ref(), &assertion.property, &ctx);
-            if assertion.property_expr.is_some() && has_clock_reset {
+            let Some(property_expr) = assertion.property_expr.as_ref() else {
+                continue;
+            };
+            let property_sv = lower_assignment_expr(Some(property_expr), &assertion.property, &ctx);
+            if has_clock_reset {
                 out.push_str(&format!(
                     "  assert property (@(posedge {clock_name}) disable iff ({reset_name}) ({property_sv}));\n"
                 ));
-            } else if assertion.property_expr.is_some() {
-                out.push_str(&format!("  assert ({property_sv});\n"));
             } else {
-                out.push_str(&format!("  // assert {};\n", assertion.property));
+                out.push_str(&format!("  assert ({property_sv});\n"));
             }
         }
     }
@@ -2011,8 +2015,26 @@ module Top {
             sv.contains("assert property (@(posedge clk) disable iff (rst) ((triggered == 1)));"),
             "expected clocked SVA assert property, got:\n{sv}"
         );
-        // Should NOT contain the comment fallback
-        assert!(!sv.contains("RavelHDL assertions are preserved"));
+        assert!(!sv.contains("// assert"));
+    }
+
+    #[test]
+    fn omits_unparsed_assertion_property_fallback() {
+        let module = ravel_parser::parse_module(
+            r#"module UnsupportedAssertProperty {
+  output flag: bit;
+
+  drive flag = 0;
+  assert eventually flag == 1;
+}
+"#,
+            "unsupported_assert_property.rvl",
+        )
+        .expect("unsupported assertion source should still parse");
+
+        let sv = emit_systemverilog(&module);
+        assert!(!sv.contains("// assert"));
+        assert!(!sv.contains("assert property"));
     }
 
     #[test]

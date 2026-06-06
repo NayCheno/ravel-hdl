@@ -223,63 +223,60 @@ RavelHDL 的 liveness 属性规范约定：
 
 `make validate` 保持 lightweight、no-EDA、fast-feedback 特性。Formal 构建为独立目标：`make formal` 或 `make formal-<example>`。
 
-## 6. 过渡方案：SVA comment fallback
+## 6. 过渡方案：checker rejection before full property AST
 
 当前 seed compiler 对 `assert` property 的处理方式已为此过渡方案奠基：
 
 ### 当前实现
 
 - Parser 对 `assert` 后的 property 尝试 parse 为 `Expr`（如 `assert tmp == 8'hff;`）。
-- Checker 对 parsed Expr 做 basic RHS scanning；若 property 不可 parse（如 `assert never tmp == 8'hff;`），则保留 raw string 不做语义检查。
+- Parser 支持 `assert never expr;`，并把 `never expr` 规范化为 negated boolean property。
+- Checker 对 parsed Expr 做 basic RHS scanning；若 property 不可 parse（如 `assert eventually y == 1;`），则报告 `RVL0632`。
 - SystemVerilog emitter：
-  - 可 parse 的 property → `assert (expr);` SVA immediate assertion。
-  - 不可 parse 的 property → `// assert original_property_text;` 作为注释保留。
+  - 可 parse 的 property → `assert (expr);` SVA immediate assertion 或 clocked `assert property (...)`。
+  - 不可 parse 的 property 不进入 emission。
 
 ### 过渡策略
 
-对于未来新增的 formal-specific 语法（`never`、`eventually`、`always`、`property ... ; assert ...`），在没有完整 lowering 前：
+对于未来新增的 formal-specific 语法（`eventually`、`property ... ; assert ...`、`assume`、`cover`），在没有完整 lowering 前：
 
 1. **Parser 层**：
-   - 把 formal-specific 关键字（`never`、`eventually`、`assume`、`cover`）注册为 token，使 property 主体可 parse 为专用 AST 节点；
+   - 把 formal-specific 关键字（`eventually`、`assume`、`cover`）注册为 token，使 property 主体可 parse 为专用 AST 节点；
    - `AssertStatement` / `AssumeStatement` / `CoverStatement` 等 AST 节点携带 parsed property AST 而非 raw string。
 
 2. **Checker 层**：
-   - 对不可 lowering 的 property 文法，不报 hard error，只报 `RVL_FORMAL_SKELETON` 类别的 info/warning。
+   - 对不可 lowering 的 property 文法保持 hard error，直到 checker/emitter/proof flow 同时具备明确语义；
+   - 若未来需要 advisory stub，应使用显式 diagnostic 和显式 CLI flag，而不是静默输出。
 
 3. **Emitter 层**：
    - 在所有 property 可 lowering（Expr-only subset）时生成 SVA；
-   - 在遇到不支持的结构时输出格式化 SVA 注释：
-
-```systemverilog
-// SVA unsupported: not all lowering paths ready for this property.
-// assert never (grant0 && grant1);
-// Formal stub. Re-run with yosys + sby once the full SVA lowering is active.
-```
+   - 在遇到不支持的结构时依赖 checker 提前拒绝，避免生成不可执行或误导性的 RTL。
 
 4. **JSON diagnostics 层**：
-   - 每条 comment-fallback property 记录一条 diagnostic：
+   - 每条 unsupported property 记录一条 checker diagnostic：
      ```json
      {
-       "code": "RVL1000",
-       "severity": "info",
-       "message": "Property 'never' not lowered to SVA; comment stub emitted."
+       "code": "RVL0632",
+       "severity": "Error",
+       "message": "unsupported raw assertion property expression"
      }
      ```
-   - 预留 `RVL1000`-`RVL1099` 段给 formal lowering。
+   - 预留 `RVL1000`-`RVL1099` 段给未来 formal lowering 专用错误或 proof-flow diagnostics。
 
 5. **形式验证测试层**：
-   - `tests/golden/*.sv` golden file 锁定当前 comment fallback 行为；
+   - `tests/golden/*.sv` golden file 锁定当前可 parse property 的 SVA lowering；
+   - `tests/golden/check_unsupported_assert_property.json` 锁定 unsupported property 的 checker rejection；
    - 不需要 Yosys 即可验证 emitter 输出；
    - future formal gate 的 `.sby` 文件和 expect 文件不是 golden test 的一部分。
 
-该过渡方案使 RavelHDL 用户和 LLM 可以写出 formal property 并得到可审查的 SVA 注释输出，而不阻塞 compiler 迭代。当 SVA lowering 成熟时，注释逐步被替换为真实 SVA assertion，golden file 同步更新。
+该过渡方案使 RavelHDL 用户和 LLM 在 current gate 内只能提交已具备明确 checker/emitter 语义的 assertion property，不会把 future formal property 误认为已实现。当 SVA lowering 成熟时，golden file 同步扩展。
 
 ## 7. 路线图摘要
 
 | 阶段 | 内容 | 工具依赖 |
 |------|------|----------|
-| **Phase 0-3** | Comment fallback；`assert (Expr)` immediate lowering | 无 |
-| **Wave 4** | Formal grammar design；AST 节点 `Assert`/`Assume`/`Cover` 含 parsed property；checker 中 property-skeleton 非 hard error；emitter 中 formal-specific keyword 保持 comment fallback；预留 `RVL1000+` diagnostics | 无 |
+| **Phase 0-3** | `assert (Expr)` / `assert never Expr` immediate or clocked SVA lowering；unsupported property checker rejection | 无 |
+| **Wave 4** | Formal grammar design；AST 节点 `Assert`/`Assume`/`Cover` 含 parsed property；checker 中 property-skeleton 具有明确 diagnostic；emitter 不做隐式 unsupported stub；预留 `RVL1000+` diagnostics | 无 |
 | **Wave 5** | Yosys/SymbiYosys 集成；`make formal` 目标；counter、fsm_minimal、fsm_priority_arbiter_2 的 formal gate；safety property subset（mutex、bound）lowering | Yosys ≥ 0.40, SymbiYosys ≥ 1.5 |
 | **Wave 5+** | FIFO4 seed formal gate；liveness property bounded lowering；saturating_add 组合验证；formal coverage | 同上 |
 
