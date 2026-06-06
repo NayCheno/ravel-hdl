@@ -47,6 +47,41 @@ class ProtocolEvidenceTest(unittest.TestCase):
         self.assertIn("hold_valid_and_data_under_backpressure", monitor.read_text(encoding="utf-8"))
         self.assertIn("ravel_fifo_property_skeleton", fifo.read_text(encoding="utf-8"))
 
+        mutants = payload["mutant_fixtures"]
+        self.assertEqual(len(mutants), 3)
+        mutant_names = {entry["name"] for entry in mutants}
+        self.assertEqual(
+            mutant_names,
+            {
+                "fifo_pop_when_empty",
+                "ready_valid_data_change_under_backpressure",
+                "ready_valid_drop_valid_under_backpressure",
+            },
+        )
+        self.assertEqual(
+            {entry["expected_result"] for entry in mutants},
+            {"assertion_failure"},
+        )
+        self.assertEqual(
+            {entry["status"] for entry in mutants},
+            {"expected_fail_seed"},
+        )
+        for entry in mutants:
+            self.assertTrue((ROOT / entry["manifest"]).exists(), entry["manifest"])
+            self.assertTrue((ROOT / entry["source"]).exists(), entry["source"])
+
+    def test_protocol_mutant_fixture_manifests_are_stable(self) -> None:
+        fixture_dir = ROOT / "tests" / "fixtures" / "protocol_mutants"
+        manifests = sorted(fixture_dir.glob("*.json"))
+        self.assertEqual(len(manifests), 3)
+
+        for manifest in manifests:
+            payload = json.loads(manifest.read_text(encoding="utf-8"))
+            self.assertEqual(payload["schema"], "ravel.protocol_mutant_fixture.v1")
+            self.assertEqual(payload["expected_result"], "assertion_failure")
+            self.assertEqual(payload["status"], "expected_fail_seed")
+            self.assertTrue((ROOT / payload["source"]).exists())
+
     def test_makefile_exposes_protocol_evidence_target(self) -> None:
         makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
         self.assertIn("protocol-evidence:", makefile)

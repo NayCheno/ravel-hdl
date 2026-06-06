@@ -1,0 +1,12 @@
+{
+  "schema": "ravel.protocol_mutant_fixture.v1",
+  "name": "ready_valid_drop_valid_under_backpressure",
+  "category": "ready_valid",
+  "gate_family": "ready_valid_register_slice",
+  "violates": "valid_hold_under_backpressure",
+  "expected_monitor": "ravel_ready_valid_hold_monitor",
+  "expected_property": "hold_valid_and_data_under_backpressure",
+  "expected_result": "assertion_failure",
+  "status": "expected_fail_seed",
+  "source": "tests/fixtures/protocol_mutants/ready_valid_drop_valid_under_backpressure.sv"
+}

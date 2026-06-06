@@ -11,6 +11,8 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 STATUS_JSON = ROOT / "examples" / "status.json"
+MUTANTS_DIR = ROOT / "tests" / "fixtures" / "protocol_mutants"
+MUTANT_SCHEMA = "ravel.protocol_mutant_fixture.v1"
 STREAM_RE = re.compile(
     r"^\s*stream\s+(\w+)\s*:\s*(input|output)\s+ready_valid<([^>]+)>;",
     re.MULTILINE,
@@ -86,6 +88,56 @@ def streams_for(path: Path) -> list[dict[str, str]]:
     ]
 
 
+def relative_path(path: Path) -> str:
+    try:
+        return path.resolve().relative_to(ROOT).as_posix()
+    except ValueError:
+        return path.as_posix()
+
+
+def required_string(payload: dict[str, Any], field: str, manifest: Path) -> str:
+    value = payload.get(field)
+    if not isinstance(value, str) or not value:
+        raise ValueError(f"{manifest}: missing non-empty string field `{field}`")
+    return value
+
+
+def load_mutant_fixtures(mutants_dir: Path) -> list[dict[str, str]]:
+    if not mutants_dir.exists():
+        return []
+
+    fixtures: list[dict[str, str]] = []
+    for manifest in sorted(mutants_dir.glob("*.json")):
+        payload = json.loads(manifest.read_text(encoding="utf-8"))
+        if not isinstance(payload, dict):
+            raise ValueError(f"{manifest}: mutant manifest must be a JSON object")
+        schema = required_string(payload, "schema", manifest)
+        if schema != MUTANT_SCHEMA:
+            raise ValueError(f"{manifest}: expected schema {MUTANT_SCHEMA}, got {schema}")
+
+        source = required_string(payload, "source", manifest)
+        source_path = ROOT / source
+        if not source_path.exists():
+            raise ValueError(f"{manifest}: source fixture does not exist: {source}")
+
+        fixtures.append(
+            {
+                "name": required_string(payload, "name", manifest),
+                "category": required_string(payload, "category", manifest),
+                "gate_family": required_string(payload, "gate_family", manifest),
+                "violates": required_string(payload, "violates", manifest),
+                "expected_monitor": required_string(payload, "expected_monitor", manifest),
+                "expected_property": required_string(payload, "expected_property", manifest),
+                "expected_result": required_string(payload, "expected_result", manifest),
+                "status": required_string(payload, "status", manifest),
+                "manifest": relative_path(manifest),
+                "source": relative_path(source_path),
+            }
+        )
+
+    return fixtures
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Generate protocol evidence skeletons")
     parser.add_argument("--out-dir", type=Path, default=Path("build/evidence/protocol"))
@@ -93,6 +145,12 @@ def parse_args() -> argparse.Namespace:
         "--summary",
         type=Path,
         default=Path("build/evidence/protocol_summary.json"),
+    )
+    parser.add_argument(
+        "--mutants-dir",
+        type=Path,
+        default=MUTANTS_DIR,
+        help="Directory containing protocol mutant JSON manifests.",
     )
     return parser.parse_args()
 
@@ -111,6 +169,11 @@ def main() -> None:
             ready_valid_gates.append({"path": example_path, "streams": streams})
         if "fifo" in Path(example_path).stem:
             fifo_candidates.append(example_path)
+
+    mutants_dir = args.mutants_dir
+    if not mutants_dir.is_absolute():
+        mutants_dir = ROOT / mutants_dir
+    mutant_fixtures = load_mutant_fixtures(mutants_dir)
 
     ready_valid_monitor = out_dir / "ready_valid_hold_monitor.sv"
     fifo_properties = out_dir / "fifo_property_skeleton.sv"
@@ -138,7 +201,7 @@ def main() -> None:
                 "status": "skeleton",
             }
         ],
-        "mutant_fixtures": [],
+        "mutant_fixtures": mutant_fixtures,
         "formal_status": "not_run",
     }
     args.summary.parent.mkdir(parents=True, exist_ok=True)
@@ -146,7 +209,9 @@ def main() -> None:
     print(
         "Protocol evidence: "
         f"{len(ready_valid_gates)} ready/valid gates, "
-        f"{len(fifo_candidates)} FIFO candidates, summary {args.summary.as_posix()}"
+        f"{len(fifo_candidates)} FIFO candidates, "
+        f"{len(mutant_fixtures)} mutant fixtures, "
+        f"summary {args.summary.as_posix()}"
     )
 
 

@@ -5,6 +5,8 @@
 !/tests/golden/*.sv
 !/tests/sim/
 !/tests/sim/*.sv
+!/tests/fixtures/protocol_mutants/
+!/tests/fixtures/protocol_mutants/*.sv
 *.vcd
 *.fst
 *.jsonl

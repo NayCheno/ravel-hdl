@@ -1,0 +1,12 @@
+{
+  "schema": "ravel.protocol_mutant_fixture.v1",
+  "name": "fifo_pop_when_empty",
+  "category": "fifo",
+  "gate_family": "sync_fifo",
+  "violates": "no_pop_when_empty",
+  "expected_monitor": "ravel_fifo_property_skeleton",
+  "expected_property": "no_pop_when_empty",
+  "expected_result": "assertion_failure",
+  "status": "expected_fail_seed",
+  "source": "tests/fixtures/protocol_mutants/fifo_pop_when_empty.sv"
+}

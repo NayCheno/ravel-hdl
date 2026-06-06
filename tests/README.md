@@ -28,6 +28,7 @@ Current automated seed coverage:
 - diagnostics code stability policy documented in `prompts/diagnostics_json_contract.md`, with new-code updates tied to owning tests and JSON goldens;
 - advanced design target examples covered as unsupported parse/check diagnostics; `examples/fsm_minimal.rvl`, `examples/fsm_memory.rvl`, and `examples/fsm_memory_guarded.rvl` are now the small limited `match` / FSM gates, while `examples/fsm_arbiter.rvl` remains a future target;
 - Python unittest coverage for benchmark JSONL harness placeholder output, no-model compiler-check rows, repair-loop replay prompt assembly, redacted provider config parsing, checked example provider config metadata, and analysis status summaries;
+- Python unittest coverage for protocol evidence skeleton generation, protocol mutant manifest discovery, and three expected-failing ready/valid/FIFO seed fixtures used by future monitor/formal flows;
 - Python unittest coverage for `FILE_LIST.json` consistency against `git ls-files`;
 - Python unittest coverage for `PROJECT_MANIFEST.json` identity fields, scope lists, referenced paths, limited gates, limited-gate SV golden test registration, `make validate` gate registration, and advanced-target limitations;
 - Python unittest coverage for `docs/project_status_zh.md` Phase 0 scope authorities, current validation gates, unsupported advanced targets, Docker/Windows baseline, external-toolchain non-gates, and LLM provider placeholder schema;

@@ -266,6 +266,12 @@
     "scripts/sv_lint_current_gates.py",
     "scripts/sv_sim_current_gates.py",
     "tests/README.md",
+    "tests/fixtures/protocol_mutants/fifo_pop_when_empty.json",
+    "tests/fixtures/protocol_mutants/fifo_pop_when_empty.sv",
+    "tests/fixtures/protocol_mutants/ready_valid_data_change_under_backpressure.json",
+    "tests/fixtures/protocol_mutants/ready_valid_data_change_under_backpressure.sv",
+    "tests/fixtures/protocol_mutants/ready_valid_drop_valid_under_backpressure.json",
+    "tests/fixtures/protocol_mutants/ready_valid_drop_valid_under_backpressure.sv",
     "tests/fixtures/repair/fifo_read_target_not_reg.json",
     "tests/fixtures/repair/pipeline_missing_ready_drive.json",
     "tests/fixtures/repair_missing_drive_replay.json",
@@ -638,5 +644,5 @@
     "tests/sim/sync_fifo_tb.sv",
     "uv.lock"
   ],
-  "count": 637
+  "count": 643
 }
