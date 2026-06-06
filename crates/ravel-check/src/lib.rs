@@ -1137,7 +1137,8 @@ impl Checker {
     }
 
     fn check_wire_driver_coverage(&mut self, module: &Module) {
-        let mut driven_wires = HashSet::<String>::new();
+        let mut comb_driven_wires = HashMap::<String, Span>::new();
+        let mut drive_driven_wires = HashMap::<String, Span>::new();
 
         for comb in &module.combs {
             for assign in &comb.assigns {
@@ -1152,7 +1153,9 @@ impl Checker {
                     self.symbols.get(&assign.lhs).map(|symbol| &symbol.kind),
                     Some(SymbolKind::Wire)
                 ) {
-                    driven_wires.insert(assign.lhs.clone());
+                    comb_driven_wires
+                        .entry(assign.lhs.clone())
+                        .or_insert_with(|| assign.span.clone());
                 }
             }
         }
@@ -1169,7 +1172,20 @@ impl Checker {
                 self.symbols.get(&drive.lhs).map(|symbol| &symbol.kind),
                 Some(SymbolKind::Wire)
             ) {
-                driven_wires.insert(drive.lhs.clone());
+                if let Some(previous) = comb_driven_wires.get(&drive.lhs) {
+                    self.error(
+                        "RVL0408",
+                        format!("wire `{}` has multiple drivers", drive.lhs),
+                        Some(drive.span.clone()),
+                    )
+                    .with_hint(format!(
+                        "Use either one `comb` assignment or one module-scope `drive` for each wire; previous driver appears near line {}.",
+                        previous.line
+                    ));
+                }
+                drive_driven_wires
+                    .entry(drive.lhs.clone())
+                    .or_insert_with(|| drive.span.clone());
             }
         }
 
@@ -1180,7 +1196,9 @@ impl Checker {
             ) {
                 continue;
             }
-            if !driven_wires.contains(&wire.name) {
+            if !comb_driven_wires.contains_key(&wire.name)
+                && !drive_driven_wires.contains_key(&wire.name)
+            {
                 self.error(
                     "RVL0407",
                     format!("wire `{}` has no driver", wire.name),
@@ -5233,6 +5251,31 @@ module CombPartialAssignment {
             .find(|diagnostic| diagnostic.code == "RVL0407")
             .expect("RVL0407 should be reported");
         assert_eq!(diagnostic.message, "wire `tmp` has no driver");
+    }
+
+    #[test]
+    fn reports_wire_comb_drive_multi_driver() {
+        let diagnostics = diagnostics_for(
+            r#"
+module CombMultiDriver {
+  output y: u1;
+  wire tmp: u1;
+
+  comb {
+    tmp = 0;
+  }
+
+  drive tmp = 1;
+  drive y = tmp;
+}
+"#,
+        );
+
+        let diagnostic = diagnostics
+            .iter()
+            .find(|diagnostic| diagnostic.code == "RVL0408")
+            .expect("RVL0408 should be reported");
+        assert_eq!(diagnostic.message, "wire `tmp` has multiple drivers");
     }
 
     #[test]

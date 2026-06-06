@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0408",
+      "hint": "Use either one `comb` assignment or one module-scope `drive` for each wire; previous driver appears near line 6.",
+      "message": "wire `tmp` has multiple drivers",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/comb_multi_driver.rvl",
+        "line": 9,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}

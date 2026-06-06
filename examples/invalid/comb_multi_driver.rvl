@@ -1,0 +1,11 @@
+module CombMultiDriver {
+  output y: u1;
+  wire tmp: u1;
+
+  comb {
+    tmp = 0;
+  }
+
+  drive tmp = 1;
+  drive y = tmp;
+}

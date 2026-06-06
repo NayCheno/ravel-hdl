@@ -293,6 +293,10 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_comb_input_target.json"),
         ),
         (
+            "examples/invalid/comb_multi_driver.rvl",
+            include_str!("../../../tests/golden/check_comb_multi_driver.json"),
+        ),
+        (
             "examples/invalid/comb_undeclared_target.rvl",
             include_str!("../../../tests/golden/check_comb_undeclared_target.json"),
         ),
@@ -1035,13 +1039,22 @@ fn comb_target_diagnostics_json_preserve_assignment_spans_and_hints() {
 
 #[test]
 fn wire_driver_diagnostics_json_preserve_spans_and_hints() {
-    let cases = [(
-        "examples/invalid/comb_partial_assignment.rvl",
-        "RVL0407",
-        "wire `tmp` has no driver",
-        "Assign the wire in `comb { wire = expr; }`, drive it once at module scope, or remove it.",
-        3,
-    )];
+    let cases = [
+        (
+            "examples/invalid/comb_partial_assignment.rvl",
+            "RVL0407",
+            "wire `tmp` has no driver",
+            "Assign the wire in `comb { wire = expr; }`, drive it once at module scope, or remove it.",
+            3,
+        ),
+        (
+            "examples/invalid/comb_multi_driver.rvl",
+            "RVL0408",
+            "wire `tmp` has multiple drivers",
+            "Use either one `comb` assignment or one module-scope `drive` for each wire; previous driver appears near line 6.",
+            9,
+        ),
+    ];
 
     for (path, expected_code, expected_message, expected_hint, expected_line) in cases {
         let payload = payload_for(workspace_path(path));
@@ -2457,6 +2470,7 @@ fn checker_json_covers_current_code_taxonomy() {
         ("examples/invalid/comb_duplicate_wire_target.rvl", "RVL0405"),
         ("examples/invalid/comb_self_dependency.rvl", "RVL0406"),
         ("examples/invalid/comb_partial_assignment.rvl", "RVL0407"),
+        ("examples/invalid/comb_multi_driver.rvl", "RVL0408"),
         ("examples/invalid/undeclared_rhs_symbol.rvl", "RVL0501"),
         ("examples/invalid/bad_width_helper.rvl", "RVL0601"),
         (
