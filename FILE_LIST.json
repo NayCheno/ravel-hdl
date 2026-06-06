@@ -259,6 +259,7 @@
     "scripts/check_expression_support_matrix.py",
     "scripts/check_release_consistency.py",
     "scripts/llm_repair_loop.py",
+    "scripts/protocol_evidence.py",
     "scripts/render_example_status_tables.py",
     "scripts/run_benchmarks.py",
     "scripts/summarize_evidence.py",
@@ -623,6 +624,7 @@
     "tests/python/test_parser_v1_design.py",
     "tests/python/test_project_manifest.py",
     "tests/python/test_project_status.py",
+    "tests/python/test_protocol_evidence.py",
     "tests/python/test_readme_status.py",
     "tests/python/test_release_consistency_script.py",
     "tests/python/test_release_status.py",
@@ -636,5 +638,5 @@
     "tests/sim/sync_fifo_tb.sv",
     "uv.lock"
   ],
-  "count": 635
+  "count": 637
 }
