@@ -460,7 +460,7 @@ impl<'a> CompileUnitChecker<'a> {
                 continue;
             };
 
-            if child_endpoint.kind != parent_endpoint.kind
+            if !connection_shapes_compatible(child_endpoint, parent_endpoint)
                 || !same_connection_type(&child_endpoint.ty, &parent_endpoint.ty)
             {
                 self.error(
@@ -625,6 +625,17 @@ fn param_override_value_matches(expr: &Option<Expr>, raw: &str, ty: &Type) -> bo
 
 fn same_connection_type(child: &Type, parent: &Type) -> bool {
     child == parent
+}
+
+fn connection_shapes_compatible(child: &Endpoint, parent: &Endpoint) -> bool {
+    match child.kind {
+        EndpointKind::Port => matches!(
+            parent.kind,
+            EndpointKind::Port | EndpointKind::Wire | EndpointKind::Reg
+        ),
+        EndpointKind::Stream => matches!(parent.kind, EndpointKind::Stream),
+        EndpointKind::Wire | EndpointKind::Reg => false,
+    }
 }
 
 fn directions_compatible(child: &Endpoint, parent: &Endpoint) -> bool {
@@ -4336,6 +4347,39 @@ module Top {
         assert!(
             diagnostics.is_empty(),
             "expected valid instance to check, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn accepts_instance_port_connections_to_internal_wires() {
+        let diagnostics = compile_unit_diagnostics_for(
+            r#"
+module Child {
+  input a: u8;
+  output y: u8;
+
+  drive y = a;
+}
+
+module Top {
+  input a: u8;
+  output y: u8;
+
+  wire mid: u8;
+
+  instance child0: Child {
+    connect a = a;
+    connect y = mid;
+  }
+
+  drive y = mid;
+}
+"#,
+        );
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected instance wire connection to check, got {diagnostics:#?}"
         );
     }
 
