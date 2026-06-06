@@ -157,8 +157,9 @@ guarded sync memory operations inside match branches.
 covering match/when/default state transitions with per-state grant assertion;
 generic/arbitrary-N arbiter/control examples remain design targets.
 `examples/fsm_arbiter.rvl` is a C3 limited 2-request priority arbiter FSM gate
-in canonical enum/match form with structural grant mutual exclusion; generic
-N-request arbitration remains a design target.
+in canonical enum/match form with structural grant mutual exclusion;
+`tests/sim/fsm_arbiter_tb.sv` covers bounded priority and handoff behavior under
+`make sim-smoke`. Generic N-request arbitration remains a design target.
 `examples/fsm_priority_arbiter_2.rvl`, `examples/fsm_priority_arbiter_4.rvl`,
 and `examples/fsm_priority_arbiter_8.rvl` are explicit priority arbiter FSM
 benchmark variants with match/when/default state transitions, pairwise grant

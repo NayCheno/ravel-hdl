@@ -51,7 +51,7 @@
         "check",
         "emit-sv"
       ],
-      "notes": "C3 2-request priority arbiter FSM in canonical enum/match form with structural grant mutual exclusion; generic N-request arbitration remains future work."
+      "notes": "C3 2-request priority arbiter FSM in canonical enum/match form with structural grant mutual exclusion and bounded priority/handoff simulation coverage; generic N-request arbitration remains future work."
     },
     {
       "path": "examples/fsm_minimal.rvl",

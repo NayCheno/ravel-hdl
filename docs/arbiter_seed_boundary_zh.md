@@ -41,7 +41,8 @@ state + explicit match/when/default 编程模型：
 - ❌ **Formal liveness/fairness proof**：`assert never g0 && g1` 只是 SVA smoke
   assertion，不证明 mutual exclusion 在所有可达状态成立；当前 N=2 round-robin
   fairness 仅有 `tests/sim/fsm_round_robin_arbiter_2_tb.sv` 的 bounded
-  simulation coverage。
+  simulation coverage，priority handoff 仅有 `tests/sim/fsm_arbiter_tb.sv`
+  的 bounded simulation coverage。
 
 ## 断言措辞策略
 

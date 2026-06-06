@@ -146,6 +146,9 @@ by `tests/golden/fsm_priority_arbiter_2.sv`,
 `tests/golden/fsm_priority_arbiter_4.sv`, and
 `tests/golden/fsm_priority_arbiter_8.sv`; generic/arbitrary-N arbiter-style FSMs
 remain outside the current gate.
+`tests/sim/fsm_arbiter_tb.sv` provides bounded sim-smoke coverage for the C3
+2-request priority arbiter by checking single-request grants, req0 priority on
+simultaneous requests, req1 handoff after req0 releases, and mutual exclusion.
 `tests/sim/fsm_round_robin_arbiter_2_tb.sv` provides bounded sim-smoke coverage
 for the N=2 round-robin fairness path by checking two contested requests rotate
 from req1 to req0 after the last-grant state updates; this is not formal
