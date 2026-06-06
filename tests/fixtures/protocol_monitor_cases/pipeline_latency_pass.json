@@ -1,0 +1,11 @@
+{
+  "schema": "ravel.protocol_monitor_case.v1",
+  "name": "pipeline_latency_pass",
+  "category": "pipeline_latency",
+  "gate_family": "ready_valid_pipeline",
+  "expected_monitor": "ravel_pipeline_latency_monitor",
+  "expected_property": "latency_one_data_alignment",
+  "expected_result": "pass",
+  "status": "expected_pass_seed",
+  "source": "tests/fixtures/protocol_monitor_cases/pipeline_latency_pass.sv"
+}

@@ -1,5 +1,5 @@
 {
-  "count": 745,
+  "count": 749,
   "files": [
     ".codex/skills/git-commit/SKILL.md",
     ".codex/skills/git-commit/agents/openai.yaml",
@@ -292,8 +292,12 @@
     "scripts/sv_lint_current_gates.py",
     "scripts/sv_sim_current_gates.py",
     "tests/README.md",
+    "tests/fixtures/protocol_monitor_cases/pipeline_latency_pass.json",
+    "tests/fixtures/protocol_monitor_cases/pipeline_latency_pass.sv",
     "tests/fixtures/protocol_mutants/fifo_pop_when_empty.json",
     "tests/fixtures/protocol_mutants/fifo_pop_when_empty.sv",
+    "tests/fixtures/protocol_mutants/pipeline_latency_data_mismatch.json",
+    "tests/fixtures/protocol_mutants/pipeline_latency_data_mismatch.sv",
     "tests/fixtures/protocol_mutants/ready_valid_data_change_under_backpressure.json",
     "tests/fixtures/protocol_mutants/ready_valid_data_change_under_backpressure.sv",
     "tests/fixtures/protocol_mutants/ready_valid_drop_valid_under_backpressure.json",

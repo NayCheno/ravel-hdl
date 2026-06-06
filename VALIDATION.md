@@ -182,10 +182,12 @@ explicit clock/reset and records clockless combinational gates as
 `missing_clock_or_reset` in the JSON summary. The summary also records
 ready/valid checker fixtures for `RVL0701`-`RVL0708` and verifies that their
 checked-in JSON goldens are check-error payloads. When Icarus Verilog is
-available, the summary includes `mutant_results` showing whether the generated
-monitor/property skeletons detect the three expected-failing ready/valid/FIFO
-mutant fixtures; otherwise those rows are marked `skipped_no_simulator`. This
-is reusable monitor and checker-fixture evidence, not bounded formal proof.
+available, the summary includes `monitor_case_results` for a passing pipeline
+latency monitor fixture and `mutant_results` showing whether the generated
+monitor/property skeletons detect the four expected-failing ready/valid, FIFO,
+and pipeline-latency mutant fixtures; otherwise those rows are marked
+`skipped_no_simulator`. This is reusable monitor and checker-fixture evidence,
+not bounded formal proof.
 
 FIFO depth variant evidence is generated separately:
 

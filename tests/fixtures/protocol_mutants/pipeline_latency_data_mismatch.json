@@ -1,0 +1,12 @@
+{
+  "schema": "ravel.protocol_mutant_fixture.v1",
+  "name": "pipeline_latency_data_mismatch",
+  "category": "pipeline_latency",
+  "gate_family": "ready_valid_pipeline",
+  "violates": "latency_one_data_alignment",
+  "expected_monitor": "ravel_pipeline_latency_monitor",
+  "expected_property": "latency_one_data_alignment",
+  "expected_result": "assertion_failure",
+  "status": "expected_fail_seed",
+  "source": "tests/fixtures/protocol_mutants/pipeline_latency_data_mismatch.sv"
+}
