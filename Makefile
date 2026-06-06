@@ -137,7 +137,7 @@ build:
 artifact-check: build
 	uv run python scripts/check_current_gate_artifacts.py
 
-release-check: validate artifact-check evidence sim-smoke
+release-check: validate artifact-check protocol-evidence evidence sim-smoke
 	uv run python scripts/check_release_consistency.py
 	uv run python -m unittest tests.python.test_release_status tests.python.test_project_status tests.python.test_example_status tests.python.test_validation_doc -v
 

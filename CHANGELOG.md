@@ -16,8 +16,9 @@ derived from `examples/status.json`; do not edit counts by hand without running
   1 `phase0_mvp_gate` and 37 `limited_current_gate`.
 - Advanced design targets: 0 top-level examples remain outside the current compiler gate.
 - Evidence summary: `make validate`, `make artifact-check`,
-  `make release-check`, lint evidence in `build/evidence/summary.json`, and
-  simulation smoke evidence in `build/evidence/sim_summary.json`.
+  `make release-check`, lint evidence in `build/evidence/summary.json`,
+  simulation smoke evidence in `build/evidence/sim_summary.json`, and protocol
+  monitor skeleton evidence in `build/evidence/protocol_summary.json`.
 - Known evidence exceptions:
   `examples/ready_valid_register_slice.rvl` for Icarus clocked SVA lint, and
   `examples/fsm_3state.rvl` for Verilator case-default lint.

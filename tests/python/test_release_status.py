@@ -169,6 +169,15 @@ class ReleaseStatusConsistencyTest(unittest.TestCase):
             f"Advanced targets wrongly in make validate: {sorted(wrongly_validated)}"
         )
 
+    def test_release_check_runs_protocol_evidence(self) -> None:
+        """Protocol monitor generation is part of the release evidence gate."""
+        makefile = MAKEFILE.read_text(encoding="utf-8")
+        release_match = re.search(r"^release-check:([^\n]*)", makefile, re.MULTILINE)
+        self.assertIsNotNone(release_match, "Makefile missing release-check target")
+        assert release_match is not None
+        deps = release_match.group(1).split()
+        self.assertIn("protocol-evidence", deps)
+
     # ── v0.4 doc checks (if exists) ──────────────────────────────────
 
     def test_v04_if_exists_no_advanced_in_section1(self) -> None:

@@ -479,16 +479,17 @@ make artifact-check     # artifact coverage check
 ### 8.4 完整发布门控
 
 ```bash
-make release-check      # full release gate（validate + artifact-check + evidence + sim-smoke + release consistency tests）
+make release-check      # full release gate（validate + artifact-check + protocol-evidence + evidence + sim-smoke + release consistency tests）
 ```
 
 `make release-check` 依次执行：
 
 1. `make validate`
 2. `make artifact-check`
-3. `make evidence`
-4. `make sim-smoke`
-5. Release status consistency tests（`test_release_status`、`test_example_status`、`test_project_status`、`test_validation_doc`）
+3. `make protocol-evidence`
+4. `make evidence`
+5. `make sim-smoke`
+6. Release status consistency tests（`test_release_status`、`test_example_status`、`test_project_status`、`test_validation_doc`）
 
 ### 8.5 Docker 命令
 
@@ -584,12 +585,16 @@ v0.4 新增覆盖：`sync_fifo.rvl`、`ready_valid_pipeline.rvl` 和 `memory_acc
 | `build/evidence/iverilog.jsonl` | Icarus Verilog lint 逐 gate 结果 |
 | `build/evidence/verilator.jsonl` | Verilator lint 逐 gate 结果 |
 | `build/evidence/sim_smoke.jsonl` | **v0.4 新增**：仿真冒烟逐 gate 结果 |
+| `build/evidence/protocol/ready_valid_hold_monitor.sv` | ready/valid hold monitor skeleton |
+| `build/evidence/protocol/ready_valid_monitor_bindings.sv` | per-stream ready/valid monitor bind skeletons |
+| `build/evidence/protocol/fifo_property_skeleton.sv` | FIFO property skeleton |
 
 ### 9.6 Evidence Summary JSON
 
 | 产物 | Schema | 说明 |
 |---|---|---|
 | `build/evidence/summary.json` | `ravel.evidence.summary.v2` | Lint + sim 证据摘要 |
+| `build/evidence/protocol_summary.json` | `ravel.protocol_evidence.v1` | ready/valid monitor skeleton、bind skeleton、FIFO property skeleton 和 mutant fixture 摘要 |
 
 ### 9.7 Benchmark Results JSONL
 

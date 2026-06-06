@@ -37,7 +37,8 @@ counts must match `examples/status.json`.
     "artifact_check": "make artifact-check",
     "release_check": "make release-check",
     "lint": "build/evidence/summary.json records current-gate Icarus and Verilator results with known exceptions.",
-    "sim_smoke": "build/evidence/sim_summary.json records simulation smoke output when make sim-smoke is run."
+    "sim_smoke": "build/evidence/sim_summary.json records simulation smoke output when make sim-smoke is run.",
+    "protocol_evidence": "build/evidence/protocol_summary.json records ready/valid monitor skeleton coverage when make protocol-evidence is run."
   },
   "artifact_bundle": [
     "examples/status.json",
@@ -47,7 +48,8 @@ counts must match `examples/status.json`.
     "RELEASE.md",
     "CHANGELOG.md",
     "build/evidence/summary.json",
-    "build/evidence/sim_summary.json"
+    "build/evidence/sim_summary.json",
+    "build/evidence/protocol_summary.json"
   ]
 }
 ```

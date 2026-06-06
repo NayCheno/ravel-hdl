@@ -36,6 +36,7 @@ REQUIRED_BUNDLE_ITEMS = {
     "CHANGELOG.md",
     "build/evidence/summary.json",
     "build/evidence/sim_summary.json",
+    "build/evidence/protocol_summary.json",
 }
 REQUIRED_V05_TOKENS = [
     "Parser v1 design freeze",
@@ -150,7 +151,14 @@ def check_record_metadata(record: dict[str, Any], errors: list[str]) -> None:
     if not isinstance(evidence, dict):
         fail("v0.4 release record must contain evidence_summary object", errors)
     else:
-        for key in ("validate", "artifact_check", "release_check", "lint", "sim_smoke"):
+        for key in (
+            "validate",
+            "artifact_check",
+            "release_check",
+            "lint",
+            "sim_smoke",
+            "protocol_evidence",
+        ):
             if key not in evidence:
                 fail(f"evidence_summary missing {key}", errors)
 
@@ -214,6 +222,8 @@ def check_makefile_hook(errors: list[str]) -> None:
     release_block = release_match.group(0)
     if "scripts/check_release_consistency.py" not in release_block:
         fail("release-check target must run scripts/check_release_consistency.py", errors)
+    if "protocol-evidence" not in release_block:
+        fail("release-check target must depend on protocol-evidence", errors)
 
 
 def main() -> int:
