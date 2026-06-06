@@ -1,4 +1,3 @@
-use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
 
@@ -223,7 +222,7 @@ fn load_module(file: &PathBuf) -> Result<ravel_ast::Module, Box<dyn std::error::
 
 /// Build a typed expression summary for the typed-ast-json command.
 fn build_typed_ast_summary(module: &ravel_ast::Module) -> serde_json::Value {
-    let symbols = collect_typed_symbols(module);
+    let symbols = ravel_ir::TypedScope::from_module(module);
     let mut assignments: Vec<serde_json::Value> = Vec::new();
     let mut drives: Vec<serde_json::Value> = Vec::new();
     let mut memory_writes: Vec<serde_json::Value> = Vec::new();
@@ -305,124 +304,21 @@ fn build_typed_ast_summary(module: &ravel_ast::Module) -> serde_json::Value {
     })
 }
 
-#[derive(Clone, Debug)]
-struct TypedSymbol {
-    ty: ravel_ast::Type,
-    constant: Option<String>,
-}
-
-fn collect_typed_symbols(module: &ravel_ast::Module) -> HashMap<String, TypedSymbol> {
-    let mut symbols = HashMap::new();
-
-    for param in &module.params {
-        symbols.insert(
-            param.name.clone(),
-            TypedSymbol {
-                ty: param.ty.clone(),
-                constant: param
-                    .const_value
-                    .map(|value| value.to_string())
-                    .or_else(|| Some(param.value.clone())),
-            },
-        );
-    }
-    for port in &module.ports {
-        symbols.insert(
-            port.name.clone(),
-            TypedSymbol {
-                ty: port.ty.clone(),
-                constant: None,
-            },
-        );
-    }
-    for stream in &module.streams {
-        symbols.insert(
-            format!("{}.valid", stream.name),
-            TypedSymbol {
-                ty: ravel_ast::Type::Bit,
-                constant: None,
-            },
-        );
-        symbols.insert(
-            format!("{}.ready", stream.name),
-            TypedSymbol {
-                ty: ravel_ast::Type::Bit,
-                constant: None,
-            },
-        );
-        symbols.insert(
-            format!("{}.fire", stream.name),
-            TypedSymbol {
-                ty: ravel_ast::Type::Bit,
-                constant: None,
-            },
-        );
-        symbols.insert(
-            format!("{}.data", stream.name),
-            TypedSymbol {
-                ty: stream.payload_ty.clone(),
-                constant: None,
-            },
-        );
-    }
-    for enum_decl in &module.enums {
-        let ty = ravel_ast::Type::Custom(enum_decl.name.clone());
-        for variant in &enum_decl.variants {
-            symbols.insert(
-                variant.name.clone(),
-                TypedSymbol {
-                    ty: ty.clone(),
-                    constant: Some(variant.name.clone()),
-                },
-            );
-        }
-    }
-    for reg in &module.regs {
-        symbols.insert(
-            reg.name.clone(),
-            TypedSymbol {
-                ty: reg.ty.clone(),
-                constant: None,
-            },
-        );
-    }
-    for wire in &module.wires {
-        symbols.insert(
-            wire.name.clone(),
-            TypedSymbol {
-                ty: wire.ty.clone(),
-                constant: None,
-            },
-        );
-    }
-    for memory in &module.memories {
-        symbols.insert(
-            memory.name.clone(),
-            TypedSymbol {
-                ty: memory.elem_ty.clone(),
-                constant: None,
-            },
-        );
-    }
-
-    symbols
-}
-
 fn assignment_entry(
     lhs: &str,
     lhs_target: &Option<ravel_ast::TargetRef>,
     rhs: &str,
     rhs_expr: &Option<ravel_ast::Expr>,
-    symbols: &HashMap<String, TypedSymbol>,
+    symbols: &ravel_ir::TypedScope,
 ) -> serde_json::Value {
     let lhs_type = lhs_target
         .as_ref()
-        .and_then(|target| symbols.get(&target.label()))
-        .or_else(|| symbols.get(lhs))
-        .map(|symbol| symbol.ty.clone());
+        .and_then(|target| symbols.type_of_label(&target.label()))
+        .or_else(|| symbols.type_of_label(lhs))
+        .cloned();
     let rhs_type = rhs_expr
         .as_ref()
-        .and_then(|expr| infer_expr_type(expr, symbols));
+        .and_then(|expr| symbols.infer_expr_type(expr));
     let mut entry = serde_json::json!({
         "lhs": lhs,
         "rhs": rhs,
@@ -430,44 +326,27 @@ fn assignment_entry(
         "rhs_expr": typed_expr_json(rhs_expr, symbols),
         "lhs_type": type_label_opt(lhs_type.as_ref()),
         "rhs_type": type_label_opt(rhs_type.as_ref()),
-        "assignment_policy": assignment_policy(lhs_type.as_ref(), rhs_type.as_ref(), rhs_expr),
+        "assignment_policy": ravel_ir::assignment_policy(
+            lhs_type.as_ref(),
+            rhs_type.as_ref(),
+            rhs_expr.as_ref(),
+        ),
     });
     if let Some(ref t) = lhs_target {
-        entry["lhs_expr_kind"] = serde_json::json!(target_kind_name(t));
+        entry["lhs_expr_kind"] = serde_json::json!(ravel_ir::target_kind(t));
     }
     entry
 }
 
 fn expr_kind_name(expr: &Option<ravel_ast::Expr>) -> String {
     expr.as_ref()
-        .map(|expr| expr_kind(expr).to_string())
+        .map(|expr| ravel_ir::expr_kind(expr).to_string())
         .unwrap_or_else(|| "Raw".to_string())
-}
-
-fn expr_kind(expr: &ravel_ast::Expr) -> &'static str {
-    match expr {
-        ravel_ast::Expr::Ident(_) => "Ident",
-        ravel_ast::Expr::IntLiteral(_) => "IntLiteral",
-        ravel_ast::Expr::BoolLiteral(_) => "BoolLiteral",
-        ravel_ast::Expr::Unary { .. } => "Unary",
-        ravel_ast::Expr::Binary { .. } => "Binary",
-        ravel_ast::Expr::Ternary { .. } => "Ternary",
-        ravel_ast::Expr::FieldAccess { .. } => "FieldAccess",
-        ravel_ast::Expr::MethodCall { .. } => "MethodCall",
-        ravel_ast::Expr::Call { .. } => "Call",
-    }
-}
-
-fn target_kind_name(target: &ravel_ast::TargetRef) -> &'static str {
-    match target {
-        ravel_ast::TargetRef::Ident(_) => "Ident",
-        ravel_ast::TargetRef::FieldAccess { .. } => "FieldAccess",
-    }
 }
 
 fn typed_expr_json(
     expr: &Option<ravel_ast::Expr>,
-    symbols: &HashMap<String, TypedSymbol>,
+    symbols: &ravel_ir::TypedScope,
 ) -> serde_json::Value {
     let Some(expr) = expr else {
         return serde_json::json!({
@@ -478,256 +357,26 @@ fn typed_expr_json(
             "constant": null,
         });
     };
-    let ty = infer_expr_type(expr, symbols);
+    let ty = symbols.infer_expr_type(expr);
     serde_json::json!({
-        "kind": expr_kind(expr),
+        "kind": ravel_ir::expr_kind(expr),
         "type": type_label_opt(ty.as_ref()),
-        "width": ty.as_ref().and_then(type_width),
-        "signedness": ty.as_ref().map(type_signedness).unwrap_or("unknown"),
-        "constant": infer_expr_constant(expr, symbols),
+        "width": ty.as_ref().and_then(ravel_ir::type_width),
+        "signedness": ty.as_ref().map(ravel_ir::type_signedness).unwrap_or("unknown"),
+        "constant": symbols.infer_expr_constant(expr),
     })
-}
-
-fn infer_expr_type(
-    expr: &ravel_ast::Expr,
-    symbols: &HashMap<String, TypedSymbol>,
-) -> Option<ravel_ast::Type> {
-    match expr {
-        ravel_ast::Expr::Ident(name) => symbols.get(name).map(|symbol| symbol.ty.clone()),
-        ravel_ast::Expr::IntLiteral(value) => Some(ravel_ast::Type::UInt(int_literal_width(value))),
-        ravel_ast::Expr::BoolLiteral(_) => Some(ravel_ast::Type::Bool),
-        ravel_ast::Expr::Unary { op, .. } => match op {
-            ravel_ast::UnaryOp::Not => Some(ravel_ast::Type::Bool),
-        },
-        ravel_ast::Expr::Binary { op, lhs, rhs } => match op {
-            ravel_ast::BinaryOp::Add | ravel_ast::BinaryOp::Sub => {
-                infer_numeric_binary_type(lhs, rhs, symbols)
-            }
-            ravel_ast::BinaryOp::Eq
-            | ravel_ast::BinaryOp::NotEq
-            | ravel_ast::BinaryOp::Lt
-            | ravel_ast::BinaryOp::Le
-            | ravel_ast::BinaryOp::Gt
-            | ravel_ast::BinaryOp::Ge => Some(ravel_ast::Type::Bit),
-            ravel_ast::BinaryOp::And | ravel_ast::BinaryOp::Or => Some(ravel_ast::Type::Bool),
-        },
-        ravel_ast::Expr::Ternary {
-            when_true,
-            when_false,
-            ..
-        } => infer_branch_type(when_true, when_false, symbols),
-        ravel_ast::Expr::FieldAccess { .. } => {
-            expr_path(expr).and_then(|path| symbols.get(&path).map(|symbol| symbol.ty.clone()))
-        }
-        ravel_ast::Expr::MethodCall { .. } => None,
-        ravel_ast::Expr::Call { callee, args } => infer_call_type(callee, args, symbols),
-    }
-}
-
-fn infer_numeric_binary_type(
-    lhs: &ravel_ast::Expr,
-    rhs: &ravel_ast::Expr,
-    symbols: &HashMap<String, TypedSymbol>,
-) -> Option<ravel_ast::Type> {
-    let lhs_ty = infer_expr_type(lhs, symbols)?;
-    let rhs_ty = infer_expr_type(rhs, symbols)?;
-    if lhs_ty == rhs_ty {
-        return Some(lhs_ty);
-    }
-    if let Some(merged) = merge_integer_types(&lhs_ty, &rhs_ty) {
-        return Some(merged);
-    }
-    if matches!(lhs, ravel_ast::Expr::IntLiteral(_)) && is_integer_type(&rhs_ty) {
-        return Some(rhs_ty);
-    }
-    if matches!(rhs, ravel_ast::Expr::IntLiteral(_)) && is_integer_type(&lhs_ty) {
-        return Some(lhs_ty);
-    }
-    None
-}
-
-fn infer_branch_type(
-    when_true: &ravel_ast::Expr,
-    when_false: &ravel_ast::Expr,
-    symbols: &HashMap<String, TypedSymbol>,
-) -> Option<ravel_ast::Type> {
-    let true_ty = infer_expr_type(when_true, symbols)?;
-    let false_ty = infer_expr_type(when_false, symbols)?;
-    if true_ty == false_ty {
-        return Some(true_ty);
-    }
-    if let Some(merged) = merge_integer_types(&true_ty, &false_ty) {
-        return Some(merged);
-    }
-    if matches!(when_true, ravel_ast::Expr::IntLiteral(_)) && is_integer_type(&false_ty) {
-        return Some(false_ty);
-    }
-    if matches!(when_false, ravel_ast::Expr::IntLiteral(_)) && is_integer_type(&true_ty) {
-        return Some(true_ty);
-    }
-    None
-}
-
-fn infer_call_type(
-    callee: &str,
-    args: &[ravel_ast::Expr],
-    symbols: &HashMap<String, TypedSymbol>,
-) -> Option<ravel_ast::Type> {
-    let width = match args {
-        [_, ravel_ast::Expr::IntLiteral(width)] => width.parse::<u32>().ok()?,
-        _ => return None,
-    };
-    match callee {
-        "zext" => Some(ravel_ast::Type::UInt(width)),
-        "sext" => Some(ravel_ast::Type::Int(width)),
-        "trunc" => {
-            let source_ty = infer_expr_type(args.first()?, symbols)?;
-            match source_ty {
-                ravel_ast::Type::Int(_) => Some(ravel_ast::Type::Int(width)),
-                ravel_ast::Type::UInt(_) | ravel_ast::Type::Bit => {
-                    Some(ravel_ast::Type::UInt(width))
-                }
-                _ => None,
-            }
-        }
-        _ => None,
-    }
-}
-
-fn infer_expr_constant(
-    expr: &ravel_ast::Expr,
-    symbols: &HashMap<String, TypedSymbol>,
-) -> Option<String> {
-    match expr {
-        ravel_ast::Expr::Ident(name) => {
-            symbols.get(name).and_then(|symbol| symbol.constant.clone())
-        }
-        ravel_ast::Expr::IntLiteral(value) => Some(value.clone()),
-        ravel_ast::Expr::BoolLiteral(value) => Some(value.to_string()),
-        _ => None,
-    }
-}
-
-fn expr_path(expr: &ravel_ast::Expr) -> Option<String> {
-    match expr {
-        ravel_ast::Expr::Ident(name) => Some(name.clone()),
-        ravel_ast::Expr::FieldAccess { base, field } => {
-            Some(format!("{}.{field}", expr_path(base)?))
-        }
-        _ => None,
-    }
 }
 
 fn type_label_opt(ty: Option<&ravel_ast::Type>) -> serde_json::Value {
     match ty {
-        Some(ty) => serde_json::json!(type_label(ty)),
+        Some(ty) => serde_json::json!(ravel_ir::type_label(ty)),
         None => serde_json::Value::Null,
-    }
-}
-
-fn type_label(ty: &ravel_ast::Type) -> String {
-    match ty {
-        ravel_ast::Type::Bit => "bit".to_string(),
-        ravel_ast::Type::Bool => "bool".to_string(),
-        ravel_ast::Type::Clock => "clock".to_string(),
-        ravel_ast::Type::Reset => "reset".to_string(),
-        ravel_ast::Type::UInt(width) => format!("u{width}"),
-        ravel_ast::Type::Int(width) => format!("i{width}"),
-        ravel_ast::Type::Custom(name) => name.clone(),
-        ravel_ast::Type::Raw(raw) => raw.clone(),
-    }
-}
-
-fn type_width(ty: &ravel_ast::Type) -> Option<u32> {
-    match ty {
-        ravel_ast::Type::Bit
-        | ravel_ast::Type::Bool
-        | ravel_ast::Type::Clock
-        | ravel_ast::Type::Reset => Some(1),
-        ravel_ast::Type::UInt(width) | ravel_ast::Type::Int(width) => Some(*width),
-        ravel_ast::Type::Custom(_) | ravel_ast::Type::Raw(_) => None,
-    }
-}
-
-fn type_signedness(ty: &ravel_ast::Type) -> &'static str {
-    match ty {
-        ravel_ast::Type::Int(_) => "signed",
-        ravel_ast::Type::UInt(_) | ravel_ast::Type::Bit => "unsigned",
-        ravel_ast::Type::Bool | ravel_ast::Type::Clock | ravel_ast::Type::Reset => "none",
-        ravel_ast::Type::Custom(_) | ravel_ast::Type::Raw(_) => "unknown",
-    }
-}
-
-fn int_literal_width(value: &str) -> u32 {
-    let Ok(parsed) = value.parse::<u128>() else {
-        return 0;
-    };
-    if parsed == 0 {
-        1
-    } else {
-        128 - parsed.leading_zeros()
-    }
-}
-
-fn is_integer_type(ty: &ravel_ast::Type) -> bool {
-    matches!(
-        ty,
-        ravel_ast::Type::Bit | ravel_ast::Type::UInt(_) | ravel_ast::Type::Int(_)
-    )
-}
-
-fn integer_width(ty: &ravel_ast::Type) -> Option<u32> {
-    match ty {
-        ravel_ast::Type::Bit => Some(1),
-        ravel_ast::Type::UInt(width) | ravel_ast::Type::Int(width) => Some(*width),
-        _ => None,
-    }
-}
-
-fn merge_integer_types(lhs: &ravel_ast::Type, rhs: &ravel_ast::Type) -> Option<ravel_ast::Type> {
-    match (lhs, rhs) {
-        (ravel_ast::Type::Int(_), ravel_ast::Type::Int(_)) => Some(ravel_ast::Type::Int(
-            integer_width(lhs)?.max(integer_width(rhs)?),
-        )),
-        (
-            ravel_ast::Type::Bit | ravel_ast::Type::UInt(_),
-            ravel_ast::Type::Bit | ravel_ast::Type::UInt(_),
-        ) => Some(ravel_ast::Type::UInt(
-            integer_width(lhs)?.max(integer_width(rhs)?),
-        )),
-        _ => None,
-    }
-}
-
-fn assignment_compatible(lhs: &ravel_ast::Type, rhs: &ravel_ast::Type) -> bool {
-    lhs == rhs
-        || matches!(
-            (lhs, rhs),
-            (ravel_ast::Type::Bit, ravel_ast::Type::UInt(1))
-                | (ravel_ast::Type::UInt(1), ravel_ast::Type::Bit)
-        )
-}
-
-fn assignment_policy(
-    lhs_ty: Option<&ravel_ast::Type>,
-    rhs_ty: Option<&ravel_ast::Type>,
-    rhs_expr: &Option<ravel_ast::Expr>,
-) -> &'static str {
-    match (lhs_ty, rhs_ty, rhs_expr) {
-        (Some(lhs), Some(rhs), _) if assignment_compatible(lhs, rhs) => "exact",
-        (Some(lhs), Some(rhs), Some(ravel_ast::Expr::IntLiteral(_)))
-            if is_integer_type(lhs) && is_integer_type(rhs) =>
-        {
-            "contextual_literal"
-        }
-        (Some(_), Some(_), _) => "checker_validated",
-        _ => "unknown",
     }
 }
 
 fn collect_when_typed(
     w: &ravel_ast::SeqWhen,
-    symbols: &HashMap<String, TypedSymbol>,
+    symbols: &ravel_ir::TypedScope,
     assignments: &mut Vec<serde_json::Value>,
     memory_writes: &mut Vec<serde_json::Value>,
     memory_reads: &mut Vec<serde_json::Value>,
@@ -792,7 +441,7 @@ fn collect_when_typed(
 
 fn collect_match_typed(
     m: &ravel_ast::SeqMatch,
-    symbols: &HashMap<String, TypedSymbol>,
+    symbols: &ravel_ir::TypedScope,
     assignments: &mut Vec<serde_json::Value>,
     memory_writes: &mut Vec<serde_json::Value>,
     memory_reads: &mut Vec<serde_json::Value>,
@@ -835,7 +484,7 @@ fn collect_match_typed(
 
 fn memory_write_entry(
     mw: &ravel_ast::MemoryWrite,
-    symbols: &HashMap<String, TypedSymbol>,
+    symbols: &ravel_ir::TypedScope,
 ) -> serde_json::Value {
     let mut entry = serde_json::json!({
         "mem": mw.memory,
@@ -856,7 +505,7 @@ fn memory_write_entry(
 
 fn memory_read_entry(
     mr: &ravel_ast::MemoryRead,
-    symbols: &HashMap<String, TypedSymbol>,
+    symbols: &ravel_ir::TypedScope,
 ) -> serde_json::Value {
     serde_json::json!({
         "mem": mr.memory,
@@ -864,8 +513,6 @@ fn memory_read_entry(
         "addr_expr_kind": expr_kind_name(&mr.addr_expr),
         "addr_expr": typed_expr_json(&mr.addr_expr, symbols),
         "target_reg": mr.target_reg,
-        "target_type": symbols
-            .get(&mr.target_reg)
-            .map(|symbol| type_label(&symbol.ty)),
+        "target_type": symbols.type_of_label(&mr.target_reg).map(ravel_ir::type_label),
     })
 }

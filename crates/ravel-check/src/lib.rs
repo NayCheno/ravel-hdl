@@ -86,6 +86,7 @@ pub fn check_module(module: &Module) -> Vec<Diagnostic> {
         params: HashMap::new(),
         memories: HashMap::new(),
         enum_types: HashMap::new(),
+        typed: ravel_ir::TypedScope::from_module(module),
         diagnostics: Vec::new(),
     };
     cx.collect_symbols(module);
@@ -108,6 +109,7 @@ struct Checker {
     params: HashMap<String, String>,
     memories: HashMap<String, MemoryInfo>,
     enum_types: HashMap<String, EnumInfo>,
+    typed: ravel_ir::TypedScope,
     diagnostics: Vec<Diagnostic>,
 }
 
@@ -1932,10 +1934,13 @@ impl Checker {
     }
 
     fn check_identifier_assignment_compatibility(&mut self, lhs: &str, rhs: &str, span: &Span) {
-        let Some(target_ty) = self.symbols.get(lhs).map(|symbol| symbol.ty.clone()) else {
+        if !self.symbols.contains_key(lhs) || !self.symbols.contains_key(rhs) {
+            return;
+        }
+        let Some(target_ty) = self.typed.type_of_label(lhs).cloned() else {
             return;
         };
-        let Some(source_ty) = self.symbols.get(rhs).map(|symbol| symbol.ty.clone()) else {
+        let Some(source_ty) = self.typed.type_of_label(rhs).cloned() else {
             return;
         };
         let Some(compatible) = assignment_compatible(&target_ty, &source_ty) else {
@@ -1963,7 +1968,7 @@ impl Checker {
         expr: &Expr,
         span: &Span,
     ) {
-        let Some(target_ty) = self.symbols.get(lhs).map(|symbol| symbol.ty.clone()) else {
+        let Some(target_ty) = self.typed.type_of_label(lhs).cloned() else {
             return;
         };
         let Some(source_ty) = self.infer_expr_type(expr, span) else {
@@ -1990,10 +1995,15 @@ impl Checker {
 
     fn infer_expr_type(&mut self, expr: &Expr, span: &Span) -> Option<Type> {
         match expr {
-            Expr::Ident(name) => self.symbols.get(name).and_then(|symbol| {
-                (!matches!(symbol.kind, SymbolKind::Memory)).then(|| symbol.ty.clone())
-            }),
-            Expr::BoolLiteral(_) => Some(Type::Bool),
+            Expr::Ident(name) => {
+                let symbol = self.symbols.get(name)?;
+                if matches!(symbol.kind, SymbolKind::Memory) {
+                    None
+                } else {
+                    self.typed.type_of_label(name).cloned()
+                }
+            }
+            Expr::BoolLiteral(_) => self.typed.infer_expr_type(expr),
             Expr::FieldAccess { base, field } => self.infer_field_access_type(base, field),
             Expr::Call { callee, args } if is_width_helper(callee) => {
                 self.infer_width_helper_type(callee, args, span)
@@ -2011,10 +2021,7 @@ impl Checker {
 
     fn infer_field_access_type(&self, base: &Expr, field: &str) -> Option<Type> {
         let label = field_access_label(base, field);
-        if self.is_declared_ready_valid_fire_field(&label) {
-            return Some(Type::Bit);
-        }
-        self.symbols.get(&label).map(|symbol| symbol.ty.clone())
+        self.typed.type_of_label(&label).cloned()
     }
 
     fn infer_unary_expr_type(&mut self, op: UnaryOp, expr: &Expr, span: &Span) -> Option<Type> {

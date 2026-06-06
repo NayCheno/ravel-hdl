@@ -1,4 +1,4 @@
-use ravel_ast::{Direction, Module, Port, StreamPort, Type};
+use ravel_ast::{BinaryOp, Direction, Expr, Module, Port, StreamPort, TargetRef, Type, UnaryOp};
 use ravel_span::Span;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -405,6 +405,357 @@ pub fn flatten_module(mut module: Module) -> Module {
     module
 }
 
+// ── Typed expression analysis ──────────────────────────────────────────────
+
+/// One symbol visible to typed expression analysis.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TypedSymbol {
+    pub ty: Type,
+    pub constant: Option<String>,
+}
+
+/// Pure typed-expression facts derived from a parsed module.
+///
+/// This is deliberately diagnostic-free. The checker wraps these facts with
+/// policy-specific diagnostics; CLI summary generation can reuse the same facts
+/// without depending on checker internals.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct TypedScope {
+    symbols: BTreeMap<String, TypedSymbol>,
+}
+
+impl TypedScope {
+    pub fn new() -> Self {
+        Self {
+            symbols: BTreeMap::new(),
+        }
+    }
+
+    pub fn from_module(module: &Module) -> Self {
+        let mut scope = Self::new();
+
+        for param in &module.params {
+            scope.insert(
+                param.name.clone(),
+                TypedSymbol {
+                    ty: param.ty.clone(),
+                    constant: param
+                        .const_value
+                        .map(|value| value.to_string())
+                        .or_else(|| Some(param.value.clone())),
+                },
+            );
+        }
+        for port in &module.ports {
+            scope.insert(
+                port.name.clone(),
+                TypedSymbol {
+                    ty: port.ty.clone(),
+                    constant: None,
+                },
+            );
+        }
+        for stream in &module.streams {
+            scope.insert(
+                format!("{}.valid", stream.name),
+                TypedSymbol {
+                    ty: Type::Bit,
+                    constant: None,
+                },
+            );
+            scope.insert(
+                format!("{}.ready", stream.name),
+                TypedSymbol {
+                    ty: Type::Bit,
+                    constant: None,
+                },
+            );
+            scope.insert(
+                format!("{}.fire", stream.name),
+                TypedSymbol {
+                    ty: Type::Bit,
+                    constant: None,
+                },
+            );
+            scope.insert(
+                format!("{}.data", stream.name),
+                TypedSymbol {
+                    ty: stream.payload_ty.clone(),
+                    constant: None,
+                },
+            );
+        }
+        for enum_decl in &module.enums {
+            let ty = Type::Custom(enum_decl.name.clone());
+            for variant in &enum_decl.variants {
+                scope.insert(
+                    variant.name.clone(),
+                    TypedSymbol {
+                        ty: ty.clone(),
+                        constant: Some(variant.name.clone()),
+                    },
+                );
+            }
+        }
+        for reg in &module.regs {
+            scope.insert(
+                reg.name.clone(),
+                TypedSymbol {
+                    ty: reg.ty.clone(),
+                    constant: None,
+                },
+            );
+        }
+        for wire in &module.wires {
+            scope.insert(
+                wire.name.clone(),
+                TypedSymbol {
+                    ty: wire.ty.clone(),
+                    constant: None,
+                },
+            );
+        }
+        for memory in &module.memories {
+            scope.insert(
+                memory.name.clone(),
+                TypedSymbol {
+                    ty: memory.elem_ty.clone(),
+                    constant: None,
+                },
+            );
+        }
+
+        scope
+    }
+
+    pub fn insert(&mut self, name: String, symbol: TypedSymbol) {
+        self.symbols.insert(name, symbol);
+    }
+
+    pub fn symbol(&self, label: &str) -> Option<&TypedSymbol> {
+        self.symbols.get(label)
+    }
+
+    pub fn type_of_label(&self, label: &str) -> Option<&Type> {
+        self.symbol(label).map(|symbol| &symbol.ty)
+    }
+
+    pub fn infer_expr_type(&self, expr: &Expr) -> Option<Type> {
+        match expr {
+            Expr::Ident(name) => self.type_of_label(name).cloned(),
+            Expr::IntLiteral(value) => Some(Type::UInt(int_literal_width(value))),
+            Expr::BoolLiteral(_) => Some(Type::Bool),
+            Expr::Unary { op, .. } => match op {
+                UnaryOp::Not => Some(Type::Bool),
+            },
+            Expr::Binary { op, lhs, rhs } => match op {
+                BinaryOp::Add | BinaryOp::Sub => self.infer_numeric_binary_type(lhs, rhs),
+                BinaryOp::Eq
+                | BinaryOp::NotEq
+                | BinaryOp::Lt
+                | BinaryOp::Le
+                | BinaryOp::Gt
+                | BinaryOp::Ge => Some(Type::Bit),
+                BinaryOp::And | BinaryOp::Or => Some(Type::Bool),
+            },
+            Expr::Ternary {
+                when_true,
+                when_false,
+                ..
+            } => self.infer_branch_type(when_true, when_false),
+            Expr::FieldAccess { .. } => {
+                expr_path(expr).and_then(|path| self.type_of_label(&path).cloned())
+            }
+            Expr::MethodCall { .. } => None,
+            Expr::Call { callee, args } => self.infer_call_type(callee, args),
+        }
+    }
+
+    pub fn infer_expr_constant(&self, expr: &Expr) -> Option<String> {
+        match expr {
+            Expr::Ident(name) => self.symbol(name).and_then(|symbol| symbol.constant.clone()),
+            Expr::IntLiteral(value) => Some(value.clone()),
+            Expr::BoolLiteral(value) => Some(value.to_string()),
+            _ => None,
+        }
+    }
+
+    fn infer_numeric_binary_type(&self, lhs: &Expr, rhs: &Expr) -> Option<Type> {
+        let lhs_ty = self.infer_expr_type(lhs)?;
+        let rhs_ty = self.infer_expr_type(rhs)?;
+        if lhs_ty == rhs_ty {
+            return Some(lhs_ty);
+        }
+        if let Some(merged) = merge_integer_types(&lhs_ty, &rhs_ty) {
+            return Some(merged);
+        }
+        if matches!(lhs, Expr::IntLiteral(_)) && is_integer_type(&rhs_ty) {
+            return Some(rhs_ty);
+        }
+        if matches!(rhs, Expr::IntLiteral(_)) && is_integer_type(&lhs_ty) {
+            return Some(lhs_ty);
+        }
+        None
+    }
+
+    fn infer_branch_type(&self, when_true: &Expr, when_false: &Expr) -> Option<Type> {
+        let true_ty = self.infer_expr_type(when_true)?;
+        let false_ty = self.infer_expr_type(when_false)?;
+        if true_ty == false_ty {
+            return Some(true_ty);
+        }
+        if let Some(merged) = merge_integer_types(&true_ty, &false_ty) {
+            return Some(merged);
+        }
+        if matches!(when_true, Expr::IntLiteral(_)) && is_integer_type(&false_ty) {
+            return Some(false_ty);
+        }
+        if matches!(when_false, Expr::IntLiteral(_)) && is_integer_type(&true_ty) {
+            return Some(true_ty);
+        }
+        None
+    }
+
+    fn infer_call_type(&self, callee: &str, args: &[Expr]) -> Option<Type> {
+        let width = match args {
+            [_, Expr::IntLiteral(width)] => width.parse::<u32>().ok()?,
+            _ => return None,
+        };
+        match callee {
+            "zext" => Some(Type::UInt(width)),
+            "sext" => Some(Type::Int(width)),
+            "trunc" => {
+                let source_ty = self.infer_expr_type(args.first()?)?;
+                match source_ty {
+                    Type::Int(_) => Some(Type::Int(width)),
+                    Type::UInt(_) | Type::Bit => Some(Type::UInt(width)),
+                    _ => None,
+                }
+            }
+            _ => None,
+        }
+    }
+}
+
+pub fn expr_kind(expr: &Expr) -> &'static str {
+    match expr {
+        Expr::Ident(_) => "Ident",
+        Expr::IntLiteral(_) => "IntLiteral",
+        Expr::BoolLiteral(_) => "BoolLiteral",
+        Expr::Unary { .. } => "Unary",
+        Expr::Binary { .. } => "Binary",
+        Expr::Ternary { .. } => "Ternary",
+        Expr::FieldAccess { .. } => "FieldAccess",
+        Expr::MethodCall { .. } => "MethodCall",
+        Expr::Call { .. } => "Call",
+    }
+}
+
+pub fn target_kind(target: &TargetRef) -> &'static str {
+    match target {
+        TargetRef::Ident(_) => "Ident",
+        TargetRef::FieldAccess { .. } => "FieldAccess",
+    }
+}
+
+pub fn expr_path(expr: &Expr) -> Option<String> {
+    match expr {
+        Expr::Ident(name) => Some(name.clone()),
+        Expr::FieldAccess { base, field } => Some(format!("{}.{field}", expr_path(base)?)),
+        _ => None,
+    }
+}
+
+pub fn type_label(ty: &Type) -> String {
+    match ty {
+        Type::Bit => "bit".to_string(),
+        Type::Bool => "bool".to_string(),
+        Type::Clock => "clock".to_string(),
+        Type::Reset => "reset".to_string(),
+        Type::UInt(width) => format!("u{width}"),
+        Type::Int(width) => format!("i{width}"),
+        Type::Custom(name) => name.clone(),
+        Type::Raw(raw) => raw.clone(),
+    }
+}
+
+pub fn type_width(ty: &Type) -> Option<u32> {
+    match ty {
+        Type::Bit | Type::Bool | Type::Clock | Type::Reset => Some(1),
+        Type::UInt(width) | Type::Int(width) => Some(*width),
+        Type::Custom(_) | Type::Raw(_) => None,
+    }
+}
+
+pub fn type_signedness(ty: &Type) -> &'static str {
+    match ty {
+        Type::Int(_) => "signed",
+        Type::UInt(_) | Type::Bit => "unsigned",
+        Type::Bool | Type::Clock | Type::Reset => "none",
+        Type::Custom(_) | Type::Raw(_) => "unknown",
+    }
+}
+
+pub fn int_literal_width(value: &str) -> u32 {
+    let Ok(parsed) = value.parse::<u128>() else {
+        return 0;
+    };
+    if parsed == 0 {
+        1
+    } else {
+        128 - parsed.leading_zeros()
+    }
+}
+
+pub fn is_integer_type(ty: &Type) -> bool {
+    matches!(ty, Type::Bit | Type::UInt(_) | Type::Int(_))
+}
+
+pub fn integer_width(ty: &Type) -> Option<u32> {
+    match ty {
+        Type::Bit => Some(1),
+        Type::UInt(width) | Type::Int(width) => Some(*width),
+        _ => None,
+    }
+}
+
+pub fn merge_integer_types(lhs: &Type, rhs: &Type) -> Option<Type> {
+    match (lhs, rhs) {
+        (Type::Int(_), Type::Int(_)) => {
+            Some(Type::Int(integer_width(lhs)?.max(integer_width(rhs)?)))
+        }
+        (Type::Bit | Type::UInt(_), Type::Bit | Type::UInt(_)) => {
+            Some(Type::UInt(integer_width(lhs)?.max(integer_width(rhs)?)))
+        }
+        _ => None,
+    }
+}
+
+pub fn assignment_compatible(lhs: &Type, rhs: &Type) -> bool {
+    lhs == rhs
+        || matches!(
+            (lhs, rhs),
+            (Type::Bit, Type::UInt(1)) | (Type::UInt(1), Type::Bit)
+        )
+}
+
+pub fn assignment_policy(
+    lhs_ty: Option<&Type>,
+    rhs_ty: Option<&Type>,
+    rhs_expr: Option<&Expr>,
+) -> &'static str {
+    match (lhs_ty, rhs_ty, rhs_expr) {
+        (Some(lhs), Some(rhs), _) if assignment_compatible(lhs, rhs) => "exact",
+        (Some(lhs), Some(rhs), Some(Expr::IntLiteral(_)))
+            if is_integer_type(lhs) && is_integer_type(rhs) =>
+        {
+            "contextual_literal"
+        }
+        (Some(_), Some(_), _) => "checker_validated",
+        _ => "unknown",
+    }
+}
+
 // ── Tests ──────────────────────────────────────────────────────────────────
 
 #[cfg(test)]
@@ -633,5 +984,81 @@ mod tests {
         let json = serde_json::to_string(&map).unwrap();
         let back: TraceMap = serde_json::from_str(&json).unwrap();
         assert_eq!(back.entries.len(), 1);
+    }
+
+    #[test]
+    fn typed_scope_collects_stream_fields_params_and_enum_variants() {
+        let mut module = Module::new("Typed", mk_span());
+        module.params.push(ravel_ast::ParamDecl {
+            name: "DEPTH".into(),
+            ty: Type::UInt(32),
+            value: "4".into(),
+            value_expr: None,
+            const_value: Some(4),
+            span: mk_span(),
+        });
+        module.streams.push(StreamPort {
+            name: "in".into(),
+            direction: Direction::Input,
+            payload_ty: Type::UInt(8),
+            span: mk_span(),
+        });
+        module.enums.push(ravel_ast::EnumDecl {
+            name: "State".into(),
+            variants: vec![ravel_ast::EnumVariant {
+                name: "Idle".into(),
+                span: mk_span(),
+            }],
+            span: mk_span(),
+        });
+
+        let scope = TypedScope::from_module(&module);
+
+        assert_eq!(scope.type_of_label("DEPTH"), Some(&Type::UInt(32)));
+        assert_eq!(scope.type_of_label("in.fire"), Some(&Type::Bit));
+        assert_eq!(scope.type_of_label("in.data"), Some(&Type::UInt(8)));
+        assert_eq!(
+            scope.type_of_label("Idle"),
+            Some(&Type::Custom("State".into()))
+        );
+        assert_eq!(
+            scope.infer_expr_constant(&Expr::Ident("DEPTH".into())),
+            Some("4".into())
+        );
+    }
+
+    #[test]
+    fn typed_scope_infers_expression_metadata() {
+        let mut module = Module::new("TypedExpr", mk_span());
+        module.ports.push(Port {
+            name: "a".into(),
+            direction: Direction::Input,
+            ty: Type::UInt(8),
+            span: mk_span(),
+        });
+        module.ports.push(Port {
+            name: "b".into(),
+            direction: Direction::Input,
+            ty: Type::UInt(8),
+            span: mk_span(),
+        });
+        let scope = TypedScope::from_module(&module);
+        let expr = Expr::Binary {
+            op: BinaryOp::Add,
+            lhs: Box::new(Expr::Call {
+                callee: "zext".into(),
+                args: vec![Expr::Ident("a".into()), Expr::IntLiteral("9".into())],
+            }),
+            rhs: Box::new(Expr::Call {
+                callee: "zext".into(),
+                args: vec![Expr::Ident("b".into()), Expr::IntLiteral("9".into())],
+            }),
+        };
+
+        assert_eq!(scope.infer_expr_type(&expr), Some(Type::UInt(9)));
+        assert_eq!(type_label(&Type::UInt(9)), "u9");
+        assert_eq!(type_width(&Type::UInt(9)), Some(9));
+        assert_eq!(type_signedness(&Type::UInt(9)), "unsigned");
+        assert_eq!(expr_kind(&expr), "Binary");
     }
 }

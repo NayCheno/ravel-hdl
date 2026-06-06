@@ -169,6 +169,7 @@ version = "0.1.0"
 dependencies = [
  "ravel-ast",
  "ravel-diagnostics",
+ "ravel-ir",
  "ravel-parser",
  "ravel-span",
 ]
