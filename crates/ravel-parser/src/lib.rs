@@ -374,6 +374,60 @@ pub fn parse_block_tree(src: &str, file: &str) -> Result<BlockTree, BlockParseEr
     })
 }
 
+/// Parse the first `module Name {` header with the Parser v1 chumsky path.
+///
+/// This is a deliberately narrow rollout hook: it proves the parser-combinator
+/// dependency is wired and keeps legacy module AST parsing as the compatibility
+/// path until block/expression parity is complete.
+pub fn parse_module_header_v1(src: &str) -> Result<String, Vec<String>> {
+    use chumsky::prelude::*;
+
+    type Extra<'src> = chumsky::extra::Err<chumsky::error::Rich<'src, char>>;
+
+    let whitespace = any::<_, Extra<'_>>()
+        .filter(|c: &char| c.is_ascii_whitespace())
+        .ignored();
+    let line_comment = just("//")
+        .then_ignore(
+            any::<_, Extra<'_>>()
+                .filter(|c: &char| *c != '\n')
+                .repeated(),
+        )
+        .ignored();
+    let leading_trivia = choice((whitespace, line_comment)).repeated().ignored();
+    let required_ws = any::<_, Extra<'_>>()
+        .filter(|c: &char| c.is_ascii_whitespace())
+        .repeated()
+        .at_least(1)
+        .ignored();
+    let optional_ws = any::<_, Extra<'_>>()
+        .filter(|c: &char| c.is_ascii_whitespace())
+        .repeated()
+        .ignored();
+    let ident_start = any::<_, Extra<'_>>().filter(|c: &char| c.is_ascii_alphabetic() || *c == '_');
+    let ident_rest = any::<_, Extra<'_>>()
+        .filter(|c: &char| c.is_ascii_alphanumeric() || *c == '_')
+        .repeated()
+        .collect::<String>();
+    let ident = ident_start.then(ident_rest).map(|(first, rest)| {
+        let mut name = String::new();
+        name.push(first);
+        name.push_str(&rest);
+        name
+    });
+
+    leading_trivia
+        .ignore_then(just("module"))
+        .then_ignore(required_ws)
+        .ignore_then(ident)
+        .then_ignore(optional_ws)
+        .then_ignore(just('{'))
+        .then_ignore(any::<_, Extra<'_>>().repeated())
+        .parse(src)
+        .into_result()
+        .map_err(|errors| errors.into_iter().map(|error| error.to_string()).collect())
+}
+
 struct BlockParser {
     tokens: Vec<Token>,
     pos: usize,
@@ -2939,6 +2993,33 @@ seq on rising(clk) reset rst {
                 line: 2,
                 column: 3,
             }
+        );
+    }
+
+    #[test]
+    fn chumsky_module_header_parser_accepts_ravel_identifier() {
+        let name = parse_module_header_v1("module Stage_12 {\n  input x: u8;\n}\n")
+            .expect("module header should parse");
+
+        assert_eq!(name, "Stage_12");
+    }
+
+    #[test]
+    fn chumsky_module_header_parser_skips_leading_line_comments() {
+        let name = parse_module_header_v1("// design note\n\nmodule WithComment {\n}\n")
+            .expect("module header should parse after comments");
+
+        assert_eq!(name, "WithComment");
+    }
+
+    #[test]
+    fn chumsky_module_header_parser_rejects_missing_keyword_boundary() {
+        let err = parse_module_header_v1("moduleStage {")
+            .expect_err("module keyword must be followed by whitespace");
+
+        assert!(
+            !err.is_empty(),
+            "chumsky parser should report at least one error"
         );
     }
 

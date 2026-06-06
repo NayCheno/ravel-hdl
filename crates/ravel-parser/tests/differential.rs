@@ -2,7 +2,8 @@ use std::path::{Path, PathBuf};
 
 use ravel_ast::{Module, SeqBlock, SeqWhen};
 use ravel_parser::{
-    parse_block_tree, parse_module, parse_module_legacy, parse_modules, BlockItem, BlockKind,
+    parse_block_tree, parse_module, parse_module_header_v1, parse_module_legacy, parse_modules,
+    BlockItem, BlockKind,
 };
 use serde_json::Value;
 
@@ -236,6 +237,12 @@ fn parser_v1_block_tree_covers_current_gates() {
             .unwrap_or_else(|err| panic!("{path} should be readable: {err}"));
         let modules = parse_modules(&source, &path)
             .unwrap_or_else(|err| panic!("parser failed for {path}: {err}"));
+        let header_name = parse_module_header_v1(&source)
+            .unwrap_or_else(|err| panic!("parser v1 header failed for {path}: {err:?}"));
+        assert_eq!(
+            header_name, modules[0].name,
+            "parser v1 header module mismatch for {path}"
+        );
         let module_shapes: Vec<ModuleShape> = modules.iter().map(module_shape).collect();
         let tree = parse_block_tree(&source, &path)
             .unwrap_or_else(|err| panic!("parser v1 block tree failed for {path}: {err}"));

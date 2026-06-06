@@ -58,7 +58,10 @@ silently accepting it into raw strings.
 
 ## 4. Parser Technology
 
-Decision: use `chumsky` for Parser v1.
+Decision: use `chumsky` for Parser v1. The workspace dependency is pinned via
+`chumsky = { version = "1.0.0-alpha.8", default-features = false, features = ["std"] }`
+and Parser v1 currently exposes a narrow `parse_module_header_v1` rollout hook
+before replacing the public parser path.
 
 Reasons:
 
@@ -79,14 +82,17 @@ Parser v1 will be split into these internal layers:
 
 1. Lexer: produces `Token { kind, text, span }` for keywords, identifiers,
    literals, operators, delimiters, and comments/whitespace skipping.
-2. Expression parser: precedence-aware parser with spans on every expression
+2. Chumsky header parser: parses `module Name {` as the first checked Parser v1
+   combinator entrypoint and is compared against current gates in the
+   differential harness.
+3. Expression parser: precedence-aware parser with spans on every expression
    node and recovery for unexpected/trailing tokens.
-3. Block parser: module item parser plus nested block parsers for `comb`,
+4. Block parser: module item parser plus nested block parsers for `comb`,
    `seq`, `when`, `match`, and reserved syntax diagnostics.
-4. AST lowering: converts parser output to existing `ravel-ast` nodes without
+5. AST lowering: converts parser output to existing `ravel-ast` nodes without
    schema changes during the compatibility window.
-5. Diagnostic adapter: maps parser errors to stable `RVL000x` JSON codes.
-6. Review artifact: `ravel parse-tree-json <file.rvl>` emits the Parser v1
+6. Diagnostic adapter: maps parser errors to stable `RVL000x` JSON codes.
+7. Review artifact: `ravel parse-tree-json <file.rvl>` emits the Parser v1
    block tree (`ravel.parser_v1_block_tree.v1`) for differential review without
    changing the public semantic AST path.
 
@@ -107,6 +113,8 @@ The differential harness must compare Parser v1 against the legacy parser for:
 Required comparison policy:
 
 - current gates must produce equivalent AST JSON after stable normalization；
+- `parse_module_header_v1` must agree with the first public module name for
+  every current gate；
 - `parse-tree-json` must expose block kind, header tokens, statement tokens,
   spans, and nested block structure for parser-v1 review artifacts；
 - parser diagnostic code changes require a migration table in this document or

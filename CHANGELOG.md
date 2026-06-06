@@ -46,6 +46,8 @@ derived from `examples/status.json`; do not edit counts by hand without running
 - Added v2 stage metadata to deterministic repair replay and live repair
   result JSON outputs.
 - Added `ravel parse-tree-json` for Parser v1 block-tree review artifacts.
+- Added the first chumsky-backed Parser v1 module-header rollout hook and
+  current-gate differential coverage.
 
 ## v0.4 Artifact Baseline - 2026-06-05
 

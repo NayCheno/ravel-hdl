@@ -23,6 +23,6 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "1"
 clap = { version = "4", features = ["derive"] }
-# Planned future parser/diagnostic dependencies:
-chumsky = "1.0.0-alpha.7"
+# Parser v1 / diagnostic dependencies:
+chumsky = { version = "1.0.0-alpha.8", default-features = false, features = ["std"] }
 ariadne = "0.5"
