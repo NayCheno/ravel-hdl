@@ -120,7 +120,8 @@ Trace SV goldens (--trace-comments) are at:
 AST JSON golden inventory is checked against the CLI `ast-json` golden tests
 and the path list in `docs/ast_json_schema.md`. Current gate artifact coverage
 also includes status-derived `trace-json`, `sv-trace-json`, and `typed-ast-json`
-goldens; `scripts/check_current_gate_artifacts.py` verifies the inventory.
+goldens; `scripts/check_current_gate_artifacts.py` verifies the inventory and
+rejects raw/null typed expression objects in current-gate typed AST summaries.
 `tests/python/test_example_status.py` also audits those typed AST goldens so
 current-gate assignment, drive, memory, and assertion property expression
 fields cannot silently fall back to `Raw`; it also checks the typed AST

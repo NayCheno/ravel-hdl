@@ -475,6 +475,8 @@ make artifact-check     # artifact coverage check
 - Golden SV trace JSON 文件存在
 - Golden format 文件存在
 - Golden typed-ast-json 文件存在
+- Golden typed-ast-json 中 assignments、drives、conditions、memory operations、
+  match subjects 和 assertions 的 expression object 不为 raw/null fallback
 
 ### 8.4 完整发布门控
 

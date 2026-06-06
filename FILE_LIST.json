@@ -1,6 +1,6 @@
 {
   "schema": "ravel.file_list.v1",
-  "count": 701,
+  "count": 702,
   "files": [
     ".codex/skills/git-commit/SKILL.md",
     ".codex/skills/git-commit/agents/openai.yaml",
@@ -679,6 +679,7 @@
     "tests/golden/typed_ast_two_module_counter_top.json",
     "tests/python/test_analyze_results.py",
     "tests/python/test_ci_workflow.py",
+    "tests/python/test_current_gate_artifacts.py",
     "tests/python/test_diagnostics_coverage_matrix.py",
     "tests/python/test_docker_baseline.py",
     "tests/python/test_evidence_gate.py",
