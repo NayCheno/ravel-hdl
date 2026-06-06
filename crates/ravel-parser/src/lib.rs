@@ -89,6 +89,64 @@ impl Token {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BlockKind {
+    Module,
+    Enum,
+    Comb,
+    Seq,
+    When,
+    Else,
+    Match,
+    MatchArm,
+    Property,
+    Qor,
+    Pipeline,
+    Stage,
+    Tune,
+    Unknown,
+}
+
+#[derive(Clone, Debug, Error, PartialEq, Eq)]
+pub enum BlockParseError {
+    #[error(transparent)]
+    Lex(#[from] LexError),
+    #[error("unexpected `}}` at line {line}, column {column}")]
+    UnexpectedClose { line: usize, column: usize },
+    #[error("unterminated {kind:?} block starting at line {line}, column {column}")]
+    UnterminatedBlock {
+        kind: BlockKind,
+        line: usize,
+        column: usize,
+    },
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BlockTree {
+    pub items: Vec<BlockItem>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum BlockItem {
+    Block(BlockNode),
+    Statement(StatementNode),
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BlockNode {
+    pub kind: BlockKind,
+    pub name: Option<String>,
+    pub header: Vec<Token>,
+    pub items: Vec<BlockItem>,
+    pub span: Span,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct StatementNode {
+    pub tokens: Vec<Token>,
+    pub span: Span,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum ExprToken {
     Ident(String),
@@ -251,6 +309,178 @@ pub fn lex_tokens(src: &str, file: &str) -> Result<Vec<Token>, LexError> {
     Ok(tokens)
 }
 
+/// Parse tokenized source into a nested block tree for the parser-v1 path.
+///
+/// This structural parser deliberately does not build semantic AST nodes yet.
+/// It establishes block boundaries, classifications, names, and spans for the
+/// grammar-driven parser while the legacy parser remains the public module AST
+/// path.
+pub fn parse_block_tree(src: &str, file: &str) -> Result<BlockTree, BlockParseError> {
+    let tokens = lex_tokens(src, file)?;
+    let mut parser = BlockParser { tokens, pos: 0 };
+    Ok(BlockTree {
+        items: parser.parse_items(false)?,
+    })
+}
+
+struct BlockParser {
+    tokens: Vec<Token>,
+    pos: usize,
+}
+
+impl BlockParser {
+    fn parse_items(&mut self, stop_on_close: bool) -> Result<Vec<BlockItem>, BlockParseError> {
+        let mut items = Vec::new();
+        while self.pos < self.tokens.len() {
+            if self.is_delimiter_at(self.pos, '}') {
+                if stop_on_close {
+                    break;
+                }
+                let close = &self.tokens[self.pos];
+                return Err(BlockParseError::UnexpectedClose {
+                    line: close.span.line,
+                    column: close.span.column,
+                });
+            }
+
+            if let Some(open_idx) = self.find_block_open(self.pos) {
+                items.push(BlockItem::Block(self.parse_block(open_idx)?));
+            } else {
+                items.push(BlockItem::Statement(self.parse_statement()));
+            }
+        }
+        Ok(items)
+    }
+
+    fn parse_block(&mut self, open_idx: usize) -> Result<BlockNode, BlockParseError> {
+        let header_start = self.pos;
+        let header = self.tokens[header_start..open_idx].to_vec();
+        let kind = classify_block(&header);
+        let name = block_name(kind, &header);
+        let start_span = header
+            .first()
+            .expect("block headers are non-empty because open_idx is after pos")
+            .span
+            .clone();
+
+        self.pos = open_idx + 1;
+        let items = self.parse_items(true)?;
+        if self.pos >= self.tokens.len() {
+            return Err(BlockParseError::UnterminatedBlock {
+                kind,
+                line: start_span.line,
+                column: start_span.column,
+            });
+        }
+        let close = self.tokens[self.pos].clone();
+        self.pos += 1;
+
+        Ok(BlockNode {
+            kind,
+            name,
+            header,
+            items,
+            span: span_from_bounds(&start_span, close.span.end),
+        })
+    }
+
+    fn parse_statement(&mut self) -> StatementNode {
+        let start = self.pos;
+        while self.pos < self.tokens.len() {
+            if self.is_delimiter_at(self.pos, '}') {
+                break;
+            }
+            self.pos += 1;
+            if self.is_delimiter_at(self.pos - 1, ';') {
+                break;
+            }
+        }
+        let tokens = self.tokens[start..self.pos].to_vec();
+        let first = tokens
+            .first()
+            .expect("statement parser is only called when a token is available");
+        let last = tokens
+            .last()
+            .expect("statement parser is only called when a token is available");
+        StatementNode {
+            span: span_from_bounds(&first.span, last.span.end),
+            tokens,
+        }
+    }
+
+    fn find_block_open(&self, start: usize) -> Option<usize> {
+        let mut paren_depth = 0usize;
+        let mut bracket_depth = 0usize;
+        for idx in start..self.tokens.len() {
+            let token = &self.tokens[idx];
+            match token.kind {
+                TokenKind::Delimiter('(') => paren_depth += 1,
+                TokenKind::Delimiter(')') => paren_depth = paren_depth.saturating_sub(1),
+                TokenKind::Delimiter('[') => bracket_depth += 1,
+                TokenKind::Delimiter(']') => bracket_depth = bracket_depth.saturating_sub(1),
+                TokenKind::Delimiter(';') if paren_depth == 0 && bracket_depth == 0 => return None,
+                TokenKind::Delimiter('}') if paren_depth == 0 && bracket_depth == 0 => return None,
+                TokenKind::Delimiter('{') if paren_depth == 0 && bracket_depth == 0 => {
+                    return (idx > start).then_some(idx);
+                }
+                _ => {}
+            }
+        }
+        None
+    }
+
+    fn is_delimiter_at(&self, idx: usize, delimiter: char) -> bool {
+        matches!(
+            self.tokens.get(idx).map(|token| &token.kind),
+            Some(TokenKind::Delimiter(ch)) if *ch == delimiter
+        )
+    }
+}
+
+fn classify_block(header: &[Token]) -> BlockKind {
+    let Some(first) = header.first() else {
+        return BlockKind::Unknown;
+    };
+    match first.text.as_str() {
+        "module" => BlockKind::Module,
+        "enum" => BlockKind::Enum,
+        "comb" => BlockKind::Comb,
+        "seq" => BlockKind::Seq,
+        "when" => BlockKind::When,
+        "else" => BlockKind::Else,
+        "match" => BlockKind::Match,
+        "property" => BlockKind::Property,
+        "qor" => BlockKind::Qor,
+        "pipeline" => BlockKind::Pipeline,
+        "stage" => BlockKind::Stage,
+        "tune" => BlockKind::Tune,
+        _ if header.iter().any(|token| token.text == "=>") => BlockKind::MatchArm,
+        _ => BlockKind::Unknown,
+    }
+}
+
+fn block_name(kind: BlockKind, header: &[Token]) -> Option<String> {
+    match kind {
+        BlockKind::Module
+        | BlockKind::Enum
+        | BlockKind::Match
+        | BlockKind::Property
+        | BlockKind::Stage => header.get(1).map(|token| token.text.clone()),
+        BlockKind::MatchArm => header.first().map(|token| token.text.clone()),
+        _ => None,
+    }
+}
+
+fn span_from_bounds(start: &Span, end: usize) -> Span {
+    Span {
+        file: start.file.clone(),
+        start: start.start,
+        end,
+        line: start.line,
+        column: start.column,
+    }
+}
+
 fn is_keyword(text: &str) -> bool {
     matches!(
         text,
@@ -296,6 +526,10 @@ fn is_keyword(text: &str) -> bool {
             | "bit"
             | "bool"
             | "clock"
+            | "eventually"
+            | "after"
+            | "stable"
+            | "past"
     )
 }
 
@@ -2036,6 +2270,148 @@ seq on rising(clk) reset rst {
             err,
             LexError::UnexpectedCharacter {
                 ch: '@',
+                line: 2,
+                column: 3,
+            }
+        );
+    }
+
+    fn item_block(item: &BlockItem) -> Option<&BlockNode> {
+        match item {
+            BlockItem::Block(block) => Some(block),
+            BlockItem::Statement(_) => None,
+        }
+    }
+
+    fn child_blocks(block: &BlockNode) -> Vec<&BlockNode> {
+        block.items.iter().filter_map(item_block).collect()
+    }
+
+    fn child_block(block: &BlockNode, kind: BlockKind) -> &BlockNode {
+        child_blocks(block)
+            .into_iter()
+            .find(|child| child.kind == kind)
+            .unwrap_or_else(|| panic!("expected child block kind {kind:?} in {block:?}"))
+    }
+
+    #[test]
+    fn block_parser_recognizes_core_and_future_block_shapes() {
+        let src = "\
+module Blocks {
+  comb {
+    y = a;
+  }
+  seq on rising(clk) reset rst {
+    when fire {
+      r := x;
+    } else {
+      r := y;
+    }
+    match state {
+      Idle => {
+        r := 0;
+      }
+      default => {
+        r := 1;
+      }
+    }
+  }
+  property hold {
+    always out.valid
+  }
+  qor {
+    target_fmax: 200;
+  }
+  pipeline latency 2 initiation 1 {
+    stage s0 when in.fire {
+      x = in.data;
+    }
+  }
+}
+";
+        let tree = parse_block_tree(src, "blocks.rvl").expect("block tree should parse");
+        assert_eq!(tree.items.len(), 1);
+
+        let module = item_block(&tree.items[0]).expect("root item should be module block");
+        assert_eq!(module.kind, BlockKind::Module);
+        assert_eq!(module.name.as_deref(), Some("Blocks"));
+        assert_eq!(module.span.line, 1);
+        assert_eq!(module.span.column, 1);
+
+        let module_kinds: Vec<BlockKind> = child_blocks(module)
+            .iter()
+            .map(|block| block.kind)
+            .collect();
+        assert!(module_kinds.contains(&BlockKind::Comb));
+        assert!(module_kinds.contains(&BlockKind::Seq));
+        assert!(module_kinds.contains(&BlockKind::Property));
+        assert!(module_kinds.contains(&BlockKind::Qor));
+        assert!(module_kinds.contains(&BlockKind::Pipeline));
+
+        let seq = child_block(module, BlockKind::Seq);
+        let seq_kinds: Vec<BlockKind> = child_blocks(seq).iter().map(|block| block.kind).collect();
+        assert_eq!(
+            seq_kinds,
+            vec![BlockKind::When, BlockKind::Else, BlockKind::Match,]
+        );
+
+        let match_block = child_block(seq, BlockKind::Match);
+        assert_eq!(match_block.name.as_deref(), Some("state"));
+        let arm_names: Vec<&str> = child_blocks(match_block)
+            .iter()
+            .map(|block| block.name.as_deref().expect("match arms are named"))
+            .collect();
+        assert_eq!(arm_names, vec!["Idle", "default"]);
+
+        let pipeline = child_block(module, BlockKind::Pipeline);
+        let stage = child_block(pipeline, BlockKind::Stage);
+        assert_eq!(stage.name.as_deref(), Some("s0"));
+        assert!(matches!(stage.items[0], BlockItem::Statement(_)));
+    }
+
+    #[test]
+    fn block_parser_keeps_multiline_headers_as_one_block_header() {
+        let src = "\
+module MultiLine {
+  seq on rising(clk) reset rst {
+    when a &&
+      b {
+      r := 1;
+    }
+  }
+}
+";
+        let tree = parse_block_tree(src, "multiline.rvl").expect("block tree should parse");
+        let module = item_block(&tree.items[0]).expect("root item should be module");
+        let seq = child_block(module, BlockKind::Seq);
+        let when = child_block(seq, BlockKind::When);
+        let header_text: Vec<&str> = when
+            .header
+            .iter()
+            .map(|token| token.text.as_str())
+            .collect();
+
+        assert_eq!(when.span.line, 3);
+        assert_eq!(header_text, vec!["when", "a", "&&", "b"]);
+    }
+
+    #[test]
+    fn block_parser_reports_unmatched_close_at_root() {
+        let err = parse_block_tree("module Bad {\n}\n}", "bad.rvl")
+            .expect_err("extra closing brace should fail");
+
+        assert_eq!(err, BlockParseError::UnexpectedClose { line: 3, column: 1 });
+    }
+
+    #[test]
+    fn block_parser_reports_unterminated_block() {
+        let err = parse_block_tree("module Bad {\n  comb {\n    y = a;\n", "bad.rvl")
+            .expect_err("unterminated block should fail");
+
+        assert_eq!(
+            err,
+            BlockParseError::UnterminatedBlock {
+                kind: BlockKind::Comb,
                 line: 2,
                 column: 3,
             }
