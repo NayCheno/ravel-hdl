@@ -16,6 +16,11 @@ parse/check pass rates.
 | Verification collateral | SVA/monitor generation | mutant detection / SVA pass |
 | Traceability | injected errors | localization / repair success |
 
+Protocol evidence writes `build/evidence/protocol_summary.json` with aggregate
+`metrics.mutant_detection_rate` and `metrics.monitor_case_pass_rate` fields.
+Benchmark and paper-table scripts should consume those structured fields rather
+than recomputing rates from console output.
+
 ## Baselines
 
 - direct Verilog/SystemVerilog;

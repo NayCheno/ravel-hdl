@@ -46,6 +46,7 @@ H5：RavelHDL trace maps 能把仿真、断言和综合问题映射回 `.rvl` so
 - human review time；
 - review accuracy and time-to-first-bug；
 - generated SVA/monitor/coverage completeness；
+- protocol monitor mutant detection rate（来自 `build/evidence/protocol_summary.json` 的 `metrics.mutant_detection_rate`）；
 - source localization accuracy；
 - area、cell/LUT count、Fmax、latency、throughput；
 - synthesis warnings and target satisfaction rate。

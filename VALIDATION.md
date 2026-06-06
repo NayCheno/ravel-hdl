@@ -189,9 +189,10 @@ FIFO, pipeline latency, arbiter fairness, and memory latency monitor fixtures an
 `mutant_results` showing whether the generated monitor/property skeletons
 detect the six expected-failing ready/valid, FIFO, pipeline-latency,
 arbiter-fairness, and memory-latency mutant fixtures; otherwise those rows are
-marked
-`skipped_no_simulator`. This is reusable monitor and checker-fixture evidence,
-not bounded formal proof.
+marked `skipped_no_simulator`. The summary also exposes aggregate
+`metrics.mutant_detection_rate` and `metrics.monitor_case_pass_rate` fields for
+benchmark and paper-table scripts. This is reusable monitor and checker-fixture
+evidence, not bounded formal proof.
 
 FIFO depth variant evidence is generated separately:
 

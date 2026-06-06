@@ -174,6 +174,32 @@ class ProtocolEvidenceTest(unittest.TestCase):
         else:
             self.assertEqual(case_statuses, {"skipped_no_simulator"})
 
+        metrics = payload["metrics"]
+        self.assertEqual(metrics["mutant_fixture_count"], 6)
+        self.assertEqual(metrics["mutant_result_count"], 6)
+        self.assertEqual(metrics["monitor_case_count"], 5)
+        self.assertEqual(metrics["monitor_case_result_count"], 5)
+        if statuses == {"detected"}:
+            self.assertEqual(metrics["mutant_executed_count"], 6)
+            self.assertEqual(metrics["mutant_detected_count"], 6)
+            self.assertEqual(metrics["mutant_skipped_count"], 0)
+            self.assertEqual(metrics["mutant_detection_rate"], 1.0)
+        else:
+            self.assertEqual(metrics["mutant_executed_count"], 0)
+            self.assertEqual(metrics["mutant_detected_count"], 0)
+            self.assertEqual(metrics["mutant_skipped_count"], 6)
+            self.assertIsNone(metrics["mutant_detection_rate"])
+        if case_statuses == {"passed"}:
+            self.assertEqual(metrics["monitor_case_executed_count"], 5)
+            self.assertEqual(metrics["monitor_case_passed_count"], 5)
+            self.assertEqual(metrics["monitor_case_skipped_count"], 0)
+            self.assertEqual(metrics["monitor_case_pass_rate"], 1.0)
+        else:
+            self.assertEqual(metrics["monitor_case_executed_count"], 0)
+            self.assertEqual(metrics["monitor_case_passed_count"], 0)
+            self.assertEqual(metrics["monitor_case_skipped_count"], 5)
+            self.assertIsNone(metrics["monitor_case_pass_rate"])
+
         checker_fixtures = payload["checker_fixtures"]
         self.assertEqual(len(checker_fixtures), 9)
         self.assertEqual(

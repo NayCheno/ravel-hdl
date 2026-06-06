@@ -938,6 +938,53 @@ def run_monitor_case_simulations(
     return results
 
 
+def ratio_or_none(numerator: int, denominator: int) -> float | None:
+    if denominator == 0:
+        return None
+    return round(numerator / denominator, 4)
+
+
+def evidence_metrics(
+    mutant_fixtures: list[dict[str, str]],
+    mutant_results: list[dict[str, object]],
+    monitor_cases: list[dict[str, str]],
+    monitor_case_results: list[dict[str, object]],
+) -> dict[str, object]:
+    mutant_detected = sum(
+        1 for result in mutant_results if result["status"] == "detected"
+    )
+    mutant_skipped = sum(
+        1 for result in mutant_results if result["status"] == "skipped_no_simulator"
+    )
+    mutant_executed = len(mutant_results) - mutant_skipped
+    monitor_case_passed = sum(
+        1 for result in monitor_case_results if result["status"] == "passed"
+    )
+    monitor_case_skipped = sum(
+        1
+        for result in monitor_case_results
+        if result["status"] == "skipped_no_simulator"
+    )
+    monitor_case_executed = len(monitor_case_results) - monitor_case_skipped
+    return {
+        "mutant_fixture_count": len(mutant_fixtures),
+        "mutant_result_count": len(mutant_results),
+        "mutant_executed_count": mutant_executed,
+        "mutant_detected_count": mutant_detected,
+        "mutant_skipped_count": mutant_skipped,
+        "mutant_detection_rate": ratio_or_none(mutant_detected, mutant_executed),
+        "monitor_case_count": len(monitor_cases),
+        "monitor_case_result_count": len(monitor_case_results),
+        "monitor_case_executed_count": monitor_case_executed,
+        "monitor_case_passed_count": monitor_case_passed,
+        "monitor_case_skipped_count": monitor_case_skipped,
+        "monitor_case_pass_rate": ratio_or_none(
+            monitor_case_passed,
+            monitor_case_executed,
+        ),
+    }
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Generate protocol evidence skeletons")
     parser.add_argument("--out-dir", type=Path, default=Path("build/evidence/protocol"))
@@ -1024,6 +1071,12 @@ def main() -> None:
         arbiter_fairness_monitor,
         memory_latency_monitor,
     )
+    metrics = evidence_metrics(
+        mutant_fixtures,
+        mutant_results,
+        monitor_cases,
+        monitor_case_results,
+    )
 
     summary = {
         "schema": "ravel.protocol_evidence.v1",
@@ -1069,6 +1122,7 @@ def main() -> None:
         "monitor_case_results": monitor_case_results,
         "mutant_fixtures": mutant_fixtures,
         "mutant_results": mutant_results,
+        "metrics": metrics,
         "checker_fixtures": checker_fixtures,
         "formal_status": "not_run",
     }
@@ -1085,6 +1139,7 @@ def main() -> None:
         "mutants detected, "
         f"{sum(1 for result in monitor_case_results if result['status'] == 'passed')} "
         "monitor cases passed, "
+        f"mutant detection rate {metrics['mutant_detection_rate']}, "
         f"{len(checker_fixtures)} checker fixtures, "
         f"summary {args.summary.as_posix()}"
     )
