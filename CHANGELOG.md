@@ -27,6 +27,8 @@ derived from `examples/status.json`; do not edit counts by hand without running
   generated trace-localization plan table support.
 - Added a human-review study protocol registry with SV, RavelHDL, and
   structured-IR arms plus generated study-plan table support.
+- Added benchmark failure-taxonomy summaries for paper-facing failure
+  breakdowns.
 
 ## v0.4 Artifact Baseline - 2026-06-05
 

@@ -57,6 +57,7 @@ class AnalyzeResultsTest(unittest.TestCase):
                     "protocol_ok": None,
                     "formal_ok": None,
                     "synth_ok": None,
+                    "diagnostic_codes": ["RVL0201"],
                 },
                 {
                     "schema": "ravel.benchmark.result.v2",
@@ -80,6 +81,18 @@ class AnalyzeResultsTest(unittest.TestCase):
                     "formal_ok": None,
                     "synth_ok": None,
                 },
+                {
+                    "schema": "ravel.benchmark.result.v2",
+                    "task_id": "pipeline",
+                    "status": "check_failed",
+                    "parse_ok": False,
+                    "check_ok": False,
+                    "emit_ok": False,
+                    "protocol_ok": False,
+                    "formal_ok": None,
+                    "synth_ok": None,
+                    "diagnostic_codes": ["RVL0010"],
+                },
             ]
             results.write_text(
                 "\n".join(json.dumps(row) for row in rows) + "\n",
@@ -97,14 +110,23 @@ class AnalyzeResultsTest(unittest.TestCase):
 
         self.assertEqual(proc.returncode, 0, proc.stderr)
         result = json.loads(proc.stdout)
-        self.assertEqual(result["pass_at_1_pct"], 50.0)
-        self.assertEqual(result["pass_at_5_pct"], 100.0)
+        self.assertEqual(result["pass_at_1_pct"], 33.3)
+        self.assertEqual(result["pass_at_5_pct"], 66.7)
         self.assertEqual(result["stage_counts"]["parse_ok"], 3)
         self.assertEqual(result["stage_counts"]["check_ok"], 2)
         self.assertEqual(result["stage_counts"]["emit_ok"], 2)
         self.assertEqual(result["stage_counts"]["protocol_ok"], 1)
         self.assertEqual(result["stage_counts"]["formal_ok"], 1)
         self.assertEqual(result["stage_counts"]["synth_ok"], 0)
+        taxonomy = result["failure_taxonomy"]
+        self.assertEqual(taxonomy["primary_failure_counts"]["check_failed"], 1)
+        self.assertEqual(taxonomy["primary_failure_counts"]["parse_failed"], 1)
+        self.assertEqual(taxonomy["primary_failure_counts"]["passed"], 2)
+        self.assertEqual(taxonomy["stage_failure_counts"]["check_failed"], 2)
+        self.assertEqual(taxonomy["stage_failure_counts"]["emit_failed"], 2)
+        self.assertEqual(taxonomy["stage_failure_counts"]["protocol_failed"], 1)
+        self.assertEqual(taxonomy["diagnostic_code_counts"]["RVL0010"], 1)
+        self.assertEqual(taxonomy["diagnostic_code_counts"]["RVL0201"], 1)
 
 if __name__ == "__main__":
     unittest.main()

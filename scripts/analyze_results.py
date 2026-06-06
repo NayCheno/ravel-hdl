@@ -29,6 +29,43 @@ def row_passed(row: dict[str, Any]) -> bool:
     return row.get("status") == "check_pass" or row.get("check_ok") is True
 
 
+def diagnostic_codes(row: dict[str, Any]) -> list[str]:
+    codes = row.get("diagnostic_codes", [])
+    if isinstance(codes, list):
+        return [str(code) for code in codes if code]
+    if isinstance(codes, str) and codes:
+        return [codes]
+    return []
+
+
+def primary_failure(row: dict[str, Any]) -> str:
+    if row.get("status") == "todo":
+        return "todo"
+    if row.get("status") == "runner_failed" or row.get("error"):
+        return "runner_failed"
+
+    stage_order = (
+        ("parse_ok", "parse_failed"),
+        ("check_ok", "check_failed"),
+        ("emit_ok", "emit_failed"),
+        ("lint_ok", "lint_failed"),
+        ("sv_lint_ok", "lint_failed"),
+        ("sim_ok", "sim_failed"),
+        ("protocol_ok", "protocol_failed"),
+        ("formal_ok", "formal_failed"),
+        ("synth_ok", "synth_failed"),
+    )
+    for field, label in stage_order:
+        if row.get(field) is False:
+            return label
+
+    if row_passed(row):
+        return "passed"
+    if row.get("status") == "check_failed":
+        return "check_failed"
+    return "unknown"
+
+
 def pass_at_k(rows: list[dict[str, Any]], k: int) -> float:
     by_task: dict[str, list[dict[str, Any]]] = {}
     for row in rows:
@@ -38,6 +75,33 @@ def pass_at_k(rows: list[dict[str, Any]], k: int) -> float:
         return 0.0
     passed = sum(1 for task_rows in by_task.values() if any(row_passed(row) for row in task_rows[:k]))
     return round(passed / len(by_task) * 100, 1)
+
+
+def failure_taxonomy(rows: list[dict[str, Any]]) -> dict[str, dict[str, int]]:
+    primary: Counter[str] = Counter(primary_failure(row) for row in rows)
+    stage_failures: Counter[str] = Counter()
+    code_counts: Counter[str] = Counter()
+    stage_fields = (
+        ("parse_ok", "parse_failed"),
+        ("check_ok", "check_failed"),
+        ("emit_ok", "emit_failed"),
+        ("lint_ok", "lint_failed"),
+        ("sv_lint_ok", "lint_failed"),
+        ("sim_ok", "sim_failed"),
+        ("protocol_ok", "protocol_failed"),
+        ("formal_ok", "formal_failed"),
+        ("synth_ok", "synth_failed"),
+    )
+    for row in rows:
+        for field, label in stage_fields:
+            if row.get(field) is False:
+                stage_failures[label] += 1
+        code_counts.update(diagnostic_codes(row))
+    return {
+        "primary_failure_counts": dict(sorted(primary.items())),
+        "stage_failure_counts": dict(sorted(stage_failures.items())),
+        "diagnostic_code_counts": dict(sorted(code_counts.items())),
+    }
 
 
 def main(path: str | Path) -> None:
@@ -93,6 +157,7 @@ def main(path: str | Path) -> None:
         "category_counts": dict(by_category),
         "pass_at_1_pct": pass_at_k(rows, 1),
         "pass_at_5_pct": pass_at_k(rows, 5),
+        "failure_taxonomy": failure_taxonomy(rows),
     }
     if pass_rate is not None:
         summary["check_pass_rate_pct"] = round(pass_rate, 1)
