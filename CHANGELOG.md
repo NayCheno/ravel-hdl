@@ -17,6 +17,8 @@ derived from `examples/status.json`; do not edit counts by hand without running
 - Added `make synthesis-qor-smoke` and release artifact wiring for
   synthesis/QoR smoke evidence without claiming QoR results when Yosys is not
   available.
+- Added claim-boundary checks for README, manifest, paper drafts, and
+  evaluation docs so non-claims remain evidence-aligned.
 
 ## v0.4 Artifact Baseline - 2026-06-05
 

@@ -489,7 +489,7 @@ make artifact-check     # artifact coverage check
 ### 8.4 完整发布门控
 
 ```bash
-make release-check      # full release gate（validate + artifact-check + protocol/formal/fifo/synthesis-QoR evidence + evidence + sim-smoke + release consistency tests）
+make release-check      # full release gate（validate + artifact-check + protocol/formal/fifo/synthesis-QoR evidence + claim-check + evidence + sim-smoke + release consistency tests）
 ```
 
 `make release-check` 依次执行：
@@ -500,9 +500,10 @@ make release-check      # full release gate（validate + artifact-check + protoc
 4. `make fifo-depth-evidence`
 5. `make formal-smoke`
 6. `make synthesis-qor-smoke`
-7. `make evidence`
-8. `make sim-smoke`
-9. Release status consistency tests（`test_release_status`、`test_example_status`、`test_project_status`、`test_validation_doc`）
+7. `make claim-check`
+8. `make evidence`
+9. `make sim-smoke`
+10. Release status consistency tests（`test_release_status`、`test_example_status`、`test_project_status`、`test_validation_doc`）
 
 ### 8.5 Paper / Artifact 输出
 

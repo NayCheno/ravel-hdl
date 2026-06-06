@@ -41,6 +41,7 @@ counts must match `examples/status.json`.
     "protocol_evidence": "build/evidence/protocol_summary.json records ready/valid monitor skeleton coverage when make protocol-evidence is run.",
     "formal_smoke": "build/evidence/formal_summary.json records bounded FIFO, arbiter, ready/valid, and FSM formal-smoke summaries when make formal-smoke is run.",
     "synthesis_qor": "build/evidence/synthesis_qor_summary.json records representative synthesis/QoR smoke status, with skipped_no_yosys when Yosys is unavailable.",
+    "claim_check": "scripts/check_claim_boundaries.py keeps paper, README, manifest, and evaluation claims aligned with current artifact evidence.",
     "paper_tables": "build/paper/tables/ records generated paper-facing Markdown tables when make paper-tables is run.",
     "artifact_bundle": "build/release_artifacts/MANIFEST.json records copied release artifact inputs, tool versions, and the pinned Docker base digest when make artifact or make docker-artifact is run."
   },
@@ -91,6 +92,8 @@ released, it must include:
 - Synthesis or QoR evidence for QoR-facing claims.
 - `make synthesis-qor-smoke` output distinguishing real synthesis data from
   skipped/no-tool structural proxy metrics.
+- `make claim-check` output showing paper and artifact claims stay within
+  evidence-backed boundaries.
 - Paper table and figure generation commands, including `make paper-tables`.
 - Docker artifact reproduction via `make docker-release-check` and
   `make docker-artifact`.

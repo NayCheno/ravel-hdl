@@ -2,7 +2,7 @@
 
 ## Abstract
 
-Large language models can already generate Verilog/SystemVerilog, but direct RTL generation leaves protocol behavior, microarchitectural choices, verification collateral, QoR intent, and source traceability implicit in low-level code. This paper proposes RavelHDL, a human-reviewable hardware intent language for LLM-assisted RTL generation. RavelHDL does not rely on pretraining familiarity; instead, it defines LLM-friendliness as low syntactic entropy, grammar-constrained generation, compiler-checkable structure, semantic diagnostics, and short repair paths. Before deterministic lowering to synthesizable RTL, RavelHDL makes interfaces, state, protocols, pipelines, memory timing, properties, QoR hints, and traceability explicit. A Rust compiler lowers RavelHDL into SystemVerilog, SystemVerilog Assertions, monitors, and trace maps. We evaluate RavelHDL against direct SystemVerilog and structured-IR baselines on cold-start generation, human reviewability, protocol correctness, verification collateral, QoR controllability, and source-level debugging.
+Large language models can already generate Verilog/SystemVerilog, but direct RTL generation leaves protocol behavior, microarchitectural choices, verification collateral, QoR intent, and source traceability implicit in low-level code. This paper proposes RavelHDL, a human-reviewable hardware intent language for LLM-assisted RTL generation. RavelHDL does not rely on pretraining familiarity; instead, it defines LLM-friendliness as low syntactic entropy, grammar-constrained generation, compiler-checkable structure, semantic diagnostics, and short repair paths. Before deterministic lowering to synthesizable RTL, RavelHDL makes interfaces, state, protocols, pipelines, memory timing, properties, QoR hints, and traceability explicit. A Rust compiler lowers the current supported subset into SystemVerilog, selected SystemVerilog Assertions, monitor skeleton artifacts, and trace maps. We evaluate RavelHDL against direct SystemVerilog and structured-IR baselines on cold-start generation, human reviewability, protocol correctness, verification collateral, QoR controllability, and source-level debugging.
 
 ## 1 Introduction
 
@@ -93,14 +93,25 @@ H2: RavelHDL reduces protocol-specific failures compared with direct SystemVeril
 
 H3: RavelHDL improves human review efficiency by exposing interface, state, protocol, pipeline, property, and QoR intent.
 
-H4: RavelHDL makes QoR objectives more controllable by exposing latency, II, resource, and fmax constraints before RTL lowering.
+H4: RavelHDL may make QoR objectives more controllable by exposing latency, II, resource, and fmax constraints before RTL lowering, but QoR claims require synthesis data.
 
 H5: RavelHDL trace maps improve debugging and LLM repair success compared with raw generated RTL diagnostics.
 
-## 6 Related Work Positioning
+## 6 Artifact Boundary and Non-Claims
+
+The current artifact is a limited-gate compiler and evaluation harness. Advanced
+property, pipeline, FIFO, and QoR syntax shown above is a design target unless
+`examples/status.json`, goldens, and validation commands classify it as current.
+The formal-smoke evidence is not a Yosys/SymbiYosys proof. The
+`synthesis_qor_summary.json` artifact distinguishes real synthesis smoke data
+from `skipped_no_yosys`; QoR claims require synthesis data. The current
+fixed-depth FIFO and single-stage pipeline gates are not full FIFO,
+arbitrary-depth buffering, or automatic pipeline scheduling support.
+
+## 7 Related Work Positioning
 
 Direct RTL generation and VerilogCoder-style agent flows repair low-level RTL after generation. CPPL emphasizes compiler-visible structure through a Python DSL and JSON-based IR. Arch is positioned as a full AI-native HDL for microarchitecture specification. RavelHDL instead studies a human-reviewable intent layer for LLM-assisted RTL generation, with an explicit focus on cold-start generatability, human review, verification collateral, QoR feedback, and source-to-RTL traceability.
 
-## 7 Conclusion
+## 8 Conclusion
 
 RavelHDL is not a drop-in replacement for SystemVerilog and does not claim that a new language automatically improves LLM generation. It is a compiler-mediated intent-to-RTL framework for making LLM-generated hardware more reviewable, verifiable, QoR-controllable, traceable, and repairable.

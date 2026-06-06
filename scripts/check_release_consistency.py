@@ -170,6 +170,7 @@ def check_record_metadata(record: dict[str, Any], errors: list[str]) -> None:
             "protocol_evidence",
             "formal_smoke",
             "synthesis_qor",
+            "claim_check",
             "paper_tables",
             "artifact_bundle",
         ):
@@ -244,6 +245,7 @@ def check_makefile_hook(errors: list[str]) -> None:
         "paper-figures:",
         "synthesis-qor-smoke:",
         "docker-synthesis-qor-smoke:",
+        "claim-check:",
         "docker-artifact:",
     ):
         if target not in text:

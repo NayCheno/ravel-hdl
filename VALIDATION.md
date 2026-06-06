@@ -291,6 +291,18 @@ pass; otherwise it records `skipped_no_yosys` and `qor_claim_status:
 not_claimed_without_synthesis`. This keeps QoR claims tied to actual synthesis
 data.
 
+Claim-boundary checks are generated separately:
+
+```bash
+make claim-check
+```
+
+`make claim-check` runs `scripts/check_claim_boundaries.py` and verifies that
+README, manifest, paper drafts, and canonical evaluation docs keep current
+claims tied to artifact evidence. It rejects phrases that would equate
+formal-smoke with formal proof or structural QoR smoke with synthesis-backed
+QoR improvement.
+
 Paper and release artifact outputs are generated separately:
 
 ```bash

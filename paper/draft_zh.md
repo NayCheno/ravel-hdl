@@ -2,7 +2,7 @@
 
 ## 摘要
 
-大语言模型已经可以直接生成 Verilog/SystemVerilog，但直接 RTL 生成仍然面临协议错误、QoR 不可控、验证制品缺失、人类审查困难和调试追踪困难等问题。本文提出 RavelHDL，一门面向 LLM 辅助 RTL 生成的人类可审查硬件意图语言。RavelHDL 并不假设模型在预训练中见过该语言；相反，它将 LLM-friendly 定义为低熵语法、grammar-constrained generation、compiler-checkable structure、semantic diagnostics 和短修复路径的组合。RavelHDL 在降到 RTL 之前显式表示接口、状态、协议、pipeline、memory timing、property、QoR hint 和 source traceability，并由 Rust 编译器生成 SystemVerilog、SystemVerilog Assertions、monitors 和 trace maps。我们计划通过 direct SystemVerilog、CPPL-style structured IR、AI-native HDL baseline 与 RavelHDL 的对比，评估其在 cold-start generation、human reviewability、protocol correctness、verification collateral、QoR controllability 和 traceability 上的效果。
+大语言模型已经可以直接生成 Verilog/SystemVerilog，但直接 RTL 生成仍然面临协议错误、QoR 不可控、验证制品缺失、人类审查困难和调试追踪困难等问题。本文提出 RavelHDL，一门面向 LLM 辅助 RTL 生成的人类可审查硬件意图语言。RavelHDL 并不假设模型在预训练中见过该语言；相反，它将 LLM-friendly 定义为低熵语法、grammar-constrained generation、compiler-checkable structure、semantic diagnostics 和短修复路径的组合。RavelHDL 在降到 RTL 之前显式表示接口、状态、协议、pipeline、memory timing、property、QoR hint 和 source traceability；当前支持子集由 Rust 编译器生成 SystemVerilog、部分 SystemVerilog Assertions、monitor skeleton artifacts 和 trace maps。我们计划通过 direct SystemVerilog、CPPL-style structured IR、AI-native HDL baseline 与 RavelHDL 的对比，评估其在 cold-start generation、human reviewability、protocol correctness、verification collateral、QoR controllability 和 traceability 上的效果。
 
 ## 1 引言
 
@@ -102,14 +102,23 @@ H2：RavelHDL 在 ready/valid、FIFO、pipeline 和 memory tasks 上减少 direc
 
 H3：RavelHDL 通过暴露 interface、state、protocol、pipeline、property 和 QoR intent，提高 human review efficiency。
 
-H4：RavelHDL 通过在 RTL lowering 前暴露 latency、II、resource 和 fmax constraints，提高 QoR objectives 的可控性。
+H4：RavelHDL 可能通过在 RTL lowering 前暴露 latency、II、resource 和 fmax constraints，提高 QoR objectives 的可控性；QoR 主张必须有 synthesis data。
 
 H5：RavelHDL trace maps 比 raw generated RTL diagnostics 更能提升 debugging 和 LLM repair success。
 
-## 7 相关工作定位
+## 7 Artifact Boundary and Non-Claims
+
+当前 artifact 是 limited-gate compiler 和 evaluation harness。上文展示的
+advanced property、pipeline、FIFO 和 QoR syntax 只有在 `examples/status.json`、
+goldens 和 validation commands 将其列为 current gate 时才是当前能力。
+formal-smoke evidence 不是 Yosys/SymbiYosys 形式证明；
+`synthesis_qor_summary.json` 会区分真实 synthesis smoke data 和
+`skipped_no_yosys`。QoR 主张必须有 synthesis data。当前 fixed-depth FIFO 和 single-stage pipeline gate 不是 full FIFO、arbitrary-depth buffering 或 automatic pipeline scheduling 支持。
+
+## 8 相关工作定位
 
 Direct Verilog/SystemVerilog generation 是强 baseline，VerilogCoder 等 agent flow 已经证明工具反馈能显著改善直接 RTL 生成。CPPL 已经提出 compiler-mediated frontend，并通过 Python DSL、JSON-based IR 和 CIRCT lowering 进行静态检查。Arch 更接近完整 AI-native HDL，支持大量 first-class microarchitecture constructs。RavelHDL 的差异不在于否认这些工作，而在于研究 human-reviewable intent syntax、cold-start generatability、verification collateral、QoR feedback 和 source-to-RTL traceability 的组合。
 
-## 8 结论
+## 9 结论
 
 RavelHDL 的核心贡献不是创造另一门通用 HDL，也不是宣称新语言天然适合 LLM。它探索的是一套 human-reviewable intent-to-RTL 编译框架：让 LLM 生成候选意图，让人类审查关键设计选择，让编译器静态检查并确定性 lowering，让仿真、形式验证和综合反馈进入 repair loop。
