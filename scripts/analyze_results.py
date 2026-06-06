@@ -184,6 +184,13 @@ def main(path: str | Path) -> None:
             "formal_ok": sum(1 for r in v2_rows if r.get("formal_ok") is True),
             "synth_ok": sum(1 for r in v2_rows if r.get("synth_ok") is True),
         }
+        sim_status_counts = Counter(
+            str(r["sim_status"])
+            for r in v2_rows
+            if r.get("sim_status") is not None
+        )
+        if sim_status_counts:
+            summary["sim_status_counts"] = dict(sorted(sim_status_counts.items()))
 
     print(json.dumps(summary, indent=2, sort_keys=True))
 

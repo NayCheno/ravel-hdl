@@ -43,6 +43,8 @@ Current automated seed coverage:
   copying of `build/benchmarks/` registry-smoke JSONL and summaries;
 - Python unittest coverage for benchmark v2 `--sim icarus` status recording,
   including deterministic no-testbench rows that do not require local Icarus;
+- Python unittest coverage for benchmark analysis summaries that count v2
+  `sim_status` values for paper-facing simulation breakdowns;
 - Python unittest coverage for open-source metadata: CONTRIBUTING, SECURITY, CITATION, LICENSE, and GitHub issue templates including artifact reproduction reports;
 - Python unittest coverage for `FILE_LIST.json` consistency against `git ls-files`;
 - Python unittest coverage for `PROJECT_MANIFEST.json` identity fields, scope lists, referenced paths, limited gates, limited-gate SV golden test registration, `make validate` gate registration, and advanced-target limitations;

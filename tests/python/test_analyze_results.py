@@ -69,6 +69,8 @@ class AnalyzeResultsTest(unittest.TestCase):
                     "protocol_ok": True,
                     "formal_ok": True,
                     "synth_ok": None,
+                    "sim_ok": True,
+                    "sim_status": "pass",
                 },
                 {
                     "schema": "ravel.benchmark.result.v2",
@@ -80,6 +82,8 @@ class AnalyzeResultsTest(unittest.TestCase):
                     "protocol_ok": None,
                     "formal_ok": None,
                     "synth_ok": None,
+                    "sim_ok": None,
+                    "sim_status": "no_testbench",
                 },
                 {
                     "schema": "ravel.benchmark.result.v2",
@@ -91,6 +95,8 @@ class AnalyzeResultsTest(unittest.TestCase):
                     "protocol_ok": False,
                     "formal_ok": None,
                     "synth_ok": None,
+                    "sim_ok": None,
+                    "sim_status": "tool_missing",
                     "diagnostic_codes": ["RVL0010"],
                 },
             ]
@@ -118,6 +124,10 @@ class AnalyzeResultsTest(unittest.TestCase):
         self.assertEqual(result["stage_counts"]["protocol_ok"], 1)
         self.assertEqual(result["stage_counts"]["formal_ok"], 1)
         self.assertEqual(result["stage_counts"]["synth_ok"], 0)
+        self.assertEqual(result["stage_counts"]["sim_ok"], 1)
+        self.assertEqual(result["sim_status_counts"]["pass"], 1)
+        self.assertEqual(result["sim_status_counts"]["no_testbench"], 1)
+        self.assertEqual(result["sim_status_counts"]["tool_missing"], 1)
         taxonomy = result["failure_taxonomy"]
         self.assertEqual(taxonomy["primary_failure_counts"]["check_failed"], 1)
         self.assertEqual(taxonomy["primary_failure_counts"]["parse_failed"], 1)
