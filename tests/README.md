@@ -73,7 +73,7 @@ Current automated seed coverage:
   RHS references in the current parsed expression slice, but params are not
   generally constant-folded, memory depth ranges still use evaluated numeric
   depths, and FIFO is not arbitrary-depth;
-- SystemVerilog golden tests for `examples/counter.rvl`, `examples/saturating_add.rvl`, `examples/ready_valid_pass.rvl`, `examples/ready_valid_fire.rvl`, `examples/ready_valid_when.rvl`, `examples/ready_valid_register_slice.rvl`, `examples/ready_valid_two_slot_buffer.rvl`, `examples/seq_when_else.rvl`, `examples/seq_when_else_memory.rvl`, `examples/seq_else_if.rvl`, `examples/nested_seq_when.rvl`, `examples/deep_nested_seq_when.rvl`, `examples/nested_sync_memory.rvl`, `examples/fsm_minimal.rvl`, `examples/fsm_memory.rvl`, `examples/fsm_memory_guarded.rvl`, `examples/guarded_sync_memory.rvl`, `examples/dual_port_mem.rvl`, `examples/edge_detect.rvl`, `examples/fsm_3state.rvl`, `examples/fsm_traffic.rvl`, `examples/fsm_round_robin_arbiter_2.rvl`, `examples/pulse_stretch.rvl`, `examples/simple_adder.rvl`, `examples/single_port_read.rvl`, `examples/single_port_mem.rvl`, direct helper-call lowering, binary helper-call lowering, comparison lowering, ternary lowering, enum-target ternary lowering, boolean lowering, crate-local SystemVerilog identifier sanitizer coverage, `emit-sv` file output and invalid checker/parse failure paths, `ast-json` current-gate goldens derived from `examples/status.json` plus parse failure path, and `format` current-gate stdout goldens derived from `examples/status.json` plus checker/parse failure paths;
+- SystemVerilog golden tests for `examples/counter.rvl`, `examples/saturating_add.rvl`, `examples/ready_valid_pass.rvl`, `examples/ready_valid_fire.rvl`, `examples/ready_valid_when.rvl`, `examples/ready_valid_register_slice.rvl`, `examples/ready_valid_two_slot_buffer.rvl`, `examples/seq_when_else.rvl`, `examples/seq_when_else_memory.rvl`, `examples/seq_else_if.rvl`, `examples/nested_seq_when.rvl`, `examples/deep_nested_seq_when.rvl`, `examples/nested_sync_memory.rvl`, `examples/fsm_minimal.rvl`, `examples/fsm_memory.rvl`, `examples/fsm_memory_guarded.rvl`, `examples/guarded_sync_memory.rvl`, `examples/dual_port_mem.rvl`, `examples/edge_detect.rvl`, `examples/fsm_3state.rvl`, `examples/fsm_traffic.rvl`, `examples/fsm_round_robin_arbiter_2.rvl`, `examples/pulse_stretch.rvl`, `examples/simple_adder.rvl`, `examples/single_port_read.rvl`, `examples/single_port_mem.rvl`, direct helper-call lowering, binary helper-call lowering, extended arithmetic/shift/bitwise lowering, comparison lowering, ternary lowering, enum-target ternary lowering, boolean lowering, crate-local SystemVerilog identifier sanitizer coverage, `emit-sv` file output and invalid checker/parse failure paths, `ast-json` current-gate goldens derived from `examples/status.json` plus parse failure path, and `format` current-gate stdout goldens derived from `examples/status.json` plus checker/parse failure paths;
 
 Formatter golden inventory is checked path-by-path:
 `tests/golden/format_counter.rvl`,
@@ -186,7 +186,9 @@ liveness proof.
 evidence for the fixed C3 priority and round-robin arbiter transition models.
 `tests/golden/direct_helper_lowering.sv` covers direct `zext` / `sext` /
 `trunc(identifier, width)` lowering only. `tests/golden/binary_helper_lowering.sv`
-covers supported `+` / `-` binary helper expressions only.
+covers helper calls inside supported `+` / `-` expressions.
+`tests/golden/extended_operator_lowering.sv` covers supported `*` / `/` / `%`,
+`<<`, `&`, `|`, and unary `~` lowering.
 `tests/golden/comparison_lowering.sv` covers supported comparison lowering only.
 `tests/golden/ternary_lowering.sv` covers supported ternary lowering only;
 `tests/golden/enum_ternary_lowering.sv` covers enum-target ternary assignment

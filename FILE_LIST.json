@@ -1,5 +1,5 @@
 {
-  "count": 805,
+  "count": 808,
   "files": [
     ".codex/skills/git-commit/SKILL.md",
     ".codex/skills/git-commit/agents/openai.yaml",
@@ -218,6 +218,7 @@
     "examples/invalid/seq_undeclared_target.rvl",
     "examples/invalid/seq_when_else_duplicate_assignment.rvl",
     "examples/invalid/shift_amount_type_mismatch.rvl",
+    "examples/invalid/signed_int_literal_overflow.rvl",
     "examples/invalid/signed_reset_literal_overflow.rvl",
     "examples/invalid/sync_memory_address_too_narrow.rvl",
     "examples/invalid/sync_memory_read_target_error.rvl",
@@ -505,6 +506,7 @@
     "tests/golden/check_seq_when_else_duplicate_assignment.json",
     "tests/golden/check_seq_when_else_memory.json",
     "tests/golden/check_shift_amount_type_mismatch.json",
+    "tests/golden/check_signed_int_literal_overflow.json",
     "tests/golden/check_signed_reset_literal_overflow.json",
     "tests/golden/check_simple_adder.json",
     "tests/golden/check_single_port_mem.json",
@@ -553,6 +555,7 @@
     "tests/golden/dual_port_mem.sv",
     "tests/golden/edge_detect.sv",
     "tests/golden/enum_ternary_lowering.sv",
+    "tests/golden/extended_operator_lowering.sv",
     "tests/golden/fifo_wrapper.sv",
     "tests/golden/format_counter.rvl",
     "tests/golden/format_deep_nested_seq_when.rvl",

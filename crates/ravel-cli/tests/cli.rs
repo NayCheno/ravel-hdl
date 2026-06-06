@@ -710,6 +710,38 @@ fn emit_sv_boolean_lowering_matches_golden() {
 }
 
 #[test]
+fn emit_sv_extended_operator_lowering_matches_golden() {
+    let temp_dir = temp_dir("extended-operator-lowering");
+    let source_path = temp_dir.join("extended_operator_lowering.rvl");
+    std::fs::write(
+        &source_path,
+        r#"module ExtendedOperatorLowering {
+  input a: u8;
+  input b: u8;
+  input c: u8;
+  input sh: u3;
+  output y: u8;
+  output z: u8;
+
+  drive y = (a * b) / c % b;
+  drive z = (~(a & b) | c) << sh;
+}
+"#,
+    )
+    .expect("extended operator lowering fixture should be written");
+
+    let output = run("ravel", &["emit-sv", source_path.to_str().unwrap()]);
+
+    assert!(output.status.success(), "stderr:\n{}", stderr(&output));
+    assert_eq!(
+        stdout(&output),
+        include_str!("../../../tests/golden/extended_operator_lowering.sv")
+    );
+
+    let _ = std::fs::remove_dir_all(temp_dir);
+}
+
+#[test]
 fn emit_sv_counter_writes_output_file() {
     let temp_dir = temp_dir("emit-sv");
     let output_path = temp_dir.join("nested").join("counter.sv");

@@ -74,9 +74,12 @@ Raw-expression arithmetic tasks:
 
 - expression parser/checker tests;
 - direct helper lowering tests for `zext` / `sext` / `trunc`;
-- binary arithmetic exact-match checker tests for `+` / `-`;
+- binary arithmetic exact-match checker tests for `+` / `-` / `*` / `/` / `%`;
 - binary arithmetic helper lowering tests proving helper calls inside `+` / `-`
   expressions are not raw passthrough;
+- extended operator lowering tests for `*` / `/` / `%`, shift, and bitwise
+  expressions;
+- shift and bitwise checker tests for `<<` / `>>` and `&` / `|` / `^` / `~`;
 - comparison operand checker tests for inferable operands;
 - comparison contextual integer literal tests;
 - comparison lowering tests;
