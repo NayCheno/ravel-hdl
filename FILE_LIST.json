@@ -136,6 +136,7 @@
     "examples/invalid/bad_width_helper.rvl",
     "examples/invalid/bare_ready_valid_stream_rhs.rvl",
     "examples/invalid/binary_arithmetic_operand_mismatch.rvl",
+    "examples/invalid/bitwise_operand_mismatch.rvl",
     "examples/invalid/boolean_binary_operand_mismatch.rvl",
     "examples/invalid/boolean_result_assignment_mismatch.rvl",
     "examples/invalid/boolean_unary_operand_mismatch.rvl",
@@ -186,6 +187,7 @@
     "examples/invalid/seq_undeclared_rhs_symbol.rvl",
     "examples/invalid/seq_undeclared_target.rvl",
     "examples/invalid/seq_when_else_duplicate_assignment.rvl",
+    "examples/invalid/shift_amount_type_mismatch.rvl",
     "examples/invalid/signed_reset_literal_overflow.rvl",
     "examples/invalid/sync_memory_address_too_narrow.rvl",
     "examples/invalid/sync_memory_read_target_error.rvl",
@@ -328,6 +330,7 @@
     "tests/golden/check_bad_width_helper.json",
     "tests/golden/check_bare_ready_valid_stream_rhs.json",
     "tests/golden/check_binary_arithmetic_operand_mismatch.json",
+    "tests/golden/check_bitwise_operand_mismatch.json",
     "tests/golden/check_boolean_binary_operand_mismatch.json",
     "tests/golden/check_boolean_result_assignment_mismatch.json",
     "tests/golden/check_boolean_unary_operand_mismatch.json",
@@ -404,6 +407,7 @@
     "tests/golden/check_seq_when_else.json",
     "tests/golden/check_seq_when_else_duplicate_assignment.json",
     "tests/golden/check_seq_when_else_memory.json",
+    "tests/golden/check_shift_amount_type_mismatch.json",
     "tests/golden/check_signed_reset_literal_overflow.json",
     "tests/golden/check_simple_adder.json",
     "tests/golden/check_single_port_mem.json",
@@ -644,5 +648,5 @@
     "tests/sim/sync_fifo_tb.sv",
     "uv.lock"
   ],
-  "count": 643
+  "count": 647
 }
