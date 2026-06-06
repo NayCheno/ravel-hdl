@@ -2,20 +2,99 @@
   "assertions": [],
   "assignments": [
     {
+      "assignment_policy": "exact",
       "lhs": "r",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "bit",
       "rhs": "1",
-      "rhs_expr_kind": "IntLiteral"
+      "rhs_expr": {
+        "constant": "1",
+        "kind": "IntLiteral",
+        "signedness": "unsigned",
+        "type": "u1",
+        "width": 1
+      },
+      "rhs_expr_kind": "IntLiteral",
+      "rhs_type": "u1"
+    },
+    {
+      "assignment_policy": "exact",
+      "lhs": "r",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "bit",
+      "rhs": "0",
+      "rhs_expr": {
+        "constant": "0",
+        "kind": "IntLiteral",
+        "signedness": "unsigned",
+        "type": "u1",
+        "width": 1
+      },
+      "rhs_expr_kind": "IntLiteral",
+      "rhs_type": "u1"
+    },
+    {
+      "assignment_policy": "exact",
+      "lhs": "r",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "bit",
+      "rhs": "fallback",
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "signedness": "unsigned",
+        "type": "bit",
+        "width": 1
+      },
+      "rhs_expr_kind": "Ident",
+      "rhs_type": "bit"
+    }
+  ],
+  "conditions": [
+    {
+      "condition": "cond",
+      "condition_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "signedness": "unsigned",
+        "type": "bit",
+        "width": 1
+      },
+      "condition_expr_kind": "Ident"
+    },
+    {
+      "condition": "alt",
+      "condition_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "signedness": "unsigned",
+        "type": "bit",
+        "width": 1
+      },
+      "condition_expr_kind": "Ident"
     }
   ],
   "drives": [
     {
+      "assignment_policy": "exact",
       "lhs": "y",
       "lhs_expr_kind": "Ident",
+      "lhs_type": "bit",
       "rhs": "r",
-      "rhs_expr_kind": "Ident"
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "signedness": "unsigned",
+        "type": "bit",
+        "width": 1
+      },
+      "rhs_expr_kind": "Ident",
+      "rhs_type": "bit"
     }
   ],
+  "match_subjects": [],
   "memory_reads": [],
   "memory_writes": [],
-  "module": "SeqElseIf"
+  "module": "SeqElseIf",
+  "schema": "ravel.typed_ast_summary.v1"
 }

@@ -440,6 +440,42 @@ class ExampleStatusTest(unittest.TestCase):
                         self.assertIsInstance(value, str, (path, section, index, field))
                         self.assertNotEqual(value, "Raw", (path, section, index, field))
 
+    def test_current_gate_typed_ast_nodes_include_type_metadata(self) -> None:
+        typed_expr_fields = {"kind", "type", "width", "signedness", "constant"}
+
+        for entry in current_gate_entries():
+            path = entry["path"]
+            assert isinstance(path, str)
+            golden = ROOT / typed_ast_json_golden_for(path)
+            payload = json.loads(golden.read_text(encoding="utf-8"))
+
+            self.assertEqual(payload["schema"], "ravel.typed_ast_summary.v1", path)
+
+            for section in ("assignments", "drives"):
+                for index, item in enumerate(payload.get(section, [])):
+                    self.assertIn("lhs_type", item, (path, section, index))
+                    self.assertIn("rhs_type", item, (path, section, index))
+                    self.assertIn("assignment_policy", item, (path, section, index))
+                    self.assertTrue(
+                        typed_expr_fields.issubset(item["rhs_expr"]),
+                        (path, section, index),
+                    )
+
+            for section, expr_fields in {
+                "memory_writes": ("addr_expr", "data_expr", "enable_expr"),
+                "memory_reads": ("addr_expr",),
+                "conditions": ("condition_expr",),
+                "match_subjects": ("subject_expr",),
+                "assertions": ("property_expr",),
+            }.items():
+                for index, item in enumerate(payload.get(section, [])):
+                    for field in expr_fields:
+                        if field in item:
+                            self.assertTrue(
+                                typed_expr_fields.issubset(item[field]),
+                                (path, section, index, field),
+                            )
+
 
 if __name__ == "__main__":
     unittest.main()

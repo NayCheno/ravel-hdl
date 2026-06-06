@@ -2,30 +2,88 @@
   "assertions": [],
   "assignments": [
     {
+      "assignment_policy": "exact",
       "lhs": "state",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "State",
       "rhs": "pulse == 1 ? Busy : Idle",
-      "rhs_expr_kind": "Ternary { cond: Binary { op: Eq, lhs: Ident"
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ternary",
+        "signedness": "unknown",
+        "type": "State",
+        "width": null
+      },
+      "rhs_expr_kind": "Ternary",
+      "rhs_type": "State"
     },
     {
+      "assignment_policy": "exact",
       "lhs": "state",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "State",
       "rhs": "Done",
-      "rhs_expr_kind": "Ident"
+      "rhs_expr": {
+        "constant": "Done",
+        "kind": "Ident",
+        "signedness": "unknown",
+        "type": "State",
+        "width": null
+      },
+      "rhs_expr_kind": "Ident",
+      "rhs_type": "State"
     },
     {
+      "assignment_policy": "exact",
       "lhs": "state",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "State",
       "rhs": "Idle",
-      "rhs_expr_kind": "Ident"
+      "rhs_expr": {
+        "constant": "Idle",
+        "kind": "Ident",
+        "signedness": "unknown",
+        "type": "State",
+        "width": null
+      },
+      "rhs_expr_kind": "Ident",
+      "rhs_type": "State"
     }
   ],
+  "conditions": [],
   "drives": [
     {
+      "assignment_policy": "checker_validated",
       "lhs": "state_val",
       "lhs_expr_kind": "Ident",
+      "lhs_type": "u2",
       "rhs": "state",
-      "rhs_expr_kind": "Ident"
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "signedness": "unknown",
+        "type": "State",
+        "width": null
+      },
+      "rhs_expr_kind": "Ident",
+      "rhs_type": "State"
+    }
+  ],
+  "match_subjects": [
+    {
+      "subject": "state",
+      "subject_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "signedness": "unknown",
+        "type": "State",
+        "width": null
+      },
+      "subject_expr_kind": "Ident"
     }
   ],
   "memory_reads": [],
   "memory_writes": [],
-  "module": "Fsm3State"
+  "module": "Fsm3State",
+  "schema": "ravel.typed_ast_summary.v1"
 }

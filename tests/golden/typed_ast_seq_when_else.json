@@ -2,20 +2,72 @@
   "assertions": [],
   "assignments": [
     {
+      "assignment_policy": "exact",
       "lhs": "state",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "u8",
       "rhs": "a",
-      "rhs_expr_kind": "Ident"
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "signedness": "unsigned",
+        "type": "u8",
+        "width": 8
+      },
+      "rhs_expr_kind": "Ident",
+      "rhs_type": "u8"
+    },
+    {
+      "assignment_policy": "exact",
+      "lhs": "state",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "u8",
+      "rhs": "b",
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "signedness": "unsigned",
+        "type": "u8",
+        "width": 8
+      },
+      "rhs_expr_kind": "Ident",
+      "rhs_type": "u8"
+    }
+  ],
+  "conditions": [
+    {
+      "condition": "cond",
+      "condition_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "signedness": "unsigned",
+        "type": "bit",
+        "width": 1
+      },
+      "condition_expr_kind": "Ident"
     }
   ],
   "drives": [
     {
+      "assignment_policy": "exact",
       "lhs": "y",
       "lhs_expr_kind": "Ident",
+      "lhs_type": "u8",
       "rhs": "state",
-      "rhs_expr_kind": "Ident"
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "signedness": "unsigned",
+        "type": "u8",
+        "width": 8
+      },
+      "rhs_expr_kind": "Ident",
+      "rhs_type": "u8"
     }
   ],
+  "match_subjects": [],
   "memory_reads": [],
   "memory_writes": [],
-  "module": "SeqWhenElse"
+  "module": "SeqWhenElse",
+  "schema": "ravel.typed_ast_summary.v1"
 }

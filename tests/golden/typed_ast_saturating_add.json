@@ -2,25 +2,60 @@
   "assertions": [],
   "assignments": [
     {
+      "assignment_policy": "exact",
       "lhs": "sum",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "u9",
       "rhs": "zext(a, 9) + zext(b, 9)",
-      "rhs_expr_kind": "Binary { op: Add, lhs: Call { callee: \"zext\", args: [Ident"
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Binary",
+        "signedness": "unsigned",
+        "type": "u9",
+        "width": 9
+      },
+      "rhs_expr_kind": "Binary",
+      "rhs_type": "u9"
     },
     {
+      "assignment_policy": "exact",
       "lhs": "overflow",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "bit",
       "rhs": "sum > 255",
-      "rhs_expr_kind": "Binary { op: Gt, lhs: Ident"
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Binary",
+        "signedness": "unsigned",
+        "type": "bit",
+        "width": 1
+      },
+      "rhs_expr_kind": "Binary",
+      "rhs_type": "bit"
     }
   ],
+  "conditions": [],
   "drives": [
     {
+      "assignment_policy": "exact",
       "lhs": "y",
       "lhs_expr_kind": "Ident",
+      "lhs_type": "u8",
       "rhs": "overflow ? 255 : trunc(sum, 8)",
-      "rhs_expr_kind": "Ternary { cond: Ident"
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ternary",
+        "signedness": "unsigned",
+        "type": "u8",
+        "width": 8
+      },
+      "rhs_expr_kind": "Ternary",
+      "rhs_type": "u8"
     }
   ],
+  "match_subjects": [],
   "memory_reads": [],
   "memory_writes": [],
-  "module": "SaturatingAdd"
+  "module": "SaturatingAdd",
+  "schema": "ravel.typed_ast_summary.v1"
 }

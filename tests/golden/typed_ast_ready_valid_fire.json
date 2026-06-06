@@ -1,39 +1,92 @@
 {
   "assertions": [],
   "assignments": [],
+  "conditions": [],
   "drives": [
     {
+      "assignment_policy": "exact",
       "lhs": "in.ready",
       "lhs_expr_kind": "FieldAccess",
+      "lhs_type": "bit",
       "rhs": "out.ready",
-      "rhs_expr_kind": "FieldAccess { base: Ident"
+      "rhs_expr": {
+        "constant": null,
+        "kind": "FieldAccess",
+        "signedness": "unsigned",
+        "type": "bit",
+        "width": 1
+      },
+      "rhs_expr_kind": "FieldAccess",
+      "rhs_type": "bit"
     },
     {
+      "assignment_policy": "exact",
       "lhs": "out.valid",
       "lhs_expr_kind": "FieldAccess",
+      "lhs_type": "bit",
       "rhs": "in.valid",
-      "rhs_expr_kind": "FieldAccess { base: Ident"
+      "rhs_expr": {
+        "constant": null,
+        "kind": "FieldAccess",
+        "signedness": "unsigned",
+        "type": "bit",
+        "width": 1
+      },
+      "rhs_expr_kind": "FieldAccess",
+      "rhs_type": "bit"
     },
     {
+      "assignment_policy": "exact",
       "lhs": "out.data",
       "lhs_expr_kind": "FieldAccess",
+      "lhs_type": "u32",
       "rhs": "in.data",
-      "rhs_expr_kind": "FieldAccess { base: Ident"
+      "rhs_expr": {
+        "constant": null,
+        "kind": "FieldAccess",
+        "signedness": "unsigned",
+        "type": "u32",
+        "width": 32
+      },
+      "rhs_expr_kind": "FieldAccess",
+      "rhs_type": "u32"
     },
     {
+      "assignment_policy": "exact",
       "lhs": "in_fire",
       "lhs_expr_kind": "Ident",
+      "lhs_type": "bit",
       "rhs": "in.fire",
-      "rhs_expr_kind": "FieldAccess { base: Ident"
+      "rhs_expr": {
+        "constant": null,
+        "kind": "FieldAccess",
+        "signedness": "unsigned",
+        "type": "bit",
+        "width": 1
+      },
+      "rhs_expr_kind": "FieldAccess",
+      "rhs_type": "bit"
     },
     {
+      "assignment_policy": "exact",
       "lhs": "out_fire",
       "lhs_expr_kind": "Ident",
+      "lhs_type": "bit",
       "rhs": "out.fire",
-      "rhs_expr_kind": "FieldAccess { base: Ident"
+      "rhs_expr": {
+        "constant": null,
+        "kind": "FieldAccess",
+        "signedness": "unsigned",
+        "type": "bit",
+        "width": 1
+      },
+      "rhs_expr_kind": "FieldAccess",
+      "rhs_type": "bit"
     }
   ],
+  "match_subjects": [],
   "memory_reads": [],
   "memory_writes": [],
-  "module": "ReadyValidFire"
+  "module": "ReadyValidFire",
+  "schema": "ravel.typed_ast_summary.v1"
 }

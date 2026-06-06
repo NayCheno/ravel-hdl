@@ -2,27 +2,60 @@
   "assertions": [],
   "assignments": [
     {
+      "assignment_policy": "exact",
       "lhs": "active",
       "lhs_expr_kind": "Ident",
+      "lhs_type": "bit",
       "rhs": "sig == 1 ? 1 : (count == 0 ? 0 : active)",
-      "rhs_expr_kind": "Ternary { cond: Binary { op: Eq, lhs: Ident"
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ternary",
+        "signedness": "unsigned",
+        "type": "u1",
+        "width": 1
+      },
+      "rhs_expr_kind": "Ternary",
+      "rhs_type": "u1"
     },
     {
+      "assignment_policy": "exact",
       "lhs": "count",
       "lhs_expr_kind": "Ident",
+      "lhs_type": "u4",
       "rhs": "sig == 1 ? 4 : (count == 0 ? 0 : count - 1)",
-      "rhs_expr_kind": "Ternary { cond: Binary { op: Eq, lhs: Ident"
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ternary",
+        "signedness": "unsigned",
+        "type": "u4",
+        "width": 4
+      },
+      "rhs_expr_kind": "Ternary",
+      "rhs_type": "u4"
     }
   ],
+  "conditions": [],
   "drives": [
     {
+      "assignment_policy": "exact",
       "lhs": "stretched",
       "lhs_expr_kind": "Ident",
+      "lhs_type": "bit",
       "rhs": "active",
-      "rhs_expr_kind": "Ident"
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "signedness": "unsigned",
+        "type": "bit",
+        "width": 1
+      },
+      "rhs_expr_kind": "Ident",
+      "rhs_type": "bit"
     }
   ],
+  "match_subjects": [],
   "memory_reads": [],
   "memory_writes": [],
-  "module": "PulseStretch"
+  "module": "PulseStretch",
+  "schema": "ravel.typed_ast_summary.v1"
 }

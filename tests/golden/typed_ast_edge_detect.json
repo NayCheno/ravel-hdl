@@ -2,27 +2,60 @@
   "assertions": [],
   "assignments": [
     {
+      "assignment_policy": "exact",
       "lhs": "prev",
       "lhs_expr_kind": "Ident",
+      "lhs_type": "bit",
       "rhs": "sig",
-      "rhs_expr_kind": "Ident"
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "signedness": "unsigned",
+        "type": "bit",
+        "width": 1
+      },
+      "rhs_expr_kind": "Ident",
+      "rhs_type": "bit"
     },
     {
+      "assignment_policy": "exact",
       "lhs": "out",
       "lhs_expr_kind": "Ident",
+      "lhs_type": "bit",
       "rhs": "sig == 1 && prev == 0 ? 1 : 0",
-      "rhs_expr_kind": "Ternary { cond: Binary { op: And, lhs: Binary { op: Eq, lhs: Ident"
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ternary",
+        "signedness": "unsigned",
+        "type": "u1",
+        "width": 1
+      },
+      "rhs_expr_kind": "Ternary",
+      "rhs_type": "u1"
     }
   ],
+  "conditions": [],
   "drives": [
     {
+      "assignment_policy": "exact",
       "lhs": "pulse",
       "lhs_expr_kind": "Ident",
+      "lhs_type": "bit",
       "rhs": "out",
-      "rhs_expr_kind": "Ident"
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "signedness": "unsigned",
+        "type": "bit",
+        "width": 1
+      },
+      "rhs_expr_kind": "Ident",
+      "rhs_type": "bit"
     }
   ],
+  "match_subjects": [],
   "memory_reads": [],
   "memory_writes": [],
-  "module": "EdgeDetect"
+  "module": "EdgeDetect",
+  "schema": "ravel.typed_ast_summary.v1"
 }

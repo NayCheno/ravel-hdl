@@ -2,25 +2,141 @@
   "assertions": [],
   "assignments": [
     {
+      "assignment_policy": "exact",
       "lhs": "state",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "State",
       "rhs": "Busy",
-      "rhs_expr_kind": "Ident"
+      "rhs_expr": {
+        "constant": "Busy",
+        "kind": "Ident",
+        "signedness": "unknown",
+        "type": "State",
+        "width": null
+      },
+      "rhs_expr_kind": "Ident",
+      "rhs_type": "State"
     },
     {
+      "assignment_policy": "exact",
       "lhs": "state",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "State",
       "rhs": "Idle",
-      "rhs_expr_kind": "Ident"
+      "rhs_expr": {
+        "constant": "Idle",
+        "kind": "Ident",
+        "signedness": "unknown",
+        "type": "State",
+        "width": null
+      },
+      "rhs_expr_kind": "Ident",
+      "rhs_type": "State"
+    }
+  ],
+  "conditions": [
+    {
+      "condition": "fire",
+      "condition_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "signedness": "unsigned",
+        "type": "bit",
+        "width": 1
+      },
+      "condition_expr_kind": "Ident"
+    },
+    {
+      "condition": "fire",
+      "condition_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "signedness": "unsigned",
+        "type": "bit",
+        "width": 1
+      },
+      "condition_expr_kind": "Ident"
     }
   ],
   "drives": [
     {
+      "assignment_policy": "exact",
       "lhs": "y",
       "lhs_expr_kind": "Ident",
+      "lhs_type": "u8",
       "rhs": "rdata",
-      "rhs_expr_kind": "Ident"
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "signedness": "unsigned",
+        "type": "u8",
+        "width": 8
+      },
+      "rhs_expr_kind": "Ident",
+      "rhs_type": "u8"
     }
   ],
-  "memory_reads": [],
-  "memory_writes": [],
-  "module": "FsmMemoryGuarded"
+  "match_subjects": [
+    {
+      "subject": "state",
+      "subject_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "signedness": "unknown",
+        "type": "State",
+        "width": null
+      },
+      "subject_expr_kind": "Ident"
+    }
+  ],
+  "memory_reads": [
+    {
+      "addr": "addr",
+      "addr_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "signedness": "unsigned",
+        "type": "u4",
+        "width": 4
+      },
+      "addr_expr_kind": "Ident",
+      "mem": "ram",
+      "target_reg": "rdata",
+      "target_type": "u8"
+    }
+  ],
+  "memory_writes": [
+    {
+      "addr": "addr",
+      "addr_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "signedness": "unsigned",
+        "type": "u4",
+        "width": 4
+      },
+      "addr_expr_kind": "Ident",
+      "data": "wdata",
+      "data_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "signedness": "unsigned",
+        "type": "u8",
+        "width": 8
+      },
+      "data_expr_kind": "Ident",
+      "enable": "wen",
+      "enable_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "signedness": "unsigned",
+        "type": "bit",
+        "width": 1
+      },
+      "enable_expr_kind": "Ident",
+      "mem": "ram"
+    }
+  ],
+  "module": "FsmMemoryGuarded",
+  "schema": "ravel.typed_ast_summary.v1"
 }

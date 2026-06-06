@@ -1,15 +1,28 @@
 {
   "assertions": [],
   "assignments": [],
+  "conditions": [],
   "drives": [
     {
+      "assignment_policy": "exact",
       "lhs": "rdata_out",
       "lhs_expr_kind": "Ident",
+      "lhs_type": "u32",
       "rhs": "rdata",
-      "rhs_expr_kind": "Ident"
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "signedness": "unsigned",
+        "type": "u32",
+        "width": 32
+      },
+      "rhs_expr_kind": "Ident",
+      "rhs_type": "u32"
     }
   ],
+  "match_subjects": [],
   "memory_reads": [],
   "memory_writes": [],
-  "module": "SinglePortMem"
+  "module": "SinglePortMem",
+  "schema": "ravel.typed_ast_summary.v1"
 }

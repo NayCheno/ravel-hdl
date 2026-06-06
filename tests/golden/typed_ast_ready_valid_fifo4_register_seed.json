@@ -2,86 +2,261 @@
   "assertions": [
     {
       "property": "never count > 4",
+      "property_expr": {
+        "constant": null,
+        "kind": "Raw",
+        "signedness": "unknown",
+        "type": null,
+        "width": null
+      },
       "property_expr_kind": "Raw"
     },
     {
       "property": "never (out.valid == 1) && (count == 0)",
-      "property_expr_kind": "Binary { op: And, lhs: Call { callee: \"never\", args: [Binary { op: Eq, lhs: FieldAccess { base: Ident"
+      "property_expr": {
+        "constant": null,
+        "kind": "Binary",
+        "signedness": "none",
+        "type": "bool",
+        "width": 1
+      },
+      "property_expr_kind": "Binary"
     },
     {
       "property": "never (in.ready == 1) && (count == 4)",
-      "property_expr_kind": "Binary { op: And, lhs: Call { callee: \"never\", args: [Binary { op: Eq, lhs: FieldAccess { base: Ident"
+      "property_expr": {
+        "constant": null,
+        "kind": "Binary",
+        "signedness": "none",
+        "type": "bool",
+        "width": 1
+      },
+      "property_expr_kind": "Binary"
     }
   ],
   "assignments": [
     {
+      "assignment_policy": "exact",
       "lhs": "count",
       "lhs_expr_kind": "Ident",
+      "lhs_type": "u3",
       "rhs": "push ? (pop ? count : count + 1) : (pop ? count - 1 : count)",
-      "rhs_expr_kind": "Ternary { cond: Ident"
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ternary",
+        "signedness": "unsigned",
+        "type": "u3",
+        "width": 3
+      },
+      "rhs_expr_kind": "Ternary",
+      "rhs_type": "u3"
     },
     {
+      "assignment_policy": "exact",
       "lhs": "data0",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "u8",
       "rhs": "write_ptr == 0 ? in_data : data0",
-      "rhs_expr_kind": "Ternary { cond: Binary { op: Eq, lhs: Ident"
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ternary",
+        "signedness": "unsigned",
+        "type": "u8",
+        "width": 8
+      },
+      "rhs_expr_kind": "Ternary",
+      "rhs_type": "u8"
     },
     {
+      "assignment_policy": "exact",
       "lhs": "data1",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "u8",
       "rhs": "write_ptr == 1 ? in_data : data1",
-      "rhs_expr_kind": "Ternary { cond: Binary { op: Eq, lhs: Ident"
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ternary",
+        "signedness": "unsigned",
+        "type": "u8",
+        "width": 8
+      },
+      "rhs_expr_kind": "Ternary",
+      "rhs_type": "u8"
     },
     {
+      "assignment_policy": "exact",
       "lhs": "data2",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "u8",
       "rhs": "write_ptr == 2 ? in_data : data2",
-      "rhs_expr_kind": "Ternary { cond: Binary { op: Eq, lhs: Ident"
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ternary",
+        "signedness": "unsigned",
+        "type": "u8",
+        "width": 8
+      },
+      "rhs_expr_kind": "Ternary",
+      "rhs_type": "u8"
     },
     {
+      "assignment_policy": "exact",
       "lhs": "data3",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "u8",
       "rhs": "write_ptr == 3 ? in_data : data3",
-      "rhs_expr_kind": "Ternary { cond: Binary { op: Eq, lhs: Ident"
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ternary",
+        "signedness": "unsigned",
+        "type": "u8",
+        "width": 8
+      },
+      "rhs_expr_kind": "Ternary",
+      "rhs_type": "u8"
     },
     {
+      "assignment_policy": "exact",
       "lhs": "write_ptr",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "u2",
       "rhs": "write_ptr == 0 ? 1 : (write_ptr == 1 ? 2 : (write_ptr == 2 ? 3 : 0))",
-      "rhs_expr_kind": "Ternary { cond: Binary { op: Eq, lhs: Ident"
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ternary",
+        "signedness": "unsigned",
+        "type": "u2",
+        "width": 2
+      },
+      "rhs_expr_kind": "Ternary",
+      "rhs_type": "u2"
     },
     {
+      "assignment_policy": "exact",
       "lhs": "read_ptr",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "u2",
       "rhs": "read_ptr == 0 ? 1 : (read_ptr == 1 ? 2 : (read_ptr == 2 ? 3 : 0))",
-      "rhs_expr_kind": "Ternary { cond: Binary { op: Eq, lhs: Ident"
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ternary",
+        "signedness": "unsigned",
+        "type": "u2",
+        "width": 2
+      },
+      "rhs_expr_kind": "Ternary",
+      "rhs_type": "u2"
     },
     {
+      "assignment_policy": "exact",
       "lhs": "push",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "bit",
       "rhs": "in_valid ? (count < 4 ? 1 : 0) : 0",
-      "rhs_expr_kind": "Ternary { cond: Ident"
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ternary",
+        "signedness": "unsigned",
+        "type": "u1",
+        "width": 1
+      },
+      "rhs_expr_kind": "Ternary",
+      "rhs_type": "u1"
     },
     {
+      "assignment_policy": "exact",
       "lhs": "pop",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "bit",
       "rhs": "out_ready ? (count != 0 ? 1 : 0) : 0",
-      "rhs_expr_kind": "Ternary { cond: Ident"
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ternary",
+        "signedness": "unsigned",
+        "type": "u1",
+        "width": 1
+      },
+      "rhs_expr_kind": "Ternary",
+      "rhs_type": "u1"
+    }
+  ],
+  "conditions": [
+    {
+      "condition": "push",
+      "condition_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "signedness": "unsigned",
+        "type": "bit",
+        "width": 1
+      },
+      "condition_expr_kind": "Ident"
+    },
+    {
+      "condition": "pop",
+      "condition_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "signedness": "unsigned",
+        "type": "bit",
+        "width": 1
+      },
+      "condition_expr_kind": "Ident"
     }
   ],
   "drives": [
     {
+      "assignment_policy": "exact",
       "lhs": "in_ready",
       "lhs_expr_kind": "Ident",
+      "lhs_type": "bit",
       "rhs": "count < 4 ? 1 : 0",
-      "rhs_expr_kind": "Ternary { cond: Binary { op: Lt, lhs: Ident"
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ternary",
+        "signedness": "unsigned",
+        "type": "u1",
+        "width": 1
+      },
+      "rhs_expr_kind": "Ternary",
+      "rhs_type": "u1"
     },
     {
+      "assignment_policy": "exact",
       "lhs": "out_valid",
       "lhs_expr_kind": "Ident",
+      "lhs_type": "bit",
       "rhs": "count != 0 ? 1 : 0",
-      "rhs_expr_kind": "Ternary { cond: Binary { op: NotEq, lhs: Ident"
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ternary",
+        "signedness": "unsigned",
+        "type": "u1",
+        "width": 1
+      },
+      "rhs_expr_kind": "Ternary",
+      "rhs_type": "u1"
     },
     {
+      "assignment_policy": "exact",
       "lhs": "out_data",
       "lhs_expr_kind": "Ident",
+      "lhs_type": "u8",
       "rhs": "read_ptr == 0 ? data0 : (read_ptr == 1 ? data1 : (read_ptr == 2 ? data2 : data3))",
-      "rhs_expr_kind": "Ternary { cond: Binary { op: Eq, lhs: Ident"
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ternary",
+        "signedness": "unsigned",
+        "type": "u8",
+        "width": 8
+      },
+      "rhs_expr_kind": "Ternary",
+      "rhs_type": "u8"
     }
   ],
+  "match_subjects": [],
   "memory_reads": [],
   "memory_writes": [],
-  "module": "ReadyValidFifo4RegisterSeed"
+  "module": "ReadyValidFifo4RegisterSeed",
+  "schema": "ravel.typed_ast_summary.v1"
 }

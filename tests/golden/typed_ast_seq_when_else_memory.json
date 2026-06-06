@@ -1,30 +1,130 @@
 {
   "assertions": [],
   "assignments": [],
-  "drives": [
+  "conditions": [
     {
-      "lhs": "y",
-      "lhs_expr_kind": "Ident",
-      "rhs": "rdata",
-      "rhs_expr_kind": "Ident"
+      "condition": "sel",
+      "condition_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "signedness": "unsigned",
+        "type": "bit",
+        "width": 1
+      },
+      "condition_expr_kind": "Ident"
     }
   ],
+  "drives": [
+    {
+      "assignment_policy": "exact",
+      "lhs": "y",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "u8",
+      "rhs": "rdata",
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "signedness": "unsigned",
+        "type": "u8",
+        "width": 8
+      },
+      "rhs_expr_kind": "Ident",
+      "rhs_type": "u8"
+    }
+  ],
+  "match_subjects": [],
   "memory_reads": [
     {
       "addr": "addr_a",
+      "addr_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "signedness": "unsigned",
+        "type": "u4",
+        "width": 4
+      },
       "addr_expr_kind": "Ident",
       "mem": "ram",
-      "target_reg": "rdata"
+      "target_reg": "rdata",
+      "target_type": "u8"
+    },
+    {
+      "addr": "addr_b",
+      "addr_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "signedness": "unsigned",
+        "type": "u4",
+        "width": 4
+      },
+      "addr_expr_kind": "Ident",
+      "mem": "ram",
+      "target_reg": "rdata",
+      "target_type": "u8"
     }
   ],
   "memory_writes": [
     {
       "addr": "addr_a",
+      "addr_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "signedness": "unsigned",
+        "type": "u4",
+        "width": 4
+      },
       "addr_expr_kind": "Ident",
       "data": "data_a",
+      "data_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "signedness": "unsigned",
+        "type": "u8",
+        "width": 8
+      },
       "data_expr_kind": "Ident",
+      "enable": "wen_a",
+      "enable_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "signedness": "unsigned",
+        "type": "bit",
+        "width": 1
+      },
+      "enable_expr_kind": "Ident",
+      "mem": "ram"
+    },
+    {
+      "addr": "addr_b",
+      "addr_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "signedness": "unsigned",
+        "type": "u4",
+        "width": 4
+      },
+      "addr_expr_kind": "Ident",
+      "data": "data_b",
+      "data_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "signedness": "unsigned",
+        "type": "u8",
+        "width": 8
+      },
+      "data_expr_kind": "Ident",
+      "enable": "wen_b",
+      "enable_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "signedness": "unsigned",
+        "type": "bit",
+        "width": 1
+      },
+      "enable_expr_kind": "Ident",
       "mem": "ram"
     }
   ],
-  "module": "SeqWhenElseMemory"
+  "module": "SeqWhenElseMemory",
+  "schema": "ravel.typed_ast_summary.v1"
 }

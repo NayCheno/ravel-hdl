@@ -2,27 +2,60 @@
   "assertions": [],
   "assignments": [
     {
+      "assignment_policy": "exact",
       "lhs": "cnt",
       "lhs_expr_kind": "Ident",
+      "lhs_type": "u4",
       "rhs": "cnt == 5 ? 0 : cnt + 1",
-      "rhs_expr_kind": "Ternary { cond: Binary { op: Eq, lhs: Ident"
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ternary",
+        "signedness": "unsigned",
+        "type": "u4",
+        "width": 4
+      },
+      "rhs_expr_kind": "Ternary",
+      "rhs_type": "u4"
     }
   ],
+  "conditions": [],
   "drives": [
     {
+      "assignment_policy": "exact",
       "lhs": "red",
       "lhs_expr_kind": "Ident",
+      "lhs_type": "bit",
       "rhs": "cnt < 3 ? 1 : 0",
-      "rhs_expr_kind": "Ternary { cond: Binary { op: Lt, lhs: Ident"
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ternary",
+        "signedness": "unsigned",
+        "type": "u1",
+        "width": 1
+      },
+      "rhs_expr_kind": "Ternary",
+      "rhs_type": "u1"
     },
     {
+      "assignment_policy": "exact",
       "lhs": "green",
       "lhs_expr_kind": "Ident",
+      "lhs_type": "bit",
       "rhs": "cnt < 3 ? 0 : 1",
-      "rhs_expr_kind": "Ternary { cond: Binary { op: Lt, lhs: Ident"
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ternary",
+        "signedness": "unsigned",
+        "type": "u1",
+        "width": 1
+      },
+      "rhs_expr_kind": "Ternary",
+      "rhs_type": "u1"
     }
   ],
+  "match_subjects": [],
   "memory_reads": [],
   "memory_writes": [],
-  "module": "FsmTraffic"
+  "module": "FsmTraffic",
+  "schema": "ravel.typed_ast_summary.v1"
 }

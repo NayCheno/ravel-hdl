@@ -1,15 +1,28 @@
 {
   "assertions": [],
   "assignments": [],
+  "conditions": [],
   "drives": [
     {
+      "assignment_policy": "exact",
       "lhs": "sum",
       "lhs_expr_kind": "Ident",
+      "lhs_type": "u8",
       "rhs": "a + b",
-      "rhs_expr_kind": "Binary { op: Add, lhs: Ident"
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Binary",
+        "signedness": "unsigned",
+        "type": "u8",
+        "width": 8
+      },
+      "rhs_expr_kind": "Binary",
+      "rhs_type": "u8"
     }
   ],
+  "match_subjects": [],
   "memory_reads": [],
   "memory_writes": [],
-  "module": "SimpleAdder"
+  "module": "SimpleAdder",
+  "schema": "ravel.typed_ast_summary.v1"
 }

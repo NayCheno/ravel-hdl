@@ -2,55 +2,140 @@
   "assertions": [],
   "assignments": [
     {
+      "assignment_policy": "exact",
       "lhs": "count",
       "lhs_expr_kind": "Ident",
+      "lhs_type": "u2",
       "rhs": "push ? (pop ? count : count + 1) : (pop ? count - 1 : count)",
-      "rhs_expr_kind": "Ternary { cond: Ident"
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ternary",
+        "signedness": "unsigned",
+        "type": "u2",
+        "width": 2
+      },
+      "rhs_expr_kind": "Ternary",
+      "rhs_type": "u2"
     },
     {
+      "assignment_policy": "exact",
       "lhs": "data0",
       "lhs_expr_kind": "Ident",
+      "lhs_type": "u32",
       "rhs": "pop ? ((count == 2) ? data1 : (push ? in.data : data0)) : ((push && (count == 0)) ? in.data : data0)",
-      "rhs_expr_kind": "Ternary { cond: Ident"
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ternary",
+        "signedness": "unsigned",
+        "type": "u32",
+        "width": 32
+      },
+      "rhs_expr_kind": "Ternary",
+      "rhs_type": "u32"
     },
     {
+      "assignment_policy": "exact",
       "lhs": "data1",
       "lhs_expr_kind": "Ident",
+      "lhs_type": "u32",
       "rhs": "push ? ((count == 2) ? (pop ? in.data : data1) : ((count == 1) ? in.data : data1)) : data1",
-      "rhs_expr_kind": "Ternary { cond: Ident"
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ternary",
+        "signedness": "unsigned",
+        "type": "u32",
+        "width": 32
+      },
+      "rhs_expr_kind": "Ternary",
+      "rhs_type": "u32"
     },
     {
+      "assignment_policy": "exact",
       "lhs": "push",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "bit",
       "rhs": "in.valid ? in.ready : 0",
-      "rhs_expr_kind": "Ternary { cond: FieldAccess { base: Ident"
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ternary",
+        "signedness": "unsigned",
+        "type": "u1",
+        "width": 1
+      },
+      "rhs_expr_kind": "Ternary",
+      "rhs_type": "u1"
     },
     {
+      "assignment_policy": "exact",
       "lhs": "pop",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "bit",
       "rhs": "out.valid ? out.ready : 0",
-      "rhs_expr_kind": "Ternary { cond: FieldAccess { base: Ident"
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ternary",
+        "signedness": "unsigned",
+        "type": "u1",
+        "width": 1
+      },
+      "rhs_expr_kind": "Ternary",
+      "rhs_type": "u1"
     }
   ],
+  "conditions": [],
   "drives": [
     {
+      "assignment_policy": "exact",
       "lhs": "in.ready",
       "lhs_expr_kind": "FieldAccess",
+      "lhs_type": "bit",
       "rhs": "(count == 2) ? out.ready : 1",
-      "rhs_expr_kind": "Ternary { cond: Binary { op: Eq, lhs: Ident"
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ternary",
+        "signedness": "unsigned",
+        "type": "u1",
+        "width": 1
+      },
+      "rhs_expr_kind": "Ternary",
+      "rhs_type": "u1"
     },
     {
+      "assignment_policy": "exact",
       "lhs": "out.valid",
       "lhs_expr_kind": "FieldAccess",
+      "lhs_type": "bit",
       "rhs": "count != 0",
-      "rhs_expr_kind": "Binary { op: NotEq, lhs: Ident"
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Binary",
+        "signedness": "unsigned",
+        "type": "bit",
+        "width": 1
+      },
+      "rhs_expr_kind": "Binary",
+      "rhs_type": "bit"
     },
     {
+      "assignment_policy": "exact",
       "lhs": "out.data",
       "lhs_expr_kind": "FieldAccess",
+      "lhs_type": "u32",
       "rhs": "data0",
-      "rhs_expr_kind": "Ident"
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "signedness": "unsigned",
+        "type": "u32",
+        "width": 32
+      },
+      "rhs_expr_kind": "Ident",
+      "rhs_type": "u32"
     }
   ],
+  "match_subjects": [],
   "memory_reads": [],
   "memory_writes": [],
-  "module": "ReadyValidTwoSlotBuffer"
+  "module": "ReadyValidTwoSlotBuffer",
+  "schema": "ravel.typed_ast_summary.v1"
 }

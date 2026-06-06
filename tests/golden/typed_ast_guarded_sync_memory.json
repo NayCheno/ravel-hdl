@@ -1,30 +1,86 @@
 {
   "assertions": [],
   "assignments": [],
-  "drives": [
+  "conditions": [
     {
-      "lhs": "rdata_out",
-      "lhs_expr_kind": "Ident",
-      "rhs": "rdata",
-      "rhs_expr_kind": "Ident"
+      "condition": "fire",
+      "condition_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "signedness": "unsigned",
+        "type": "bit",
+        "width": 1
+      },
+      "condition_expr_kind": "Ident"
     }
   ],
+  "drives": [
+    {
+      "assignment_policy": "exact",
+      "lhs": "rdata_out",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "u32",
+      "rhs": "rdata",
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "signedness": "unsigned",
+        "type": "u32",
+        "width": 32
+      },
+      "rhs_expr_kind": "Ident",
+      "rhs_type": "u32"
+    }
+  ],
+  "match_subjects": [],
   "memory_reads": [
     {
       "addr": "addr",
+      "addr_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "signedness": "unsigned",
+        "type": "u4",
+        "width": 4
+      },
       "addr_expr_kind": "Ident",
       "mem": "ram",
-      "target_reg": "rdata"
+      "target_reg": "rdata",
+      "target_type": "u32"
     }
   ],
   "memory_writes": [
     {
       "addr": "addr",
+      "addr_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "signedness": "unsigned",
+        "type": "u4",
+        "width": 4
+      },
       "addr_expr_kind": "Ident",
       "data": "wdata",
+      "data_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "signedness": "unsigned",
+        "type": "u32",
+        "width": 32
+      },
       "data_expr_kind": "Ident",
+      "enable": "wen",
+      "enable_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "signedness": "unsigned",
+        "type": "bit",
+        "width": 1
+      },
+      "enable_expr_kind": "Ident",
       "mem": "ram"
     }
   ],
-  "module": "GuardedSyncMemory"
+  "module": "GuardedSyncMemory",
+  "schema": "ravel.typed_ast_summary.v1"
 }
