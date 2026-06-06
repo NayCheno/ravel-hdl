@@ -166,9 +166,10 @@ mutual-exclusion assertions, and fixed request counts; generic/arbitrary-N
 arbitration remains a design target.
 `examples/fsm_round_robin_arbiter_2.rvl` is a 2-request round-robin arbiter FSM gate
 with explicit match/when/default state transitions and nested when-based rotating
-priority; a last-grant register tracks fair round-robin scheduling;
-larger round-robin and generic/arbitrary-N arbiter/control examples remain
-design targets.
+priority; a last-grant register tracks fair round-robin scheduling, and
+`tests/sim/fsm_round_robin_arbiter_2_tb.sv` covers the bounded two-contest
+rotation path under `make sim-smoke`. Larger round-robin and
+generic/arbitrary-N arbiter/control examples remain design targets.
 `examples/memory_accumulator.rvl` covers a D4 limited latency-aware memory
 accumulator FSM using explicit core sync memory reads, accumulator/result
 registers, and enum-state match control; expression-level memory reads and

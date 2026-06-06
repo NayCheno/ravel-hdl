@@ -1,5 +1,5 @@
 {
-  "count": 736,
+  "count": 737,
   "files": [
     ".codex/skills/git-commit/SKILL.md",
     ".codex/skills/git-commit/agents/openai.yaml",
@@ -733,6 +733,7 @@
     "tests/python/test_sv_lint_jsonl.py",
     "tests/python/test_toolchain_doc.py",
     "tests/python/test_validation_doc.py",
+    "tests/sim/fsm_round_robin_arbiter_2_tb.sv",
     "tests/sim/ready_valid_pipeline_tb.sv",
     "tests/sim/ready_valid_register_slice_tb.sv",
     "tests/sim/sync_fifo_tb.sv",

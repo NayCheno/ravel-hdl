@@ -39,7 +39,9 @@ state + explicit match/when/default 编程模型：
 - ❌ **Multi-line boolean expression**：复杂 condition expression chain（如
   `(req0 & !req1) | (!req0 & req1 & last_grant)`）未完全支持。
 - ❌ **Formal liveness/fairness proof**：`assert never g0 && g1` 只是 SVA smoke
-  assertion，不证明 mutual exclusion 在所有可达状态成立。
+  assertion，不证明 mutual exclusion 在所有可达状态成立；当前 N=2 round-robin
+  fairness 仅有 `tests/sim/fsm_round_robin_arbiter_2_tb.sv` 的 bounded
+  simulation coverage。
 
 ## 断言措辞策略
 
@@ -47,7 +49,8 @@ state + explicit match/when/default 编程模型：
 
 - `assert never g0 == 1 && g1 == 1;` 生成 `assert property (@(posedge clk) !(g0 && g1));`
 - 这被明确标记为 smoke assertion，不传递 formal proof 语义
-- 不承诺 cover check、fairness 或 liveness
+- 不承诺 cover check 或 liveness；bounded fairness simulation coverage 是独立的
+  `make sim-smoke` evidence，不是 formal proof
 
 ## 下一步可选小切片
 
@@ -100,9 +103,11 @@ cargo run -p ravel-cli -- check examples/fsm_priority_arbiter_4.rvl
 cargo run -p ravel-cli -- emit-sv examples/fsm_priority_arbiter_4.rvl
 cargo run -p ravel-cli -- check examples/fsm_priority_arbiter_8.rvl
 cargo run -p ravel-cli -- emit-sv examples/fsm_priority_arbiter_8.rvl
+make sim-smoke
 make validate
 git diff --check
 ```
 
 当前 priority arbiter benchmark variants 覆盖 fixed N=2/4/8；generic /
-parameterized N-request arbiter 仍是 future target。
+parameterized N-request arbiter 仍是 future target。当前 round-robin fairness
+仅覆盖 N=2 的 bounded simulation，不代表 generic liveness proof。

@@ -366,7 +366,7 @@
         "check",
         "emit-sv"
       ],
-      "notes": "2-request round-robin arbiter FSM with rotating priority and explicit match/when/default; grant mutual exclusion enforced structurally."
+      "notes": "2-request round-robin arbiter FSM with rotating priority and explicit match/when/default; grant mutual exclusion enforced structurally, with bounded two-contest fairness simulation coverage."
     }
   ]
 }

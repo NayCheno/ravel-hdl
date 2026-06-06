@@ -160,7 +160,10 @@ make docker-evidence
 
 `build/evidence/summary.json` uses schema `ravel.evidence.summary.v2` and
 summarizes lint plus any existing sim-smoke JSONL. `make sim-smoke` also writes
-`build/evidence/sim_summary.json`.
+`build/evidence/sim_summary.json`. The sim-smoke harness runs hand-written
+testbenches from `tests/sim/`; `tests/sim/fsm_round_robin_arbiter_2_tb.sv`
+covers the bounded N=2 round-robin fairness path by checking that two contested
+requests rotate from req1 to req0 after the last-grant state updates.
 
 Protocol evidence is generated separately:
 
