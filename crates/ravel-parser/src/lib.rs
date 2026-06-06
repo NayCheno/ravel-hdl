@@ -17,6 +17,12 @@ pub enum ParseError {
         text: String,
         name: String,
     },
+    #[error("unknown parameter reference at line {line}: {text}")]
+    UnknownParamReference {
+        line: usize,
+        text: String,
+        name: String,
+    },
     #[error("pipeline blocks are not supported at line {line}: {text}")]
     UnsupportedPipeline { line: usize, text: String },
     #[error("unsupported sequential `else` form at line {line}: {text}")]
@@ -1054,6 +1060,15 @@ impl ParseError {
                 Some(Span::line(file, *line)),
                 "Parameter constant expressions cannot reference themselves; split the expression into earlier acyclic parameters.",
             ),
+            ParseError::UnknownParamReference { line, text, name } => diagnostic_with_hint(
+                "RVL0011",
+                format!(
+                    "unknown parameter reference at line {}: parameter `{}` is not declared before `{}`",
+                    line, name, text
+                ),
+                Some(Span::line(file, *line)),
+                "Declare the parameter earlier in the module or replace the reference with a decimal constant.",
+            ),
             ParseError::UnsupportedPipeline { line, text } => diagnostic_with_hint(
                 "RVL0005",
                 format!("pipeline blocks are not supported at line {}: {}", line, text),
@@ -1998,8 +2013,8 @@ fn parse_memory(
         });
     }
 
-    let (elem_ty, depth, read_latency, ports) =
-        parse_sync_mem_type(ty, params).ok_or_else(|| ParseError::BadLine {
+    let (elem_ty, depth, read_latency, ports) = parse_sync_mem_type(ty, params, line, line_no)?
+        .ok_or_else(|| ParseError::BadLine {
             line: line_no,
             text: line.to_string(),
         })?;
@@ -2014,27 +2029,77 @@ fn parse_memory(
     }))
 }
 
-fn parse_sync_mem_type(ty: &str, params: &[ParamDecl]) -> Option<(Type, u32, u32, u32)> {
-    let body = ty.trim().strip_prefix("sync_mem<")?.strip_suffix('>')?;
+fn parse_sync_mem_type(
+    ty: &str,
+    params: &[ParamDecl],
+    line: &str,
+    line_no: usize,
+) -> Result<Option<(Type, u32, u32, u32)>, ParseError> {
+    let Some(body) = ty
+        .trim()
+        .strip_prefix("sync_mem<")
+        .and_then(|ty| ty.strip_suffix('>'))
+    else {
+        return Ok(None);
+    };
     let mut parts = body.split(',').map(str::trim);
-    let elem_ty = Type::parse(parts.next()?);
+    let Some(elem) = parts.next() else {
+        return Ok(None);
+    };
+    let elem_ty = Type::parse(elem);
     let mut depth = None;
     let mut read_latency = None;
     let mut ports = None;
 
     for part in parts {
-        let (key, value) = part.split_once('=')?;
+        let Some((key, value)) = part.split_once('=') else {
+            return Ok(None);
+        };
         let key = key.trim();
         let value = value.trim();
         match key {
-            "depth" => depth = Some(parse_sync_mem_depth_value(value, params)?),
-            "read_latency" => read_latency = Some(value.parse::<u32>().ok()?),
-            "ports" => ports = Some(value.parse::<u32>().ok()?),
-            _ => return None,
+            "depth" => {
+                depth = Some(parse_sync_mem_depth_value(value, params).ok_or_else(|| {
+                    if is_ident(value) {
+                        ParseError::UnknownParamReference {
+                            line: line_no,
+                            text: line.to_string(),
+                            name: value.to_string(),
+                        }
+                    } else {
+                        ParseError::BadLine {
+                            line: line_no,
+                            text: line.to_string(),
+                        }
+                    }
+                })?)
+            }
+            "read_latency" => {
+                let Some(value) = value.parse::<u32>().ok() else {
+                    return Ok(None);
+                };
+                read_latency = Some(value);
+            }
+            "ports" => {
+                let Some(value) = value.parse::<u32>().ok() else {
+                    return Ok(None);
+                };
+                ports = Some(value);
+            }
+            _ => return Ok(None),
         }
     }
 
-    Some((elem_ty, depth?, read_latency?, ports?))
+    let Some(depth) = depth else {
+        return Ok(None);
+    };
+    let Some(read_latency) = read_latency else {
+        return Ok(None);
+    };
+    let Some(ports) = ports else {
+        return Ok(None);
+    };
+    Ok(Some((elem_ty, depth, read_latency, ports)))
 }
 
 fn parse_sync_mem_depth_value(value: &str, params: &[ParamDecl]) -> Option<u32> {
@@ -3251,16 +3316,14 @@ module Broken {
         )
         .expect_err("unknown param memory depth should remain unsupported");
 
-        match err {
-            ParseError::BadLine { line, text } => {
-                assert_eq!(line, 7);
-                assert_eq!(
-                    text,
-                    "memory ram: sync_mem<u8, depth=DEPTH, read_latency=1, ports=1>;"
-                );
-            }
-            other => panic!("expected BadLine for unknown param depth, got {other:?}"),
-        }
+        assert!(matches!(
+            err,
+            ParseError::UnknownParamReference {
+                line: 7,
+                ref name,
+                ..
+            } if name == "DEPTH"
+        ));
     }
 
     #[test]

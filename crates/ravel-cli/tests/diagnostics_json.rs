@@ -433,6 +433,12 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_circular_param_reference_parse_error.json"),
         ),
         (
+            "examples/invalid/unknown_param_memory_depth.rvl",
+            include_str!(
+                "../../../tests/golden/check_unknown_param_memory_depth_parse_error.json"
+            ),
+        ),
+        (
             "examples/invalid/unsupported_field_access.rvl",
             include_str!("../../../tests/golden/check_unsupported_field_access.json"),
         ),
@@ -2300,6 +2306,32 @@ fn circular_param_reference_json_reports_parse_phase_diagnostic() {
         normalized_path(&span["file"]).ends_with("examples/invalid/circular_param_reference.rvl")
     );
     assert_eq!(span["line"], 2);
+    assert_eq!(span["column"], 1);
+}
+
+#[test]
+fn unknown_param_memory_depth_json_reports_parse_phase_diagnostic() {
+    let payload = payload_for_relative("examples/invalid/unknown_param_memory_depth.rvl");
+
+    assert_parse_payload_contract(&payload);
+    let diagnostic = &payload["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "RVL0011");
+    assert_eq!(diagnostic["severity"], "Error");
+    assert_eq!(
+        diagnostic["message"],
+        "unknown parameter reference at line 8: parameter `DEPTH` is not declared before `memory ram: sync_mem<u8, depth=DEPTH, read_latency=1, ports=1>;`"
+    );
+    assert_eq!(
+        diagnostic["hint"],
+        "Declare the parameter earlier in the module or replace the reference with a decimal constant."
+    );
+
+    let span = &diagnostic["span"];
+    assert!(span.is_object(), "RVL0011 should include a source span");
+    assert!(
+        normalized_path(&span["file"]).ends_with("examples/invalid/unknown_param_memory_depth.rvl")
+    );
+    assert_eq!(span["line"], 8);
     assert_eq!(span["column"], 1);
 }
 

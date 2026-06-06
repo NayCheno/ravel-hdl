@@ -1,6 +1,6 @@
 {
   "schema": "ravel.file_list.v1",
-  "count": 704,
+  "count": 706,
   "files": [
     ".codex/skills/git-commit/SKILL.md",
     ".codex/skills/git-commit/agents/openai.yaml",
@@ -210,6 +210,7 @@
     "examples/invalid/ternary_literal_overflow.rvl",
     "examples/invalid/undeclared_rhs_symbol.rvl",
     "examples/invalid/unknown_enum_reg_type.rvl",
+    "examples/invalid/unknown_param_memory_depth.rvl",
     "examples/invalid/unknown_ready_valid_field.rvl",
     "examples/invalid/unknown_sync_memory.rvl",
     "examples/invalid/unsupported_assert_property.rvl",
@@ -454,6 +455,7 @@
     "tests/golden/check_two_module_counter_top.json",
     "tests/golden/check_undeclared_rhs_symbol.json",
     "tests/golden/check_unknown_enum_reg_type.json",
+    "tests/golden/check_unknown_param_memory_depth_parse_error.json",
     "tests/golden/check_unknown_ready_valid_field.json",
     "tests/golden/check_unknown_sync_memory.json",
     "tests/golden/check_unsupported_assert_property.json",
