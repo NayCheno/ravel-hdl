@@ -31,6 +31,9 @@ derived from `examples/status.json`; do not edit counts by hand without running
   breakdowns.
 - Added a README artifact evaluation guide for Docker release reproduction,
   generated manifests, paper outputs, and current experiment limitations.
+- Tightened paper draft claim boundaries around benchmark registries,
+  human-review protocol status, trace-localization plans, and incomplete live
+  experiment results.
 
 ## v0.4 Artifact Baseline - 2026-06-05
 

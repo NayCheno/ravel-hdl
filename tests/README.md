@@ -35,6 +35,9 @@ Current automated seed coverage:
 - Python unittest coverage for ready/valid hold plus simple FSM reachability bounded formal-smoke summaries, the unified bounded formal-smoke summary, and `make formal-smoke` / `make docker-formal-smoke` entrypoints;
 - Python unittest coverage for synthesis/QoR smoke evidence generation, Yosys availability handling, structural proxy metrics, and `make synthesis-qor-smoke` / `make docker-synthesis-qor-smoke` entrypoints;
 - Python unittest coverage for claim-boundary checking across README, manifest, paper drafts, gate graduation policy, and evaluation docs;
+- Python unittest coverage that paper drafts distinguish benchmark/human/trace
+  registries from completed live LLM, human-participant, localization, and QoR
+  results;
 - Python unittest coverage for paper table generation including ablation, baseline, trace-localization, and human-review plan tables, Mermaid figure-source generation, release artifact manifest generation, and `make artifact` / `make docker-artifact` wiring;
 - Python unittest coverage for open-source metadata: CONTRIBUTING, SECURITY, CITATION, LICENSE, and GitHub issue templates including artifact reproduction reports;
 - Python unittest coverage for `FILE_LIST.json` consistency against `git ls-files`;

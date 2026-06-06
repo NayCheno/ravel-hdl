@@ -97,6 +97,16 @@ H4: RavelHDL may make QoR objectives more controllable by exposing latency, II, 
 
 H5: RavelHDL trace maps improve debugging and LLM repair success compared with raw generated RTL diagnostics.
 
+Current artifact status: `benchmarks/benchmark_v1.csv` defines a 64-task
+paper-facing registry, `benchmarks/baselines.json` defines strong-baseline
+prompts and shared controls, `benchmarks/ablations.json` defines the planned
+ablation conditions, `benchmarks/trace_localization.json` defines injected-error
+ground truth for localization studies, and `benchmarks/human_review_study.json`
+defines a pilot human-review protocol with zero completed participants. These
+registries make the planned evaluation auditable, but they are not completed
+multi-model LLM results, human-participant results, confusion matrices, or
+synthesis-derived QoR results.
+
 ## 6 Artifact Boundary and Non-Claims
 
 The current artifact is a limited-gate compiler and evaluation harness. Advanced
@@ -107,6 +117,9 @@ The formal-smoke evidence is not a Yosys/SymbiYosys proof. The
 from `skipped_no_yosys`; QoR claims require synthesis data. The current
 fixed-depth FIFO and single-stage pipeline gates are not full FIFO,
 arbitrary-depth buffering, or automatic pipeline scheduling support.
+Generated paper tables summarize registries and evidence summaries; they must
+not be interpreted as completed live LLM, human-review, trace-localization, or
+QoR experiments without corresponding raw result artifacts.
 
 ## 7 Related Work Positioning
 

@@ -106,6 +106,16 @@ H4：RavelHDL 可能通过在 RTL lowering 前暴露 latency、II、resource 和
 
 H5：RavelHDL trace maps 比 raw generated RTL diagnostics 更能提升 debugging 和 LLM repair success。
 
+当前 artifact 状态：`benchmarks/benchmark_v1.csv` 定义 64-task paper-facing
+registry，`benchmarks/baselines.json` 定义 strong-baseline prompts 和 shared
+controls，`benchmarks/ablations.json` 定义 planned ablation conditions，
+`benchmarks/trace_localization.json` 定义 localization study 的 injected-error
+ground truth，`benchmarks/human_review_study.json` 定义
+`completed_participants=0` 的 pilot human-review protocol。这些 registry 让
+评测计划可审计，但它们不是已经完成的 multi-model LLM results、
+human-participant results、confusion matrices 或 synthesis-derived QoR
+results。
+
 ## 7 Artifact Boundary and Non-Claims
 
 当前 artifact 是 limited-gate compiler 和 evaluation harness。上文展示的
@@ -114,6 +124,9 @@ goldens 和 validation commands 将其列为 current gate 时才是当前能力�
 formal-smoke evidence 不是 Yosys/SymbiYosys 形式证明；
 `synthesis_qor_summary.json` 会区分真实 synthesis smoke data 和
 `skipped_no_yosys`。QoR 主张必须有 synthesis data。当前 fixed-depth FIFO 和 single-stage pipeline gate 不是 full FIFO、arbitrary-depth buffering 或 automatic pipeline scheduling 支持。
+生成的 paper tables 只汇总 registries 和 evidence summaries；如果没有对应
+raw result artifacts，不能把它们解释为已经完成的 live LLM、human-review、
+trace-localization 或 QoR experiments。
 
 ## 8 相关工作定位
 
