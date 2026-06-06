@@ -154,6 +154,28 @@ Runs `ravel check --json` on each task's `source_path`. Rows include:
 | `git_commit` | string | yes | Git HEAD commit hash. |
 | `compiler_version` | string | yes | Compiler version from Cargo.toml. |
 
+With `--schema v2`, check-mode rows also include per-stage fields used by
+paper-table scripts:
+
+| Field | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `parse_ok` | boolean or null | v2 | Did the source parse into a checkable module. |
+| `check_ok` | boolean or null | v2 | Did `ravel check --json` return ok. |
+| `emit_ok` | boolean or null | v2 | Did `ravel emit-sv` produce SystemVerilog. |
+| `lint_ok` | boolean or null | `--lint` | Did the requested external linter accept emitted SV, if available. |
+| `lint_tool` | string or null | `--lint` | `verilator` or `iverilog`. |
+| `sim_ok` | boolean or null | `--sim` | Did the requested simulation smoke pass. `null` means not run because the row lacked a source, the checker failed, the tool was unavailable, or no matching testbench exists. |
+| `sim_tool` | string or null | `--sim` | Currently `icarus`. |
+| `sim_status` | string or null | `--sim` | `pass`, `no_testbench`, `tool_missing`, `vvp_missing`, `emit_failed`, `compile_failed`, `assertion_failed`, `run_failed`, `timeout`, or a `not_run_*` reason. |
+| `protocol_ok` | boolean or null | v2 | Reserved for protocol monitor/evidence checks. |
+| `formal_ok` | boolean or null | v2 | Reserved for bounded formal/formal-smoke checks. |
+| `synth_ok` | boolean or null | v2 | Reserved for synthesis/QoR checks. |
+| `repair_iters` | integer | v2 | Alias for repair rounds used by paper-table scripts. |
+| `token_budget` | integer | v2 | Experiment token budget recorded by `--token-budget`. |
+| `wall_time_ms` | integer or null | v2 | Wall-clock time for local processing. |
+| `seed` | integer | v2 | Experiment seed recorded by `--seed`. |
+| `trace_available` | boolean or null | v2 | Did `ravel trace-json` run successfully for this checked source. |
+
 ### `--mode live`
 
 Calls an LLM to generate code from `description`, then checks/lints.
@@ -176,6 +198,9 @@ Live rows add to the check-mode fields:
 | `protocol_ok` | boolean or null | v2 | Did protocol monitor/evidence checks pass for this row, if run. |
 | `formal_ok` | boolean or null | v2 | Did bounded formal/formal-smoke checks pass for this row, if run. |
 | `synth_ok` | boolean or null | v2 | Did synthesis/QoR checks pass for this row, if run. |
+| `sim_ok` | boolean or null | v2 | Reserved for live-mode simulation smoke evidence when `--sim` support is wired. |
+| `sim_tool` | string or null | v2 | Simulation tool name when live-mode simulation is run. |
+| `sim_status` | string or null | v2 | Simulation status or not-run reason. |
 | `token_budget` | integer | v2 | Experiment token budget recorded by `--token-budget`. |
 | `wall_time_ms` | integer or null | v2 | Wall-clock time for local or live processing. |
 | `seed` | integer | v2 | Experiment seed recorded by `--seed`. |
@@ -213,6 +238,7 @@ paper-facing failure breakdowns.
 uv run python scripts/run_benchmarks.py --suite seed --mode check
 uv run python scripts/run_benchmarks.py --suite benchmark_v1 --mode todo
 uv run python scripts/run_benchmarks.py --suite benchmark_v1 --mode check --schema v2
+uv run python scripts/run_benchmarks.py --suite benchmark_v1 --mode check --schema v2 --sim icarus
 uv run python scripts/run_benchmarks.py --list-ablations
 uv run python scripts/run_benchmarks.py --suite benchmark_v1 --mode todo --schema v2 --ablation no_trace_feedback
 uv run python scripts/run_benchmarks.py --list-baselines

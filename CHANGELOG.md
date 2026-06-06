@@ -36,6 +36,8 @@ derived from `examples/status.json`; do not edit counts by hand without running
   experiment results.
 - Added deterministic benchmark registry-smoke artifacts to the release bundle
   path via `make benchmark-artifacts`.
+- Wired benchmark check-mode `--sim icarus` to record Icarus simulation smoke
+  status in v2 JSONL rows when a checked-in testbench is available.
 
 ## v0.4 Artifact Baseline - 2026-06-05
 

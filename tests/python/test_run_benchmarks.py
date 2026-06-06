@@ -115,6 +115,7 @@ class RunBenchmarksTest(unittest.TestCase):
         self.assertEqual(counter["emit_ok"], True)
         self.assertEqual(counter["lint_ok"], None)
         self.assertEqual(counter["sim_ok"], None)
+        self.assertEqual(counter["sim_status"], None)
         self.assertEqual(counter["protocol_ok"], None)
         self.assertEqual(counter["formal_ok"], None)
         self.assertEqual(counter["synth_ok"], None)
@@ -132,6 +133,46 @@ class RunBenchmarksTest(unittest.TestCase):
         self.assertEqual(missing["check_ok"], False)
         self.assertEqual(missing["emit_ok"], False)
         self.assertEqual(missing["diagnostics_count"], 1)
+
+    def test_check_mode_schema_v2_records_requested_sim_status(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            tasks = Path(temp_dir) / "tasks.csv"
+            tasks.write_text(
+                "task_id,category,target,source_path\n"
+                "counter,cold_start,ravel,examples/counter.rvl\n",
+                encoding="utf-8",
+            )
+
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPT),
+                    "--tasks",
+                    str(tasks),
+                    "--mode",
+                    "check",
+                    "--schema",
+                    "v2",
+                    "--sim",
+                    "icarus",
+                ],
+                cwd=ROOT,
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=False,
+            )
+
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        rows = [json.loads(line) for line in proc.stdout.splitlines() if line.strip()]
+        self.assertEqual(len(rows), 1)
+        row = rows[0]
+        self.assertEqual(row["task_id"], "counter")
+        self.assertEqual(row["check_ok"], True)
+        self.assertEqual(row["emit_ok"], True)
+        self.assertEqual(row["sim_tool"], "icarus")
+        self.assertEqual(row["sim_ok"], None)
+        self.assertEqual(row["sim_status"], "no_testbench")
 
     def test_help_includes_modes(self) -> None:
         proc = subprocess.run(
@@ -151,6 +192,7 @@ class RunBenchmarksTest(unittest.TestCase):
         self.assertIn("--token-budget", proc.stdout)
         self.assertIn("--schema", proc.stdout)
         self.assertIn("--sim", proc.stdout)
+        self.assertIn("Icarus", proc.stdout)
 
 
 if __name__ == "__main__":

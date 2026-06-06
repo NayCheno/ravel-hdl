@@ -335,10 +335,11 @@ v2 schema 在 v1 公共字段基础上新增 per-stage 字段：
 | `lint_tool` | string 或 null | `--lint` 时 | `iverilog` / `verilator` |
 | `sim_ok` | boolean 或 null | `--sim` 时 | **v0.4 新增**：仿真冒烟通过 |
 | `sim_tool` | string 或 null | `--sim` 时 | **v0.4 新增**：`icarus` |
+| `sim_status` | string 或 null | `--sim` 时 | `pass`、`no_testbench`、`tool_missing` 或具体失败阶段 |
 
 #### v1 向后兼容
 
-v1 schema（`ravel.benchmark.result.v1`）的 JSONL 输出可被 v2 工具链读取。`parse_ok`/`check_ok`/`emit_ok`/`lint_ok`/`sim_ok` 字段缺失时视为 `null`。
+v1 schema（`ravel.benchmark.result.v1`）的 JSONL 输出可被 v2 工具链读取。`parse_ok`/`check_ok`/`emit_ok`/`lint_ok`/`sim_ok`/`sim_status` 字段缺失时视为 `null`。
 
 ### 6.2 种子任务
 

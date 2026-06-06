@@ -35,6 +35,8 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 PROMPTS = ROOT / "prompts"
 BUILD = ROOT / "build" / "benchmarks"
+SIM_BUILD = ROOT / "build" / "sim"
+SIM_TB_DIR = ROOT / "tests" / "sim"
 DEFAULT_TASKS = ROOT / "benchmarks" / "seed_tasks.csv"
 SUITE_REGISTRY = ROOT / "benchmarks" / "suites.json"
 ABLATION_REGISTRY = ROOT / "benchmarks" / "ablations.json"
@@ -362,6 +364,88 @@ def _find_linter(tool: str) -> bool:
     return shutil.which(tool) is not None
 
 
+def _find_iverilog() -> str | None:
+    import shutil
+
+    found = shutil.which("iverilog")
+    if found:
+        return found
+    for candidate in (
+        Path(r"C:\iverilog\bin\iverilog.exe"),
+        Path(r"C:\iverilog\bin\iverilog"),
+    ):
+        if candidate.is_file():
+            return str(candidate)
+    return None
+
+
+def _vvp_for(iverilog: str) -> str | None:
+    import shutil
+
+    iverilog_path = Path(iverilog)
+    sibling = iverilog_path.parent / ("vvp.exe" if iverilog_path.suffix == ".exe" else "vvp")
+    if sibling.is_file():
+        return str(sibling)
+    return shutil.which("vvp")
+
+
+def _ravel_sim_icarus(source_path: str) -> tuple[bool | None, str]:
+    """Run the checked-in Icarus testbench for a Ravel source if one exists."""
+    gate = Path(source_path).stem
+    testbench = SIM_TB_DIR / f"{gate}_tb.sv"
+    if not testbench.is_file():
+        return None, "no_testbench"
+
+    iverilog = _find_iverilog()
+    if iverilog is None:
+        return None, "tool_missing"
+    vvp = _vvp_for(iverilog)
+    if vvp is None:
+        return None, "vvp_missing"
+
+    SIM_BUILD.mkdir(parents=True, exist_ok=True)
+    sv_path = SIM_BUILD / f"{gate}.sv"
+    vvp_path = SIM_BUILD / f"{gate}.vvp"
+    if not _ravel_emit_sv(source_path, sv_path):
+        return False, "emit_failed"
+
+    try:
+        compile_proc = subprocess.run(
+            [
+                iverilog,
+                "-g2012",
+                "-gno-assertions",
+                "-I",
+                str(ROOT),
+                "-o",
+                str(vvp_path),
+                str(testbench),
+            ],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        if compile_proc.returncode != 0:
+            return False, "compile_failed"
+
+        run_proc = subprocess.run(
+            [vvp, str(vvp_path)],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+    except subprocess.TimeoutExpired:
+        return False, "timeout"
+
+    if "FAIL:" in run_proc.stdout:
+        return False, "assertion_failed"
+    if run_proc.returncode != 0:
+        return False, "run_failed"
+    return True, "pass"
+
+
 # ── benchmark row builders ─────────────────────────────────────────
 
 
@@ -414,6 +498,8 @@ def _check_row(
         if schema == "v2":
             row.update(
                 _v2_stage_fields(
+                    sim_tool=sim_tool,
+                    sim_status="not_run_no_source" if sim_tool else None,
                     seed=seed,
                     token_budget=token_budget,
                     wall_time_ms=int((time.monotonic() - t0) * 1000),
@@ -430,6 +516,8 @@ def _check_row(
                     parse_ok=False,
                     check_ok=False,
                     emit_ok=False,
+                    sim_tool=sim_tool,
+                    sim_status="not_run_missing_source" if sim_tool else None,
                     seed=seed,
                     token_budget=token_budget,
                     wall_time_ms=int((time.monotonic() - t0) * 1000),
@@ -446,6 +534,7 @@ def _check_row(
     lint_ok: bool | None = None
     lint_name: str | None = None
     sim_ok: bool | None = None
+    sim_status: str | None = "not_run_check_failed" if sim_tool else None
     trace_available = False
 
     if ok:
@@ -461,7 +550,10 @@ def _check_row(
                 else None
             )
         if sim_tool is not None:
-            sim_ok = None
+            if sim_tool == "icarus" and emit_ok:
+                sim_ok, sim_status = _ravel_sim_icarus(source_path)
+            else:
+                sim_status = "not_run_emit_failed"
 
     row.update({
         "status": "check_pass" if ok else "check_failed",
@@ -481,6 +573,7 @@ def _check_row(
                 lint_tool=lint_name,
                 sim_ok=sim_ok,
                 sim_tool=sim_tool,
+                sim_status=sim_status,
                 diagnostics_count=len(diagnostics),
                 repair_rounds=0,
                 seed=seed,
@@ -501,6 +594,7 @@ def _v2_stage_fields(
     lint_tool: str | None = None,
     sim_ok: bool | None = None,
     sim_tool: str | None = None,
+    sim_status: str | None = None,
     protocol_ok: bool | None = None,
     formal_ok: bool | None = None,
     synth_ok: bool | None = None,
@@ -520,6 +614,7 @@ def _v2_stage_fields(
         "lint_tool": lint_tool,
         "sim_ok": sim_ok,
         "sim_tool": sim_tool,
+        "sim_status": sim_status,
         "protocol_ok": protocol_ok,
         "formal_ok": formal_ok,
         "synth_ok": synth_ok,
