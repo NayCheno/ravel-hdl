@@ -133,6 +133,7 @@ fn check_module_with_external_drivers(
     cx.check_seq_blocks(module);
     cx.check_comb_blocks(module);
     cx.check_drives(module);
+    cx.check_ready_valid_ready_cycles(module);
     cx.check_wire_driver_coverage(module);
     cx.check_ready_valid_registered_holds(module);
     cx.check_rhs_references(module);
@@ -1713,6 +1714,75 @@ impl Checker {
                     None,
                 )
                 .with_hint(format!("Add `drive {field} = <expr>;` at module scope."));
+            }
+        }
+    }
+
+    fn check_ready_valid_ready_cycles(&mut self, module: &Module) {
+        let ready_fields: HashSet<String> = module
+            .streams
+            .iter()
+            .map(|stream| format!("{}.ready", stream.name))
+            .collect();
+        let module_owned_ready_fields: HashSet<String> = module
+            .streams
+            .iter()
+            .filter(|stream| matches!(stream.direction, Direction::Input))
+            .map(|stream| format!("{}.ready", stream.name))
+            .collect();
+        let mut ready_dependencies = HashMap::<String, (String, Span)>::new();
+
+        for drive in &module.drives {
+            if !module_owned_ready_fields.contains(&drive.lhs) {
+                continue;
+            }
+            let Some(rhs_ready) = drive.rhs_expr.as_ref().and_then(ready_field_expr_label) else {
+                continue;
+            };
+            if ready_fields.contains(&rhs_ready) {
+                ready_dependencies.insert(drive.lhs.clone(), (rhs_ready, drive.span.clone()));
+            }
+        }
+
+        let mut reported_cycles = HashSet::<String>::new();
+        let mut start_fields = ready_dependencies.keys().cloned().collect::<Vec<_>>();
+        start_fields.sort();
+        for start in start_fields {
+            let mut path = Vec::<String>::new();
+            let mut positions = HashMap::<String, usize>::new();
+            let mut node = start;
+
+            loop {
+                if let Some(cycle_start) = positions.get(&node).copied() {
+                    let cycle = path[cycle_start..].to_vec();
+                    if cycle.is_empty() {
+                        break;
+                    }
+                    let mut cycle_key = cycle.clone();
+                    cycle_key.sort();
+                    if reported_cycles.insert(cycle_key.join("|")) {
+                        let span = ready_dependencies
+                            .get(&cycle[0])
+                            .map(|(_, span)| span.clone());
+                        let cycle_label = ready_cycle_label(&cycle);
+                        self.error(
+                            "RVL0708",
+                            format!("ready/valid ready dependency cycle detected: {cycle_label}"),
+                            span,
+                        )
+                        .with_hint(
+                            "Break the combinational ready loop with a register, skid buffer, or non-ready condition.",
+                        );
+                    }
+                    break;
+                }
+
+                let Some((next, _)) = ready_dependencies.get(&node) else {
+                    break;
+                };
+                positions.insert(node.clone(), path.len());
+                path.push(node);
+                node = next.clone();
             }
         }
     }
@@ -4010,6 +4080,27 @@ fn field_access_root_ident(expr: &Expr) -> Option<&str> {
     }
 }
 
+fn ready_field_expr_label(expr: &Expr) -> Option<String> {
+    let Expr::FieldAccess { base, field } = expr else {
+        return None;
+    };
+    if field != "ready" {
+        return None;
+    }
+    let Expr::Ident(stream) = base.as_ref() else {
+        return None;
+    };
+    Some(format!("{stream}.ready"))
+}
+
+fn ready_cycle_label(cycle: &[String]) -> String {
+    let mut labels = cycle.to_vec();
+    if let Some(first) = cycle.first() {
+        labels.push(first.clone());
+    }
+    labels.join(" -> ")
+}
+
 fn method_call_label(receiver: &Expr, method: &str) -> String {
     match receiver {
         Expr::Ident(name) => format!("{name}.{method}"),
@@ -5520,6 +5611,29 @@ module DuplicateReadyValidFieldDrive {
         assert!(
             !codes(&diagnostics).contains(&"RVL0203"),
             "ready/valid stream duplicates should use RVL0705, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_ready_valid_ready_cycle() {
+        let diagnostics = diagnostics_for(
+            r#"
+module ReadyValidReadyCycle {
+  stream a: input ready_valid<u32>;
+  stream b: input ready_valid<u32>;
+  stream out: output ready_valid<u32>;
+
+  drive a.ready = b.ready;
+  drive b.ready = a.ready;
+  drive out.valid = a.valid;
+  drive out.data = a.data;
+}
+"#,
+        );
+
+        assert!(
+            codes(&diagnostics).contains(&"RVL0708"),
+            "expected ready cycle diagnostic, got {diagnostics:#?}"
         );
     }
 

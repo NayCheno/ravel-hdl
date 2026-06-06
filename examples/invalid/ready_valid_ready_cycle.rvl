@@ -1,0 +1,10 @@
+module ReadyValidReadyCycle {
+  stream a: input ready_valid<u32>;
+  stream b: input ready_valid<u32>;
+  stream out: output ready_valid<u32>;
+
+  drive a.ready = b.ready;
+  drive b.ready = a.ready;
+  drive out.valid = a.valid;
+  drive out.data = a.data;
+}

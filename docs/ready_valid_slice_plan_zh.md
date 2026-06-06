@@ -28,7 +28,7 @@ pipeline 和 memory-backed/full FIFO examples 仍应作为 unsupported diagnosti
 - `examples/ready_valid_pipeline.rvl` 已在 v0.4 毕业为 limited_current_gate（单级显式寄存器 pipeline，含 backpressure hold）。多级/可变深度 pipeline 仍是 advanced。
 - `examples/sync_fifo.rvl` 已在 v0.4 毕业为 limited_current_gate（固定深度 depth=4，two-port sync_mem）。完整任意深度 FIFO 仍是 advanced。
 - AST 已有 `StreamPort`，但只覆盖 `ready_valid<T>` stream port declaration。
-- checker 已注册 field-level symbols，并用 `RVL0701`-`RVL0707` 检查 unknown
+- checker 已注册 field-level symbols，并用 `RVL0701`-`RVL0708` 检查 unknown
   field、wrong direction/misplaced assignment、missing module-owned field drive、
   bare stream RHS、duplicate field drive、`.fire` 非 RHS 用法，以及 direct-register
   output self-hold pattern。
@@ -162,7 +162,7 @@ foundation 之上接入 field-level symbols、checker 和 lowering 测试。
 - checker diagnostics：missing module-owned field drive、drive wrong direction、
   unknown field、bare stream RHS、duplicate field drive、`.fire` invalid target、
   bad seq `when` condition；
-- CLI JSON diagnostics：`RVL0701`-`RVL0707` 均有 representative invalid
+- CLI JSON diagnostics：`RVL0701`-`RVL0708` 均有 representative invalid
   fixture 和 golden payload；
 - emitter golden：ready/valid passthrough flattened SV、`.fire` RHS lowering 和
   one-level seq `when` lowering；

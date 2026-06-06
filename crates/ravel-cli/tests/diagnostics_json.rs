@@ -625,6 +625,10 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_duplicate_ready_valid_drive.json"),
         ),
         (
+            "examples/invalid/ready_valid_ready_cycle.rvl",
+            include_str!("../../../tests/golden/check_ready_valid_ready_cycle.json"),
+        ),
+        (
             "examples/invalid/unsupported_ready_valid_fire.rvl",
             include_str!("../../../tests/golden/check_unsupported_ready_valid_fire.json"),
         ),
@@ -1175,6 +1179,34 @@ fn duplicate_ready_valid_drive_json_preserves_assignment_span_and_hint() {
     assert!(normalized_path(&span["file"])
         .ends_with("examples/invalid/duplicate_ready_valid_drive.rvl"));
     assert_eq!(span["line"], 7);
+    assert_eq!(span["column"], 1);
+}
+
+#[test]
+fn ready_valid_ready_cycle_json_preserves_assignment_span_and_hint() {
+    let payload = payload_for(workspace_path(
+        "examples/invalid/ready_valid_ready_cycle.rvl",
+    ));
+
+    assert_check_payload_contract(&payload, false);
+    let diagnostic = &payload["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "RVL0708");
+    assert_eq!(diagnostic["severity"], "Error");
+    assert_eq!(
+        diagnostic["message"],
+        "ready/valid ready dependency cycle detected: a.ready -> b.ready -> a.ready"
+    );
+    assert_eq!(
+        diagnostic["hint"],
+        "Break the combinational ready loop with a register, skid buffer, or non-ready condition."
+    );
+
+    let span = &diagnostic["span"];
+    assert!(span.is_object(), "RVL0708 should include a source span");
+    assert!(
+        normalized_path(&span["file"]).ends_with("examples/invalid/ready_valid_ready_cycle.rvl")
+    );
+    assert_eq!(span["line"], 6);
     assert_eq!(span["column"], 1);
 }
 
@@ -2517,6 +2549,7 @@ fn checker_json_covers_current_code_taxonomy() {
             "examples/invalid/ready_valid_pipeline_data_not_held.rvl",
             "RVL0707",
         ),
+        ("examples/invalid/ready_valid_ready_cycle.rvl", "RVL0708"),
         ("examples/invalid/bad_sync_memory.rvl", "RVL0801"),
         ("examples/invalid/unknown_sync_memory.rvl", "RVL0802"),
         (

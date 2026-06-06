@@ -1,6 +1,6 @@
 {
   "schema": "ravel.file_list.v1",
-  "count": 693,
+  "count": 695,
   "files": [
     ".codex/skills/git-commit/SKILL.md",
     ".codex/skills/git-commit/agents/openai.yaml",
@@ -189,6 +189,7 @@
     "examples/invalid/raw_rhs_operator_fallback.rvl",
     "examples/invalid/ready_valid_pipeline_data_not_held.rvl",
     "examples/invalid/ready_valid_pipeline_valid_not_held.rvl",
+    "examples/invalid/ready_valid_ready_cycle.rvl",
     "examples/invalid/ready_valid_wrong_direction_drive.rvl",
     "examples/invalid/reset_literal_overflow.rvl",
     "examples/invalid/seq_param_assignment.rvl",
@@ -415,6 +416,7 @@
     "tests/golden/check_ready_valid_pipeline.json",
     "tests/golden/check_ready_valid_pipeline_data_not_held.json",
     "tests/golden/check_ready_valid_pipeline_valid_not_held.json",
+    "tests/golden/check_ready_valid_ready_cycle.json",
     "tests/golden/check_ready_valid_register_slice.json",
     "tests/golden/check_ready_valid_two_slot_buffer.json",
     "tests/golden/check_ready_valid_when.json",

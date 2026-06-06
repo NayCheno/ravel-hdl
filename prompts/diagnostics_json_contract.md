@@ -92,6 +92,7 @@ Current Phase 0 code taxonomy:
 | `RVL0705` | checker | ready/valid stream field is driven more than once |
 | `RVL0706` | checker | ready/valid `.fire` helper is used as an assignment target or other unsupported context |
 | `RVL0707` | checker | registered ready/valid output field lacks an explicit self-hold branch |
+| `RVL0708` | checker | ready/valid `.ready` dependency graph has a combinational cycle |
 | `RVL0801` | checker | sync memory declaration parameter or element type is outside the first supported slice |
 | `RVL0802` | checker | memory operation target is missing, not a memory, or used as a scalar expression |
 | `RVL0803` | checker | sync memory address expression is not unsigned or too narrow for depth |

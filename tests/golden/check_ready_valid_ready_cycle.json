@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0708",
+      "hint": "Break the combinational ready loop with a register, skid buffer, or non-ready condition.",
+      "message": "ready/valid ready dependency cycle detected: a.ready -> b.ready -> a.ready",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/ready_valid_ready_cycle.rvl",
+        "line": 6,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}

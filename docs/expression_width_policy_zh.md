@@ -34,7 +34,7 @@
 - `ravel-check` 对 assignment RHS 优先使用 parsed RHS refs，并在 `rhs_expr`
   缺失时回退到 raw scanner；`zext`、`sext`、`trunc`、`true`、`false` 被视作
   内建名字，避免误报 `RVL0501`。declared ready/valid stream fields 使用
-  `RVL0701`-`RVL0707` 表达 protocol diagnostics；`.fire` 仅能出现在 RHS；
+  `RVL0701`-`RVL0708` 表达 protocol diagnostics；`.fire` 仅能出现在 RHS；
   其他 field access 目前使用
   `RVL0603`、method call 使用 `RVL0605` 明确诊断，不再落回 raw identifier
   scanner。
@@ -198,7 +198,7 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 | `RVL0619` | checker | reserved for explicit conversion errors |
 | `RVL0620` | checker | identifier, helper-result, binary arithmetic result, comparison result, ternary result, or boolean result assignment type/width incompatibility |
 | `RVL0621`-`RVL0629` | checker | additional assignment compatibility errors |
-| `RVL0701`-`RVL0707` | checker | limited ready/valid stream field diagnostics, including invalid `.fire` target/context and registered output self-hold pattern |
+| `RVL0701`-`RVL0708` | checker | limited ready/valid stream field diagnostics, including invalid `.fire` target/context, registered output self-hold pattern, and simple `.ready` dependency cycle detection |
 | `RVL0801`-`RVL0807` | checker | limited single-port sync memory diagnostics |
 
 新增 code 时必须同步 owning tests、CLI JSON contract/golden、
