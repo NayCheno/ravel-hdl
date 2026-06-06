@@ -10,6 +10,7 @@
     ".gitattributes",
     ".github/workflows/ci.yml",
     ".gitignore",
+    "CHANGELOG.md",
     "Cargo.lock",
     "Cargo.toml",
     "Dockerfile",
@@ -18,6 +19,7 @@
     "Makefile",
     "PROJECT_MANIFEST.json",
     "README.md",
+    "RELEASE.md",
     "TOOLCHAIN.md",
     "VALIDATION.md",
     "benchmarks/benchmark_plan.md",
@@ -252,6 +254,7 @@
     "pyproject.toml",
     "scripts/analyze_results.py",
     "scripts/check_current_gate_artifacts.py",
+    "scripts/check_release_consistency.py",
     "scripts/llm_repair_loop.py",
     "scripts/render_example_status_tables.py",
     "scripts/run_benchmarks.py",
@@ -617,6 +620,7 @@
     "tests/python/test_project_manifest.py",
     "tests/python/test_project_status.py",
     "tests/python/test_readme_status.py",
+    "tests/python/test_release_consistency_script.py",
     "tests/python/test_release_status.py",
     "tests/python/test_render_example_status_tables.py",
     "tests/python/test_run_benchmarks.py",
@@ -628,5 +632,5 @@
     "tests/sim/sync_fifo_tb.sv",
     "uv.lock"
   ],
-  "count": 627
+  "count": 631
 }

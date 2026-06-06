@@ -1,0 +1,79 @@
+# Release Gates
+
+This file defines release gates and the current artifact record. The v0.4
+record below is checked by `scripts/check_release_consistency.py`; numeric gate
+counts must match `examples/status.json`.
+
+## v0.4 Artifact Record
+
+<!-- release-record:v0.4 -->
+```json
+{
+  "version": "v0.4",
+  "status": "artifact-baseline",
+  "source": "examples/status.json",
+  "commit_hash": "b706f92",
+  "gate_count": {
+    "phase0_mvp_gate": 1,
+    "limited_current_gate": 32,
+    "advanced_design_target": 2,
+    "current_total": 33,
+    "all_examples": 35
+  },
+  "known_exceptions": [
+    {
+      "artifact": "build/evidence/iverilog.jsonl",
+      "gate": "examples/ready_valid_register_slice.rvl",
+      "reason": "Icarus lint does not accept the emitted clocked SVA assertion slice."
+    },
+    {
+      "artifact": "build/evidence/verilator.jsonl",
+      "gate": "examples/fsm_3state.rvl",
+      "reason": "Verilator reports the pre-existing case-default lint warning."
+    }
+  ],
+  "evidence_summary": {
+    "validate": "make validate",
+    "artifact_check": "make artifact-check",
+    "release_check": "make release-check",
+    "lint": "build/evidence/summary.json records 32/33 Icarus and 32/33 Verilator with known exceptions.",
+    "sim_smoke": "build/evidence/sim_summary.json records simulation smoke output when make sim-smoke is run."
+  },
+  "artifact_bundle": [
+    "examples/status.json",
+    "PROJECT_MANIFEST.json",
+    "tests/golden/",
+    "VALIDATION.md",
+    "RELEASE.md",
+    "CHANGELOG.md",
+    "build/evidence/summary.json",
+    "build/evidence/sim_summary.json"
+  ]
+}
+```
+
+## v0.5 Release Gate
+
+v0.5 is the parser and typed-artifact hardening release. Before a v0.5 release
+record can be marked released, it must include:
+
+- Parser v1 design freeze in `docs/parser_v1_design_zh.md`.
+- Grammar-to-parser test mapping for every supported construct.
+- AST schema migration policy for golden JSON updates.
+- `typed-ast-json` coverage for every current gate.
+- Expression support matrix generated or checked by automation.
+- A release record with a concrete commit hash for the tagged artifact.
+
+## v1.0 Release Gate
+
+v1.0 is the paper artifact release. Before a v1.0 release record can be marked
+released, it must include:
+
+- Protocol evidence via `make protocol-evidence`.
+- Formal or documented bounded-proof evidence for protocol/FIFO/pipeline/FSM
+  gates that require it.
+- Synthesis or QoR evidence for QoR-facing claims.
+- Paper table and figure generation commands, including `make paper-tables`.
+- Docker artifact reproduction via `make docker-release-check` and
+  `make docker-artifact`.
+- A release record with a concrete commit hash for the tagged artifact.
