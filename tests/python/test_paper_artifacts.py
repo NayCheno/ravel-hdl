@@ -80,15 +80,24 @@ class PaperArtifactTest(unittest.TestCase):
             )
 
         self.assertEqual(table_summary["schema"], "ravel.paper_tables.v1")
-        self.assertEqual(len(table_summary["tables"]), 3)
+        self.assertEqual(len(table_summary["tables"]), 4)
         self.assertEqual(table_summary["ablation_registry"], "benchmarks/ablations.json")
+        self.assertEqual(table_summary["baseline_registry"], "benchmarks/baselines.json")
         self.assertEqual(len(table_summary["ablations"]), 8)
+        self.assertEqual(len(table_summary["baselines"]), 7)
         self.assertTrue(
             any(table["path"].endswith("ablation_plan.md") for table in table_summary["tables"])
+        )
+        self.assertTrue(
+            any(table["path"].endswith("baseline_plan.md") for table in table_summary["tables"])
         )
         self.assertIn(
             "no_trace_feedback",
             {entry["name"] for entry in table_summary["ablations"]},
+        )
+        self.assertIn(
+            "direct_systemverilog",
+            {entry["name"] for entry in table_summary["baselines"]},
         )
         formal_rows = [
             row
@@ -150,6 +159,7 @@ class PaperArtifactTest(unittest.TestCase):
         copied_paths = {entry["path"] for entry in manifest["entries"]}
         self.assertIn(str((output / "examples" / "status.json").as_posix()), copied_paths)
         self.assertIn(str((output / "benchmarks" / "ablations.json").as_posix()), copied_paths)
+        self.assertIn(str((output / "benchmarks" / "baselines.json").as_posix()), copied_paths)
         self.assertIn(str((output / "benchmarks" / "benchmark_v1.csv").as_posix()), copied_paths)
         self.assertIn(str((output / "benchmarks" / "suites.json").as_posix()), copied_paths)
         self.assertIn(str((output / "CONTRIBUTING.md").as_posix()), copied_paths)

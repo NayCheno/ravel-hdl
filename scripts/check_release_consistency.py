@@ -34,6 +34,7 @@ REQUIRED_BUNDLE_ITEMS = {
     "LICENSE",
     "SECURITY.md",
     "benchmarks/ablations.json",
+    "benchmarks/baselines.json",
     "benchmarks/benchmark_v1.csv",
     "benchmarks/suites.json",
     "examples/status.json",

@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[2]
 REGISTRY = ROOT / "benchmarks" / "suites.json"
 BENCHMARK_V1 = ROOT / "benchmarks" / "benchmark_v1.csv"
 ABLATIONS = ROOT / "benchmarks" / "ablations.json"
+BASELINES = ROOT / "benchmarks" / "baselines.json"
 EXPECTED_ABLATIONS = {
     "no_canonical_profile",
     "no_grammar_constraints",
@@ -19,6 +20,24 @@ EXPECTED_ABLATIONS = {
     "no_trace_feedback",
     "no_formatter",
     "no_qor_feedback",
+}
+EXPECTED_BASELINES = {
+    "direct_systemverilog",
+    "ravel_surface_profile",
+    "ravel_canonical_profile",
+    "structured_json_ir",
+    "chisel",
+    "raw_mlir_circt",
+    "cppl_arch_qualitative",
+}
+EXPECTED_BASELINE_CONTROLS = {
+    "model",
+    "temperature",
+    "natural_language_spec",
+    "prompt_budget",
+    "example_budget",
+    "repair_budget",
+    "timeout",
 }
 
 
@@ -165,6 +184,80 @@ class BenchmarkSuiteTest(unittest.TestCase):
             "trace-localized feedback in experiment reporting",
         )
         self.assertIn("trace_available", rows[0]["ablation_failure_trace_fields"])
+
+    def test_baseline_registry_opens_strong_prompt_sources(self) -> None:
+        registry = json.loads(BASELINES.read_text(encoding="utf-8"))
+        self.assertEqual(registry["schema"], "ravel.benchmark.baselines.v1")
+        self.assertEqual(set(registry["shared_controls"]), EXPECTED_BASELINE_CONTROLS)
+        baselines = registry["baselines"]
+        self.assertEqual({entry["name"] for entry in baselines}, EXPECTED_BASELINES)
+        self.assertEqual(
+            {entry["runner_flag"] for entry in baselines},
+            {f"--baseline {name}" for name in EXPECTED_BASELINES},
+        )
+
+        quantitative = {entry["name"] for entry in baselines if entry["quantitative"]}
+        self.assertEqual(
+            quantitative,
+            {"direct_systemverilog", "ravel_surface_profile", "ravel_canonical_profile"},
+        )
+        for entry in baselines:
+            self.assertTrue(entry["label"])
+            self.assertTrue(entry["target"])
+            self.assertTrue(entry["expected_output"])
+            self.assertTrue(entry["comparison_role"])
+            self.assertTrue((ROOT / entry["prompt_path"]).is_file(), entry["prompt_path"])
+
+    def test_runner_lists_and_records_baseline_metadata(self) -> None:
+        list_proc = subprocess.run(
+            [
+                sys.executable,
+                "scripts/run_benchmarks.py",
+                "--list-baselines",
+            ],
+            cwd=ROOT,
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            check=False,
+        )
+        self.assertEqual(list_proc.returncode, 0, list_proc.stderr)
+        self.assertEqual(set(list_proc.stdout.splitlines()), EXPECTED_BASELINES)
+
+        todo_proc = subprocess.run(
+            [
+                sys.executable,
+                "scripts/run_benchmarks.py",
+                "--suite",
+                "benchmark_v1",
+                "--mode",
+                "todo",
+                "--schema",
+                "v2",
+                "--baseline",
+                "ravel_canonical_profile",
+                "--limit",
+                "1",
+            ],
+            cwd=ROOT,
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            check=False,
+        )
+        self.assertEqual(todo_proc.returncode, 0, todo_proc.stderr)
+        rows = [json.loads(line) for line in todo_proc.stdout.splitlines() if line.strip()]
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["schema"], "ravel.benchmark.result.v2")
+        self.assertEqual(rows[0]["baseline"], "ravel_canonical_profile")
+        self.assertEqual(rows[0]["baseline_target"], "ravel")
+        self.assertEqual(rows[0]["baseline_runner_flag"], "--baseline ravel_canonical_profile")
+        self.assertEqual(
+            rows[0]["baseline_prompt_path"],
+            "prompts/ravel_generator_system_prompt.md",
+        )
+        self.assertTrue(rows[0]["baseline_quantitative"])
+        self.assertIn("temperature", rows[0]["baseline_shared_controls"])
 
 
 if __name__ == "__main__":

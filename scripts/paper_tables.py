@@ -19,6 +19,7 @@ STATUS_JSON = ROOT / "examples" / "status.json"
 DEFAULT_EVIDENCE_DIR = ROOT / "build" / "evidence"
 DEFAULT_OUT_DIR = ROOT / "build" / "paper" / "tables"
 DEFAULT_ABLATION_REGISTRY = ROOT / "benchmarks" / "ablations.json"
+DEFAULT_BASELINE_REGISTRY = ROOT / "benchmarks" / "baselines.json"
 
 EVIDENCE_FILES = [
     "summary.json",
@@ -54,6 +55,16 @@ def load_ablations(path: Path) -> list[dict[str, Any]]:
     if not isinstance(ablations, list):
         raise SystemExit(f"ablation registry has no ablations list: {relative(path)}")
     return ablations
+
+
+def load_baselines(path: Path) -> dict[str, Any]:
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if payload.get("schema") != "ravel.benchmark.baselines.v1":
+        raise SystemExit(f"unsupported baseline registry schema in {relative(path)}")
+    baselines = payload.get("baselines")
+    if not isinstance(baselines, list):
+        raise SystemExit(f"baseline registry has no baselines list: {relative(path)}")
+    return payload
 
 
 def status_counts() -> Counter[str]:
@@ -177,10 +188,46 @@ def write_ablation_table(out_dir: Path, ablations: list[dict[str, Any]]) -> dict
     return {"path": relative(path), "ablation_count": len(ablations)}
 
 
+def write_baseline_table(out_dir: Path, baseline_payload: dict[str, Any]) -> dict[str, object]:
+    path = out_dir / "baseline_plan.md"
+    baselines = baseline_payload["baselines"]
+    lines = [
+        "# Baseline Plan",
+        "",
+        "| Baseline | Target | Runner Flag | Quantitative | Prompt | Role |",
+        "|---|---|---|---|---|---|",
+    ]
+    for baseline in baselines:
+        lines.append(
+            "| "
+            f"`{baseline['name']}` | "
+            f"`{baseline['target']}` | "
+            f"`{baseline['runner_flag']}` | "
+            f"{baseline['quantitative']} | "
+            f"`{baseline['prompt_path']}` | "
+            f"{baseline['comparison_role']} |"
+        )
+    lines.extend(
+        [
+            "",
+            "## Shared Controls",
+            "",
+            "| Control | Value |",
+            "|---|---|",
+        ]
+    )
+    for key, value in baseline_payload.get("shared_controls", {}).items():
+        lines.append(f"| `{key}` | {value} |")
+    lines.append("")
+    path.write_text("\n".join(lines), encoding="utf-8")
+    return {"path": relative(path), "baseline_count": len(baselines)}
+
+
 def build_tables(
     out_dir: Path,
     evidence_dir: Path,
     ablation_registry: Path = DEFAULT_ABLATION_REGISTRY,
+    baseline_registry: Path = DEFAULT_BASELINE_REGISTRY,
 ) -> dict[str, object]:
     out_dir.mkdir(parents=True, exist_ok=True)
     counts = status_counts()
@@ -188,16 +235,21 @@ def build_tables(
         summarize_evidence_file(evidence_dir, name) for name in EVIDENCE_FILES
     ]
     ablations = load_ablations(ablation_registry)
+    baseline_payload = load_baselines(baseline_registry)
     gate_table = write_gate_status_table(out_dir, counts)
     evidence_table = write_evidence_table(out_dir, evidence_rows)
     ablation_table = write_ablation_table(out_dir, ablations)
+    baseline_table = write_baseline_table(out_dir, baseline_payload)
     payload = {
         "schema": "ravel.paper_tables.v1",
-        "tables": [gate_table, evidence_table, ablation_table],
+        "tables": [gate_table, evidence_table, ablation_table, baseline_table],
         "evidence": evidence_rows,
         "ablations": ablations,
+        "baselines": baseline_payload["baselines"],
+        "baseline_controls": baseline_payload.get("shared_controls", {}),
         "source": relative(STATUS_JSON),
         "ablation_registry": relative(ablation_registry),
+        "baseline_registry": relative(baseline_registry),
     }
     summary_path = out_dir / "paper_tables_summary.json"
     payload["summary"] = relative(summary_path)
@@ -210,12 +262,18 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
     parser.add_argument("--evidence-dir", type=Path, default=DEFAULT_EVIDENCE_DIR)
     parser.add_argument("--ablation-registry", type=Path, default=DEFAULT_ABLATION_REGISTRY)
+    parser.add_argument("--baseline-registry", type=Path, default=DEFAULT_BASELINE_REGISTRY)
     return parser.parse_args()
 
 
 def main() -> None:
     args = parse_args()
-    payload = build_tables(args.out_dir, args.evidence_dir, args.ablation_registry)
+    payload = build_tables(
+        args.out_dir,
+        args.evidence_dir,
+        args.ablation_registry,
+        args.baseline_registry,
+    )
     print(
         "Paper tables: "
         f"{len(payload['tables'])} tables, "

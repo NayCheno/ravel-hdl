@@ -68,6 +68,41 @@ Rows include these common fields. When no ablation is selected, all values are
 | `ablation_expected_effect` | string or null | Paper-facing hypothesis for this ablation. |
 | `ablation_failure_trace_fields` | array or null | JSONL fields to inspect when summarizing failures for this ablation. |
 
+## Baselines
+
+Strong baseline definitions are listed in `benchmarks/baselines.json` (schema
+`ravel.benchmark.baselines.v1`). The runner supports `--list-baselines` and
+`--baseline <name>` for all modes. Baselines record prompt source, target
+representation, quantitative eligibility, and shared controls in JSONL output.
+They do not imply that every external toolchain is available locally.
+
+Current baselines:
+
+| Baseline | Quantitative Now | Prompt |
+| --- | --- | --- |
+| `direct_systemverilog` | yes | `prompts/baselines/direct_systemverilog_system.md` |
+| `ravel_surface_profile` | yes | `prompts/baselines/ravel_surface_profile_system.md` |
+| `ravel_canonical_profile` | yes | `prompts/ravel_generator_system_prompt.md` |
+| `structured_json_ir` | no | `prompts/baselines/structured_json_ir_system.md` |
+| `chisel` | no | `prompts/baselines/chisel_system.md` |
+| `raw_mlir_circt` | no | `prompts/baselines/raw_mlir_circt_system.md` |
+| `cppl_arch_qualitative` | no | `prompts/baselines/cppl_arch_qualitative_system.md` |
+
+Rows include these common fields. When no baseline is selected, all values are
+`null`.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `baseline` | string or null | Baseline name from `benchmarks/baselines.json`. |
+| `baseline_label` | string or null | Human-readable baseline label. |
+| `baseline_target` | string or null | Target representation such as `ravel` or `systemverilog`. |
+| `baseline_prompt_path` | string or null | Open prompt file used by live mode. |
+| `baseline_runner_flag` | string or null | Reproducible runner flag, such as `--baseline direct_systemverilog`. |
+| `baseline_quantitative` | boolean or null | Whether the baseline is eligible for quantitative runs with current tooling. |
+| `baseline_expected_output` | string or null | Expected output representation. |
+| `baseline_comparison_role` | string or null | Role in the paper comparison. |
+| `baseline_shared_controls` | object or null | Shared experiment controls: model, temperature, spec, prompt/example/repair budgets, and timeout. |
+
 ## Current Runner Modes
 
 ### `--mode todo`
@@ -157,6 +192,8 @@ uv run python scripts/run_benchmarks.py --suite benchmark_v1 --mode todo
 uv run python scripts/run_benchmarks.py --suite benchmark_v1 --mode check --schema v2
 uv run python scripts/run_benchmarks.py --list-ablations
 uv run python scripts/run_benchmarks.py --suite benchmark_v1 --mode todo --schema v2 --ablation no_trace_feedback
+uv run python scripts/run_benchmarks.py --list-baselines
+uv run python scripts/run_benchmarks.py --suite benchmark_v1 --mode todo --schema v2 --baseline ravel_canonical_profile
 ```
 
 `--tasks <csv>` can still be used for ad hoc experiments. It is mutually

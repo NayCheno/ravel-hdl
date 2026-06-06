@@ -1,5 +1,5 @@
 {
-  "count": 793,
+  "count": 800,
   "files": [
     ".codex/skills/git-commit/SKILL.md",
     ".codex/skills/git-commit/agents/openai.yaml",
@@ -31,6 +31,7 @@
     "TOOLCHAIN.md",
     "VALIDATION.md",
     "benchmarks/ablations.json",
+    "benchmarks/baselines.json",
     "benchmarks/benchmark_plan.md",
     "benchmarks/benchmark_v1.csv",
     "benchmarks/seed_tasks.csv",
@@ -283,6 +284,12 @@
     "paper/draft_zh.md",
     "paper/outline_zh.md",
     "paper/references.bib",
+    "prompts/baselines/chisel_system.md",
+    "prompts/baselines/cppl_arch_qualitative_system.md",
+    "prompts/baselines/direct_systemverilog_system.md",
+    "prompts/baselines/ravel_surface_profile_system.md",
+    "prompts/baselines/raw_mlir_circt_system.md",
+    "prompts/baselines/structured_json_ir_system.md",
     "prompts/diagnostics_json_contract.md",
     "prompts/human_review_checklist.md",
     "prompts/ravel_generator_system_prompt.md",

@@ -251,7 +251,7 @@ not yet fully implemented in the seed compiler.
 ├── paper/                          Chinese and English paper drafts
 ├── prompts/                        LLM generation and repair prompts
 ├── scripts/                        Python experiment harness
-├── benchmarks/                     benchmark plan, suite registry, and task CSVs
+├── benchmarks/                     benchmark plan, suite/task/baseline/ablation registries
 ├── .github/ISSUE_TEMPLATE/          bug, feature, and artifact reports
 ├── CONTRIBUTING.md                  contribution and validation workflow
 ├── SECURITY.md                      vulnerability reporting and secret policy

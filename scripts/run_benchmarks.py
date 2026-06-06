@@ -38,6 +38,7 @@ BUILD = ROOT / "build" / "benchmarks"
 DEFAULT_TASKS = ROOT / "benchmarks" / "seed_tasks.csv"
 SUITE_REGISTRY = ROOT / "benchmarks" / "suites.json"
 ABLATION_REGISTRY = ROOT / "benchmarks" / "ablations.json"
+BASELINE_REGISTRY = ROOT / "benchmarks" / "baselines.json"
 
 
 # ── metadata ────────────────────────────────────────────────────────
@@ -127,6 +128,55 @@ def _ablation_prompt_note(ablation: dict[str, Any] | None) -> str:
         f"{ablation['disabled_capability']}."
     )
 
+
+def _load_baseline_registry() -> dict[str, Any]:
+    payload = json.loads(BASELINE_REGISTRY.read_text(encoding="utf-8"))
+    if payload.get("schema") != "ravel.benchmark.baselines.v1":
+        raise SystemExit(f"unsupported baseline registry schema in {BASELINE_REGISTRY}")
+    baselines = payload.get("baselines", [])
+    if not isinstance(baselines, list):
+        raise SystemExit("baseline registry must contain a baselines list")
+    return payload
+
+
+def _baseline_by_name(name: str | None) -> dict[str, Any] | None:
+    if name is None:
+        return None
+    payload = _load_baseline_registry()
+    baselines = {str(entry.get("name")): entry for entry in payload["baselines"]}
+    if name not in baselines:
+        available = ", ".join(sorted(baselines))
+        raise SystemExit(f"unknown baseline {name!r}; available baselines: {available}")
+    baseline = dict(baselines[name])
+    baseline["shared_controls"] = payload.get("shared_controls", {})
+    return baseline
+
+
+def _baseline_fields(baseline: dict[str, Any] | None) -> dict[str, object]:
+    if baseline is None:
+        return {
+            "baseline": None,
+            "baseline_label": None,
+            "baseline_target": None,
+            "baseline_prompt_path": None,
+            "baseline_runner_flag": None,
+            "baseline_quantitative": None,
+            "baseline_expected_output": None,
+            "baseline_comparison_role": None,
+            "baseline_shared_controls": None,
+        }
+    return {
+        "baseline": baseline["name"],
+        "baseline_label": baseline["label"],
+        "baseline_target": baseline["target"],
+        "baseline_prompt_path": baseline["prompt_path"],
+        "baseline_runner_flag": baseline["runner_flag"],
+        "baseline_quantitative": baseline["quantitative"],
+        "baseline_expected_output": baseline["expected_output"],
+        "baseline_comparison_role": baseline["comparison_role"],
+        "baseline_shared_controls": baseline.get("shared_controls", {}),
+    }
+
 # ── configuration ──────────────────────────────────────────────────
 
 
@@ -195,6 +245,10 @@ def _call_model(
 
 def _load_prompt(name: str) -> str:
     return (PROMPTS / name).read_text(encoding="utf-8")
+
+
+def _load_prompt_path(path: str) -> str:
+    return (ROOT / path).read_text(encoding="utf-8")
 
 
 # ── source helpers ─────────────────────────────────────────────────
@@ -315,6 +369,7 @@ def _base_row(
     task: dict[str, str],
     schema: str = "v1",
     ablation: dict[str, Any] | None = None,
+    baseline: dict[str, Any] | None = None,
 ) -> dict[str, object]:
     schema_ver = "ravel.benchmark.result.v2" if schema == "v2" else "ravel.benchmark.result.v1"
     row = {
@@ -325,6 +380,7 @@ def _base_row(
         "target": task.get("target", "ravel"),
     }
     row.update(_ablation_fields(ablation))
+    row.update(_baseline_fields(baseline))
     return row
 
 
@@ -332,8 +388,9 @@ def _todo_row(
     task: dict[str, str],
     schema: str = "v1",
     ablation: dict[str, Any] | None = None,
+    baseline: dict[str, Any] | None = None,
 ) -> dict[str, object]:
-    row = _base_row(task, schema, ablation)
+    row = _base_row(task, schema, ablation, baseline)
     row["status"] = "todo"
     return row
 
@@ -342,13 +399,14 @@ def _check_row(
     schema: str = "v1",
     *,
     ablation: dict[str, Any] | None = None,
+    baseline: dict[str, Any] | None = None,
     lint_tool: str | None = None,
     sim_tool: str | None = None,
     seed: int = 0,
     token_budget: int = 0,
 ) -> dict[str, object]:
     t0 = time.monotonic()
-    row = _base_row(task, schema, ablation)
+    row = _base_row(task, schema, ablation, baseline)
     source_path = task.get("source_path", "").strip()
 
     if not source_path:
@@ -484,6 +542,7 @@ def _live_generate_and_check(
     config: ProviderConfig,
     *,
     ablation: dict[str, Any] | None = None,
+    baseline: dict[str, Any] | None = None,
     repair_rounds: int = 0,
     lint_sv: bool = False,
     lint_tool: str = "verilator",
@@ -491,7 +550,7 @@ def _live_generate_and_check(
     seed: int = 0,
     token_budget: int = 0,
 ) -> dict[str, object]:
-    row = _base_row(task, schema, ablation)
+    row = _base_row(task, schema, ablation, baseline)
     target = task.get("target", "ravel")
     description = task.get("description", task.get("name", ""))
     t0 = time.monotonic()
@@ -499,7 +558,9 @@ def _live_generate_and_check(
     BUILD.mkdir(parents=True, exist_ok=True)
 
     try:
-        if target == "ravel":
+        if baseline is not None:
+            system_prompt = _load_prompt_path(str(baseline["prompt_path"]))
+        elif target == "ravel":
             system_prompt = _load_prompt("ravel_generator_system_prompt.md")
         else:
             system_prompt = (
@@ -647,6 +708,10 @@ def _parse_args() -> argparse.Namespace:
                    help="Named ablation from benchmarks/ablations.json, such as no_trace_feedback")
     p.add_argument("--list-ablations", action="store_true",
                    help="List available ablation names and exit")
+    p.add_argument("--baseline", default=None,
+                   help="Named baseline from benchmarks/baselines.json, such as direct_systemverilog")
+    p.add_argument("--list-baselines", action="store_true",
+                   help="List available baseline names and exit")
     p.add_argument("--tasks", type=Path, default=None,
                    help="Path to custom tasks CSV (default: benchmarks/seed_tasks.csv)")
     p.add_argument("--config", type=str, default=None,
@@ -688,7 +753,12 @@ def main() -> None:
         for entry in _load_ablation_registry():
             print(entry["name"])
         return
+    if args.list_baselines:
+        for entry in _load_baseline_registry()["baselines"]:
+            print(entry["name"])
+        return
     ablation = _ablation_by_name(args.ablation)
+    baseline = _baseline_by_name(args.baseline)
     if args.tasks is not None and args.suite is not None:
         print("Error: use either --tasks or --suite, not both", file=sys.stderr)
         sys.exit(1)
@@ -707,7 +777,7 @@ def main() -> None:
     rows: list[dict[str, object]] = []
 
     if args.mode == "todo":
-        rows = [_todo_row(t, args.schema, ablation) for t in tasks]
+        rows = [_todo_row(t, args.schema, ablation, baseline) for t in tasks]
         if args.schema == "v2":
             for row in rows:
                 row.update(
@@ -722,6 +792,7 @@ def main() -> None:
                 t,
                 args.schema,
                 ablation=ablation,
+                baseline=baseline,
                 lint_tool=args.lint,
                 sim_tool=args.sim,
                 seed=args.seed,
@@ -738,6 +809,7 @@ def main() -> None:
             row = _live_generate_and_check(
                 task, config,
                 ablation=ablation,
+                baseline=baseline,
                 repair_rounds=args.repair_rounds,
                 lint_sv=args.lint is not None,
                 lint_tool=args.lint or "verilator",

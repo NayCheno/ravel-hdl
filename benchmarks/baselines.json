@@ -1,0 +1,92 @@
+{
+  "schema": "ravel.benchmark.baselines.v1",
+  "description": "Paper-facing baseline registry for controlled RavelHDL benchmark runs.",
+  "shared_controls": {
+    "model": "same across compared runs",
+    "temperature": 0.0,
+    "natural_language_spec": "same task description from the selected suite row",
+    "prompt_budget": "same maximum prompt token budget",
+    "example_budget": "same number of in-context examples",
+    "repair_budget": "same --repair-rounds value",
+    "timeout": "same per-task runner timeout and external-tool timeout"
+  },
+  "baselines": [
+    {
+      "name": "direct_systemverilog",
+      "label": "Direct SystemVerilog",
+      "target": "systemverilog",
+      "prompt_path": "prompts/baselines/direct_systemverilog_system.md",
+      "runner_flag": "--baseline direct_systemverilog",
+      "quantitative": true,
+      "expected_output": "synthesizable SystemVerilog module text",
+      "comparison_role": "strong direct RTL baseline with strict prompt constraints",
+      "notes": "Use with SystemVerilog-target rows or a suite filtered by --target systemverilog."
+    },
+    {
+      "name": "ravel_surface_profile",
+      "label": "Ravel surface profile",
+      "target": "ravel",
+      "prompt_path": "prompts/baselines/ravel_surface_profile_system.md",
+      "runner_flag": "--baseline ravel_surface_profile",
+      "quantitative": true,
+      "expected_output": "RavelHDL source using the documented surface profile",
+      "comparison_role": "tests whether the less canonical Ravel surface remains checkable",
+      "notes": "Use with Ravel-target rows."
+    },
+    {
+      "name": "ravel_canonical_profile",
+      "label": "Ravel canonical profile",
+      "target": "ravel",
+      "prompt_path": "prompts/ravel_generator_system_prompt.md",
+      "runner_flag": "--baseline ravel_canonical_profile",
+      "quantitative": true,
+      "expected_output": "canonical RavelHDL source accepted by the current compiler gate",
+      "comparison_role": "primary RavelHDL baseline with canonical syntax constraints",
+      "notes": "This is the default Ravel live prompt when no baseline is selected."
+    },
+    {
+      "name": "structured_json_ir",
+      "label": "Structured JSON IR",
+      "target": "structured_ir",
+      "prompt_path": "prompts/baselines/structured_json_ir_system.md",
+      "runner_flag": "--baseline structured_json_ir",
+      "quantitative": false,
+      "expected_output": "JSON intent object with ports, state, assignments, and properties",
+      "comparison_role": "structured-output baseline for qualitative or future compiler-backed comparison",
+      "notes": "No checked JSON-IR lowering exists in the current repository."
+    },
+    {
+      "name": "chisel",
+      "label": "Chisel",
+      "target": "chisel",
+      "prompt_path": "prompts/baselines/chisel_system.md",
+      "runner_flag": "--baseline chisel",
+      "quantitative": false,
+      "expected_output": "Chisel Module source",
+      "comparison_role": "mainstream HDL-embedded baseline when a Chisel toolchain is available",
+      "notes": "Not a quantitative baseline until the Chisel toolchain and checks are pinned."
+    },
+    {
+      "name": "raw_mlir_circt",
+      "label": "Raw MLIR/CIRCT",
+      "target": "mlir",
+      "prompt_path": "prompts/baselines/raw_mlir_circt_system.md",
+      "runner_flag": "--baseline raw_mlir_circt",
+      "quantitative": false,
+      "expected_output": "CIRCT/MLIR textual IR",
+      "comparison_role": "low-level structured IR baseline if firtool/circt-opt is available",
+      "notes": "Not a current quantitative baseline because CIRCT is not a day-one dependency."
+    },
+    {
+      "name": "cppl_arch_qualitative",
+      "label": "CPPL/Arch-style qualitative",
+      "target": "qualitative",
+      "prompt_path": "prompts/baselines/cppl_arch_qualitative_system.md",
+      "runner_flag": "--baseline cppl_arch_qualitative",
+      "quantitative": false,
+      "expected_output": "structured hardware intent in a CPPL/Arch-style representation",
+      "comparison_role": "related-work baseline only unless a runnable implementation is available",
+      "notes": "Do not include in quantitative tables without a pinned runnable toolchain."
+    }
+  ]
+}

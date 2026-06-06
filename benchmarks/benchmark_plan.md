@@ -30,13 +30,24 @@ than recomputing rates from console output.
 
 ## Baselines
 
+`benchmarks/baselines.json` defines the paper-facing baseline registry and the
+shared controls that must stay equal across compared runs: model, temperature,
+natural-language spec, prompt budget, example budget, repair budget, and
+timeout.
+
+Current quantitative baseline candidates:
+
 - direct Verilog/SystemVerilog;
-- direct Chisel;
-- CPPL-style structured frontend / JSON-like IR;
-- Arch-style AI-native HDL baseline when a runnable baseline exists;
-- raw CIRCT/MLIR textual IR;
-- RavelHDL surface;
+- RavelHDL surface profile;
 - RavelHDL canonical profile.
+
+Prompt-open baselines that remain qualitative or future quantitative entries
+until their toolchains are pinned:
+
+- CPPL/Arch-style structured frontend;
+- JSON-like structured IR;
+- direct Chisel;
+- raw CIRCT/MLIR textual IR.
 
 ## Tool Flow
 
