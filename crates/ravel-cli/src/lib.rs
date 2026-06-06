@@ -30,6 +30,11 @@ enum Command {
     AstJson {
         file: PathBuf,
     },
+    ParseTreeJson {
+        file: PathBuf,
+        #[arg(short, long)]
+        output: Option<PathBuf>,
+    },
     Format {
         file: PathBuf,
     },
@@ -136,6 +141,23 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
                 println!("{}", serde_json::to_string_pretty(&payload)?);
             }
         }
+        Command::ParseTreeJson { file, output } => {
+            let src = fs::read_to_string(&file)?;
+            let file_name = file.to_string_lossy().to_string();
+            let tree = ravel_parser::parse_block_tree(&src, &file_name)?;
+            let payload = build_parse_tree_json(&file_name, &tree);
+            let json = serde_json::to_string_pretty(&payload)?;
+            if let Some(output) = output {
+                if let Some(parent) = output.parent() {
+                    if !parent.as_os_str().is_empty() {
+                        fs::create_dir_all(parent)?;
+                    }
+                }
+                fs::write(output, json)?;
+            } else {
+                println!("{json}");
+            }
+        }
         Command::TypedAstJson { file, output } => {
             let modules = load_modules(&file)?;
             let typed = build_typed_ast_output(&modules);
@@ -199,6 +221,68 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
     Ok(())
+}
+
+fn build_parse_tree_json(source: &str, tree: &ravel_parser::BlockTree) -> serde_json::Value {
+    serde_json::json!({
+        "schema": "ravel.parser_v1_block_tree.v1",
+        "source": source,
+        "items": tree.items.iter().map(block_item_json).collect::<Vec<_>>(),
+    })
+}
+
+fn block_item_json(item: &ravel_parser::BlockItem) -> serde_json::Value {
+    match item {
+        ravel_parser::BlockItem::Block(block) => {
+            serde_json::json!({
+                "kind": "block",
+                "block_kind": format!("{:?}", block.kind),
+                "name": block.name.as_deref(),
+                "span": span_json(&block.span),
+                "header_tokens": block.header.iter().map(token_json).collect::<Vec<_>>(),
+                "items": block.items.iter().map(block_item_json).collect::<Vec<_>>(),
+            })
+        }
+        ravel_parser::BlockItem::Statement(statement) => {
+            serde_json::json!({
+                "kind": "statement",
+                "span": span_json(&statement.span),
+                "tokens": statement.tokens.iter().map(token_json).collect::<Vec<_>>(),
+                "text": statement
+                    .tokens
+                    .iter()
+                    .map(|token| token.text.as_str())
+                    .collect::<Vec<_>>()
+                    .join(" "),
+            })
+        }
+    }
+}
+
+fn token_json(token: &ravel_parser::Token) -> serde_json::Value {
+    let (kind, value) = match &token.kind {
+        ravel_parser::TokenKind::Keyword(value) => ("keyword", value.as_str()),
+        ravel_parser::TokenKind::Ident(value) => ("ident", value.as_str()),
+        ravel_parser::TokenKind::Literal(value) => ("literal", value.as_str()),
+        ravel_parser::TokenKind::Operator(value) => ("operator", value.as_str()),
+        ravel_parser::TokenKind::Delimiter(_) => ("delimiter", token.text.as_str()),
+    };
+    serde_json::json!({
+        "kind": kind,
+        "value": value,
+        "text": token.text.as_str(),
+        "span": span_json(&token.span),
+    })
+}
+
+fn span_json(span: &ravel_span::Span) -> serde_json::Value {
+    serde_json::json!({
+        "file": span.file.as_str(),
+        "start": span.start,
+        "end": span.end,
+        "line": span.line,
+        "column": span.column,
+    })
 }
 
 fn print_check_json(

@@ -440,6 +440,77 @@ module Top {
     let _ = std::fs::remove_dir_all(temp_dir);
 }
 
+fn count_parse_tree_blocks(items: &[Value], block_kind: &str) -> usize {
+    items
+        .iter()
+        .map(|item| {
+            let self_count = usize::from(item["block_kind"].as_str() == Some(block_kind));
+            let child_count = item["items"]
+                .as_array()
+                .map(|items| count_parse_tree_blocks(items, block_kind))
+                .unwrap_or(0);
+            self_count + child_count
+        })
+        .sum()
+}
+
+#[test]
+fn parse_tree_json_reports_parser_v1_block_structure() {
+    let output = run_from_workspace(
+        "ravel",
+        &["parse-tree-json", "examples/ready_valid_when.rvl"],
+    );
+    assert_succeeded_with_empty_stderr(&output);
+    let payload: Value =
+        serde_json::from_slice(&output.stdout).expect("parse-tree-json should parse");
+
+    assert_eq!(payload["schema"], "ravel.parser_v1_block_tree.v1");
+    assert_eq!(payload["source"], "examples/ready_valid_when.rvl");
+    let items = payload["items"]
+        .as_array()
+        .expect("items should be an array");
+    assert_eq!(items.len(), 1);
+    assert_eq!(items[0]["kind"], "block");
+    assert_eq!(items[0]["block_kind"], "Module");
+    assert_eq!(items[0]["name"], "ReadyValidWhen");
+    assert_eq!(count_parse_tree_blocks(items, "Seq"), 1);
+    assert_eq!(count_parse_tree_blocks(items, "When"), 1);
+
+    let header_tokens = items[0]["header_tokens"]
+        .as_array()
+        .expect("module header tokens should be an array");
+    assert_eq!(header_tokens[0]["kind"], "keyword");
+    assert_eq!(header_tokens[0]["text"], "module");
+    assert_eq!(header_tokens[0]["span"]["line"], 1);
+}
+
+#[test]
+fn parse_tree_json_can_write_output_file() {
+    let temp_dir = temp_dir("parse-tree-json-output");
+    let out_path = temp_dir.join("nested").join("tree.json");
+
+    let output = run_from_workspace(
+        "ravel",
+        &[
+            "parse-tree-json",
+            "examples/counter.rvl",
+            "-o",
+            out_path.to_str().unwrap(),
+        ],
+    );
+    assert_succeeded_with_empty_stderr(&output);
+    assert_eq!(stdout(&output), "");
+
+    let payload: Value = serde_json::from_str(
+        &std::fs::read_to_string(&out_path).expect("parse-tree-json output should be written"),
+    )
+    .expect("parse-tree-json output should be JSON");
+    assert_eq!(payload["schema"], "ravel.parser_v1_block_tree.v1");
+    assert_eq!(payload["items"][0]["name"], "Counter");
+
+    let _ = std::fs::remove_dir_all(temp_dir);
+}
+
 #[test]
 fn check_missing_drive_without_json_fails_without_output() {
     let missing_drive = workspace_path("examples/invalid/missing_drive.rvl");

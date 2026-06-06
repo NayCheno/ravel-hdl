@@ -68,6 +68,31 @@ include `param_dependencies`, where each entry records `name`, `type`, raw
 `value`, evaluated `const_value`, and sorted prior-parameter `depends_on`
 edges.
 
+`ravel parse-tree-json <file.rvl>` emits `ravel.parser_v1_block_tree.v1`.
+This is a Parser v1 rollout artifact: it records block boundaries, header
+tokens, statement tokens, token spans, and nested block structure produced by
+the grammar-driven token/block parser. It is not the semantic AST used by
+`check` or `emit-sv` during the compatibility window, and changes to this
+schema must be treated separately from `ast-json` migrations.
+
+```json
+{
+  "schema": "ravel.parser_v1_block_tree.v1",
+  "source": "examples/counter.rvl",
+  "items": [
+    {
+      "kind": "block",
+      "block_kind": "Module",
+      "name": "Counter",
+      "header_tokens": [
+        { "kind": "keyword", "text": "module" }
+      ],
+      "items": []
+    }
+  ]
+}
+```
+
 ## Top-Level Module
 
 For single-module files, the top-level payload is a module object:

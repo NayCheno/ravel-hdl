@@ -186,6 +186,7 @@ dependencies = [
  "ravel-format",
  "ravel-ir",
  "ravel-parser",
+ "ravel-span",
  "regex",
  "serde_json",
 ]

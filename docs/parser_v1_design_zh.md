@@ -86,10 +86,14 @@ Parser v1 will be split into these internal layers:
 4. AST lowering: converts parser output to existing `ravel-ast` nodes without
    schema changes during the compatibility window.
 5. Diagnostic adapter: maps parser errors to stable `RVL000x` JSON codes.
+6. Review artifact: `ravel parse-tree-json <file.rvl>` emits the Parser v1
+   block tree (`ravel.parser_v1_block_tree.v1`) for differential review without
+   changing the public semantic AST path.
 
 The existing parser is kept as the `parse_module_legacy` compatibility path
 during rollout. Public CLI behavior continues to call the compatibility parser
-until differential tests prove Parser v1 parity for current gates.
+for `check` / `emit-sv` / `ast-json` until differential tests prove Parser v1
+parity for current gates.
 
 ## 6. Differential Parser Tests
 
@@ -103,6 +107,8 @@ The differential harness must compare Parser v1 against the legacy parser for:
 Required comparison policy:
 
 - current gates must produce equivalent AST JSON after stable normalization；
+- `parse-tree-json` must expose block kind, header tokens, statement tokens,
+  spans, and nested block structure for parser-v1 review artifacts；
 - parser diagnostic code changes require a migration table in this document or
   a sibling parser migration note；
 - reserved syntax must remain rejected unless `examples/status.json`, docs,
@@ -128,6 +134,7 @@ Sprint 2 is complete only when these commands pass:
 
 ```bash
 cargo test -p ravel-parser
+cargo test -p ravel-cli --test cli parse_tree_json
 uv run python -m unittest tests.python.test_file_list tests.python.test_project_status tests.python.test_parser_v1_design -v
 ```
 

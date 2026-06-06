@@ -18,6 +18,7 @@ clap.workspace = true
 serde_json.workspace = true
 ravel-ast = { path = "../ravel-ast" }
 ravel-diagnostics = { path = "../ravel-diagnostics" }
+ravel-span = { path = "../ravel-span" }
 ravel-parser = { path = "../ravel-parser" }
 ravel-check = { path = "../ravel-check" }
 ravel-format = { path = "../ravel-format" }

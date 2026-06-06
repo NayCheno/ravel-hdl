@@ -45,6 +45,7 @@ derived from `examples/status.json`; do not edit counts by hand without running
   `make artifact` so benchmark artifacts are generated before paper tables.
 - Added v2 stage metadata to deterministic repair replay and live repair
   result JSON outputs.
+- Added `ravel parse-tree-json` for Parser v1 block-tree review artifacts.
 
 ## v0.4 Artifact Baseline - 2026-06-05
 

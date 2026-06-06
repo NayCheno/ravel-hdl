@@ -35,6 +35,8 @@ class ParserV1DesignDocTest(unittest.TestCase):
     def test_parser_technology_is_chumsky(self) -> None:
         self.assertIn("Decision: use `chumsky`", self.doc)
         self.assertIn("Token { kind, text, span }", self.doc)
+        self.assertIn("parse-tree-json", self.doc)
+        self.assertIn("ravel.parser_v1_block_tree.v1", self.doc)
         self.assertIn("missing brace", self.doc)
         self.assertIn("unexpected token", self.doc)
         self.assertIn("multiline expression", self.doc)
