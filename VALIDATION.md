@@ -204,6 +204,21 @@ Icarus Verilog. This is depth-variant simulation evidence for the current
 limited FIFO slice; it is not language-level module parameter override support
 or a full FIFO formal proof.
 
+FIFO bounded state-space evidence is generated separately:
+
+```bash
+make fifo-formal-smoke
+```
+
+`make fifo-formal-smoke` writes
+`build/evidence/fifo_bounded_formal.json` with schema
+`ravel.fifo_bounded_formal.v1`. It exhaustively explores bounded push/pop
+request sequences over Python reference transition models for depths 2, 4, and
+16, covering count bounds, no overflow, no underflow, FIFO ordering, and
+simultaneous push/pop count stability. This is a lightweight bounded
+formal-smoke check for the generated depth evidence variants, not a
+Yosys/SymbiYosys proof flow or a full FIFO language gate.
+
 Fixed arbiter bounded state-space evidence is generated separately:
 
 ```bash

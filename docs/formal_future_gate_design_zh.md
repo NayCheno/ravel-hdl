@@ -223,12 +223,20 @@ RavelHDL 的 liveness 属性规范约定：
 
 `make validate` 保持 lightweight、no-EDA、fast-feedback 特性。Formal 构建为独立目标：`make formal` 或 `make formal-<example>`。
 
-当前 C3 arbiter seeds 另有一个过渡性 `make arbiter-formal-smoke` 目标：
-它运行 `scripts/arbiter_bounded_formal.py`，对 fixed 2-request priority /
-round-robin Python transition model 做 bounded state-space 穷举，并输出
-`build/evidence/arbiter_bounded_formal.json`。该目标不依赖 Yosys /
-SymbiYosys，不改变 `make validate` 的默认工具链，也不构成 generic N-request
-或 liveness proof。
+当前 D2 FIFO depth evidence 和 C3 arbiter seeds 另有两个过渡性
+formal-smoke 目标：
+
+- `make fifo-formal-smoke` 运行 `scripts/fifo_bounded_formal.py`，对 depth
+  2/4/16 FIFO reference transition model 做 bounded state-space 穷举，覆盖
+  count bounds、no overflow、no underflow、ordering preserved 和 simultaneous
+  push/pop count stability，并输出
+  `build/evidence/fifo_bounded_formal.json`。
+- `make arbiter-formal-smoke` 运行 `scripts/arbiter_bounded_formal.py`，对
+  fixed 2-request priority / round-robin Python transition model 做 bounded
+  state-space 穷举，并输出 `build/evidence/arbiter_bounded_formal.json`。
+
+这些目标不依赖 Yosys / SymbiYosys，不改变 `make validate` 的默认工具链，也
+不构成 full FIFO proof、generic N-request proof 或 liveness proof。
 
 ## 6. 过渡方案：checker rejection before full property AST
 
