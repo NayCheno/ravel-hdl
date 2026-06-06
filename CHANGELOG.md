@@ -59,6 +59,10 @@ derived from `examples/status.json`; do not edit counts by hand without running
 - Extended module-scope parameter constant evaluation to `*`, `/`, and `%`.
 - Extended module-scope parameter constant evaluation to `0b` / `0x` and
   sized based integer literals.
+- Extended width helper target widths to accept positive based and sized
+  integer literals.
+- Extended typed expression constant review facts to safe shift, bitwise,
+  comparison, boolean, and ternary folds.
 
 ## v0.4 Artifact Baseline - 2026-06-05
 
