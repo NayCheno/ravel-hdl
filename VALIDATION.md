@@ -241,6 +241,20 @@ covering mutual exclusion, req0 priority/handoff, and N=2 round-robin rotation.
 This is bounded state-space smoke evidence for fixed seed FSMs, not a
 Yosys/SymbiYosys proof flow.
 
+Unified bounded formal-smoke evidence is generated separately:
+
+```bash
+make formal-smoke
+make docker-formal-smoke
+```
+
+`make formal-smoke` runs the FIFO and fixed-arbiter bounded state-space checks
+and writes `build/evidence/formal_summary.json` with schema
+`ravel.formal_smoke.summary.v1`. The summary records the aggregated gate count,
+property count, per-gate source summaries, and `all_ok`. This is the current
+paper/artifact formal-smoke entrypoint; it is a Python bounded-state-space
+equivalent, not an external Yosys/SymbiYosys proof flow.
+
 Latest evidence run (2026-06-04): historical v1 baseline, 29 gates, Icarus 28/29, Verilator 28/29.
 Evidence is collected but not a CI gate; it is an optional protocol
 artifact for papers and reviews.

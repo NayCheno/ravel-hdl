@@ -1,4 +1,4 @@
-.PHONY: fmt test lint validate sv-lint docker-sv-lint docker-build docker-validate evidence docker-evidence sim-smoke docker-sim-smoke protocol-evidence fifo-depth-evidence fifo-formal-smoke arbiter-formal-smoke build artifact-check release-check docker-release-check
+.PHONY: fmt test lint validate sv-lint docker-sv-lint docker-build docker-validate evidence docker-evidence sim-smoke docker-sim-smoke protocol-evidence fifo-depth-evidence fifo-formal-smoke arbiter-formal-smoke formal-smoke docker-formal-smoke build artifact-check release-check docker-release-check
 
 DOCKER_IMAGE ?= ravel-hdl-dev:ubuntu24.04
 HOST_WORKDIR ?= $(shell pwd -W 2>/dev/null || pwd)
@@ -146,13 +146,19 @@ fifo-formal-smoke:
 arbiter-formal-smoke:
 	uv run python scripts/arbiter_bounded_formal.py
 
+formal-smoke: fifo-formal-smoke arbiter-formal-smoke
+	uv run python scripts/formal_smoke_summary.py
+
+docker-formal-smoke: docker-build
+	MSYS_NO_PATHCONV=1 docker run --rm --mount type=bind,source="$(HOST_WORKDIR)",target=//workspace -w //workspace $(DOCKER_IMAGE) make formal-smoke
+
 build:
 	cargo build -p ravel-cli
 
 artifact-check: build
 	uv run python scripts/check_current_gate_artifacts.py
 
-release-check: validate artifact-check protocol-evidence fifo-depth-evidence fifo-formal-smoke arbiter-formal-smoke evidence sim-smoke
+release-check: validate artifact-check protocol-evidence fifo-depth-evidence formal-smoke evidence sim-smoke
 	uv run python scripts/check_release_consistency.py
 	uv run python -m unittest tests.python.test_release_status tests.python.test_project_status tests.python.test_example_status tests.python.test_validation_doc -v
 
