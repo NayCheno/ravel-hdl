@@ -156,6 +156,21 @@ make docker-evidence
 summarizes lint plus any existing sim-smoke JSONL. `make sim-smoke` also writes
 `build/evidence/sim_summary.json`.
 
+Protocol evidence is generated separately:
+
+```bash
+make protocol-evidence
+```
+
+`make protocol-evidence` writes `build/evidence/protocol_summary.json` with
+schema `ravel.protocol_evidence.v1`, plus generated skeleton artifacts under
+`build/evidence/protocol/`: `ready_valid_hold_monitor.sv`,
+`ready_valid_monitor_bindings.sv`, and `fifo_property_skeleton.sv`. The binding
+file contains per-stream `bind` skeletons for ready/valid current gates with an
+explicit clock/reset and records clockless combinational gates as
+`missing_clock_or_reset` in the JSON summary. This is reusable monitor evidence,
+not bounded formal proof.
+
 Latest evidence run (2026-06-04): historical v1 baseline, 29 gates, Icarus 28/29, Verilator 28/29.
 Evidence is collected but not a CI gate; it is an optional protocol
 artifact for papers and reviews.

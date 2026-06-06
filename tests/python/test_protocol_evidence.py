@@ -52,10 +52,40 @@ class ProtocolEvidenceTest(unittest.TestCase):
         self.assertIn("examples/sync_fifo.rvl", ready_valid_paths)
 
         monitor = out_dir / "ready_valid_hold_monitor.sv"
+        bindings = out_dir / "ready_valid_monitor_bindings.sv"
         fifo = out_dir / "fifo_property_skeleton.sv"
         self.assertIn("ravel_ready_valid_hold_monitor", monitor.read_text(encoding="utf-8"))
         self.assertIn("hold_valid_and_data_under_backpressure", monitor.read_text(encoding="utf-8"))
+        bindings_text = bindings.read_text(encoding="utf-8")
+        self.assertIn("bind SyncFifo ravel_ready_valid_hold_monitor", bindings_text)
+        self.assertIn(".DATA_WIDTH(32)", bindings_text)
+        self.assertIn(".valid(in_valid)", bindings_text)
+        self.assertIn(".ready(in_ready)", bindings_text)
+        self.assertIn(
+            "examples/ready_valid_pass.rvl::ReadyValidPass.in: "
+            "missing_clock_or_reset",
+            bindings_text,
+        )
         self.assertIn("ravel_fifo_property_skeleton", fifo.read_text(encoding="utf-8"))
+
+        monitor_bindings = payload["monitor_bindings"]
+        self.assertGreaterEqual(len(monitor_bindings), payload["ready_valid_gate_count"])
+        binding_paths = {entry["path"] for entry in monitor_bindings}
+        self.assertIn("examples/ready_valid_pass.rvl", binding_paths)
+        self.assertIn("examples/sync_fifo.rvl", binding_paths)
+        bind_skeletons = [
+            entry for entry in monitor_bindings if entry["status"] == "bind_skeleton"
+        ]
+        self.assertGreaterEqual(len(bind_skeletons), 10)
+        self.assertTrue(all("artifact" in entry for entry in bind_skeletons))
+        self.assertTrue(all("clock" in entry and "reset" in entry for entry in bind_skeletons))
+        self.assertTrue(all(entry["data_width"] == "32" for entry in bind_skeletons))
+        missing_clock = [
+            entry
+            for entry in monitor_bindings
+            if entry["status"] == "missing_clock_or_reset"
+        ]
+        self.assertTrue(missing_clock)
 
         mutants = payload["mutant_fixtures"]
         self.assertEqual(len(mutants), 3)
