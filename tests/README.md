@@ -40,7 +40,8 @@ Current automated seed coverage:
   results;
 - Python unittest coverage for paper table generation including ablation, baseline, trace-localization, and human-review plan tables, Mermaid figure-source generation, release artifact manifest generation, and `make artifact` / `make docker-artifact` wiring;
 - Python unittest coverage for benchmark artifact generation and release-bundle
-  copying of `build/benchmarks/` registry-smoke JSONL and summaries;
+  copying of `build/benchmarks/` registry-smoke plus no-model check JSONL and
+  summaries;
 - Python unittest coverage for benchmark v2 `--sim icarus` status recording,
   including deterministic no-testbench rows that do not require local Icarus;
 - Python unittest coverage for benchmark analysis summaries that count v2

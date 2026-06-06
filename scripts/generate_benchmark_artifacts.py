@@ -70,13 +70,65 @@ def write_benchmark_todo(out_dir: Path, suite: str) -> dict[str, object]:
     }
 
 
-def generate(out_dir: Path, suite: str) -> dict[str, object]:
+def write_benchmark_check(
+    out_dir: Path,
+    suite: str,
+    *,
+    sim_tool: str | None,
+    limit: int,
+) -> dict[str, object]:
+    jsonl_path = out_dir / f"{suite}_check_v2.jsonl"
+    summary_path = out_dir / f"{suite}_check_v2_summary.json"
+    command = [
+        sys.executable,
+        "scripts/run_benchmarks.py",
+        "--suite",
+        suite,
+        "--mode",
+        "check",
+        "--schema",
+        "v2",
+    ]
+    if sim_tool is not None:
+        command.extend(["--sim", sim_tool])
+    if limit > 0:
+        command.extend(["--limit", str(limit)])
+    rows = run_capture(command)
+    jsonl_path.write_text(rows, encoding="utf-8")
+    summary = run_capture([sys.executable, "scripts/analyze_results.py", str(jsonl_path)])
+    summary_path.write_text(summary, encoding="utf-8")
+    payload = json.loads(summary)
+    return {
+        "suite": suite,
+        "mode": "check",
+        "schema": "v2",
+        "jsonl": relative(jsonl_path),
+        "summary": relative(summary_path),
+        "rows": payload.get("total_tasks"),
+        "stage_counts": payload.get("stage_counts", {}),
+        "sim_status_counts": payload.get("sim_status_counts", {}),
+    }
+
+
+def generate(
+    out_dir: Path,
+    suite: str,
+    *,
+    sim_tool: str | None,
+    check_limit: int,
+) -> dict[str, object]:
     out_dir.mkdir(parents=True, exist_ok=True)
-    artifact = write_benchmark_todo(out_dir, suite)
+    artifacts = [
+        write_benchmark_todo(out_dir, suite),
+        write_benchmark_check(out_dir, suite, sim_tool=sim_tool, limit=check_limit),
+    ]
     manifest = {
         "schema": "ravel.benchmark_artifacts.v1",
-        "artifacts": [artifact],
-        "note": "Deterministic registry-smoke artifacts; not completed live LLM results.",
+        "artifacts": artifacts,
+        "note": (
+            "Deterministic registry-smoke and no-model check artifacts; "
+            "not completed live LLM results."
+        ),
     }
     manifest_path = out_dir / "benchmark_artifacts_summary.json"
     manifest["summary"] = relative(manifest_path)
@@ -88,12 +140,30 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Generate benchmark release artifacts")
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
     parser.add_argument("--suite", default="benchmark_v1")
+    parser.add_argument(
+        "--sim",
+        choices=["icarus", "none"],
+        default="icarus",
+        help="Simulation smoke tool for check-mode v2 rows, or none to disable",
+    )
+    parser.add_argument(
+        "--check-limit",
+        type=int,
+        default=0,
+        help="Limit check-mode rows only (0 = all); useful for tests",
+    )
     return parser.parse_args()
 
 
 def main() -> None:
     args = parse_args()
-    manifest = generate(args.out_dir, args.suite)
+    sim_tool = None if args.sim == "none" else args.sim
+    manifest = generate(
+        args.out_dir,
+        args.suite,
+        sim_tool=sim_tool,
+        check_limit=args.check_limit,
+    )
     print(
         "Benchmark artifacts: "
         f"{len(manifest['artifacts'])} artifact set(s), summary {manifest['summary']}"

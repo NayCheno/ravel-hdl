@@ -32,7 +32,7 @@ counts must match `examples/status.json`.
     "synthesis_qor": "build/evidence/synthesis_qor_summary.json records representative synthesis/QoR smoke status, with skipped_no_yosys when Yosys is unavailable.",
     "claim_check": "scripts/check_claim_boundaries.py keeps paper, README, manifest, and evaluation claims aligned with current artifact evidence.",
     "paper_tables": "build/paper/tables/ records generated paper-facing Markdown tables, including the ablation, baseline, trace-localization, and human-review plan tables, when make paper-tables is run.",
-    "artifact_bundle": "build/release_artifacts/MANIFEST.json records copied release artifact inputs, benchmark registry-smoke artifacts, tool versions, and the pinned Docker base digest when make artifact or make docker-artifact is run."
+    "artifact_bundle": "build/release_artifacts/MANIFEST.json records copied release artifact inputs, benchmark registry-smoke and no-model check artifacts, tool versions, and the pinned Docker base digest when make artifact or make docker-artifact is run."
   },
   "artifact_bundle": [
     ".github/ISSUE_TEMPLATE/",

@@ -39,6 +39,8 @@ derived from `examples/status.json`; do not edit counts by hand without running
 - Wired benchmark check-mode `--sim icarus` to record Icarus simulation smoke
   status in v2 JSONL rows when a checked-in testbench is available.
 - Added benchmark analysis counts for v2 `sim_status` values.
+- Extended benchmark artifact generation to archive no-model check-mode v2 JSONL
+  and summaries alongside registry-smoke rows.
 
 ## v0.4 Artifact Baseline - 2026-06-05
 

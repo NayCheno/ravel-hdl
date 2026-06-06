@@ -245,6 +245,8 @@ class PaperArtifactTest(unittest.TestCase):
                     str(output),
                     "--suite",
                     "benchmark_v1",
+                    "--check-limit",
+                    "1",
                 ],
                 cwd=ROOT,
                 text=True,
@@ -257,13 +259,22 @@ class PaperArtifactTest(unittest.TestCase):
             manifest = json.loads(
                 (output / "benchmark_artifacts_summary.json").read_text(encoding="utf-8")
             )
-            summary = json.loads((output / "benchmark_v1_todo_summary.json").read_text())
+            todo_summary = json.loads((output / "benchmark_v1_todo_summary.json").read_text())
+            check_summary = json.loads(
+                (output / "benchmark_v1_check_v2_summary.json").read_text()
+            )
 
         self.assertEqual(manifest["schema"], "ravel.benchmark_artifacts.v1")
-        self.assertEqual(manifest["artifacts"][0]["suite"], "benchmark_v1")
-        self.assertEqual(manifest["artifacts"][0]["mode"], "todo")
-        self.assertEqual(summary["total_tasks"], 64)
-        self.assertIn("failure_taxonomy", summary)
+        artifacts = {item["mode"]: item for item in manifest["artifacts"]}
+        self.assertEqual(artifacts["todo"]["suite"], "benchmark_v1")
+        self.assertEqual(artifacts["todo"]["rows"], 64)
+        self.assertEqual(artifacts["check"]["suite"], "benchmark_v1")
+        self.assertEqual(artifacts["check"]["schema"], "v2")
+        self.assertEqual(artifacts["check"]["rows"], 1)
+        self.assertEqual(todo_summary["total_tasks"], 64)
+        self.assertEqual(check_summary["total_tasks"], 1)
+        self.assertIn("stage_counts", check_summary)
+        self.assertIn("failure_taxonomy", todo_summary)
 
 
 if __name__ == "__main__":

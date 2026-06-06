@@ -129,7 +129,8 @@ derived from checked registries and evidence summaries; they are not a
 substitute for completed live LLM, human-participant, or QoR experiments unless
 the corresponding raw results are present in the artifact.
 `make benchmark-artifacts` writes deterministic benchmark registry-smoke JSONL
-and summaries under `build/benchmarks/`; it does not run live model generation.
+plus no-model check-mode v2 JSONL and summaries under `build/benchmarks/`; it
+does not run live model generation.
 
 The included Rust compiler skeleton is intentionally small. It supports a narrow subset of RavelHDL for bootstrapping:
 
