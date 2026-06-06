@@ -150,8 +150,8 @@ v0.4 毕业变化：
 
 ### 3.5 expressions
 
-- 支持：`+`、`-`、`==`、`!=`、`<`、`>`、`<=`、`>=`、`&&`、`||`、`!`、`&`、`|`、`^`、`~`、`?:`、`zext`/`sext`/`trunc`。
-- 不支持：expression-level memory read、位移（`<<`/`>>`）、乘除取模（`*`/`/`/`%`）、任意函数调用。
+- 支持：`+`、`-`、`*`、`/`、`%`、`<<`、`>>`、`==`、`!=`、`<`、`>`、`<=`、`>=`、`&&`、`||`、`!`、`&`、`|`、`^`、`~`、`?:`、`zext`/`sext`/`trunc`。
+- 不支持：expression-level memory read、arithmetic shift variants（`<<<`/`>>>`）、任意函数调用。
 - raw RHS 回退策略：v0.4 current gate 禁止依赖 raw RHS string fallback；所有 RHS 必须成功 parse 为 `Expr` AST。`RVL0630` 在检测到 operators 但 parse 失败时触发。
 
 ---
@@ -402,7 +402,7 @@ uv run python scripts/llm_repair_loop.py --repair repair_task.json --max-iters 3
 
 - **多模块 / 层次化实例化**：不支持。当前仅单 module 文件。
 - **完整参数系统**：`param` 目前只支持 decimal literal、此前声明 param reference 和 `+`/`-` 常量表达式；支持 `sync_mem` 的 `depth=PARAM` 常量引用和 parsed RHS 中的 param 引用。不做 general constant folding、前向引用、`log2ceil` 或 SV `parameter`/`localparam` emission。
-- **完整表达式语义**：无完整类型推导、位宽兼容检查、隐式/显式扩展规则。无位移（`<<`/`>>`）、乘除取模（`*`/`/`/`%`）操作符。
+- **完整表达式语义**：无完整类型推导、位宽兼容检查、隐式/显式扩展规则。当前只覆盖 arithmetic / shift / bitwise 的保守 exact-match 小切片，不代表完整 SystemVerilog 表达式语义。
 - **Expression-level memory read**：`ram.read(addr)` 作为 RHS 表达式不支持，触发 `RVL0605`。仅支持 statement-level read 语法糖。
 - **Arbiter-scale FSM**：`fsm_arbiter.rvl` 是高级目标。当前 FSM 覆盖 2-request/3-state 规模；N-request generic 仲裁器不在 Phase 0 范围内。
 - **Memory accumulator**：`memory_accumulator.rvl` 是高级目标。`memory_accumulator_seed.rvl` 是 3-cycle limited seed，非完整 accumulator。

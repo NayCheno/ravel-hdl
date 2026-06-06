@@ -216,10 +216,11 @@ data_reg := fire ? in.data : data_reg
 
 | 类别 | 操作符 | 示例 |
 |---|---|---|
-| 算术 | `+`、`-` | `a + b`、`count - 1` |
+| 算术 | `+`、`-`、`*`、`/`、`%` | `a + b`、`count - 1`、`(a * b) % c` |
+| 位移 | `<<`、`>>` | `value << sh` |
 | 比较 | `==`、`!=`、`<`、`>`、`<=`、`>=` | `count < 4`、`write_ptr == 0` |
 | 布尔 | `&&`、`\|\|`、`!` | `in.valid && in.ready`、`!rst` |
-| 位运算 | `&`、`\|`、`^`、`~` | （在 parser Expr AST 中支持） |
+| 位运算 | `&`、`\|`、`^`、`~` | `(~(a & b)) | c` |
 | 三元 | `? :` | `overflow ? 255 : trunc(sum, 8)` |
 | 宽度辅助 | `zext(expr, N)`、`sext(expr, N)`、`trunc(expr, N)` | `zext(a, 9)`、`trunc(sum, 8)` |
 
@@ -237,8 +238,7 @@ data_reg := fire ? in.data : data_reg
 |---|---|---|
 | expression-level memory read | `ram.read(addr)` 作为 RHS 表达式 | `RVL0605` |
 | 任意函数调用 | RHS method-call（除 `zext`/`sext`/`trunc`） | `RVL0605`/`RVL0603` |
-| 位移操作符 | `<<`、`>>`、`<<<`、`>>>` 未在 Expr parser 中定义 | — |
-| 乘除取模 | `*`、`/`、`%` 未在 Expr parser 中定义 | — |
+| 算术 shift variants | `<<<`、`>>>` 未在 Expr parser 中定义 | — |
 | 关系/逻辑运算符的位宽结果 | 比较运算符产生 `bit`，不是 `u1` | — |
 
 ### 5.4 raw RHS 回退策略
@@ -335,7 +335,7 @@ sim evidence 的初始目标：
 ### 8.1 expression 层面
 
 - 无 expression-level memory read：`ram.read(addr)` 作为 RHS 不支持。
-- 无位移、乘除、取模操作符。
+- 无完整 SystemVerilog 表达式语义；当前 arithmetic / shift / bitwise 只覆盖保守 exact-match 小切片。
 - 无完整类型推导或隐式位宽扩展规则。
 
 ### 8.2 FIFO 与 Pipeline
@@ -367,7 +367,7 @@ sim evidence 的初始目标：
 
 | 领域 | 目标 |
 |---|---|
-| expression | 位移操作符、乘除、expression-level memory read |
+| expression | full expression semantics、arithmetic shift variants、expression-level memory read |
 | FIFO | 参数化 depth、arbitrary-depth full FIFO |
 | pipeline | 多级 stage、`pipeline { }` 语法糖 |
 | memory | latency-aware expression model、地址冲突策略 |

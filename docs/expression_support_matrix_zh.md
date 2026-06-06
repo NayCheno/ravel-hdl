@@ -1,6 +1,6 @@
 # RavelHDL 表达式支持矩阵
 
-生成日期：2026-06-04
+生成日期：2026-06-06
 关联文档：`docs/expression_width_policy_zh.md`、`PROJECT_MANIFEST.json`
 
 本文档标记每类 RHS / condition / assertion 表达式的当前支持状态。
@@ -9,7 +9,7 @@
 
 | 类别 | v0.4 limited | v0.5 stretch | future |
 | --- | --- | --- | --- |
-| 算术/比较/布尔/三元 | `+`、`-`、比较、`&&`、`\|\|`、`!`、`?:`，并由 current gates 覆盖 | 位移、更多 bitwise operator 检查 | 完整 signed/unsigned promotion 和隐式宽度规则 |
+| 算术/位移/位运算/比较/布尔/三元 | `+`、`-`、`*`、`/`、`%`、`<<`、`>>`、`&`、`\|`、`^`、`~`、比较、`&&`、`\|\|`、`!`、`?:`，并由 parser/checker/emitter tests 覆盖 | constant folding、`log2ceil` / `clog2` | 完整 signed/unsigned promotion 和隐式宽度规则 |
 | 参数 | decimal-literal `param`、此前声明 param reference、`PARAM +/- literal/param` constant expression；支持 `depth=PARAM` 和 RHS param reference | `log2ceil(PARAM)` 等硬件常用 helper | general constant folding、前向引用、SV `parameter` emission |
 | memory read | statement-level `read ram[addr] -> reg` 和 `ram.read(addr) -> reg` sugar | latency-aware expression-level read seed | full read-side method-call surface |
 | raw fallback | current gates 不依赖 raw RHS；non-trivial raw RHS 触发 `RVL0630`，backend support check 对非平凡 raw expression 触发 `RVL0905` | 删除更多 legacy raw RHS 逃逸 | 完整 AST JSON v2 parsed expression contract |
@@ -27,7 +27,9 @@
 
 | 表达式 | 状态 | 说明 |
 | --- | --- | --- |
-| 整数字面量 `0`, `255` | `parsed_supported` | 解析为 `IntLiteral`，支持十进制整数。 |
+| 十进制整数字面量 `0`, `255` | `parsed_supported` | 解析为 `IntLiteral`，支持 contextual fit 检查。 |
+| sized binary / hex literal `4'b1010`, `8'hff` | `parsed_supported` | token layer 和 typed inference 保留显式 width；reset/assignment fit 检查覆盖 based literal。 |
+| signed sized literal `8'shff` | `parsed_supported` | signed literal 按 declared width 和 signedness 推导；signed reset bounds 有 checker 覆盖。 |
 | 布尔字面量 `true`, `false` | `parsed_supported` | 解析为 `BoolLiteral`。 |
 | 枚举变体 `State::Idle` | 不支持 | 当前 parser 未解析 `::` 前缀表达式。枚举变体仅通过 `reset` 和 `assign` 的 raw string 支持。 |
 
@@ -45,16 +47,17 @@
 | 表达式 | 状态 | 说明 |
 | --- | --- | --- |
 | `!x` | `parsed_supported` | 逻辑取反，Checker 检查 operand 类型。 |
+| `~x` | `parsed_supported` | bitwise not，operand 必须是 `bit` / `uN` / `iN`。 |
 
 ## 二元运算
 
 | 运算符 | 状态 | 说明 |
 | --- | --- | --- |
-| 算术 `+`, `-` | `parsed_supported` | Checker 检查 operand 同类型；Emitter lowers。 |
+| 算术 `+`, `-`, `*`, `/`, `%` | `parsed_supported` | Checker 要求 integer-like operand signedness/width exact match；Emitter lowers。 |
+| 移位 `<<`, `>>` | `parsed_supported` | LHS 必须是 integer-like，shift amount 必须是 `bit` / `uN`；结果保持 LHS 类型。 |
+| 位运算 `&`, `\|`, `^` | `parsed_supported` | Checker 要求 matching `bit` / `uN` / `iN` operand；Emitter lowers。 |
 | 比较 `==`, `!=`, `<`, `<=`, `>`, `>=` | `parsed_supported` | Checker 检查 operand 类型；contextual literal allowed。 |
 | 布尔 `&&`, `\|\|` | `parsed_supported` | Checker 检查 operand 为 bit/u1。 |
-| 位运算 `&`, `\|`, `^` | 不支持 | Parser 不接受 `&` 作为符号 token。 |
-| 移位 `<<`, `>>` | 不支持 | 未在任何 gate 中测试。 |
 
 ## 三元运算
 
@@ -87,7 +90,6 @@
 
 - `assert` 的 unparseable property（comment fallback）
 - 有限 `wire` / `comb` 的 raw RHS（seed surface，不扩展）
-- 非十进制 reset literal（当前忽略，不做语义保证）
 
 ## Unsupported Expression 诊断覆盖
 
@@ -96,6 +98,8 @@
 | `RVL0603` | 非流 RHS 字段访问 |
 | `RVL0604` | 非流 LHS 字段 target |
 | `RVL0605` | 非 `.fire` RHS method call |
+| `RVL0617` | bitwise operand mismatch |
+| `RVL0618` | shift lhs / amount type mismatch |
 | `RVL0630` | non-trivial RHS did not parse and would require raw fallback |
 | `RVL0902` | Unsupported binary operator |
 | `RVL0903` | Unsupported call（非 width helper） |

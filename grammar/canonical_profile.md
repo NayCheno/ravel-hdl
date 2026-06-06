@@ -44,13 +44,11 @@ counter-class subset: `module`, ports, `reg reset`, `seq`, and `drive`.
   scheduling part of the default canonical profile. Do not generate enum/state
   declarations or `match` by default unless the task explicitly targets the
   current minimal FSM or match-memory slice.
-- Module-scope `param NAME: type = literal;` is still a narrow metadata
-  skeleton. The compiler does not evaluate parameter expressions, does not
-  support forward references, and does not emit SystemVerilog
-  parameter/localparam declarations. Supported references are a prior
-  decimal-literal param used as `sync_mem` `depth=PARAM`, which the parser
-  resolves into the numeric memory depth, and current parsed RHS expressions
-  where the emitter lowers the param ident to its decimal literal. Do not
+- Module-scope `param NAME: type = const_expr;` is still a narrow metadata
+  skeleton. The compiler evaluates decimal literal params, prior param
+  references, and `+` / `-` constant expressions for `sync_mem depth=PARAM`
+  and current parsed RHS expressions. It does not support forward references,
+  `log2ceil` / `clog2`, or SystemVerilog parameter/localparam emission. Do not
   generate params by default unless the task explicitly targets these narrow
   param slices.
 - Function-style expressions such as `zext(...)`, `sext(...)`, and `trunc(...)`
@@ -58,17 +56,20 @@ counter-class subset: `module`, ports, `reg reset`, `seq`, and `drive`.
   current checker validates their call shape, operand types, and
   widening/narrowing direction when parsed, infers direct helper-call result
   types for assignment compatibility, checks direct integer literal fit for
-  `bit` / `uN` assignment targets, and checks decimal `reg reset` literals for
-  `bit` / `uN` / `iN` registers. Binary arithmetic `+` / `-` has exact-match checker
-  inference for integer-like operands, and comparison operands are checked with
-  one-bit results when both operands are inferable or one side is an unsigned
-  contextual integer literal. Ternary expressions are checked when the
+  `bit` / `uN` assignment targets, and checks based/sized/signed `reg reset`
+  literals for `bit` / `uN` / `iN` registers. Binary arithmetic `+` / `-` /
+  `*` / `/` / `%` has exact-match checker inference for integer-like operands;
+  shifts `<<` / `>>` require an integer-like lhs and unsigned shift amount;
+  bitwise `&` / `|` / `^` / `~` requires matching integer signal operands.
+  Comparison operands are checked with one-bit results when both operands are
+  inferable or one side is an unsigned contextual integer literal. Ternary
+  expressions are checked when the
   condition and branches are inferable, including unsigned contextual integer
   literal branches. Boolean operators are checked when operands are inferable,
   with `bool` results. Direct `zext` / `sext` / `trunc(identifier, width)` RHS
-  forms and supported `+` / `-` binary helper expressions are lowered by the SV
-  emitter, as are supported comparison expressions, ternary expressions, and
-  boolean expressions, plus declared ready/valid stream fields and RHS
+  forms and supported arithmetic / shift / bitwise expressions are lowered by
+  the SV emitter, as are supported comparison expressions, ternary expressions,
+  and boolean expressions, plus declared ready/valid stream fields and RHS
   `.fire` helper in the minimal passthrough slice, and the single-port sync
   memory read/write slice. Enum register assignment targets may use a
   single-line ternary whose branches are variants or same-typed signals of the
@@ -81,7 +82,7 @@ counter-class subset: `module`, ports, `reg reset`, `seq`, and `drive`.
   still outside the emitter gate.
 - `memory ... sync_mem<T, depth=N|PARAM, read_latency=1, ports=1>` is a limited
   single-port read-first memory slice. `PARAM` must name a prior module-scope
-  decimal-literal param; arbitrary parameter expressions are not supported. Use
+  evaluable prior param; arbitrary parameter expressions are not supported. Use
   core-style `write ram[addr] := data when en;` and `read ram[addr] -> reg;`
   inside `seq` by default. Statement-level `ram.write(addr, data);` is accepted
   as frontend sugar and formats back to core-style write, but do not generate it

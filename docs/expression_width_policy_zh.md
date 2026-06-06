@@ -1,6 +1,6 @@
 # Expression AST / Width Policy 决策
 
-更新时间：2026-06-04。
+更新时间：2026-06-06。
 
 本文是 Phase 6 readiness 的设计边界记录，不实现新语法或新 checker
 行为。当前编译器仍以 `docs/project_status_zh.md` 为能力清单。
@@ -47,18 +47,25 @@
 - helper width direction 已做最小检查：`zext` / `sext` 不能变窄，`trunc`
   不能变宽；错误使用 `RVL0611`。
 - direct integer literal assignment 已对 `bit` / `uN` target 做最小 fit check；
-  comparison 中的 unsigned contextual integer literal 也会按已知 operand width
-  检查；ternary branch 中的 unsigned contextual integer literal 也会按另一侧
-  已知 branch width 检查；十进制 reset literal 也会按 `bit` / `uN` / `iN`
+  based binary/hex literal、sized literal 和 signed sized literal 已进入 parser /
+  typed inference；comparison 中的 unsigned contextual integer literal 也会按已知
+  operand width 检查；ternary branch 中的 unsigned contextual integer literal 也会
+  按另一侧已知 branch width 检查；reset literal 会按 `bit` / `uN` / `iN`
   register width 检查；放不下时报 `RVL0610`。signed assignment/comparison/
-  ternary target、非十进制 reset literal、arbitrary reset expression 和其他
-  expression literal contexts 仍未纳入。
+  ternary target、arbitrary reset expression 和其他 expression literal contexts
+  仍未纳入。
 - simple identifier assignment 已做最小 compatibility check；`bit` 和 `u1`
   视作兼容，`uN` / `iN` 要求同 signedness 和同宽度，错误使用 `RVL0620`。
   `Custom` / `Raw` 类型和复杂表达式仍未纳入。
-- binary arithmetic `+` / `-` 已做最小 exact-match type inference：两侧必须是
-  同 signedness、同宽度的 integer-like 类型，错误使用 `RVL0612`；result type
-  会继续用于 assignment compatibility，target mismatch 仍使用 `RVL0620`。
+- binary arithmetic `+` / `-` / `*` / `/` / `%` 已做最小 exact-match type
+  inference：两侧必须是同 signedness、同宽度的 integer-like 类型，错误使用
+  `RVL0612`；result type 会继续用于 assignment compatibility，target mismatch
+  仍使用 `RVL0620`。
+- shift `<<` / `>>` 已做最小 type inference：LHS 必须是 integer-like，shift
+  amount 必须是 `bit` / `uN`，错误使用 `RVL0618`；result type 保持 LHS 类型。
+- bitwise `&` / `|` / `^` / `~` 已做最小 type inference：operand 必须是
+  matching `bit` / `uN` / `iN`，错误使用 `RVL0617`；result type 保持 integer
+  signal family。
 - comparison 已对 inferable operands 做最小 exact-match type inference：两侧
   必须是同 signedness、同宽度的 integer-like 类型，错误使用 `RVL0613`；
   result type 当前为 one-bit `bit` 并继续用于 assignment compatibility。comparison
@@ -78,7 +85,7 @@
   nested `when` 的 ordinary assignment / sync memory read-write 子集；advanced
   `match` / FSM control-flow 仍只覆盖 documented minimal gates。
 - `ravel-emit-sv` 已 lower direct `zext` / `sext` / `trunc(identifier, width)`
-  RHS、supported `+` / `-` binary arithmetic tree 中的 helper calls、
+  RHS、supported arithmetic / shift / bitwise binary trees 中的 helper calls、
   supported comparison expressions、supported enum equality/inequality
   comparisons、supported ternary expressions、supported boolean expressions、
   declared ready/valid stream fields、RHS `.fire` helper，
@@ -109,10 +116,12 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 第一切片只覆盖当前 examples 和 counter-class 需要的表达式族：
 
 - identifier reference；
-- integer literal；
+- integer literal（decimal、based/sized binary/hex、signed sized）；
 - boolean literal；
-- unary `!`；
-- binary arithmetic `+` / `-`；
+- unary `!` / `~`；
+- binary arithmetic `+` / `-` / `*` / `/` / `%`；
+- binary shift `<<` / `>>`；
+- binary bitwise `&` / `|` / `^`；
 - binary comparison `==` / `!=` / `<` / `<=` / `>` / `>=`；
 - binary boolean `&&` / `||`；
 - ternary `cond ? a : b`；
@@ -142,7 +151,11 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 - `zext(expr, width)` 要求 `expr` 是 unsigned-like，结果为 `UInt(width)`。
 - `sext(expr, width)` 要求 `expr` 是 signed-like，结果为 `Int(width)`。
 - `trunc(expr, width)` 必须显式写出目标 width，结果保留输入 signedness。
-- `+` / `-` 的两侧必须 signedness 和 width 一致；结果保持该 width。
+- `+` / `-` / `*` / `/` / `%` 的两侧必须 signedness 和 width 一致；结果保持该 width。
+- `<<` / `>>` 的左侧必须是 integer-like，shift amount 必须是 `bit` / `uN`；
+  结果保持左侧类型。
+- `&` / `|` / `^` / `~` 的 operand 必须是 matching integer signal family；
+  结果保持 operand 类型。
 - 当前 seed checker 中，comparison 结果为 one-bit `bit`；后续如需要 strict
   `Bool` 语义，必须单独迁移并同步 examples / tests。
 - boolean operators 要求 `Bool` 或一位 signal；结果为 `Bool`。
@@ -180,7 +193,9 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 | `RVL0614` | checker | ternary condition type mismatch |
 | `RVL0615` | checker | ternary branch type/width mismatch |
 | `RVL0616` | checker | boolean operator operand type mismatch |
-| `RVL0617`-`RVL0619` | checker | remaining width mismatch and explicit conversion errors |
+| `RVL0617` | checker | bitwise operand type/width mismatch |
+| `RVL0618` | checker | shift lhs or shift amount type mismatch |
+| `RVL0619` | checker | reserved for explicit conversion errors |
 | `RVL0620` | checker | identifier, helper-result, binary arithmetic result, comparison result, ternary result, or boolean result assignment type/width incompatibility |
 | `RVL0621`-`RVL0629` | checker | additional assignment compatibility errors |
 | `RVL0701`-`RVL0707` | checker | limited ready/valid stream field diagnostics, including invalid `.fire` target/context and registered output self-hold pattern |
