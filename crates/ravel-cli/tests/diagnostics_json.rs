@@ -2294,7 +2294,7 @@ fn forward_param_reference_json_reports_parse_phase_diagnostic() {
     );
     assert_eq!(
         diagnostic["hint"],
-        "Parameter values may use decimal literals, earlier parameters, +, -, *, /, %, log2ceil, or clog2; forward references and division by zero are not supported."
+        "Parameter values may use decimal, 0b/0x, or sized based integer literals, earlier parameters, +, -, *, /, %, log2ceil, or clog2; forward references, negative signed literals, and division by zero are not supported."
     );
 
     let span = &diagnostic["span"];
@@ -2346,7 +2346,7 @@ fn unknown_param_memory_depth_json_reports_parse_phase_diagnostic() {
     );
     assert_eq!(
         diagnostic["hint"],
-        "Declare the parameter earlier in the module or replace the reference with a decimal constant."
+        "Declare the parameter earlier in the module or replace the reference with a supported constant."
     );
 
     let span = &diagnostic["span"];
@@ -2398,7 +2398,7 @@ fn param_divide_by_zero_json_reports_parse_phase_diagnostic() {
     );
     assert_eq!(
         diagnostic["hint"],
-        "Parameter values may use decimal literals, earlier parameters, +, -, *, /, %, log2ceil, or clog2; forward references and division by zero are not supported."
+        "Parameter values may use decimal, 0b/0x, or sized based integer literals, earlier parameters, +, -, *, /, %, log2ceil, or clog2; forward references, negative signed literals, and division by zero are not supported."
     );
 
     let span = &diagnostic["span"];

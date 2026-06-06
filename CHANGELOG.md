@@ -57,6 +57,8 @@ derived from `examples/status.json`; do not edit counts by hand without running
   assignment and drive summaries.
 - Added simple integer constant folding facts to typed expression summaries.
 - Extended module-scope parameter constant evaluation to `*`, `/`, and `%`.
+- Extended module-scope parameter constant evaluation to `0b` / `0x` and
+  sized based integer literals.
 
 ## v0.4 Artifact Baseline - 2026-06-05
 

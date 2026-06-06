@@ -1275,7 +1275,7 @@ impl ParseError {
                     line, text
                 ),
                 Some(Span::line(file, *line)),
-                "Parameter values may use decimal literals, earlier parameters, +, -, *, /, %, log2ceil, or clog2; forward references and division by zero are not supported.",
+                "Parameter values may use decimal, 0b/0x, or sized based integer literals, earlier parameters, +, -, *, /, %, log2ceil, or clog2; forward references, negative signed literals, and division by zero are not supported.",
             ),
             ParseError::UnsupportedParamCycle { line, text, name } => diagnostic_with_hint(
                 "RVL0011",
@@ -1293,7 +1293,7 @@ impl ParseError {
                     line, name, text
                 ),
                 Some(Span::line(file, *line)),
-                "Declare the parameter earlier in the module or replace the reference with a decimal constant.",
+                "Declare the parameter earlier in the module or replace the reference with a supported constant.",
             ),
             ParseError::ParamConstOverflow { line, text } => diagnostic_with_hint(
                 "RVL0011",
@@ -2156,9 +2156,7 @@ enum ConstParamEvalError {
 
 fn eval_const_param_expr(expr: &Expr, params: &[ParamDecl]) -> Result<u32, ConstParamEvalError> {
     match expr {
-        Expr::IntLiteral(value) if value.chars().all(|ch| ch.is_ascii_digit()) => value
-            .parse::<u32>()
-            .map_err(|_| ConstParamEvalError::Overflow),
+        Expr::IntLiteral(value) => eval_const_param_literal(value),
         Expr::Ident(name) => {
             param_const_value(name, params).ok_or(ConstParamEvalError::Unsupported)
         }
@@ -2171,6 +2169,84 @@ fn eval_const_param_expr(expr: &Expr, params: &[ParamDecl]) -> Result<u32, Const
         }
         _ => Err(ConstParamEvalError::Unsupported),
     }
+}
+
+fn eval_const_param_literal(value: &str) -> Result<u32, ConstParamEvalError> {
+    let text = value.trim();
+    if text.is_empty() || text.starts_with('-') {
+        return Err(ConstParamEvalError::Unsupported);
+    }
+
+    if let Some((width, rest)) = text.split_once('\'') {
+        return eval_sized_const_param_literal(width, rest);
+    }
+
+    let lower = text.to_ascii_lowercase();
+    let (digits, radix) = if let Some(digits) = lower.strip_prefix("0b") {
+        (digits, 2)
+    } else if let Some(digits) = lower.strip_prefix("0x") {
+        (digits, 16)
+    } else {
+        (text, 10)
+    };
+    u32_from_const_param_digits(digits, radix)
+}
+
+fn eval_sized_const_param_literal(
+    width_text: &str,
+    rest: &str,
+) -> Result<u32, ConstParamEvalError> {
+    let width = width_text
+        .parse::<u32>()
+        .map_err(|_| ConstParamEvalError::Unsupported)?;
+    if width == 0 || width > 128 {
+        return Err(ConstParamEvalError::Unsupported);
+    }
+
+    let rest = rest.to_ascii_lowercase();
+    let (rest, signed) = rest
+        .strip_prefix('s')
+        .map_or((rest.as_str(), false), |rest| (rest, true));
+    let mut chars = rest.chars();
+    let Some(base) = chars.next() else {
+        return Err(ConstParamEvalError::Unsupported);
+    };
+    let radix = match base {
+        'b' => 2,
+        'd' => 10,
+        'h' => 16,
+        _ => return Err(ConstParamEvalError::Unsupported),
+    };
+    let magnitude = const_param_digits_u128(chars.as_str(), radix)?;
+    if !const_param_literal_fits_width(magnitude, width) {
+        return Err(ConstParamEvalError::Unsupported);
+    }
+    if signed && const_param_signed_literal_is_negative(magnitude, width) {
+        return Err(ConstParamEvalError::Unsupported);
+    }
+
+    u32::try_from(magnitude).map_err(|_| ConstParamEvalError::Overflow)
+}
+
+fn u32_from_const_param_digits(digits: &str, radix: u32) -> Result<u32, ConstParamEvalError> {
+    let value = const_param_digits_u128(digits, radix)?;
+    u32::try_from(value).map_err(|_| ConstParamEvalError::Overflow)
+}
+
+fn const_param_digits_u128(digits: &str, radix: u32) -> Result<u128, ConstParamEvalError> {
+    let normalized: String = digits.chars().filter(|ch| *ch != '_').collect();
+    if normalized.is_empty() {
+        return Err(ConstParamEvalError::Unsupported);
+    }
+    u128::from_str_radix(&normalized, radix).map_err(|_| ConstParamEvalError::Unsupported)
+}
+
+fn const_param_literal_fits_width(magnitude: u128, width: u32) -> bool {
+    width == 128 || magnitude < (1u128 << width)
+}
+
+fn const_param_signed_literal_is_negative(magnitude: u128, width: u32) -> bool {
+    magnitude & (1u128 << (width - 1)) != 0
 }
 
 fn eval_const_param_binary(
@@ -2202,7 +2278,7 @@ fn param_const_value(name: &str, params: &[ParamDecl]) -> Option<u32> {
         .and_then(|param| {
             param
                 .const_value
-                .or_else(|| param.value.parse::<u32>().ok())
+                .or_else(|| eval_const_param_literal(&param.value).ok())
         })
 }
 
@@ -4586,6 +4662,36 @@ module BadMatchSubject {
     }
 
     #[test]
+    fn parses_based_param_literal_expression_decl_skeleton() {
+        let module = parse_module(
+            r#"module ParamLiteralSkeleton {
+  param HEX: u32 = 8'h0f;
+  param BIN: u32 = 0b1010;
+  param UNSIZED_HEX: u32 = 0x10;
+  param SIGNED_POS: u32 = 8'sh7f;
+  param MIXED: u32 = HEX + BIN + UNSIZED_HEX;
+
+  output y: bit;
+  drive y = 0;
+}
+"#,
+            "param_literal_skeleton.rvl",
+        )
+        .expect("based param literal declarations should parse");
+
+        assert_eq!(module.params.len(), 5);
+        assert_eq!(module.params[0].const_value, Some(15));
+        assert_eq!(
+            module.params[0].value_expr,
+            Some(Expr::IntLiteral("8'h0f".to_string()))
+        );
+        assert_eq!(module.params[1].const_value, Some(10));
+        assert_eq!(module.params[2].const_value, Some(16));
+        assert_eq!(module.params[3].const_value, Some(127));
+        assert_eq!(module.params[4].const_value, Some(41));
+    }
+
+    #[test]
     fn parses_param_vector_width_types() {
         let module = parse_module(
             r#"module ParamVectorWidth {
@@ -4717,6 +4823,57 @@ module BadMatchSubject {
             "param_skeleton.rvl",
         )
         .expect_err("multiplicative param expressions should reject u32 overflow");
+
+        assert!(matches!(
+            err,
+            ParseError::ParamConstOverflow { line: 2, .. }
+        ));
+    }
+
+    #[test]
+    fn rejects_negative_signed_param_literal_decl() {
+        let err = parse_module(
+            r#"module ParamSkeleton {
+  param BAD: u32 = 8'shff;
+}
+"#,
+            "param_skeleton.rvl",
+        )
+        .expect_err("negative signed param literals should stay unsupported");
+
+        assert!(matches!(
+            err,
+            ParseError::UnsupportedParamExpression { line: 2, .. }
+        ));
+    }
+
+    #[test]
+    fn rejects_param_literal_that_exceeds_declared_width() {
+        let err = parse_module(
+            r#"module ParamSkeleton {
+  param BAD: u32 = 4'hff;
+}
+"#,
+            "param_skeleton.rvl",
+        )
+        .expect_err("param literals should respect their declared literal width");
+
+        assert!(matches!(
+            err,
+            ParseError::UnsupportedParamExpression { line: 2, .. }
+        ));
+    }
+
+    #[test]
+    fn rejects_overflowing_based_param_literal_decl() {
+        let err = parse_module(
+            r#"module ParamSkeleton {
+  param BAD: u32 = 33'h1_0000_0000;
+}
+"#,
+            "param_skeleton.rvl",
+        )
+        .expect_err("based param literals should reject u32 overflow");
 
         assert!(matches!(
             err,

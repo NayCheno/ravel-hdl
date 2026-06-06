@@ -2,7 +2,7 @@
   "diagnostics": [
     {
       "code": "RVL0011",
-      "hint": "Parameter values may use decimal literals, earlier parameters, +, -, *, /, %, log2ceil, or clog2; forward references and division by zero are not supported.",
+      "hint": "Parameter values may use decimal, 0b/0x, or sized based integer literals, earlier parameters, +, -, *, /, %, log2ceil, or clog2; forward references, negative signed literals, and division by zero are not supported.",
       "message": "unsupported parameter constant expression at line 2: param DEPTH: u32 = BASE + 1;",
       "severity": "Error",
       "span": {

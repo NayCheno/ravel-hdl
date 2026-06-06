@@ -65,7 +65,8 @@ Current automated seed coverage:
 - canonical source formatting golden and round-trip tests for counter-class, current limited gate examples, and limited `wire` / `comb` / `assert` source via `ravel-format`;
 - crate-local formatter coverage for module-scope `param NAME: type = const_expr;`
   skeleton output, parser coverage for additive/multiplicative param constant
-  expressions, and statement-level `.write` memory method sugar
+  expressions plus based/sized param integer literals, and statement-level
+  `.write` memory method sugar
   canonicalization; checker/emitter have narrow coverage for memory-depth
   `depth=PARAM`, module-local SV `localparam` emission, same-file scalar child
   parameter override lowering to SV `parameter` / `#(...)`, and supported param

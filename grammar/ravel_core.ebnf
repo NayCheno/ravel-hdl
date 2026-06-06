@@ -17,7 +17,7 @@ param_decl  = "param" ident ":" type "=" const_expr ";" ;
 const_expr  = const_sum ;
 const_sum   = const_product (("+" | "-") const_product)* ;
 const_product = const_factor (("*" | "/" | "%") const_factor)* ;
-const_factor = literal | ident | "(" const_expr ")" | ("log2ceil" | "clog2") "(" const_expr ")" ;
+const_factor = int_literal | ident | "(" const_expr ")" | ("log2ceil" | "clog2") "(" const_expr ")" ;
 
 reg_decl    = "reg" ident ":" type "reset" expr ";" ;
 wire_decl   = "wire" ident ":" type ";" ;
@@ -90,6 +90,16 @@ uint        = "u" digit+ ;
 sint        = "i" digit+ ;
 
 expr        = raw_expression_until_semicolon_or_block_boundary ;
-literal     = digit+ ;
+literal     = int_literal | bool_literal ;
+int_literal = decimal_literal | binary_literal | hex_literal | sized_based_literal ;
+decimal_literal = digit (digit | "_")* ;
+binary_literal = "0b" binary_digit (binary_digit | "_")* ;
+hex_literal = "0x" hex_digit (hex_digit | "_")* ;
+sized_based_literal = digit+ "'" "s"? (("b" binary_based_digits) | ("d" decimal_literal) | ("h" hex_based_digits)) ;
+binary_based_digits = binary_digit (binary_digit | "_")* ;
+hex_based_digits = hex_digit (hex_digit | "_")* ;
+bool_literal = "true" | "false" ;
 target_ref  = ident ("." ident)* ;
 ident       = letter (letter | digit | "_")* ;
+binary_digit = "0" | "1" ;
+hex_digit   = digit | "a" | "b" | "c" | "d" | "e" | "f" | "A" | "B" | "C" | "D" | "E" | "F" ;

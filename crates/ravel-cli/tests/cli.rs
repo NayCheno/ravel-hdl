@@ -1258,6 +1258,43 @@ fn typed_ast_json_reports_multiplicative_param_constants() {
     let _ = std::fs::remove_dir_all(temp_dir);
 }
 
+#[test]
+fn typed_ast_json_reports_based_param_constants() {
+    let temp_dir = temp_dir("typed-ast-json-param-literals");
+    let source_path = temp_dir.join("param_literals_typed.rvl");
+    std::fs::write(
+        &source_path,
+        r#"module ParamLiteralTyped {
+  param HEX: u32 = 8'h0f;
+  param BIN: u32 = 0b1010;
+  param WIDTH: u32 = HEX + BIN;
+  output out: u8;
+
+  drive out = 0;
+}
+"#,
+    )
+    .expect("source fixture should be written");
+
+    let output = run("ravel", &["typed-ast-json", source_path.to_str().unwrap()]);
+    assert_succeeded_with_empty_stderr(&output);
+    let payload: Value =
+        serde_json::from_str(&stdout(&output)).expect("typed-ast-json should be valid JSON");
+    let params = payload["param_dependencies"]
+        .as_array()
+        .expect("typed-ast-json should report param dependencies");
+
+    assert_eq!(params[0]["name"], "HEX");
+    assert_eq!(params[0]["const_value"], 15);
+    assert_eq!(params[1]["name"], "BIN");
+    assert_eq!(params[1]["const_value"], 10);
+    assert_eq!(params[2]["name"], "WIDTH");
+    assert_eq!(params[2]["const_value"], 25);
+    assert_eq!(params[2]["depends_on"], serde_json::json!(["BIN", "HEX"]));
+
+    let _ = std::fs::remove_dir_all(temp_dir);
+}
+
 // ── trace-comments alignment ────────────────────────────────────────
 
 #[test]

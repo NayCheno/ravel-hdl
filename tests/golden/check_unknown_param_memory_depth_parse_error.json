@@ -2,7 +2,7 @@
   "diagnostics": [
     {
       "code": "RVL0011",
-      "hint": "Declare the parameter earlier in the module or replace the reference with a decimal constant.",
+      "hint": "Declare the parameter earlier in the module or replace the reference with a supported constant.",
       "message": "unknown parameter reference at line 8: parameter `DEPTH` is not declared before `memory ram: sync_mem<u8, depth=DEPTH, read_latency=1, ports=1>;`",
       "severity": "Error",
       "span": {
