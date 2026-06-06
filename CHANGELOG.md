@@ -29,6 +29,8 @@ derived from `examples/status.json`; do not edit counts by hand without running
   structured-IR arms plus generated study-plan table support.
 - Added benchmark failure-taxonomy summaries for paper-facing failure
   breakdowns.
+- Added a README artifact evaluation guide for Docker release reproduction,
+  generated manifests, paper outputs, and current experiment limitations.
 
 ## v0.4 Artifact Baseline - 2026-06-05
 

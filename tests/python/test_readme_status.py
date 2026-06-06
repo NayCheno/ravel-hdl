@@ -96,6 +96,19 @@ class ReadmeStatusTest(unittest.TestCase):
         self.assertIn("make validate", doc)
         self.assertIn("CIRCT/MLIR = staged backend target, not a day-one blocker", doc)
 
+    def test_artifact_evaluation_guide_names_outputs_and_limits(self) -> None:
+        doc = readme()
+
+        self.assertIn("## Artifact Evaluation", doc)
+        self.assertIn("make docker-release-check", doc)
+        self.assertIn("make docker-artifact", doc)
+        self.assertIn("build/release_artifacts/MANIFEST.json", doc)
+        self.assertIn("pinned Docker base digest", doc)
+        self.assertIn("make paper-tables", doc)
+        self.assertIn("make paper-figures", doc)
+        self.assertIn("build/paper/", doc)
+        self.assertIn("substitute for completed live LLM", doc)
+
 
 if __name__ == "__main__":
     unittest.main()

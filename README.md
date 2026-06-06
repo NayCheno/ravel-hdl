@@ -96,6 +96,37 @@ make paper-tables
 under `build/evidence/synthesis_qor_summary.json`; without Yosys it records
 `skipped_no_yosys` and does not support QoR improvement claims.
 
+## Artifact Evaluation
+
+Artifact reviewers should use Docker as the primary reproduction environment:
+
+```bash
+make docker-release-check
+make docker-artifact
+```
+
+`make docker-release-check` runs the release profile: compiler validation,
+current-gate artifact checks, protocol evidence, FIFO depth evidence, bounded
+formal-smoke summaries, synthesis/QoR smoke, claim-boundary checks, SV lint
+evidence, simulation smoke, and release consistency tests.
+
+`make docker-artifact` reruns the release profile and then writes
+`build/release_artifacts/MANIFEST.json`. The manifest records copied source
+truth files, docs, prompts, golden artifacts, evidence summaries, paper outputs,
+tool versions, the current git commit, and the pinned Docker base digest.
+
+Paper-facing derived assets are generated separately with:
+
+```bash
+make paper-tables
+make paper-figures
+```
+
+The generated tables and figure sources live under `build/paper/`. They are
+derived from checked registries and evidence summaries; they are not a
+substitute for completed live LLM, human-participant, or QoR experiments unless
+the corresponding raw results are present in the artifact.
+
 The included Rust compiler skeleton is intentionally small. It supports a narrow subset of RavelHDL for bootstrapping:
 
 ```ravel
