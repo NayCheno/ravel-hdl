@@ -658,7 +658,8 @@ make validate
 - `ravel-emit-sv` lower direct `zext(identifier, width)` RHS。
 - `ravel-emit-sv` lower direct `sext(identifier, width)` RHS。
 - `ravel-emit-sv` lower direct `trunc(identifier, width)` RHS。
-- 只使用已声明 symbol type 和 parsed RHS；缺失或不支持时保留 raw RHS fallback。
+- 只使用已声明 symbol type 和 parsed RHS；raw RHS string 仅为 AST/formatter
+  兼容保留，不再作为 current-gate `emit-sv` supported fallback。
 - 不 lower binary / ternary 内部 helper expression，不把 `saturating_add` 升级为 SV gate。
 
 验收：
