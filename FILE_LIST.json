@@ -173,6 +173,7 @@
     "examples/invalid/nested_seq_when_duplicate_assignment.rvl",
     "examples/invalid/pipeline_duplicate_valid_drive.rvl",
     "examples/invalid/pipeline_missing_ready_drive.rvl",
+    "examples/invalid/raw_rhs_operator_fallback.rvl",
     "examples/invalid/ready_valid_pipeline_data_not_held.rvl",
     "examples/invalid/ready_valid_pipeline_valid_not_held.rvl",
     "examples/invalid/ready_valid_wrong_direction_drive.rvl",
@@ -369,6 +370,7 @@
     "tests/golden/check_nested_seq_when_duplicate_assignment.json",
     "tests/golden/check_nested_sync_memory.json",
     "tests/golden/check_pulse_stretch.json",
+    "tests/golden/check_raw_rhs_operator_fallback.json",
     "tests/golden/check_read_method_sugar.json",
     "tests/golden/check_ready_valid_fifo4_register_seed.json",
     "tests/golden/check_ready_valid_fire.json",
@@ -626,5 +628,5 @@
     "tests/sim/sync_fifo_tb.sv",
     "uv.lock"
   ],
-  "count": 625
+  "count": 627
 }

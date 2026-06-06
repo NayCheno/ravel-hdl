@@ -383,6 +383,10 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_unsupported_method_call.json"),
         ),
         (
+            "examples/invalid/raw_rhs_operator_fallback.rvl",
+            include_str!("../../../tests/golden/check_raw_rhs_operator_fallback.json"),
+        ),
+        (
             "examples/invalid/unsupported_seq_match.rvl",
             include_str!("../../../tests/golden/check_unsupported_seq_match_parse_error.json"),
         ),
@@ -1492,6 +1496,34 @@ fn unsupported_method_call_json_preserves_assignment_span_and_hint() {
 }
 
 #[test]
+fn raw_rhs_operator_fallback_json_preserves_assignment_span_and_hint() {
+    let payload = payload_for(workspace_path(
+        "examples/invalid/raw_rhs_operator_fallback.rvl",
+    ));
+
+    assert_check_payload_contract(&payload, false);
+    let diagnostic = &payload["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "RVL0630");
+    assert_eq!(diagnostic["severity"], "Error");
+    assert_eq!(
+        diagnostic["message"],
+        "unsupported raw RHS expression in assignment to `y`: `a * b`; parsed expression is not available and would require raw string fallback"
+    );
+    assert_eq!(
+        diagnostic["hint"],
+        "Rewrite using supported expression forms (identifiers, literals, +/-, comparisons, ternary, boolean operators). Raw RHS fallback is legacy and will be removed."
+    );
+
+    let span = &diagnostic["span"];
+    assert!(span.is_object(), "RVL0630 should include a source span");
+    assert!(
+        normalized_path(&span["file"]).ends_with("examples/invalid/raw_rhs_operator_fallback.rvl")
+    );
+    assert_eq!(span["line"], 6);
+    assert_eq!(span["column"], 1);
+}
+
+#[test]
 fn int_literal_overflow_json_preserves_assignment_span_and_hint() {
     let payload = payload_for(workspace_path("examples/invalid/int_literal_overflow.rvl"));
 
@@ -2352,6 +2384,7 @@ fn checker_json_covers_current_code_taxonomy() {
             "examples/invalid/boolean_result_assignment_mismatch.rvl",
             "RVL0620",
         ),
+        ("examples/invalid/raw_rhs_operator_fallback.rvl", "RVL0630"),
         ("examples/invalid/unknown_ready_valid_field.rvl", "RVL0701"),
         (
             "examples/invalid/ready_valid_wrong_direction_drive.rvl",

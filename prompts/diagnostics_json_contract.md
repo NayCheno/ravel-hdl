@@ -82,6 +82,7 @@ Current Phase 0 code taxonomy:
 | `RVL0615` | checker | ternary branches do not have matching scalar or enum types |
 | `RVL0616` | checker | boolean operator operands are not bool or one-bit |
 | `RVL0620` | checker | identifier, helper-result, binary arithmetic result, comparison result, ternary result, or boolean result assignment type or width incompatibility |
+| `RVL0630` | checker | non-trivial RHS did not parse and would require raw fallback |
 | `RVL0701` | checker | ready/valid stream field name is unknown |
 | `RVL0702` | checker | ready/valid stream field is driven from the wrong direction or assignment surface |
 | `RVL0703` | checker | module-owned ready/valid stream field is missing a drive |

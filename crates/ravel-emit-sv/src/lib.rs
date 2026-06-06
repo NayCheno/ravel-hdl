@@ -272,16 +272,52 @@ fn check_seq_match(seq_match: &ravel_ast::SeqMatch, diags: &mut Vec<Diagnostic>)
 
 fn check_expr_opt(
     expr_opt: &Option<Expr>,
-    _raw: &str,
+    raw: &str,
     span: &ravel_span::Span,
     context: &str,
     diags: &mut Vec<Diagnostic>,
 ) {
     if let Some(ref expr) = expr_opt {
         check_expr(expr, span, context, diags);
+    } else if is_non_trivial_raw_expr(raw) {
+        diags.push(backend_diag(
+            "RVL0905",
+            format!(
+                "unsupported raw expression in {context}: `{}`; parsed expression is not available",
+                raw.trim()
+            ),
+            Some(span.clone()),
+            Some(
+                "Rewrite using supported parsed expression forms before emitting SystemVerilog."
+                    .into(),
+            ),
+        ));
     }
-    // If expr_opt is None, the emitter will use the raw string — that's acceptable
-    // as long as the checker has validated the identifiers.
+}
+
+fn is_non_trivial_raw_expr(raw: &str) -> bool {
+    let s = raw.trim();
+    if s.is_empty() {
+        return false;
+    }
+    if s.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
+        return false;
+    }
+    if s.chars().all(|c| c.is_ascii_digit()) {
+        return false;
+    }
+    s.contains('+')
+        || s.contains('-')
+        || s.contains('*')
+        || s.contains('/')
+        || s.contains("==")
+        || s.contains("!=")
+        || s.contains('<')
+        || s.contains('>')
+        || s.contains('?')
+        || s.contains('.')
+        || s.contains('(')
+        || s.contains(' ')
 }
 
 fn check_target_ref_opt(
@@ -318,7 +354,7 @@ fn check_expr(expr: &Expr, span: &ravel_span::Span, context: &str, diags: &mut V
                     "RVL0902",
                     format!("unsupported binary operator `{:?}` in {}: the emitter does not lower this operator to SystemVerilog", op, context),
                     Some(span.clone()),
-                    Some("Use a supported operator (==, !=, <, <=, >, >=, +, -, *, &, |, ^) or emit the expression as raw text.".into()),
+                    Some("Use an operator supported by the typed lowering path or split the expression into supported subexpressions.".into()),
                 ));
             }
             check_expr(lhs, span, context, diags);
@@ -342,7 +378,7 @@ fn check_expr(expr: &Expr, span: &ravel_span::Span, context: &str, diags: &mut V
                     "RVL0903",
                     format!("unsupported call `{}` in {}: the emitter only lowers width helpers (zext, sext, trunc)", callee, context),
                     Some(span.clone()),
-                    Some("Use a width helper (zext/sext/trunc) or emit the expression as raw text.".into()),
+                    Some("Use a supported width helper (zext/sext/trunc) or add typed lowering for this call.".into()),
                 ));
             }
             for arg in args {
@@ -356,7 +392,7 @@ fn check_expr(expr: &Expr, span: &ravel_span::Span, context: &str, diags: &mut V
                 "RVL0904",
                 format!("unsupported method call `.{method}()` in {}: the emitter does not lower method-call expressions", context),
                 Some(span.clone()),
-                Some("Use a supported expression form or lower the method call manually.".into()),
+                Some("Use a supported expression form or add typed lowering for this method call.".into()),
             ));
             check_expr(receiver, span, context, diags);
         }
@@ -2172,6 +2208,26 @@ endmodule
         assert!(!diags.is_empty(), "should flag unsupported call");
         assert_eq!(diags[0].code, "RVL0903");
         assert!(diags[0].message.contains("foo"));
+    }
+
+    #[test]
+    fn backend_check_flags_unparsed_raw_rhs() {
+        use ravel_ast::Drive;
+        use ravel_span::Span;
+
+        let mut module = ravel_ast::Module::new("Test", Span::line("test.rvl", 1));
+        module.drives.push(Drive {
+            lhs: "x".into(),
+            lhs_target: Some(ravel_ast::TargetRef::Ident("x".into())),
+            rhs: "a * b".into(),
+            rhs_expr: None,
+            span: Span::line("test.rvl", 2),
+        });
+
+        let diags = check_emit_supported(&module);
+        assert_eq!(diags.len(), 1, "should flag non-trivial raw RHS");
+        assert_eq!(diags[0].code, "RVL0905");
+        assert!(diags[0].message.contains("a * b"));
     }
 
     #[test]

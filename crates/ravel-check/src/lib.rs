@@ -2774,7 +2774,7 @@ impl Checker {
         self.error(
             "RVL0630",
             format!(
-                "unsupported raw RHS expression in assignment to `{}`: `{}`; parsed expression is not available, emitter will use raw string fallback",
+                "unsupported raw RHS expression in assignment to `{}`: `{}`; parsed expression is not available and would require raw string fallback",
                 lhs, rhs
             ),
             Some(span.clone()),

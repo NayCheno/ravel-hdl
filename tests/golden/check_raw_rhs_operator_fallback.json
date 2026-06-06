@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0630",
+      "hint": "Rewrite using supported expression forms (identifiers, literals, +/-, comparisons, ternary, boolean operators). Raw RHS fallback is legacy and will be removed.",
+      "message": "unsupported raw RHS expression in assignment to `y`: `a * b`; parsed expression is not available and would require raw string fallback",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/raw_rhs_operator_fallback.rvl",
+        "line": 6,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}

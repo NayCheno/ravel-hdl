@@ -1,0 +1,7 @@
+module RawRhsOperatorFallback {
+  input a: u8;
+  input b: u8;
+  output y: u8;
+
+  drive y = a * b;
+}
