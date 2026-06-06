@@ -1,6 +1,8 @@
 use std::collections::{HashMap, HashSet};
 
-use ravel_ast::{BinaryOp, Direction, EnumDecl, Expr, Module, TargetRef, Type, UnaryOp};
+use ravel_ast::{
+    BinaryOp, Direction, EnumDecl, Expr, Module, ModuleInstance, TargetRef, Type, UnaryOp,
+};
 use ravel_diagnostics::Diagnostic;
 use ravel_span::Span;
 
@@ -43,6 +45,35 @@ struct EnumInfo {
     variant_order: Vec<String>,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum EndpointKind {
+    Port,
+    Stream,
+    Wire,
+    Reg,
+}
+
+#[derive(Clone, Debug)]
+struct Endpoint {
+    kind: EndpointKind,
+    direction: Option<Direction>,
+    ty: Type,
+}
+
+#[derive(Clone, Debug)]
+struct ParamInfo {
+    ty: Type,
+    span: Span,
+}
+
+#[derive(Clone, Debug)]
+struct ModuleSignature {
+    span: Span,
+    params: HashMap<String, ParamInfo>,
+    endpoints: HashMap<String, Endpoint>,
+    endpoint_order: Vec<String>,
+}
+
 #[derive(Clone, Debug, Default)]
 struct OwnerSet {
     spans: HashMap<String, Span>,
@@ -80,6 +111,13 @@ impl OwnerSet {
 }
 
 pub fn check_module(module: &Module) -> Vec<Diagnostic> {
+    check_module_with_external_drivers(module, &HashMap::new())
+}
+
+fn check_module_with_external_drivers(
+    module: &Module,
+    external_drivers: &HashMap<String, Span>,
+) -> Vec<Diagnostic> {
     let mut cx = Checker {
         symbols: HashMap::new(),
         stream_names: HashSet::new(),
@@ -87,6 +125,7 @@ pub fn check_module(module: &Module) -> Vec<Diagnostic> {
         memories: HashMap::new(),
         enum_types: HashMap::new(),
         typed: ravel_ir::TypedScope::from_module(module),
+        external_drivers: external_drivers.clone(),
         diagnostics: Vec::new(),
     };
     cx.collect_symbols(module);
@@ -104,6 +143,504 @@ pub fn check_module(module: &Module) -> Vec<Diagnostic> {
     cx.diagnostics
 }
 
+pub fn check_compile_unit(modules: &[Module]) -> Vec<Diagnostic> {
+    let mut cx = CompileUnitChecker::new(modules);
+    cx.collect_module_signatures();
+    let external_drivers = cx.instance_output_drivers();
+
+    let mut diagnostics = Vec::new();
+    for module in modules {
+        let empty = HashMap::new();
+        let module_external_drivers = external_drivers.get(&module.name).unwrap_or(&empty);
+        diagnostics.extend(check_module_with_external_drivers(
+            module,
+            module_external_drivers,
+        ));
+    }
+
+    cx.check_instances();
+    diagnostics.extend(cx.diagnostics);
+    diagnostics
+}
+
+struct CompileUnitChecker<'a> {
+    modules: &'a [Module],
+    signatures: HashMap<String, ModuleSignature>,
+    diagnostics: Vec<Diagnostic>,
+}
+
+impl<'a> CompileUnitChecker<'a> {
+    fn new(modules: &'a [Module]) -> Self {
+        Self {
+            modules,
+            signatures: HashMap::new(),
+            diagnostics: Vec::new(),
+        }
+    }
+
+    fn collect_module_signatures(&mut self) {
+        for module in self.modules {
+            if let Some(previous_line) = self
+                .signatures
+                .get(&module.name)
+                .map(|previous| previous.span.line)
+            {
+                self.error(
+                    "RVL0901",
+                    format!("duplicate module declaration `{}`", module.name),
+                    Some(module.span.clone()),
+                )
+                .with_hint(format!(
+                    "First module declaration appears near line {}.",
+                    previous_line
+                ));
+                continue;
+            }
+            self.signatures
+                .insert(module.name.clone(), module_signature(module));
+        }
+    }
+
+    fn instance_output_drivers(&self) -> HashMap<String, HashMap<String, Span>> {
+        let mut drivers: HashMap<String, HashMap<String, Span>> = HashMap::new();
+
+        for module in self.modules {
+            let Some(child_parent_signature) = self.signatures.get(&module.name) else {
+                continue;
+            };
+            for instance in &module.instances {
+                let Some(child_signature) = self.signatures.get(&instance.module) else {
+                    continue;
+                };
+                for connection in &instance.connections {
+                    let Some(child_endpoint) = child_signature.endpoints.get(&connection.port)
+                    else {
+                        continue;
+                    };
+                    if !matches!(child_endpoint.direction, Some(Direction::Output)) {
+                        continue;
+                    }
+                    let Some(parent_endpoint) =
+                        child_parent_signature.endpoints.get(&connection.signal)
+                    else {
+                        continue;
+                    };
+                    match parent_endpoint.kind {
+                        EndpointKind::Port | EndpointKind::Wire => {
+                            drivers
+                                .entry(module.name.clone())
+                                .or_default()
+                                .entry(connection.signal.clone())
+                                .or_insert_with(|| connection.span.clone());
+                        }
+                        EndpointKind::Stream => {
+                            if let Some(stream) = module
+                                .streams
+                                .iter()
+                                .find(|stream| stream.name == connection.signal)
+                            {
+                                for field in module_owned_stream_fields(stream) {
+                                    drivers
+                                        .entry(module.name.clone())
+                                        .or_default()
+                                        .entry(field)
+                                        .or_insert_with(|| connection.span.clone());
+                                }
+                            }
+                        }
+                        EndpointKind::Reg => {}
+                    }
+                }
+            }
+        }
+
+        drivers
+    }
+
+    fn check_instances(&mut self) {
+        for module in self.modules {
+            self.check_module_instances(module);
+        }
+    }
+
+    fn check_module_instances(&mut self, module: &Module) {
+        let Some(parent_signature) = self.signatures.get(&module.name).cloned() else {
+            return;
+        };
+        let mut instance_names: HashMap<String, Span> = HashMap::new();
+
+        for instance in &module.instances {
+            if let Some(previous) = instance_names.get(&instance.name) {
+                self.error(
+                    "RVL0912",
+                    format!("duplicate instance name `{}`", instance.name),
+                    Some(instance.span.clone()),
+                )
+                .with_hint(format!(
+                    "First instance with this name appears near line {}.",
+                    previous.line
+                ));
+            } else if parent_signature.endpoints.contains_key(&instance.name) {
+                self.error(
+                    "RVL0912",
+                    format!("instance `{}` conflicts with a local signal", instance.name),
+                    Some(instance.span.clone()),
+                )
+                .with_hint("Choose an instance name that does not shadow a port, stream, wire, or register.");
+            } else {
+                instance_names.insert(instance.name.clone(), instance.span.clone());
+            }
+
+            let Some(child_signature) = self.signatures.get(&instance.module).cloned() else {
+                self.error(
+                    "RVL0902",
+                    format!(
+                        "instance `{}` references unknown module `{}`",
+                        instance.name, instance.module
+                    ),
+                    Some(instance.span.clone()),
+                )
+                .with_hint(
+                    "Declare the child module in the same compile unit before checking hierarchy.",
+                );
+                continue;
+            };
+
+            self.check_instance_params(instance, &child_signature);
+            self.check_instance_connections(instance, &parent_signature, &child_signature);
+        }
+    }
+
+    fn check_instance_params(
+        &mut self,
+        instance: &ModuleInstance,
+        child_signature: &ModuleSignature,
+    ) {
+        let mut seen: HashMap<String, Span> = HashMap::new();
+        for param in &instance.param_overrides {
+            if let Some(previous) = seen.get(&param.name) {
+                self.error(
+                    "RVL0910",
+                    format!(
+                        "instance `{}` overrides parameter `{}` more than once",
+                        instance.name, param.name
+                    ),
+                    Some(param.span.clone()),
+                )
+                .with_hint(format!(
+                    "First override for this parameter appears near line {}.",
+                    previous.line
+                ));
+                continue;
+            }
+            seen.insert(param.name.clone(), param.span.clone());
+
+            let Some(child_param) = child_signature.params.get(&param.name) else {
+                self.error(
+                    "RVL0908",
+                    format!(
+                        "module `{}` has no parameter `{}`",
+                        instance.module, param.name
+                    ),
+                    Some(param.span.clone()),
+                )
+                .with_hint("Override only parameters declared by the child module.");
+                continue;
+            };
+
+            if !param_override_value_matches(&param.value_expr, &param.value, &child_param.ty) {
+                self.error(
+                    "RVL0909",
+                    format!(
+                        "parameter override `{}` value `{}` does not match child type {}",
+                        param.name,
+                        param.value,
+                        type_label(&child_param.ty)
+                    ),
+                    Some(param.span.clone()),
+                )
+                .with_hint(format!(
+                    "Use a value compatible with parameter `{}` declared near line {}.",
+                    param.name, child_param.span.line
+                ));
+            }
+        }
+    }
+
+    fn check_instance_connections(
+        &mut self,
+        instance: &ModuleInstance,
+        parent_signature: &ModuleSignature,
+        child_signature: &ModuleSignature,
+    ) {
+        let mut seen: HashMap<String, Span> = HashMap::new();
+
+        for connection in &instance.connections {
+            if let Some(previous) = seen.get(&connection.port) {
+                self.error(
+                    "RVL0911",
+                    format!(
+                        "instance `{}` connects `{}` more than once",
+                        instance.name, connection.port
+                    ),
+                    Some(connection.span.clone()),
+                )
+                .with_hint(format!(
+                    "First connection for this child endpoint appears near line {}.",
+                    previous.line
+                ));
+                continue;
+            }
+            seen.insert(connection.port.clone(), connection.span.clone());
+
+            let Some(child_endpoint) = child_signature.endpoints.get(&connection.port) else {
+                self.error(
+                    "RVL0904",
+                    format!(
+                        "module `{}` has no port or stream `{}`",
+                        instance.module, connection.port
+                    ),
+                    Some(connection.span.clone()),
+                )
+                .with_hint("Connect only named ports or streams declared by the child module.");
+                continue;
+            };
+            if !is_child_connectable_endpoint(child_endpoint.kind) {
+                self.error(
+                    "RVL0904",
+                    format!(
+                        "module `{}` has no port or stream `{}`",
+                        instance.module, connection.port
+                    ),
+                    Some(connection.span.clone()),
+                )
+                .with_hint("Connect only named ports or streams declared by the child module.");
+                continue;
+            }
+
+            let Some(parent_endpoint) = parent_signature.endpoints.get(&connection.signal) else {
+                self.error(
+                    "RVL0905",
+                    format!(
+                        "instance `{}` connects `{}` to unknown parent signal `{}`",
+                        instance.name, connection.port, connection.signal
+                    ),
+                    Some(connection.span.clone()),
+                )
+                .with_hint("Declare the parent-side signal, stream, wire, or register before connecting it.");
+                continue;
+            };
+
+            if child_endpoint.kind != parent_endpoint.kind
+                || !same_connection_type(&child_endpoint.ty, &parent_endpoint.ty)
+            {
+                self.error(
+                    "RVL0907",
+                    format!(
+                        "instance `{}` connection `{}` type mismatch: child expects {}, parent has {}",
+                        instance.name,
+                        connection.port,
+                        endpoint_type_label(child_endpoint),
+                        endpoint_type_label(parent_endpoint)
+                    ),
+                    Some(connection.span.clone()),
+                )
+                .with_hint("Connect endpoints with the same shape and type.");
+                continue;
+            }
+
+            if !directions_compatible(child_endpoint, parent_endpoint) {
+                self.error(
+                    "RVL0906",
+                    format!(
+                        "instance `{}` connection `{}` has incompatible directions",
+                        instance.name, connection.port
+                    ),
+                    Some(connection.span.clone()),
+                )
+                .with_hint(format!(
+                    "Child {} connects to parent {}; use matching boundary direction or an internal wire.",
+                    endpoint_direction_label(child_endpoint),
+                    endpoint_direction_label(parent_endpoint)
+                ));
+            }
+        }
+
+        for endpoint_name in &child_signature.endpoint_order {
+            let endpoint = child_signature
+                .endpoints
+                .get(endpoint_name)
+                .expect("endpoint order entries exist");
+            if !is_child_connectable_endpoint(endpoint.kind) || seen.contains_key(endpoint_name) {
+                continue;
+            }
+            self.error(
+                "RVL0903",
+                format!(
+                    "instance `{}` is missing connection for child {} `{}`",
+                    instance.name,
+                    endpoint_kind_label(endpoint.kind),
+                    endpoint_name
+                ),
+                Some(instance.span.clone()),
+            )
+            .with_hint(format!(
+                "Add `connect {} = <parent_signal>;` inside the instance block.",
+                endpoint_name
+            ));
+        }
+    }
+
+    fn error(
+        &mut self,
+        code: impl Into<String>,
+        message: impl Into<String>,
+        span: Option<Span>,
+    ) -> &mut Diagnostic {
+        self.diagnostics
+            .push(Diagnostic::error(code, message, span));
+        self.diagnostics.last_mut().expect("diagnostic was pushed")
+    }
+}
+
+fn module_signature(module: &Module) -> ModuleSignature {
+    let mut signature = ModuleSignature {
+        span: module.span.clone(),
+        params: HashMap::new(),
+        endpoints: HashMap::new(),
+        endpoint_order: Vec::new(),
+    };
+
+    for param in &module.params {
+        signature.params.insert(
+            param.name.clone(),
+            ParamInfo {
+                ty: param.ty.clone(),
+                span: param.span.clone(),
+            },
+        );
+    }
+
+    for port in &module.ports {
+        signature.insert_endpoint(
+            port.name.clone(),
+            Endpoint {
+                kind: EndpointKind::Port,
+                direction: Some(port.direction),
+                ty: port.ty.clone(),
+            },
+        );
+    }
+
+    for stream in &module.streams {
+        signature.insert_endpoint(
+            stream.name.clone(),
+            Endpoint {
+                kind: EndpointKind::Stream,
+                direction: Some(stream.direction),
+                ty: stream.payload_ty.clone(),
+            },
+        );
+    }
+
+    for wire in &module.wires {
+        signature.insert_endpoint(
+            wire.name.clone(),
+            Endpoint {
+                kind: EndpointKind::Wire,
+                direction: None,
+                ty: wire.ty.clone(),
+            },
+        );
+    }
+
+    for reg in &module.regs {
+        signature.insert_endpoint(
+            reg.name.clone(),
+            Endpoint {
+                kind: EndpointKind::Reg,
+                direction: None,
+                ty: reg.ty.clone(),
+            },
+        );
+    }
+
+    signature
+}
+
+impl ModuleSignature {
+    fn insert_endpoint(&mut self, name: String, endpoint: Endpoint) {
+        if self.endpoints.contains_key(&name) {
+            return;
+        }
+        self.endpoint_order.push(name.clone());
+        self.endpoints.insert(name, endpoint);
+    }
+}
+
+fn param_override_value_matches(expr: &Option<Expr>, raw: &str, ty: &Type) -> bool {
+    match (expr, ty) {
+        (Some(Expr::IntLiteral(value)), Type::Bit) => int_literal_fits_unsigned_width(value, 1),
+        (Some(Expr::IntLiteral(value)), Type::UInt(width)) => {
+            int_literal_fits_unsigned_width(value, *width)
+        }
+        (Some(Expr::IntLiteral(value)), Type::Int(width)) => {
+            int_literal_fits_signed_width(value, *width)
+        }
+        (Some(Expr::BoolLiteral(_)), Type::Bool) => true,
+        (Some(Expr::BoolLiteral(_)), _) => false,
+        _ if raw.trim().is_empty() => false,
+        _ => true,
+    }
+}
+
+fn same_connection_type(child: &Type, parent: &Type) -> bool {
+    child == parent
+}
+
+fn directions_compatible(child: &Endpoint, parent: &Endpoint) -> bool {
+    match child.direction {
+        Some(Direction::Input) => match parent.direction {
+            Some(Direction::Input) | None => true,
+            Some(Direction::Output) => false,
+        },
+        Some(Direction::Output) => match parent.direction {
+            Some(Direction::Output) => true,
+            None => matches!(parent.kind, EndpointKind::Wire),
+            Some(Direction::Input) => false,
+        },
+        None => true,
+    }
+}
+
+fn endpoint_type_label(endpoint: &Endpoint) -> String {
+    match endpoint.kind {
+        EndpointKind::Stream => format!("ready_valid<{}>", type_label(&endpoint.ty)),
+        _ => type_label(&endpoint.ty),
+    }
+}
+
+fn endpoint_direction_label(endpoint: &Endpoint) -> String {
+    match endpoint.direction {
+        Some(Direction::Input) => format!("input {}", endpoint_kind_label(endpoint.kind)),
+        Some(Direction::Output) => format!("output {}", endpoint_kind_label(endpoint.kind)),
+        None => format!("internal {}", endpoint_kind_label(endpoint.kind)),
+    }
+}
+
+fn endpoint_kind_label(kind: EndpointKind) -> &'static str {
+    match kind {
+        EndpointKind::Port => "port",
+        EndpointKind::Stream => "stream",
+        EndpointKind::Wire => "wire",
+        EndpointKind::Reg => "register",
+    }
+}
+
+fn is_child_connectable_endpoint(kind: EndpointKind) -> bool {
+    matches!(kind, EndpointKind::Port | EndpointKind::Stream)
+}
+
 struct Checker {
     symbols: HashMap<String, Symbol>,
     stream_names: HashSet<String>,
@@ -111,6 +648,7 @@ struct Checker {
     memories: HashMap<String, MemoryInfo>,
     enum_types: HashMap<String, EnumInfo>,
     typed: ravel_ir::TypedScope,
+    external_drivers: HashMap<String, Span>,
     diagnostics: Vec<Diagnostic>,
 }
 
@@ -1024,6 +1562,9 @@ impl Checker {
             .collect();
 
         let mut driven = HashMap::<String, Span>::new();
+        for (target, span) in &self.external_drivers {
+            driven.insert(target.clone(), span.clone());
+        }
         for drive in &module.drives {
             if self.report_unsupported_field_target(drive.lhs_target.as_ref(), &drive.span) {
                 continue;
@@ -1157,6 +1698,33 @@ impl Checker {
                         .entry(assign.lhs.clone())
                         .or_insert_with(|| assign.span.clone());
                 }
+            }
+        }
+
+        let external_driver_entries = self
+            .external_drivers
+            .iter()
+            .map(|(target, span)| (target.clone(), span.clone()))
+            .collect::<Vec<_>>();
+        for (target, span) in external_driver_entries {
+            if matches!(
+                self.symbols.get(&target).map(|symbol| &symbol.kind),
+                Some(SymbolKind::Wire)
+            ) {
+                if let Some(previous) = comb_driven_wires.get(&target) {
+                    self.error(
+                        "RVL0408",
+                        format!("wire `{target}` has multiple drivers"),
+                        Some(span.clone()),
+                    )
+                    .with_hint(format!(
+                        "Use either one `comb` assignment or one module-scope `drive` for each wire; previous driver appears near line {}.",
+                        previous.line
+                    ));
+                }
+                drive_driven_wires
+                    .entry(target)
+                    .or_insert_with(|| span.clone());
             }
         }
 
@@ -3681,6 +4249,12 @@ mod tests {
         check_module(&module)
     }
 
+    fn compile_unit_diagnostics_for(source: &str) -> Vec<Diagnostic> {
+        let modules = ravel_parser::parse_modules(source, "test.rvl")
+            .expect("compile-unit checker fixture should parse");
+        check_compile_unit(&modules)
+    }
+
     fn codes(diagnostics: &[Diagnostic]) -> Vec<&str> {
         diagnostics
             .iter()
@@ -3695,6 +4269,169 @@ mod tests {
         assert!(
             diagnostics.is_empty(),
             "expected no diagnostics, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn accepts_valid_module_instance_connections() {
+        let diagnostics = compile_unit_diagnostics_for(
+            r#"
+module Stage {
+  param WIDTH: u8 = 8;
+  input clk: clock;
+  input rst: reset;
+  input x: u8;
+  output y: u8;
+  reg acc: u8 reset 0;
+
+  drive y = x;
+}
+
+module Top {
+  input clk: clock;
+  input rst: reset;
+  input in_data: u8;
+  output out_data: u8;
+
+  instance stage0: Stage {
+    param WIDTH = 8;
+    connect clk = clk;
+    connect rst = rst;
+    connect x = in_data;
+    connect y = out_data;
+  }
+}
+"#,
+        );
+
+        assert!(
+            diagnostics.is_empty(),
+            "expected valid instance to check, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_instance_missing_port_connection() {
+        let diagnostics = compile_unit_diagnostics_for(
+            r#"
+module Child {
+  input a: u8;
+  output y: u8;
+
+  drive y = a;
+}
+
+module Top {
+  input a: u8;
+  output y: u8;
+
+  instance child0: Child {
+    connect a = a;
+  }
+
+  drive y = 0;
+}
+"#,
+        );
+
+        assert!(
+            codes(&diagnostics).contains(&"RVL0903"),
+            "expected missing instance connection diagnostic, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_instance_direction_mismatch() {
+        let diagnostics = compile_unit_diagnostics_for(
+            r#"
+module Child {
+  input a: u8;
+  output y: u8;
+
+  drive y = a;
+}
+
+module Top {
+  input a: u8;
+  output y: u8;
+
+  instance child0: Child {
+    connect a = y;
+    connect y = y;
+  }
+
+  drive y = 0;
+}
+"#,
+        );
+
+        assert!(
+            codes(&diagnostics).contains(&"RVL0906"),
+            "expected instance direction diagnostic, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_instance_type_mismatch() {
+        let diagnostics = compile_unit_diagnostics_for(
+            r#"
+module Child {
+  input a: u8;
+  output y: u8;
+
+  drive y = a;
+}
+
+module Top {
+  input a: u16;
+  output y: u8;
+
+  instance child0: Child {
+    connect a = a;
+    connect y = y;
+  }
+
+  drive y = 0;
+}
+"#,
+        );
+
+        assert!(
+            codes(&diagnostics).contains(&"RVL0907"),
+            "expected instance type diagnostic, got {diagnostics:#?}"
+        );
+    }
+
+    #[test]
+    fn reports_instance_param_mismatch() {
+        let diagnostics = compile_unit_diagnostics_for(
+            r#"
+module Child {
+  param WIDTH: u2 = 2;
+  input a: u8;
+  output y: u8;
+
+  drive y = a;
+}
+
+module Top {
+  input a: u8;
+  output y: u8;
+
+  instance child0: Child {
+    param WIDTH = 7;
+    connect a = a;
+    connect y = y;
+  }
+
+  drive y = 0;
+}
+"#,
+        );
+
+        assert!(
+            codes(&diagnostics).contains(&"RVL0909"),
+            "expected instance param mismatch diagnostic, got {diagnostics:#?}"
         );
     }
 

@@ -301,6 +301,52 @@ module Second {
 }
 
 #[test]
+fn check_json_reports_instance_binding_diagnostics() {
+    let temp_dir = temp_dir("instance-binding-check-json");
+    let source_path = temp_dir.join("instance_missing_connection.rvl");
+    std::fs::write(
+        &source_path,
+        r#"module Child {
+  input a: u8;
+  output y: u8;
+
+  drive y = a;
+}
+
+module Top {
+  input a: u8;
+  output y: u8;
+
+  instance child0: Child {
+    connect a = a;
+  }
+
+  drive y = 0;
+}
+"#,
+    )
+    .expect("instance binding diagnostic fixture should be written");
+
+    let output = run("ravel", &["check", source_path.to_str().unwrap(), "--json"]);
+
+    assert_succeeded_with_empty_stderr(&output);
+    let payload: Value = serde_json::from_slice(&output.stdout).expect("stdout should be JSON");
+    assert_eq!(payload["ok"], false);
+    assert_eq!(payload["phase"], "check");
+    let diagnostics = payload["diagnostics"]
+        .as_array()
+        .expect("diagnostics should be an array");
+    assert_eq!(diagnostics.len(), 1);
+    assert_eq!(diagnostics[0]["code"], "RVL0903");
+    assert_eq!(
+        diagnostics[0]["message"],
+        "instance `child0` is missing connection for child port `y`"
+    );
+
+    let _ = std::fs::remove_dir_all(temp_dir);
+}
+
+#[test]
 fn check_missing_drive_without_json_fails_without_output() {
     let missing_drive = workspace_path("examples/invalid/missing_drive.rvl");
     let output = run("ravel", &["check", missing_drive.to_str().unwrap()]);

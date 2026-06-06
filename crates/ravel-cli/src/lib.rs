@@ -63,10 +63,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
                 }
                 Err(err) => return Err(Box::new(err)),
             };
-            let diagnostics = modules
-                .iter()
-                .flat_map(ravel_check::check_module)
-                .collect::<Vec<_>>();
+            let diagnostics = ravel_check::check_compile_unit(&modules);
             if json {
                 print_check_json(diagnostics.is_empty(), "check", diagnostics)?;
             } else if diagnostics.is_empty() {
