@@ -47,7 +47,7 @@
 
 | 示例 | 说明 |
 |---|---|
-| `examples/sync_fifo.rvl` | **v0.4 新毕业**：固定深度 memory-backed 同步 FIFO，`DEPTH=4`，two-port sync_mem，显式 rptr/wptr/count。源码使用 `depth=DEPTH` 和 RHS param reference，但非任意深度 full FIFO。 |
+| `examples/sync_fifo.rvl` | **v0.4 新毕业**：固定深度 memory-backed 同步 FIFO，`BASE_DEPTH -> DEPTH` prior-param dependency，two-port sync_mem，显式 rptr/wptr/count。源码使用 `depth=DEPTH` 和 RHS param reference，但非任意深度 full FIFO。 |
 | `examples/ready_valid_pipeline.rvl` | **v0.4 新毕业**：单级 ready/valid pipeline，显式 valid/data 寄存器和 backpressure hold。非多级/可变深度流水线。 |
 
 > **注意**：以上两个示例在 v0.3 中为 `advanced_design_target`，v0.4 中已毕业为 `limited_current_gate`。毕业决策见 `docs/v0_4_gate_graduation_policy_zh.md`。
@@ -392,7 +392,7 @@ uv run python scripts/llm_repair_loop.py --repair repair_task.json --max-iters 3
 
 ### 7.1 FIFO 与 Pipeline
 
-- **有限固定深度 FIFO 已支持**：`sync_fifo.rvl` 是 limited current gate，`DEPTH=4`，two-port sync_mem。源码可引用该常量 param，但完整任意深度 full FIFO（可配置深度、expression-level memory read）仍是未来目标。
+- **有限固定深度 FIFO 已支持**：`sync_fifo.rvl` 是 limited current gate，使用 `BASE_DEPTH -> DEPTH` prior-param dependency 和 two-port sync_mem。源码可引用该常量 param，但完整任意深度 full FIFO（可配置深度、expression-level memory read）仍是未来目标。
 - **有限单级 pipeline 已支持**：`ready_valid_pipeline.rvl` 是 limited current gate，单级显式寄存器和 backpressure hold。多级/可变深度 full pipeline、pipeline stage scheduling、retiming 仍是未来目标。
 - `ready_valid_register_slice.rvl` 是显式单寄存器 slice，不代表 FIFO 语义或 memory-backed 队列。`ready_valid_two_slot_buffer.rvl` 是显式双寄存器 buffer，不代表多条目 FIFO。`ready_valid_fifo4_register_seed.rvl` 是 4-deep register-based seed，不代表 memory-backed FIFO。
 - 后续 FIFO 设计需要分别实现 arbitrary-depth FIFO、expression-level memory read latency 和 full FIFO review。

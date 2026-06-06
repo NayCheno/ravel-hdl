@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::fs;
 use std::path::PathBuf;
 
@@ -387,7 +387,7 @@ fn build_typed_ast_summary(module: &ravel_ast::Module) -> serde_json::Value {
         }));
     }
 
-    serde_json::json!({
+    let mut summary = serde_json::json!({
         "schema": "ravel.typed_ast_summary.v1",
         "module": module.name,
         "assignments": assignments,
@@ -397,7 +397,47 @@ fn build_typed_ast_summary(module: &ravel_ast::Module) -> serde_json::Value {
         "conditions": conditions,
         "match_subjects": match_subjects,
         "assertions": assertions,
-    })
+    });
+    if !module.params.is_empty() {
+        summary["param_dependencies"] = serde_json::json!(param_dependency_entries(module));
+    }
+    summary
+}
+
+fn param_dependency_entries(module: &ravel_ast::Module) -> Vec<serde_json::Value> {
+    let param_names: BTreeSet<&str> = module
+        .params
+        .iter()
+        .map(|param| param.name.as_str())
+        .collect();
+
+    module
+        .params
+        .iter()
+        .map(|param| {
+            let depends_on: Vec<String> = param
+                .value_expr
+                .as_ref()
+                .map(|expr| {
+                    expr.identifier_refs()
+                        .into_iter()
+                        .filter(|name| param_names.contains(*name) && *name != param.name.as_str())
+                        .map(str::to_string)
+                        .collect::<BTreeSet<_>>()
+                        .into_iter()
+                        .collect()
+                })
+                .unwrap_or_default();
+
+            serde_json::json!({
+                "name": param.name,
+                "type": ravel_ir::type_label(&param.ty),
+                "value": param.value,
+                "const_value": param.const_value,
+                "depends_on": depends_on,
+            })
+        })
+        .collect()
 }
 
 fn assignment_entry(

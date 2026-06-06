@@ -3296,9 +3296,13 @@ module Broken {
 
         assert_eq!(module.name, "SyncFifo");
         assert_eq!(module.streams.len(), 2);
-        assert_eq!(module.params.len(), 1);
-        assert_eq!(module.params[0].name, "DEPTH");
+        assert_eq!(module.params.len(), 2);
+        assert_eq!(module.params[0].name, "BASE_DEPTH");
         assert_eq!(module.params[0].value, "4");
+        assert_eq!(module.params[0].const_value, Some(4));
+        assert_eq!(module.params[1].name, "DEPTH");
+        assert_eq!(module.params[1].value, "BASE_DEPTH");
+        assert_eq!(module.params[1].const_value, Some(4));
         assert_eq!(module.memories.len(), 1);
         assert_eq!(module.memories[0].name, "data");
         assert_eq!(module.memories[0].elem_ty, Type::UInt(32));

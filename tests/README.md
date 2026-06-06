@@ -122,7 +122,8 @@ also includes status-derived `trace-json`, `sv-trace-json`, and `typed-ast-json`
 goldens; `scripts/check_current_gate_artifacts.py` verifies the inventory.
 `tests/python/test_example_status.py` also audits those typed AST goldens so
 current-gate assignment, drive, memory, and assertion property expression
-fields cannot silently fall back to `Raw`.
+fields cannot silently fall back to `Raw`; it also checks the typed AST
+parameter dependency graph for the current `sync_fifo` param slice.
 
 Current `wire` / `comb` coverage proves only the limited seed surface: declared
 `assert` coverage proves parser/AST acceptance and limited SVA lowering for

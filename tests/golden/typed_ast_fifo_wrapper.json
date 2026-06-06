@@ -152,6 +152,15 @@
         }
       ],
       "module": "SyncFifoCore",
+      "param_dependencies": [
+        {
+          "const_value": 4,
+          "depends_on": [],
+          "name": "DEPTH",
+          "type": "u32",
+          "value": "4"
+        }
+      ],
       "schema": "ravel.typed_ast_summary.v1"
     },
     {

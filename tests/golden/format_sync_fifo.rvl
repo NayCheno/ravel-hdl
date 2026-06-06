@@ -5,7 +5,8 @@ module SyncFifo {
   stream in: input ready_valid<u32>;
   stream out: output ready_valid<u32>;
 
-  param DEPTH: u32 = 4;
+  param BASE_DEPTH: u32 = 4;
+  param DEPTH: u32 = BASE_DEPTH;
 
   reg rptr: u2 reset 0;
   reg wptr: u2 reset 0;

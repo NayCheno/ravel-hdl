@@ -119,9 +119,9 @@ and read-pointer update, and ternary-based data-register selection; it is not a
 memory-backed or full FIFO gate.
 `examples/ready_valid_pipeline.rvl` covers a single-stage ready/valid pipeline using
 explicit registers and seq block; it is not a `pipeline` sugar syntax gate.
-`examples/sync_fifo.rvl` covers a depth-4 memory-backed sync FIFO using dual-port
-sync memory, explicit read target register, and ternary-based flow control; it is
-not a full FIFO gate.
+`examples/sync_fifo.rvl` covers a depth-4 memory-backed sync FIFO using a
+prior-param `BASE_DEPTH -> DEPTH` dependency, dual-port sync memory, explicit
+read target register, and ternary-based flow control; it is not a full FIFO gate.
 `examples/two_module_counter_top.rvl` covers a C1 same-file hierarchy gate with
 one child counter instance, named port connections, and multi-module
 SystemVerilog emission.

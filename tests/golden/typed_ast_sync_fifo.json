@@ -150,5 +150,23 @@
     }
   ],
   "module": "SyncFifo",
+  "param_dependencies": [
+    {
+      "const_value": 4,
+      "depends_on": [],
+      "name": "BASE_DEPTH",
+      "type": "u32",
+      "value": "4"
+    },
+    {
+      "const_value": 4,
+      "depends_on": [
+        "BASE_DEPTH"
+      ],
+      "name": "DEPTH",
+      "type": "u32",
+      "value": "BASE_DEPTH"
+    }
+  ],
   "schema": "ravel.typed_ast_summary.v1"
 }

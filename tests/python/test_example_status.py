@@ -490,6 +490,30 @@ class ExampleStatusTest(unittest.TestCase):
                                     (path, section, index, field),
                                 )
 
+                param_dependencies = summary.get("param_dependencies", [])
+                self.assertIsInstance(param_dependencies, list, path)
+                for index, item in enumerate(param_dependencies):
+                    self.assertIsInstance(item, dict, (path, index))
+                    for field in ("name", "type", "value", "const_value", "depends_on"):
+                        self.assertIn(field, item, (path, index, field))
+                    self.assertIsInstance(item["depends_on"], list, (path, index))
+
+    def test_sync_fifo_typed_ast_records_param_dependency_graph(self) -> None:
+        golden = ROOT / typed_ast_json_golden_for("examples/sync_fifo.rvl")
+        payload = json.loads(golden.read_text(encoding="utf-8"))
+        summary = typed_ast_module_summaries(payload)[0]
+
+        params = {
+            item["name"]: item
+            for item in summary.get("param_dependencies", [])
+            if isinstance(item, dict)
+        }
+
+        self.assertEqual(params["BASE_DEPTH"]["depends_on"], [])
+        self.assertEqual(params["BASE_DEPTH"]["const_value"], 4)
+        self.assertEqual(params["DEPTH"]["depends_on"], ["BASE_DEPTH"])
+        self.assertEqual(params["DEPTH"]["const_value"], 4)
+
 
 if __name__ == "__main__":
     unittest.main()

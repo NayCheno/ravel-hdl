@@ -56,6 +56,14 @@ cargo test -p ravel-cli --test cli
 Current-gate AST JSON golden coverage is derived from
 `examples/status.json` by `ast_json_current_gate_examples_match_goldens`.
 
+`ravel typed-ast-json <file.rvl>` emits `ravel.typed_ast_summary.v1` for a
+single module or `ravel.typed_ast_compile_unit_summary.v1` for a same-file
+compile unit. This summary is intentionally narrower than `ast-json`: it records
+typed expression facts used by current gates. Modules with `param` declarations
+include `param_dependencies`, where each entry records `name`, `type`, raw
+`value`, evaluated `const_value`, and sorted prior-parameter `depends_on`
+edges.
+
 ## Top-Level Module
 
 For single-module files, the top-level payload is a module object:
