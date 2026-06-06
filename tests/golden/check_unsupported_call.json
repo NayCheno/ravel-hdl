@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0606",
+      "hint": "Use `zext`, `sext`, or `trunc` for explicit width changes; arbitrary calls and casts are not supported in RHS expressions.",
+      "message": "call `cast` is not supported in the current checker slice",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/unsupported_call.rvl",
+        "line": 5,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}

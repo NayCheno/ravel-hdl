@@ -166,7 +166,7 @@ v0.4 毕业变化：
 ### 3.5 expressions
 
 - 支持：`+`、`-`、`*`、`/`、`%`、`<<`、`>>`、`==`、`!=`、`<`、`>`、`<=`、`>=`、`&&`、`||`、`!`、`&`、`|`、`^`、`~`、`?:`、`zext`/`sext`/`trunc`。
-- 不支持：expression-level memory read、arithmetic shift variants（`<<<`/`>>>`）、任意函数调用。
+- 不支持：expression-level memory read、arithmetic shift variants（`<<<`/`>>>`）、任意函数调用 / arbitrary cast（`RVL0606` / `RVL0605`）。
 - raw RHS 回退策略：v0.4 current gate 禁止依赖 raw RHS string fallback；所有 RHS 必须成功 parse 为 `Expr` AST。`RVL0630` 在检测到 operators 但 parse 失败时触发。
 
 ---

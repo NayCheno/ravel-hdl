@@ -67,6 +67,8 @@ derived from `examples/status.json`; do not edit counts by hand without running
   and ternary contexts.
 - Added checked-in SystemVerilog golden coverage for extended arithmetic,
   shift, and bitwise expression lowering.
+- Added a dedicated `RVL0606` diagnostic for unsupported RHS calls and
+  arbitrary casts.
 
 ## v0.4 Artifact Baseline - 2026-06-05
 

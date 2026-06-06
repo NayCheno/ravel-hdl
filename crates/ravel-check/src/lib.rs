@@ -3625,7 +3625,7 @@ impl Checker {
                 if is_width_helper(callee) {
                     self.check_width_helper_shape(callee, args, span);
                 } else {
-                    self.check_rhs_ident(callee, span, reported);
+                    self.report_unsupported_call(callee, span);
                 }
                 for arg in args {
                     self.check_expr_symbols(arg, span, reported);
@@ -3697,6 +3697,17 @@ impl Checker {
         )
         .with_hint(
             "For memory reads use core syntax `read ram[addr] -> reg;` or statement-level sugar `ram.read(addr) -> reg;`; expression-level method calls are not yet supported.",
+        );
+    }
+
+    fn report_unsupported_call(&mut self, callee: &str, span: &Span) {
+        self.error(
+            "RVL0606",
+            format!("call `{callee}` is not supported in the current checker slice"),
+            Some(span.clone()),
+        )
+        .with_hint(
+            "Use `zext`, `sext`, or `trunc` for explicit width changes; arbitrary calls and casts are not supported in RHS expressions.",
         );
     }
 
@@ -6517,26 +6528,26 @@ module MemReadExpr {
     }
 
     #[test]
-    fn reports_undeclared_rhs_call_callee() {
+    fn reports_unsupported_rhs_call() {
         let diagnostics = diagnostics_for(
             r#"
-module UnknownCallCallee {
+module UnsupportedCall {
   input a: u1;
   output y: u1;
 
-  drive y = foo(a);
+  drive y = cast(a);
 }
 "#,
         );
 
-        assert!(codes(&diagnostics).contains(&"RVL0501"));
+        assert!(codes(&diagnostics).contains(&"RVL0606"));
         assert_eq!(
             diagnostics
                 .iter()
-                .find(|diagnostic| diagnostic.code == "RVL0501")
-                .expect("RVL0501 should be reported")
+                .find(|diagnostic| diagnostic.code == "RVL0606")
+                .expect("RVL0606 should be reported")
                 .message,
-            "expression references undeclared symbol `foo`"
+            "call `cast` is not supported in the current checker slice"
         );
     }
 

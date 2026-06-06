@@ -463,6 +463,10 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_unsupported_field_target.json"),
         ),
         (
+            "examples/invalid/unsupported_call.rvl",
+            include_str!("../../../tests/golden/check_unsupported_call.json"),
+        ),
+        (
             "examples/invalid/unsupported_method_call.rvl",
             include_str!("../../../tests/golden/check_unsupported_method_call.json"),
         ),
@@ -1692,6 +1696,30 @@ fn unsupported_method_call_json_preserves_assignment_span_and_hint() {
 }
 
 #[test]
+fn unsupported_call_json_preserves_assignment_span_and_hint() {
+    let payload = payload_for(workspace_path("examples/invalid/unsupported_call.rvl"));
+
+    assert_check_payload_contract(&payload, false);
+    let diagnostic = &payload["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "RVL0606");
+    assert_eq!(diagnostic["severity"], "Error");
+    assert_eq!(
+        diagnostic["message"],
+        "call `cast` is not supported in the current checker slice"
+    );
+    assert_eq!(
+        diagnostic["hint"],
+        "Use `zext`, `sext`, or `trunc` for explicit width changes; arbitrary calls and casts are not supported in RHS expressions."
+    );
+
+    let span = &diagnostic["span"];
+    assert!(span.is_object(), "RVL0606 should include a source span");
+    assert!(normalized_path(&span["file"]).ends_with("examples/invalid/unsupported_call.rvl"));
+    assert_eq!(span["line"], 5);
+    assert_eq!(span["column"], 1);
+}
+
+#[test]
 fn raw_rhs_operator_fallback_json_preserves_assignment_span_and_hint() {
     let payload = payload_for(workspace_path(
         "examples/invalid/raw_rhs_operator_fallback.rvl",
@@ -2749,6 +2777,7 @@ fn checker_json_covers_current_code_taxonomy() {
         ("examples/invalid/unsupported_field_access.rvl", "RVL0603"),
         ("examples/invalid/unsupported_field_target.rvl", "RVL0604"),
         ("examples/invalid/unsupported_method_call.rvl", "RVL0605"),
+        ("examples/invalid/unsupported_call.rvl", "RVL0606"),
         (
             "examples/invalid/unsupported_assert_property.rvl",
             "RVL0632",

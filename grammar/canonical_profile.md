@@ -69,10 +69,9 @@ counter-class subset: `module`, ports, `reg reset`, `seq`, and `drive`.
   shifts `<<` / `>>` require an integer-like lhs and unsigned shift amount;
   bitwise `&` / `|` / `^` / `~` requires matching integer signal operands.
   Comparison operands are checked with one-bit results when both operands are
-  inferable or one side is an unsigned contextual integer literal. Ternary
-  expressions are checked when the
-  condition and branches are inferable, including unsigned contextual integer
-  literal branches. Boolean operators are checked when operands are inferable,
+  inferable or one side is a contextual integer literal. Ternary expressions
+  are checked when the condition and branches are inferable, including
+  contextual integer literal branches. Boolean operators are checked when operands are inferable,
   with `bool` results. Direct `zext` / `sext` / `trunc(identifier, width)` RHS
   forms and supported arithmetic / shift / bitwise expressions are lowered by
   the SV emitter, as are supported comparison expressions, ternary expressions,
@@ -84,9 +83,9 @@ counter-class subset: `module`, ports, `reg reset`, `seq`, and `drive`.
   a variant or same-typed enum signal are also supported. Multi-line chained
   ternaries and arbiter-scale FSM expressions are still outside the default
   profile.
-  Non-stream field access and expression-level/read-side method calls have parser/unsupported diagnostic
-  foundations, but full memory method-call surface and arbitrary helper nesting are
-  still outside the emitter gate.
+  Non-stream field access, ordinary RHS calls/casts, and expression-level/read-side
+  method calls have parser/unsupported diagnostic foundations, but full memory
+  method-call surface and arbitrary helper nesting are still outside the emitter gate.
 - `memory ... sync_mem<T, depth=N|PARAM, read_latency=1, ports=1>` is a limited
   single-port read-first memory slice. `PARAM` must name a prior module-scope
   evaluable prior param; arbitrary parameter expressions are not supported. Use

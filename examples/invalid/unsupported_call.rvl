@@ -1,0 +1,6 @@
+module UnsupportedCall {
+  input a: u8;
+  output y: u8;
+
+  drive y = cast(a);
+}

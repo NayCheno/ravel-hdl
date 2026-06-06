@@ -63,7 +63,7 @@ docs 同步完成后，才能进入 current support 声明。
   assignment AST nodes carry serde-skipped parsed RHS/target refs when
   available, and checker reports unsupported non-stream RHS field access with
   `RVL0603`, unsupported non-stream LHS field targets with `RVL0604`,
-  unsupported RHS method calls with `RVL0605`, statement-level `.write(addr, data)`
+  unsupported RHS method calls with `RVL0605`, unsupported RHS calls/arbitrary casts with `RVL0606`, statement-level `.write(addr, data)`
   memory sugar desugared to core writes, and unsupported non-write statement-level
   memory method calls with parser diagnostic `RVL0010` while broader field
   semantics, read-side memory method-call semantics and non-stream field lowering are still pending;

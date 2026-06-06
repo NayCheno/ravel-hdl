@@ -72,7 +72,7 @@
 | Width helper `zext(x, 8)` / `zext(x, 4'h8)` | `parsed_supported` | Checker 验证 operand/width，width 支持 positive decimal / based / sized integer literal；Emitter lowers。 |
 | Width helper `sext(x, 8)` | `parsed_supported` | 同上。 |
 | Width helper `trunc(x, 8)` | `parsed_supported` | 同上。 |
-| 非 width-helper call `foo(a)` | `parsed_unsupported` | checker 拒绝（RVL0603 undeclared callee）；`check_emit_supported` 拒绝（RVL0903）。 |
+| 非 width-helper call / arbitrary cast `foo(a)` / `cast(a)` | `parsed_unsupported` | checker 明确拒绝（RVL0606）；`check_emit_supported` 拒绝（RVL0903）。 |
 | Statement-level `.write(addr, data)` | `parsed_supported` | Parser 降为 core `write`；Formatter canonicalizes；Emitter lowers。 |
 | RHS method call `.read()`, `.fire()` | `parsed_unsupported` | 非 `.fire` method call 由 Checker 拒绝（RVL0605）；`check_emit_supported` 拒绝（RVL0904）。 |
 | `.fire` RHS helper | `parsed_supported` | Ready/valid stream helper；Emitter 降为 `valid && ready`，仅 RHS 合法。 |
@@ -101,6 +101,7 @@
 | `RVL0603` | 非流 RHS 字段访问 |
 | `RVL0604` | 非流 LHS 字段 target |
 | `RVL0605` | 非 `.fire` RHS method call |
+| `RVL0606` | 非 width-helper RHS call / arbitrary cast |
 | `RVL0617` | bitwise operand mismatch |
 | `RVL0618` | shift lhs / amount type mismatch |
 | `RVL0630` | non-trivial RHS did not parse and would require raw fallback |

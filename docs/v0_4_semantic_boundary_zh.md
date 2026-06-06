@@ -238,7 +238,7 @@ data_reg := fire ? in.data : data_reg
 | 不支持 | 说明 | 错误码 |
 |---|---|---|
 | expression-level memory read | `ram.read(addr)` 作为 RHS 表达式 | `RVL0605` |
-| 任意函数调用 | RHS method-call（除 `zext`/`sext`/`trunc`） | `RVL0605`/`RVL0603` |
+| 任意函数调用 / cast | RHS call 或 method-call（除 `zext`/`sext`/`trunc` 和 `.fire` RHS helper） | `RVL0606`/`RVL0605` |
 | 算术 shift variants | `<<<`、`>>>` 未在 Expr parser 中定义 | — |
 | 关系/逻辑运算符的位宽结果 | 比较运算符产生 `bit`，不是 `u1` | — |
 

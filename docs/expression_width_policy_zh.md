@@ -22,7 +22,7 @@
   when available；`ast-json` 仍只暴露 raw RHS string。checker 已优先使用
   parsed RHS；declared ready/valid stream field access 和 RHS `.fire` helper
   已进入 minimal passthrough slice，其他 field access 当前报告 `RVL0603`，含 method call 的 RHS 当前报告
-  `RVL0605`；statement-level `memory.write(addr, data)` 已 desugar 到现有
+  `RVL0605`，非 width-helper RHS call / arbitrary cast 当前报告 `RVL0606`；statement-level `memory.write(addr, data)` 已 desugar 到现有
   `MemoryWrite`，其他 statement-level memory method call 当前报告 parser
   diagnostic `RVL0010`，直到对应 field-level symbols / checker、sync memory read
   semantics / lowering 落地。emitter 只在当前 supported expression lowering
@@ -36,7 +36,8 @@
   内建名字，避免误报 `RVL0501`。declared ready/valid stream fields 使用
   `RVL0701`-`RVL0708` 表达 protocol diagnostics；`.fire` 仅能出现在 RHS；
   其他 field access 目前使用
-  `RVL0603`、method call 使用 `RVL0605` 明确诊断，不再落回 raw identifier
+  `RVL0603`、method call 使用 `RVL0605`、非 width-helper RHS call / arbitrary cast
+  使用 `RVL0606` 明确诊断，不再落回 raw identifier
   scanner。
 - parsed RHS 中的 `zext` / `sext` / `trunc` 已做最小 call shape check：
   必须写成两个参数，第二个参数必须是正整数字面量（支持 decimal、`0b` /
@@ -138,6 +139,7 @@ Phase 6 的 protocol / memory primitive 不应建立在 raw RHS 字符串语义�
 
 - non-stream field access checker / lowering；
 - expression-level method call semantics / lowering，例如 `data.read(addr)`；
+- arbitrary RHS function call / cast semantics，例如 `foo(a)` 或 `cast(a)`；
 - enum declaration / enum literal resolution；
 - advanced `match` guard semantics beyond the current minimal gates；
 - protocol scheduling beyond a single guarded seq block；
@@ -215,7 +217,8 @@ must reuse that matrix instead of duplicating a separate policy.
 | `RVL0603` | checker | non-stream RHS field access is parsed but unsupported until field-level symbols/lowering exist |
 | `RVL0604` | checker | non-stream LHS field target is parsed but unsupported until field-level symbols/ownership checks exist |
 | `RVL0605` | checker | RHS method call is parsed but unsupported until expression-level memory semantics/lowering exist |
-| `RVL0606`-`RVL0609` | checker | expression name / literal / additional helper shape errors |
+| `RVL0606` | checker | non-width-helper RHS call / arbitrary cast is parsed but unsupported |
+| `RVL0607`-`RVL0609` | checker | expression name / literal / additional helper shape errors |
 | `RVL0610` | checker | integer literal does not fit assignment/comparison/ternary `bit` / `uN` / `iN` context, or reset `bit` / `uN` / `iN` context |
 | `RVL0611` | checker | width helper direction does not match widening/narrowing semantics |
 | `RVL0612` | checker | binary arithmetic operand type/width mismatch |

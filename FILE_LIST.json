@@ -1,5 +1,5 @@
 {
-  "count": 808,
+  "count": 810,
   "files": [
     ".codex/skills/git-commit/SKILL.md",
     ".codex/skills/git-commit/agents/openai.yaml",
@@ -233,6 +233,7 @@
     "examples/invalid/unknown_ready_valid_field.rvl",
     "examples/invalid/unknown_sync_memory.rvl",
     "examples/invalid/unsupported_assert_property.rvl",
+    "examples/invalid/unsupported_call.rvl",
     "examples/invalid/unsupported_enum_decl.rvl",
     "examples/invalid/unsupported_field_access.rvl",
     "examples/invalid/unsupported_field_target.rvl",
@@ -526,6 +527,7 @@
     "tests/golden/check_unknown_ready_valid_field.json",
     "tests/golden/check_unknown_sync_memory.json",
     "tests/golden/check_unsupported_assert_property.json",
+    "tests/golden/check_unsupported_call.json",
     "tests/golden/check_unsupported_enum_decl_parse_error.json",
     "tests/golden/check_unsupported_field_access.json",
     "tests/golden/check_unsupported_field_target.json",
