@@ -1,0 +1,146 @@
+{
+  "schema": "ravel.human_review_study.v1",
+  "description": "Paper-facing protocol for a pilot human review study comparing SV, RavelHDL, and structured IR review tasks.",
+  "status": "protocol_ready_no_participants",
+  "pilot_target": {
+    "participants_min": 8,
+    "participants_max": 12,
+    "completed_participants": 0
+  },
+  "ethics": {
+    "irb_required": "institution-dependent",
+    "collect_personally_identifying_information": false,
+    "participant_notice": "Participants review seeded hardware snippets for research metrics; no production design data is collected.",
+    "limitations_policy": "Report pilot scale, experience imbalance, task selection bias, and confidence intervals without overstating generality."
+  },
+  "experience_controls": [
+    "years_rtl",
+    "years_systemverilog",
+    "years_chisel_or_hdl_dsl",
+    "protocol_debug_experience",
+    "formal_or_assertion_experience"
+  ],
+  "arms": [
+    {
+      "name": "systemverilog",
+      "label": "SystemVerilog",
+      "representation": "generated or golden SystemVerilog"
+    },
+    {
+      "name": "ravelhdl",
+      "label": "RavelHDL",
+      "representation": "RavelHDL source"
+    },
+    {
+      "name": "structured_ir",
+      "label": "Structured IR",
+      "representation": "typed AST JSON artifact"
+    }
+  ],
+  "metrics": [
+    "review_time_seconds",
+    "bug_finding_accuracy",
+    "confidence_likert_1_5",
+    "time_to_first_bug_seconds"
+  ],
+  "tasks": [
+    {
+      "task_id": "review_ready_valid_backpressure",
+      "category": "ready_valid_protocol",
+      "ground_truth_bug": "data changes while valid is held under backpressure",
+      "bug_fixture": "tests/fixtures/protocol_mutants/ready_valid_data_change_under_backpressure.json",
+      "expected_property": "hold_valid_and_data_under_backpressure",
+      "source_location": {
+        "file": "examples/ready_valid_register_slice.rvl",
+        "line": 25,
+        "intent": "drive_out.data"
+      },
+      "representations": {
+        "systemverilog": "tests/golden/ready_valid_register_slice.sv",
+        "ravelhdl": "examples/ready_valid_register_slice.rvl",
+        "structured_ir": "tests/golden/typed_ast_ready_valid_register_slice.json"
+      }
+    },
+    {
+      "task_id": "review_fifo_pop_empty",
+      "category": "fifo_buffer",
+      "ground_truth_bug": "FIFO pop occurs while empty",
+      "bug_fixture": "tests/fixtures/protocol_mutants/fifo_pop_when_empty.json",
+      "expected_property": "no_pop_when_empty",
+      "source_location": {
+        "file": "examples/sync_fifo.rvl",
+        "line": 31,
+        "intent": "out.fire pop transition"
+      },
+      "representations": {
+        "systemverilog": "tests/golden/sync_fifo.sv",
+        "ravelhdl": "examples/sync_fifo.rvl",
+        "structured_ir": "tests/golden/typed_ast_sync_fifo.json"
+      }
+    },
+    {
+      "task_id": "review_pipeline_latency",
+      "category": "pipeline_latency",
+      "ground_truth_bug": "one-cycle pipeline output data does not align with valid",
+      "bug_fixture": "tests/fixtures/protocol_mutants/pipeline_latency_data_mismatch.json",
+      "expected_property": "latency_one_data_alignment",
+      "source_location": {
+        "file": "examples/ready_valid_pipeline.rvl",
+        "line": 22,
+        "intent": "pipeline output data"
+      },
+      "representations": {
+        "systemverilog": "tests/golden/ready_valid_pipeline.sv",
+        "ravelhdl": "examples/ready_valid_pipeline.rvl",
+        "structured_ir": "tests/golden/typed_ast_ready_valid_pipeline.json"
+      }
+    },
+    {
+      "task_id": "review_memory_latency",
+      "category": "memory_accumulator",
+      "ground_truth_bug": "memory read-latency result is checked against the wrong cycle",
+      "bug_fixture": "tests/fixtures/protocol_mutants/memory_latency_data_mismatch.json",
+      "expected_property": "read_latency_one_data_alignment",
+      "source_location": {
+        "file": "examples/memory_accumulator.rvl",
+        "line": 57,
+        "intent": "latency-aware accumulator read"
+      },
+      "representations": {
+        "systemverilog": "tests/golden/memory_accumulator.sv",
+        "ravelhdl": "examples/memory_accumulator.rvl",
+        "structured_ir": "tests/golden/typed_ast_memory_accumulator.json"
+      }
+    },
+    {
+      "task_id": "review_arbiter_fairness",
+      "category": "arbiter_fairness",
+      "ground_truth_bug": "round-robin arbiter repeats the same grant under contention",
+      "bug_fixture": "tests/fixtures/protocol_mutants/arbiter_fairness_repeat_grant.json",
+      "expected_property": "contested_grant_event_rotation",
+      "source_location": {
+        "file": "examples/fsm_round_robin_arbiter_2.rvl",
+        "line": 31,
+        "intent": "rotating priority transition"
+      },
+      "representations": {
+        "systemverilog": "tests/golden/fsm_round_robin_arbiter_2.sv",
+        "ravelhdl": "examples/fsm_round_robin_arbiter_2.rvl",
+        "structured_ir": "tests/golden/typed_ast_fsm_round_robin_arbiter_2.json"
+      }
+    }
+  ],
+  "analysis_plan": {
+    "primary_statistics": [
+      "median review time by arm",
+      "bug finding accuracy by arm",
+      "confidence interval for accuracy difference",
+      "time-to-first-bug survival summary"
+    ],
+    "reporting_rules": [
+      "Report participant count and experience distribution.",
+      "Report confidence intervals for pilot estimates.",
+      "Do not claim general human-review superiority from pilot-only evidence."
+    ]
+  }
+}

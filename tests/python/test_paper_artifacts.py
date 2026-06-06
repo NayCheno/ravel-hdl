@@ -80,16 +80,22 @@ class PaperArtifactTest(unittest.TestCase):
             )
 
         self.assertEqual(table_summary["schema"], "ravel.paper_tables.v1")
-        self.assertEqual(len(table_summary["tables"]), 5)
+        self.assertEqual(len(table_summary["tables"]), 6)
         self.assertEqual(table_summary["ablation_registry"], "benchmarks/ablations.json")
         self.assertEqual(table_summary["baseline_registry"], "benchmarks/baselines.json")
         self.assertEqual(
             table_summary["trace_localization_registry"],
             "benchmarks/trace_localization.json",
         )
+        self.assertEqual(
+            table_summary["human_review_registry"],
+            "benchmarks/human_review_study.json",
+        )
         self.assertEqual(len(table_summary["ablations"]), 8)
         self.assertEqual(len(table_summary["baselines"]), 7)
         self.assertGreaterEqual(len(table_summary["trace_localization_cases"]), 6)
+        self.assertGreaterEqual(len(table_summary["human_review_tasks"]), 5)
+        self.assertEqual(table_summary["human_review_pilot_target"]["completed_participants"], 0)
         self.assertTrue(
             any(table["path"].endswith("ablation_plan.md") for table in table_summary["tables"])
         )
@@ -101,6 +107,9 @@ class PaperArtifactTest(unittest.TestCase):
                 table["path"].endswith("trace_localization_plan.md")
                 for table in table_summary["tables"]
             )
+        )
+        self.assertTrue(
+            any(table["path"].endswith("human_review_plan.md") for table in table_summary["tables"])
         )
         self.assertIn(
             "no_trace_feedback",
@@ -173,6 +182,10 @@ class PaperArtifactTest(unittest.TestCase):
         self.assertIn(str((output / "benchmarks" / "baselines.json").as_posix()), copied_paths)
         self.assertIn(
             str((output / "benchmarks" / "trace_localization.json").as_posix()),
+            copied_paths,
+        )
+        self.assertIn(
+            str((output / "benchmarks" / "human_review_study.json").as_posix()),
             copied_paths,
         )
         self.assertIn(str((output / "benchmarks" / "benchmark_v1.csv").as_posix()), copied_paths)

@@ -33,6 +33,12 @@ with ground-truth Ravel source locations. It currently covers parser, checker,
 protocol, simulation, and synthesis/QoR feedback stages and is intended to
 drive future confusion-matrix and repair-iteration studies.
 
+`benchmarks/human_review_study.json` defines the pilot human-review protocol
+for comparing SystemVerilog, RavelHDL, and structured IR review tasks. It
+records study arms, experience controls, metrics, seeded bug fixtures, and
+ground-truth source locations; it is protocol metadata only and currently has
+zero completed participants.
+
 ## Baselines
 
 `benchmarks/baselines.json` defines the paper-facing baseline registry and the

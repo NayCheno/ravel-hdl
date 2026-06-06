@@ -21,6 +21,7 @@ DEFAULT_OUT_DIR = ROOT / "build" / "paper" / "tables"
 DEFAULT_ABLATION_REGISTRY = ROOT / "benchmarks" / "ablations.json"
 DEFAULT_BASELINE_REGISTRY = ROOT / "benchmarks" / "baselines.json"
 DEFAULT_TRACE_LOCALIZATION_REGISTRY = ROOT / "benchmarks" / "trace_localization.json"
+DEFAULT_HUMAN_REVIEW_REGISTRY = ROOT / "benchmarks" / "human_review_study.json"
 
 EVIDENCE_FILES = [
     "summary.json",
@@ -75,6 +76,16 @@ def load_trace_localization(path: Path) -> dict[str, Any]:
     cases = payload.get("cases")
     if not isinstance(cases, list):
         raise SystemExit(f"trace localization registry has no cases list: {relative(path)}")
+    return payload
+
+
+def load_human_review(path: Path) -> dict[str, Any]:
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if payload.get("schema") != "ravel.human_review_study.v1":
+        raise SystemExit(f"unsupported human review schema in {relative(path)}")
+    tasks = payload.get("tasks")
+    if not isinstance(tasks, list):
+        raise SystemExit(f"human review registry has no tasks list: {relative(path)}")
     return payload
 
 
@@ -263,12 +274,51 @@ def write_trace_localization_table(
     return {"path": relative(path), "trace_case_count": len(cases)}
 
 
+def write_human_review_table(out_dir: Path, review_payload: dict[str, Any]) -> dict[str, object]:
+    path = out_dir / "human_review_plan.md"
+    tasks = review_payload["tasks"]
+    lines = [
+        "# Human Review Plan",
+        "",
+        "| Task | Category | Ground Truth Bug | Ravel Location | Bug Fixture |",
+        "|---|---|---|---|---|",
+    ]
+    for task in tasks:
+        loc = task["source_location"]
+        lines.append(
+            "| "
+            f"`{task['task_id']}` | "
+            f"`{task['category']}` | "
+            f"{task['ground_truth_bug']} | "
+            f"`{loc['file']}:{loc['line']}` | "
+            f"`{task['bug_fixture']}` |"
+        )
+    lines.extend(
+        [
+            "",
+            "## Metrics",
+            "",
+            ", ".join(f"`{metric}`" for metric in review_payload.get("metrics", [])),
+            "",
+        ]
+    )
+    path.write_text("\n".join(lines), encoding="utf-8")
+    return {
+        "path": relative(path),
+        "human_review_task_count": len(tasks),
+        "completed_participants": review_payload.get("pilot_target", {}).get(
+            "completed_participants"
+        ),
+    }
+
+
 def build_tables(
     out_dir: Path,
     evidence_dir: Path,
     ablation_registry: Path = DEFAULT_ABLATION_REGISTRY,
     baseline_registry: Path = DEFAULT_BASELINE_REGISTRY,
     trace_localization_registry: Path = DEFAULT_TRACE_LOCALIZATION_REGISTRY,
+    human_review_registry: Path = DEFAULT_HUMAN_REVIEW_REGISTRY,
 ) -> dict[str, object]:
     out_dir.mkdir(parents=True, exist_ok=True)
     counts = status_counts()
@@ -278,24 +328,37 @@ def build_tables(
     ablations = load_ablations(ablation_registry)
     baseline_payload = load_baselines(baseline_registry)
     trace_payload = load_trace_localization(trace_localization_registry)
+    review_payload = load_human_review(human_review_registry)
     gate_table = write_gate_status_table(out_dir, counts)
     evidence_table = write_evidence_table(out_dir, evidence_rows)
     ablation_table = write_ablation_table(out_dir, ablations)
     baseline_table = write_baseline_table(out_dir, baseline_payload)
     trace_table = write_trace_localization_table(out_dir, trace_payload)
+    review_table = write_human_review_table(out_dir, review_payload)
     payload = {
         "schema": "ravel.paper_tables.v1",
-        "tables": [gate_table, evidence_table, ablation_table, baseline_table, trace_table],
+        "tables": [
+            gate_table,
+            evidence_table,
+            ablation_table,
+            baseline_table,
+            trace_table,
+            review_table,
+        ],
         "evidence": evidence_rows,
         "ablations": ablations,
         "baselines": baseline_payload["baselines"],
         "baseline_controls": baseline_payload.get("shared_controls", {}),
         "trace_localization_cases": trace_payload["cases"],
         "trace_localization_metrics": trace_payload.get("metrics", []),
+        "human_review_tasks": review_payload["tasks"],
+        "human_review_metrics": review_payload.get("metrics", []),
+        "human_review_pilot_target": review_payload.get("pilot_target", {}),
         "source": relative(STATUS_JSON),
         "ablation_registry": relative(ablation_registry),
         "baseline_registry": relative(baseline_registry),
         "trace_localization_registry": relative(trace_localization_registry),
+        "human_review_registry": relative(human_review_registry),
     }
     summary_path = out_dir / "paper_tables_summary.json"
     payload["summary"] = relative(summary_path)
@@ -314,6 +377,11 @@ def parse_args() -> argparse.Namespace:
         type=Path,
         default=DEFAULT_TRACE_LOCALIZATION_REGISTRY,
     )
+    parser.add_argument(
+        "--human-review-registry",
+        type=Path,
+        default=DEFAULT_HUMAN_REVIEW_REGISTRY,
+    )
     return parser.parse_args()
 
 
@@ -325,6 +393,7 @@ def main() -> None:
         args.ablation_registry,
         args.baseline_registry,
         args.trace_localization_registry,
+        args.human_review_registry,
     )
     print(
         "Paper tables: "

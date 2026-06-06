@@ -41,6 +41,7 @@ SOURCE_FILES = [
     "benchmarks/ablations.json",
     "benchmarks/baselines.json",
     "benchmarks/trace_localization.json",
+    "benchmarks/human_review_study.json",
     "benchmarks/benchmark_plan.md",
 ]
 SOURCE_DIRS = [

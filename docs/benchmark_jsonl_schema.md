@@ -113,6 +113,17 @@ future study should compute. The registry covers parser, checker, protocol,
 simulation, and synthesis/QoR feedback stages; it is a study plan and ground
 truth source, not completed human or model-study results.
 
+## Human Review Study
+
+Pilot human-review protocol metadata is listed in
+`benchmarks/human_review_study.json` (schema
+`ravel.human_review_study.v1`). The registry defines the SystemVerilog,
+RavelHDL, and structured-IR review arms, participant experience controls,
+metrics, seeded bug fixtures, and ground-truth Ravel source locations. Its
+status is `protocol_ready_no_participants`, with a target pilot size of 8-12
+participants and `completed_participants` set to 0; it is not a completed
+review study result.
+
 ## Current Runner Modes
 
 ### `--mode todo`
@@ -204,6 +215,7 @@ uv run python scripts/run_benchmarks.py --list-ablations
 uv run python scripts/run_benchmarks.py --suite benchmark_v1 --mode todo --schema v2 --ablation no_trace_feedback
 uv run python scripts/run_benchmarks.py --list-baselines
 uv run python scripts/run_benchmarks.py --suite benchmark_v1 --mode todo --schema v2 --baseline ravel_canonical_profile
+uv run python scripts/paper_tables.py --out-dir build/paper/tables
 ```
 
 `--tasks <csv>` can still be used for ad hoc experiments. It is mutually

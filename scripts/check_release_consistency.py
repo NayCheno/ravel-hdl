@@ -36,6 +36,7 @@ REQUIRED_BUNDLE_ITEMS = {
     "benchmarks/ablations.json",
     "benchmarks/baselines.json",
     "benchmarks/benchmark_v1.csv",
+    "benchmarks/human_review_study.json",
     "benchmarks/suites.json",
     "benchmarks/trace_localization.json",
     "examples/status.json",

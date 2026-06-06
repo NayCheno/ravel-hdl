@@ -12,6 +12,7 @@ BENCHMARK_V1 = ROOT / "benchmarks" / "benchmark_v1.csv"
 ABLATIONS = ROOT / "benchmarks" / "ablations.json"
 BASELINES = ROOT / "benchmarks" / "baselines.json"
 TRACE_LOCALIZATION = ROOT / "benchmarks" / "trace_localization.json"
+HUMAN_REVIEW = ROOT / "benchmarks" / "human_review_study.json"
 EXPECTED_ABLATIONS = {
     "no_canonical_profile",
     "no_grammar_constraints",
@@ -41,6 +42,13 @@ EXPECTED_BASELINE_CONTROLS = {
     "timeout",
 }
 EXPECTED_TRACE_STAGES = {"checker", "parser", "protocol", "simulation", "synthesis"}
+EXPECTED_REVIEW_ARMS = {"ravelhdl", "structured_ir", "systemverilog"}
+EXPECTED_REVIEW_METRICS = {
+    "bug_finding_accuracy",
+    "confidence_likert_1_5",
+    "review_time_seconds",
+    "time_to_first_bug_seconds",
+}
 
 
 class BenchmarkSuiteTest(unittest.TestCase):
@@ -289,6 +297,30 @@ class BenchmarkSuiteTest(unittest.TestCase):
                 self.assertGreaterEqual(generated["line"], 1)
             for artifact in case["trace_artifacts"]:
                 self.assertTrue((ROOT / artifact).is_file(), f"{case['case_id']}: {artifact}")
+
+    def test_human_review_registry_defines_pilot_protocol(self) -> None:
+        registry = json.loads(HUMAN_REVIEW.read_text(encoding="utf-8"))
+        self.assertEqual(registry["schema"], "ravel.human_review_study.v1")
+        self.assertEqual(registry["status"], "protocol_ready_no_participants")
+        pilot = registry["pilot_target"]
+        self.assertGreaterEqual(pilot["participants_min"], 8)
+        self.assertGreaterEqual(pilot["participants_max"], pilot["participants_min"])
+        self.assertEqual(pilot["completed_participants"], 0)
+        self.assertFalse(registry["ethics"]["collect_personally_identifying_information"])
+        self.assertEqual({arm["name"] for arm in registry["arms"]}, EXPECTED_REVIEW_ARMS)
+        self.assertEqual(set(registry["metrics"]), EXPECTED_REVIEW_METRICS)
+        self.assertGreaterEqual(len(registry["experience_controls"]), 4)
+
+        for task in registry["tasks"]:
+            self.assertTrue(task["task_id"])
+            self.assertTrue(task["ground_truth_bug"])
+            self.assertTrue((ROOT / task["bug_fixture"]).is_file(), task["task_id"])
+            location = task["source_location"]
+            self.assertTrue((ROOT / location["file"]).is_file(), task["task_id"])
+            self.assertGreaterEqual(location["line"], 1)
+            self.assertEqual(set(task["representations"]), EXPECTED_REVIEW_ARMS)
+            for representation in task["representations"].values():
+                self.assertTrue((ROOT / representation).is_file(), f"{task['task_id']}: {representation}")
 
 
 if __name__ == "__main__":
