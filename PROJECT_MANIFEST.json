@@ -66,6 +66,12 @@
     "container": "Docker Ubuntu 24.04 development image",
     "phase0_gate": "make validate"
   },
+  "open_source_metadata": {
+    "contributing": "CONTRIBUTING.md documents scoped changes, validation, FILE_LIST.json refreshes, and gate graduation requirements",
+    "security": "SECURITY.md documents private vulnerability reporting and provider-secret handling",
+    "citation": "CITATION.cff records software citation metadata for the v0.4 artifact baseline",
+    "issue_templates": ".github/ISSUE_TEMPLATE contains bug, feature, and artifact reproduction templates"
+  },
   "research_claim": "RavelHDL studies whether explicit intent structure can make LLM-generated hardware easier to review, verify, optimize, and repair despite little or no language-specific pretraining data.",
   "important_limitations": [
     "multi-stage ready/valid pipelines and arbitrary-depth ready/valid FIFOs, generic/arbitrary-N arbiter-scale FSM semantics beyond fixed benchmark variants, full memory-accumulator scheduling, full parameter system, expression-level/read-side memory method-call surface, and other advanced protocol syntax are design targets, not fully implemented in the seed compiler",

@@ -44,6 +44,11 @@ counts must match `examples/status.json`.
     "artifact_bundle": "build/release_artifacts/MANIFEST.json records copied release artifact inputs when make artifact or make docker-artifact is run."
   },
   "artifact_bundle": [
+    ".github/ISSUE_TEMPLATE/",
+    "CITATION.cff",
+    "CONTRIBUTING.md",
+    "LICENSE",
+    "SECURITY.md",
     "examples/status.json",
     "PROJECT_MANIFEST.json",
     "tests/golden/",
@@ -85,4 +90,6 @@ released, it must include:
 - Paper table and figure generation commands, including `make paper-tables`.
 - Docker artifact reproduction via `make docker-release-check` and
   `make docker-artifact`.
+- Open-source metadata (`CONTRIBUTING.md`, `SECURITY.md`, `CITATION.cff`, and
+  GitHub issue templates) copied into the artifact bundle.
 - A release record with a concrete commit hash for the tagged artifact.

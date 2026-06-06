@@ -232,6 +232,10 @@ not yet fully implemented in the seed compiler.
 ├── prompts/                        LLM generation and repair prompts
 ├── scripts/                        Python experiment harness
 ├── benchmarks/                     benchmark plan, suite registry, and task CSVs
+├── .github/ISSUE_TEMPLATE/          bug, feature, and artifact reports
+├── CONTRIBUTING.md                  contribution and validation workflow
+├── SECURITY.md                      vulnerability reporting and secret policy
+├── CITATION.cff                     software citation metadata
 └── tests/                          testing strategy and golden output
 ```
 
@@ -264,3 +268,5 @@ The Phase 0 / v0.1 MVP is frozen to the counter-class compiler subset in
 and open-source readiness checklist.
 
 The workspace is expected to pass `make validate` before publishing changes.
+Use `CONTRIBUTING.md`, `SECURITY.md`, and `CITATION.cff` for contribution,
+private disclosure, and citation metadata.

@@ -34,6 +34,7 @@ Current automated seed coverage:
 - Python unittest coverage for D2 FIFO depth evidence template generation, the macro-driven randomized FIFO testbench used by `make fifo-depth-evidence`, and bounded FIFO depth formal-smoke summaries used by `make fifo-formal-smoke`;
 - Python unittest coverage for ready/valid hold plus simple FSM reachability bounded formal-smoke summaries, the unified bounded formal-smoke summary, and `make formal-smoke` / `make docker-formal-smoke` entrypoints;
 - Python unittest coverage for paper table generation, Mermaid figure-source generation, release artifact manifest generation, and `make artifact` / `make docker-artifact` wiring;
+- Python unittest coverage for open-source metadata: CONTRIBUTING, SECURITY, CITATION, LICENSE, and GitHub issue templates including artifact reproduction reports;
 - Python unittest coverage for `FILE_LIST.json` consistency against `git ls-files`;
 - Python unittest coverage for `PROJECT_MANIFEST.json` identity fields, scope lists, referenced paths, limited gates, limited-gate SV golden test registration, `make validate` gate registration, and advanced-target limitations;
 - Python unittest coverage for `docs/project_status_zh.md` Phase 0 scope authorities, current validation gates, unsupported advanced targets, Docker/Windows baseline, external-toolchain non-gates, and LLM provider placeholder schema;

@@ -288,9 +288,9 @@ make docker-artifact
 with schema `ravel.paper_figures.v1`. `make artifact` runs the release gate,
 paper output generators, and `scripts/build_release_artifact.py`, then writes
 `build/release_artifacts/MANIFEST.json` with schema
-`ravel.release_artifact_manifest.v1`, copied artifact inputs, commit hash, and
-tool versions. `make docker-artifact` runs the same flow inside the Docker
-image.
+`ravel.release_artifact_manifest.v1`, copied artifact inputs, open-source
+metadata, commit hash, and tool versions. `make docker-artifact` runs the same
+flow inside the Docker image.
 
 Latest evidence run (2026-06-04): historical v1 baseline, 29 gates, Icarus 28/29, Verilator 28/29.
 Evidence is collected but not a CI gate; it is an optional protocol

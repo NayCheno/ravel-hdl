@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use RavelHDL in research, please cite the software artifact and the associated paper when available."
+title: "RavelHDL"
+type: software
+authors:
+  - name: "RavelHDL contributors"
+repository-code: "https://github.com/NayCheno/ravel-hdl"
+license: "MIT"
+version: "0.4-artifact-baseline"
+date-released: "2026-06-05"

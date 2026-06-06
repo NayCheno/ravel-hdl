@@ -28,6 +28,11 @@ RELEASE_RECORD_RE = re.compile(
 COMMIT_RE = re.compile(r"^[0-9a-f]{7,40}$")
 
 REQUIRED_BUNDLE_ITEMS = {
+    ".github/ISSUE_TEMPLATE/",
+    "CITATION.cff",
+    "CONTRIBUTING.md",
+    "LICENSE",
+    "SECURITY.md",
     "examples/status.json",
     "PROJECT_MANIFEST.json",
     "tests/golden/",

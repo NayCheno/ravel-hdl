@@ -117,6 +117,13 @@ class PaperArtifactTest(unittest.TestCase):
         self.assertEqual(manifest["release"], "v0.4")
         copied_paths = {entry["path"] for entry in manifest["entries"]}
         self.assertIn(str((output / "examples" / "status.json").as_posix()), copied_paths)
+        self.assertIn(str((output / "CONTRIBUTING.md").as_posix()), copied_paths)
+        self.assertIn(str((output / "SECURITY.md").as_posix()), copied_paths)
+        self.assertIn(str((output / "CITATION.cff").as_posix()), copied_paths)
+        self.assertIn(
+            str((output / ".github" / "ISSUE_TEMPLATE").as_posix()),
+            copied_paths,
+        )
         self.assertIn(str((output / "build" / "paper").as_posix()), copied_paths)
         self.assertIn("git_commit", manifest["tool_versions"])
         self.assertIn("docker_base_image", manifest["tool_versions"])

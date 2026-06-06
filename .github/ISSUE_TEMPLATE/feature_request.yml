@@ -1,0 +1,40 @@
+name: Feature request
+description: Propose a language, compiler, evidence, benchmark, or artifact feature.
+title: "[feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Motivation
+      description: What research or artifact need does this address?
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - parser
+        - checker
+        - typed artifacts
+        - SystemVerilog backend
+        - protocol evidence
+        - formal or simulation evidence
+        - benchmark or LLM repair
+        - paper artifact
+        - documentation
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: Describe the feature and expected validation command.
+    validations:
+      required: true
+  - type: textarea
+    id: risks
+    attributes:
+      label: Risks and scope boundaries
+      description: What should this not claim or support yet?

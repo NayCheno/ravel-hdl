@@ -1,0 +1,39 @@
+name: Artifact reproduction issue
+description: Report a problem reproducing validation, evidence, paper tables, or artifact bundles.
+title: "[artifact]: "
+labels: ["artifact", "reproduction"]
+body:
+  - type: input
+    id: commit
+    attributes:
+      label: Commit or release tag
+      description: The commit hash or tag used for reproduction.
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command
+      description: Paste the exact command that failed.
+      placeholder: "make docker-release-check"
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Host OS, Docker version, and whether this is local or containerized.
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: Include the relevant failing output, not the entire log if it is huge.
+    validations:
+      required: true
+  - type: textarea
+    id: manifest
+    attributes:
+      label: Artifact manifest
+      description: If available, include `build/release_artifacts/MANIFEST.json` schema/version and missing input rows.

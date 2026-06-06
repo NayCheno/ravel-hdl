@@ -40,7 +40,8 @@ flow inside the image.
 
 Optional Docker artifact entrypoint: `make docker-artifact` runs the full
 release gate, paper table/figure generation, and release bundle manifest flow
-inside the image.
+inside the image, including open-source metadata files used for contribution,
+security, citation, and issue reporting.
 
 CIRCT/MLIR and Yosys are intentionally not required for Phase 0 validation.
 Icarus and Verilator are installed but only used as optional SV syntax gates,

@@ -10,6 +10,8 @@ derived from `examples/status.json`; do not edit counts by hand without running
   artifact bundle contents, and Makefile wiring.
 - Added one-command paper table, figure-source, and release artifact bundle
   generation targets with a machine-readable release manifest.
+- Added open-source metadata for contribution, security disclosure, citation,
+  and GitHub issue reporting, and included it in the release artifact bundle.
 
 ## v0.4 Artifact Baseline - 2026-06-05
 
@@ -26,6 +28,7 @@ derived from `examples/status.json`; do not edit counts by hand without running
   `examples/ready_valid_register_slice.rvl` for Icarus clocked SVA lint, and
   `examples/fsm_3state.rvl` for Verilator case-default lint.
 - Artifact bundle inputs: `examples/status.json`, `PROJECT_MANIFEST.json`,
-  `tests/golden/`, `VALIDATION.md`, `RELEASE.md`, `CHANGELOG.md`, and evidence
-  summaries under `build/evidence/`; generated paper tables/figures and
+  `CONTRIBUTING.md`, `SECURITY.md`, `CITATION.cff`, `LICENSE`, GitHub issue
+  templates, `tests/golden/`, `VALIDATION.md`, `RELEASE.md`, `CHANGELOG.md`,
+  and evidence summaries under `build/evidence/`; generated paper tables/figures and
   `build/release_artifacts/MANIFEST.json` are produced by `make artifact`.

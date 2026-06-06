@@ -24,6 +24,10 @@ DEFAULT_PAPER_DIR = ROOT / "build" / "paper"
 
 SOURCE_FILES = [
     "README.md",
+    "LICENSE",
+    "CONTRIBUTING.md",
+    "SECURITY.md",
+    "CITATION.cff",
     "TOOLCHAIN.md",
     "VALIDATION.md",
     "RELEASE.md",
@@ -35,6 +39,7 @@ SOURCE_FILES = [
     "benchmarks/benchmark_plan.md",
 ]
 SOURCE_DIRS = [
+    ".github/ISSUE_TEMPLATE",
     "docs",
     "prompts",
     "tests/golden",
