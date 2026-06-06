@@ -6,6 +6,7 @@
       "conditions": [],
       "drives": [
         {
+          "assignment_compatibility": "compatible",
           "assignment_policy": "exact",
           "lhs": "in_ready",
           "lhs_expr_kind": "Ident",
@@ -22,6 +23,7 @@
           "rhs_type": "bit"
         },
         {
+          "assignment_compatibility": "compatible",
           "assignment_policy": "exact",
           "lhs": "out_valid",
           "lhs_expr_kind": "Ident",
@@ -38,6 +40,7 @@
           "rhs_type": "bit"
         },
         {
+          "assignment_compatibility": "compatible",
           "assignment_policy": "exact",
           "lhs": "out_data",
           "lhs_expr_kind": "Ident",

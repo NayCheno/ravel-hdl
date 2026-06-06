@@ -2,6 +2,7 @@
   "assertions": [],
   "assignments": [
     {
+      "assignment_compatibility": "unknown",
       "assignment_policy": "exact",
       "lhs": "state",
       "lhs_expr_kind": "Ident",
@@ -18,6 +19,7 @@
       "rhs_type": "State"
     },
     {
+      "assignment_compatibility": "unknown",
       "assignment_policy": "exact",
       "lhs": "state",
       "lhs_expr_kind": "Ident",
@@ -34,6 +36,7 @@
       "rhs_type": "State"
     },
     {
+      "assignment_compatibility": "unknown",
       "assignment_policy": "exact",
       "lhs": "state",
       "lhs_expr_kind": "Ident",
@@ -53,6 +56,7 @@
   "conditions": [],
   "drives": [
     {
+      "assignment_compatibility": "unknown",
       "assignment_policy": "checker_validated",
       "lhs": "state_val",
       "lhs_expr_kind": "Ident",

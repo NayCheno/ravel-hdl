@@ -469,7 +469,13 @@ class ExampleStatusTest(unittest.TestCase):
                     for index, item in enumerate(summary.get(section, [])):
                         self.assertIn("lhs_type", item, (path, section, index))
                         self.assertIn("rhs_type", item, (path, section, index))
+                        self.assertIn("assignment_compatibility", item, (path, section, index))
                         self.assertIn("assignment_policy", item, (path, section, index))
+                        self.assertIn(
+                            item["assignment_compatibility"],
+                            {"compatible", "incompatible", "unknown"},
+                            (path, section, index),
+                        )
                         self.assertTrue(
                             typed_expr_fields.issubset(item["rhs_expr"]),
                             (path, section, index),

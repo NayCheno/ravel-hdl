@@ -967,6 +967,14 @@ impl AssignmentCompatibility {
             AssignmentCompatibility::Unknown => None,
         }
     }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            AssignmentCompatibility::Compatible => "compatible",
+            AssignmentCompatibility::Incompatible => "incompatible",
+            AssignmentCompatibility::Unknown => "unknown",
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1451,6 +1459,14 @@ mod tests {
                     Compatible => Some(true),
                     Incompatible => Some(false),
                     Unknown => None,
+                }
+            );
+            assert_eq!(
+                assignment_compatibility(&target, &source).label(),
+                match expected {
+                    Compatible => "compatible",
+                    Incompatible => "incompatible",
+                    Unknown => "unknown",
                 }
             );
         }

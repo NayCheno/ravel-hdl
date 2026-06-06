@@ -53,6 +53,8 @@ derived from `examples/status.json`; do not edit counts by hand without running
   expression sources.
 - Moved the current assignment compatibility matrix into typed IR with checker
   reuse and documented the matrix in the expression width policy.
+- Added typed-IR assignment compatibility labels to `typed-ast-json`
+  assignment and drive summaries.
 
 ## v0.4 Artifact Baseline - 2026-06-05
 

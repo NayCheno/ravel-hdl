@@ -2,6 +2,7 @@
   "assertions": [],
   "assignments": [
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "valid_reg",
       "lhs_expr_kind": "Ident",
@@ -18,6 +19,7 @@
       "rhs_type": "u1"
     },
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "data_reg",
       "lhs_expr_kind": "Ident",
@@ -34,6 +36,7 @@
       "rhs_type": "u32"
     },
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "fire",
       "lhs_expr_kind": "Ident",
@@ -50,6 +53,7 @@
       "rhs_type": "u1"
     },
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "stall",
       "lhs_expr_kind": "Ident",
@@ -69,6 +73,7 @@
   "conditions": [],
   "drives": [
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "in.ready",
       "lhs_expr_kind": "FieldAccess",
@@ -85,6 +90,7 @@
       "rhs_type": "u1"
     },
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "out.valid",
       "lhs_expr_kind": "FieldAccess",
@@ -101,6 +107,7 @@
       "rhs_type": "bit"
     },
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "out.data",
       "lhs_expr_kind": "FieldAccess",

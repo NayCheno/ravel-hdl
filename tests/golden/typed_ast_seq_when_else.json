@@ -2,6 +2,7 @@
   "assertions": [],
   "assignments": [
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "state",
       "lhs_expr_kind": "Ident",
@@ -18,6 +19,7 @@
       "rhs_type": "u8"
     },
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "state",
       "lhs_expr_kind": "Ident",
@@ -49,6 +51,7 @@
   ],
   "drives": [
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "y",
       "lhs_expr_kind": "Ident",

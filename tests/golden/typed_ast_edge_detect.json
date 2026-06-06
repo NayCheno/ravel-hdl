@@ -2,6 +2,7 @@
   "assertions": [],
   "assignments": [
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "prev",
       "lhs_expr_kind": "Ident",
@@ -18,6 +19,7 @@
       "rhs_type": "bit"
     },
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "out",
       "lhs_expr_kind": "Ident",
@@ -37,6 +39,7 @@
   "conditions": [],
   "drives": [
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "pulse",
       "lhs_expr_kind": "Ident",

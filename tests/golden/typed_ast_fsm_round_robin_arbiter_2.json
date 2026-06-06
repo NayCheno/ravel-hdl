@@ -14,6 +14,7 @@
   ],
   "assignments": [
     {
+      "assignment_compatibility": "unknown",
       "assignment_policy": "exact",
       "lhs": "state",
       "lhs_expr_kind": "Ident",
@@ -30,6 +31,7 @@
       "rhs_type": "ArbState"
     },
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "g0",
       "lhs_expr_kind": "Ident",
@@ -46,6 +48,7 @@
       "rhs_type": "u1"
     },
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "g1",
       "lhs_expr_kind": "Ident",
@@ -62,6 +65,7 @@
       "rhs_type": "u1"
     },
     {
+      "assignment_compatibility": "unknown",
       "assignment_policy": "exact",
       "lhs": "state",
       "lhs_expr_kind": "Ident",
@@ -78,6 +82,7 @@
       "rhs_type": "ArbState"
     },
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "g0",
       "lhs_expr_kind": "Ident",
@@ -94,6 +99,7 @@
       "rhs_type": "u1"
     },
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "g1",
       "lhs_expr_kind": "Ident",
@@ -110,6 +116,7 @@
       "rhs_type": "u1"
     },
     {
+      "assignment_compatibility": "unknown",
       "assignment_policy": "exact",
       "lhs": "state",
       "lhs_expr_kind": "Ident",
@@ -126,6 +133,7 @@
       "rhs_type": "ArbState"
     },
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "g0",
       "lhs_expr_kind": "Ident",
@@ -142,6 +150,7 @@
       "rhs_type": "u1"
     },
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "g1",
       "lhs_expr_kind": "Ident",
@@ -158,6 +167,7 @@
       "rhs_type": "u1"
     },
     {
+      "assignment_compatibility": "unknown",
       "assignment_policy": "exact",
       "lhs": "state",
       "lhs_expr_kind": "Ident",
@@ -174,6 +184,7 @@
       "rhs_type": "ArbState"
     },
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "g0",
       "lhs_expr_kind": "Ident",
@@ -190,6 +201,7 @@
       "rhs_type": "u1"
     },
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "g1",
       "lhs_expr_kind": "Ident",
@@ -206,6 +218,7 @@
       "rhs_type": "u1"
     },
     {
+      "assignment_compatibility": "unknown",
       "assignment_policy": "exact",
       "lhs": "state",
       "lhs_expr_kind": "Ident",
@@ -222,6 +235,7 @@
       "rhs_type": "ArbState"
     },
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "g0",
       "lhs_expr_kind": "Ident",
@@ -238,6 +252,7 @@
       "rhs_type": "u1"
     },
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "g1",
       "lhs_expr_kind": "Ident",
@@ -254,6 +269,7 @@
       "rhs_type": "u1"
     },
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "g0",
       "lhs_expr_kind": "Ident",
@@ -270,6 +286,7 @@
       "rhs_type": "u1"
     },
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "g1",
       "lhs_expr_kind": "Ident",
@@ -286,6 +303,7 @@
       "rhs_type": "u1"
     },
     {
+      "assignment_compatibility": "unknown",
       "assignment_policy": "exact",
       "lhs": "state",
       "lhs_expr_kind": "Ident",
@@ -302,6 +320,7 @@
       "rhs_type": "ArbState"
     },
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "last",
       "lhs_expr_kind": "Ident",
@@ -318,6 +337,7 @@
       "rhs_type": "u1"
     },
     {
+      "assignment_compatibility": "unknown",
       "assignment_policy": "exact",
       "lhs": "state",
       "lhs_expr_kind": "Ident",
@@ -334,6 +354,7 @@
       "rhs_type": "ArbState"
     },
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "g0",
       "lhs_expr_kind": "Ident",
@@ -350,6 +371,7 @@
       "rhs_type": "u1"
     },
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "g1",
       "lhs_expr_kind": "Ident",
@@ -366,6 +388,7 @@
       "rhs_type": "u1"
     },
     {
+      "assignment_compatibility": "unknown",
       "assignment_policy": "exact",
       "lhs": "state",
       "lhs_expr_kind": "Ident",
@@ -382,6 +405,7 @@
       "rhs_type": "ArbState"
     },
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "last",
       "lhs_expr_kind": "Ident",
@@ -398,6 +422,7 @@
       "rhs_type": "u1"
     },
     {
+      "assignment_compatibility": "unknown",
       "assignment_policy": "exact",
       "lhs": "state",
       "lhs_expr_kind": "Ident",
@@ -414,6 +439,7 @@
       "rhs_type": "ArbState"
     },
     {
+      "assignment_compatibility": "unknown",
       "assignment_policy": "exact",
       "lhs": "state",
       "lhs_expr_kind": "Ident",
@@ -430,6 +456,7 @@
       "rhs_type": "ArbState"
     },
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "g0",
       "lhs_expr_kind": "Ident",
@@ -446,6 +473,7 @@
       "rhs_type": "u1"
     },
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "g1",
       "lhs_expr_kind": "Ident",
@@ -532,6 +560,7 @@
   ],
   "drives": [
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "gnt0",
       "lhs_expr_kind": "Ident",
@@ -548,6 +577,7 @@
       "rhs_type": "bit"
     },
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "gnt1",
       "lhs_expr_kind": "Ident",

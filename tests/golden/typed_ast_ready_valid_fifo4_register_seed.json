@@ -36,6 +36,7 @@
   ],
   "assignments": [
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "count",
       "lhs_expr_kind": "Ident",
@@ -52,6 +53,7 @@
       "rhs_type": "u3"
     },
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "data0",
       "lhs_expr_kind": "Ident",
@@ -68,6 +70,7 @@
       "rhs_type": "u8"
     },
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "data1",
       "lhs_expr_kind": "Ident",
@@ -84,6 +87,7 @@
       "rhs_type": "u8"
     },
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "data2",
       "lhs_expr_kind": "Ident",
@@ -100,6 +104,7 @@
       "rhs_type": "u8"
     },
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "data3",
       "lhs_expr_kind": "Ident",
@@ -116,6 +121,7 @@
       "rhs_type": "u8"
     },
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "write_ptr",
       "lhs_expr_kind": "Ident",
@@ -132,6 +138,7 @@
       "rhs_type": "u2"
     },
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "read_ptr",
       "lhs_expr_kind": "Ident",
@@ -148,6 +155,7 @@
       "rhs_type": "u2"
     },
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "push",
       "lhs_expr_kind": "Ident",
@@ -164,6 +172,7 @@
       "rhs_type": "u1"
     },
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "pop",
       "lhs_expr_kind": "Ident",
@@ -206,6 +215,7 @@
   ],
   "drives": [
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "in_ready",
       "lhs_expr_kind": "Ident",
@@ -222,6 +232,7 @@
       "rhs_type": "u1"
     },
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "out_valid",
       "lhs_expr_kind": "Ident",
@@ -238,6 +249,7 @@
       "rhs_type": "u1"
     },
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "out_data",
       "lhs_expr_kind": "Ident",

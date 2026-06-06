@@ -6,6 +6,7 @@
       "conditions": [],
       "drives": [
         {
+          "assignment_compatibility": "compatible",
           "assignment_policy": "exact",
           "lhs": "high",
           "lhs_expr_kind": "Ident",

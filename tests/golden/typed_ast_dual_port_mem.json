@@ -16,6 +16,7 @@
   ],
   "drives": [
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "out_a",
       "lhs_expr_kind": "Ident",
@@ -32,6 +33,7 @@
       "rhs_type": "u8"
     },
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "out_b",
       "lhs_expr_kind": "Ident",

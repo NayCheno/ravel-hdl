@@ -536,6 +536,10 @@ fn assignment_entry(
     let rhs_type = rhs_expr
         .as_ref()
         .and_then(|expr| symbols.infer_expr_type(expr));
+    let assignment_compatibility = match (lhs_type.as_ref(), rhs_type.as_ref()) {
+        (Some(lhs), Some(rhs)) => ravel_ir::assignment_compatibility(lhs, rhs),
+        _ => ravel_ir::AssignmentCompatibility::Unknown,
+    };
     let mut entry = serde_json::json!({
         "lhs": lhs,
         "rhs": rhs,
@@ -543,6 +547,7 @@ fn assignment_entry(
         "rhs_expr": typed_expr_json(rhs_expr, symbols),
         "lhs_type": type_label_opt(lhs_type.as_ref()),
         "rhs_type": type_label_opt(rhs_type.as_ref()),
+        "assignment_compatibility": assignment_compatibility.label(),
         "assignment_policy": ravel_ir::assignment_policy(
             lhs_type.as_ref(),
             rhs_type.as_ref(),

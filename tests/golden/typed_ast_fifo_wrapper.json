@@ -4,6 +4,7 @@
       "assertions": [],
       "assignments": [
         {
+          "assignment_compatibility": "compatible",
           "assignment_policy": "exact",
           "lhs": "count",
           "lhs_expr_kind": "Ident",
@@ -20,6 +21,7 @@
           "rhs_type": "u3"
         },
         {
+          "assignment_compatibility": "compatible",
           "assignment_policy": "exact",
           "lhs": "wptr",
           "lhs_expr_kind": "Ident",
@@ -36,6 +38,7 @@
           "rhs_type": "u2"
         },
         {
+          "assignment_compatibility": "compatible",
           "assignment_policy": "exact",
           "lhs": "rptr",
           "lhs_expr_kind": "Ident",
@@ -78,6 +81,7 @@
       ],
       "drives": [
         {
+          "assignment_compatibility": "compatible",
           "assignment_policy": "exact",
           "lhs": "in.ready",
           "lhs_expr_kind": "FieldAccess",
@@ -94,6 +98,7 @@
           "rhs_type": "u1"
         },
         {
+          "assignment_compatibility": "compatible",
           "assignment_policy": "exact",
           "lhs": "out.valid",
           "lhs_expr_kind": "FieldAccess",
@@ -110,6 +115,7 @@
           "rhs_type": "u1"
         },
         {
+          "assignment_compatibility": "compatible",
           "assignment_policy": "exact",
           "lhs": "out.data",
           "lhs_expr_kind": "FieldAccess",

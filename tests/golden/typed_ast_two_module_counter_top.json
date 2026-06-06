@@ -4,6 +4,7 @@
       "assertions": [],
       "assignments": [
         {
+          "assignment_compatibility": "compatible",
           "assignment_policy": "exact",
           "lhs": "count",
           "lhs_expr_kind": "Ident",
@@ -23,6 +24,7 @@
       "conditions": [],
       "drives": [
         {
+          "assignment_compatibility": "compatible",
           "assignment_policy": "exact",
           "lhs": "value",
           "lhs_expr_kind": "Ident",

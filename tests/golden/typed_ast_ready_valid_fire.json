@@ -4,6 +4,7 @@
   "conditions": [],
   "drives": [
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "in.ready",
       "lhs_expr_kind": "FieldAccess",
@@ -20,6 +21,7 @@
       "rhs_type": "bit"
     },
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "out.valid",
       "lhs_expr_kind": "FieldAccess",
@@ -36,6 +38,7 @@
       "rhs_type": "bit"
     },
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "out.data",
       "lhs_expr_kind": "FieldAccess",
@@ -52,6 +55,7 @@
       "rhs_type": "u32"
     },
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "in_fire",
       "lhs_expr_kind": "Ident",
@@ -68,6 +72,7 @@
       "rhs_type": "bit"
     },
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "out_fire",
       "lhs_expr_kind": "Ident",

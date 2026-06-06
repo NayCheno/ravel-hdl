@@ -27,6 +27,7 @@
   ],
   "drives": [
     {
+      "assignment_compatibility": "compatible",
       "assignment_policy": "exact",
       "lhs": "rdata_out",
       "lhs_expr_kind": "Ident",
