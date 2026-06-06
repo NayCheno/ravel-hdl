@@ -1,9 +1,9 @@
 use std::path::{Path, PathBuf};
 
-use ravel_ast::{Module, SeqBlock, SeqWhen};
+use ravel_ast::{MemoryRead, MemoryWrite, Module, SeqBlock, SeqMatch, SeqMatchArm, SeqWhen};
 use ravel_parser::{
-    parse_block_tree, parse_module, parse_module_header_v1, parse_module_legacy, parse_modules,
-    BlockItem, BlockKind,
+    parse_block_tree, parse_expr, parse_expr_v1, parse_module, parse_module_header_v1,
+    parse_module_legacy, parse_modules, BlockItem, BlockKind,
 };
 use serde_json::Value;
 
@@ -201,6 +201,115 @@ fn when_shape(when: &SeqWhen) -> (usize, usize, usize, usize) {
     (assigns, whens, memory_writes, memory_reads)
 }
 
+fn module_expr_sources(module: &Module) -> Vec<&str> {
+    let mut exprs = Vec::new();
+
+    for param in &module.params {
+        exprs.push(param.value.as_str());
+    }
+    for instance in &module.instances {
+        for override_ in &instance.param_overrides {
+            exprs.push(override_.value.as_str());
+        }
+    }
+    for comb in &module.combs {
+        for assign in &comb.assigns {
+            exprs.push(assign.rhs.as_str());
+        }
+    }
+    for seq in &module.seqs {
+        collect_seq_expr_sources(seq, &mut exprs);
+    }
+    for drive in &module.drives {
+        exprs.push(drive.rhs.as_str());
+    }
+    for assertion in &module.assertions {
+        exprs.push(assertion.property.as_str());
+    }
+
+    exprs
+}
+
+fn collect_seq_expr_sources<'a>(seq: &'a SeqBlock, exprs: &mut Vec<&'a str>) {
+    for assign in &seq.assigns {
+        exprs.push(assign.rhs.as_str());
+    }
+    for write in &seq.memory_writes {
+        collect_memory_write_expr_sources(write, exprs);
+    }
+    for read in &seq.memory_reads {
+        collect_memory_read_expr_sources(read, exprs);
+    }
+    for when in &seq.whens {
+        collect_when_expr_sources(when, exprs);
+    }
+    for seq_match in &seq.matches {
+        collect_match_expr_sources(seq_match, exprs);
+    }
+}
+
+fn collect_when_expr_sources<'a>(when: &'a SeqWhen, exprs: &mut Vec<&'a str>) {
+    exprs.push(when.condition.as_str());
+    for assign in &when.assigns {
+        exprs.push(assign.rhs.as_str());
+    }
+    for write in &when.memory_writes {
+        collect_memory_write_expr_sources(write, exprs);
+    }
+    for read in &when.memory_reads {
+        collect_memory_read_expr_sources(read, exprs);
+    }
+    for nested in &when.whens {
+        collect_when_expr_sources(nested, exprs);
+    }
+    for assign in &when.else_assigns {
+        exprs.push(assign.rhs.as_str());
+    }
+    for write in &when.else_memory_writes {
+        collect_memory_write_expr_sources(write, exprs);
+    }
+    for read in &when.else_memory_reads {
+        collect_memory_read_expr_sources(read, exprs);
+    }
+    for nested in &when.else_whens {
+        collect_when_expr_sources(nested, exprs);
+    }
+}
+
+fn collect_match_expr_sources<'a>(seq_match: &'a SeqMatch, exprs: &mut Vec<&'a str>) {
+    exprs.push(seq_match.subject.as_str());
+    for arm in &seq_match.arms {
+        collect_match_arm_expr_sources(arm, exprs);
+    }
+}
+
+fn collect_match_arm_expr_sources<'a>(arm: &'a SeqMatchArm, exprs: &mut Vec<&'a str>) {
+    for assign in &arm.assigns {
+        exprs.push(assign.rhs.as_str());
+    }
+    for write in &arm.memory_writes {
+        collect_memory_write_expr_sources(write, exprs);
+    }
+    for read in &arm.memory_reads {
+        collect_memory_read_expr_sources(read, exprs);
+    }
+    for when in &arm.whens {
+        collect_when_expr_sources(when, exprs);
+    }
+}
+
+fn collect_memory_write_expr_sources<'a>(write: &'a MemoryWrite, exprs: &mut Vec<&'a str>) {
+    exprs.push(write.addr.as_str());
+    exprs.push(write.data.as_str());
+    if let Some(enable) = &write.enable {
+        exprs.push(enable.as_str());
+    }
+}
+
+fn collect_memory_read_expr_sources<'a>(read: &'a MemoryRead, exprs: &mut Vec<&'a str>) {
+    exprs.push(read.addr.as_str());
+}
+
 #[test]
 fn public_parser_covers_current_gate_compile_units() {
     for path in current_gate_examples() {
@@ -299,6 +408,38 @@ fn parser_v1_block_tree_covers_current_gates() {
             "match arm count mismatch for {path}"
         );
     }
+}
+
+#[test]
+fn parser_v1_expression_parser_matches_current_gate_legacy_exprs() {
+    let mut compared = 0usize;
+    for path in current_gate_examples() {
+        let source = std::fs::read_to_string(workspace_path(&path))
+            .unwrap_or_else(|err| panic!("{path} should be readable: {err}"));
+        let modules = parse_modules(&source, &path)
+            .unwrap_or_else(|err| panic!("parser failed for {path}: {err}"));
+
+        for module in &modules {
+            for src in module_expr_sources(module) {
+                let Ok(legacy) = parse_expr(src) else {
+                    continue;
+                };
+                let v1 = parse_expr_v1(src).unwrap_or_else(|err| {
+                    panic!("Parser v1 expression failed for {path}: `{src}`: {err}")
+                });
+                assert_eq!(
+                    v1, legacy,
+                    "Parser v1 expression mismatch for {path}: `{src}`"
+                );
+                compared += 1;
+            }
+        }
+    }
+
+    assert!(
+        compared > 100,
+        "current-gate expression differential coverage should stay broad"
+    );
 }
 
 #[test]

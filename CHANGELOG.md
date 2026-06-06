@@ -48,6 +48,9 @@ derived from `examples/status.json`; do not edit counts by hand without running
 - Added `ravel parse-tree-json` for Parser v1 block-tree review artifacts.
 - Added the first chumsky-backed Parser v1 module-header rollout hook and
   current-gate differential coverage.
+- Added a chumsky-backed Parser v1 expression token hook with legacy AST parity
+  coverage across representative expressions and accepted current-gate
+  expression sources.
 
 ## v0.4 Artifact Baseline - 2026-06-05
 

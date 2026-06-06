@@ -60,8 +60,8 @@ silently accepting it into raw strings.
 
 Decision: use `chumsky` for Parser v1. The workspace dependency is pinned via
 `chumsky = { version = "1.0.0-alpha.8", default-features = false, features = ["std"] }`
-and Parser v1 currently exposes a narrow `parse_module_header_v1` rollout hook
-before replacing the public parser path.
+and Parser v1 currently exposes narrow `parse_module_header_v1` and
+`parse_expr_v1` rollout hooks before replacing the public parser path.
 
 Reasons:
 
@@ -85,8 +85,11 @@ Parser v1 will be split into these internal layers:
 2. Chumsky header parser: parses `module Name {` as the first checked Parser v1
    combinator entrypoint and is compared against current gates in the
    differential harness.
-3. Expression parser: precedence-aware parser with spans on every expression
-   node and recovery for unexpected/trailing tokens.
+3. Chumsky expression token hook: `parse_expr_v1` uses chumsky tokenization for
+   the current expression token set, then lowers through the existing
+   precedence parser as the AST oracle during rollout. It is differential-tested
+   against current-gate RHS, condition, parameter, and memory address/data
+   expressions that the legacy expression parser accepts.
 4. Block parser: module item parser plus nested block parsers for `comb`,
    `seq`, `when`, `match`, and reserved syntax diagnostics.
 5. AST lowering: converts parser output to existing `ravel-ast` nodes without
@@ -115,6 +118,8 @@ Required comparison policy:
 - current gates must produce equivalent AST JSON after stable normalization；
 - `parse_module_header_v1` must agree with the first public module name for
   every current gate；
+- `parse_expr_v1` must match legacy expression ASTs for representative
+  expression precedence samples and accepted current-gate expression sources；
 - `parse-tree-json` must expose block kind, header tokens, statement tokens,
   spans, and nested block structure for parser-v1 review artifacts；
 - parser diagnostic code changes require a migration table in this document or

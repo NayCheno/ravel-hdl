@@ -676,6 +676,27 @@ pub fn parse_expr(src: &str) -> Result<Expr, ExprParseError> {
         .map_err(|(err, _)| err)
 }
 
+/// Parse an expression with the Parser v1 chumsky path.
+///
+/// The legacy `parse_expr` entrypoint remains the public compatibility path.
+/// This rollout hook uses chumsky for expression tokenization and keeps the
+/// existing precedence parser as the AST lowering oracle during rollout.
+pub fn parse_expr_v1(src: &str) -> Result<Expr, ExprParseError> {
+    let tokens = lex_expr_v1(src, "<expr>")?;
+    if tokens.is_empty() {
+        return Err(ExprParseError::Empty);
+    }
+
+    let mut parser = ExprParser { tokens, pos: 0 };
+    let expr = parser.parse_ternary()?;
+    if let Some(token) = parser.peek() {
+        return Err(ExprParseError::TrailingToken {
+            token: token.text(),
+        });
+    }
+    Ok(expr)
+}
+
 pub fn parse_expr_report(src: &str, file: &str) -> ExprParseReport {
     match parse_expr_with_span(src, file) {
         Ok((expr, span)) => ExprParseReport {
@@ -738,6 +759,124 @@ fn lex_expr(src: &str, file: &str) -> Result<Vec<SpannedExprToken>, (ExprParseEr
         )
     })?;
     tokens.into_iter().map(expr_token_from_token).collect()
+}
+
+fn lex_expr_v1(src: &str, file: &str) -> Result<Vec<SpannedExprToken>, ExprParseError> {
+    use chumsky::prelude::*;
+
+    type Extra<'src> = chumsky::extra::Err<chumsky::error::Rich<'src, char>>;
+
+    let ident_start = any::<_, Extra<'_>>().filter(|c: &char| c.is_ascii_alphabetic() || *c == '_');
+    let ident_rest = any::<_, Extra<'_>>()
+        .filter(|c: &char| c.is_ascii_alphanumeric() || *c == '_')
+        .repeated()
+        .collect::<String>();
+    let ident = ident_start.then(ident_rest).map(|(first, rest)| {
+        let mut name = String::new();
+        name.push(first);
+        name.push_str(&rest);
+        ExprToken::Ident(name)
+    });
+    let literal = any::<_, Extra<'_>>()
+        .filter(|c: &char| c.is_ascii_digit())
+        .then(
+            any::<_, Extra<'_>>()
+                .filter(|c: &char| c.is_ascii_alphanumeric() || *c == '_' || *c == '\'')
+                .repeated()
+                .collect::<String>(),
+        )
+        .map(|(first, rest)| {
+            let mut value = String::new();
+            value.push(first);
+            value.push_str(&rest);
+            ExprToken::Int(value)
+        });
+    let multi_symbol = choice((
+        just("==").to(ExprToken::Symbol("==")),
+        just("!=").to(ExprToken::Symbol("!=")),
+        just("<=").to(ExprToken::Symbol("<=")),
+        just(">=").to(ExprToken::Symbol(">=")),
+        just("&&").to(ExprToken::Symbol("&&")),
+        just("||").to(ExprToken::Symbol("||")),
+        just("<<").to(ExprToken::Symbol("<<")),
+        just(">>").to(ExprToken::Symbol(">>")),
+        just(":=").to(ExprToken::Symbol(":=")),
+        just("->").to(ExprToken::Symbol("->")),
+        just("=>").to(ExprToken::Symbol("=>")),
+    ));
+    let single_symbol = any::<_, Extra<'_>>()
+        .filter(|c: &char| {
+            matches!(
+                c,
+                '!' | '~'
+                    | '.'
+                    | '+'
+                    | '-'
+                    | '*'
+                    | '/'
+                    | '%'
+                    | '&'
+                    | '|'
+                    | '^'
+                    | '<'
+                    | '>'
+                    | '?'
+                    | ':'
+                    | '('
+                    | ')'
+                    | '['
+                    | ']'
+                    | ','
+                    | ';'
+            )
+        })
+        .map(|c| match c {
+            '!' => ExprToken::Symbol("!"),
+            '~' => ExprToken::Symbol("~"),
+            '.' => ExprToken::Symbol("."),
+            '+' => ExprToken::Symbol("+"),
+            '-' => ExprToken::Symbol("-"),
+            '*' => ExprToken::Symbol("*"),
+            '/' => ExprToken::Symbol("/"),
+            '%' => ExprToken::Symbol("%"),
+            '&' => ExprToken::Symbol("&"),
+            '|' => ExprToken::Symbol("|"),
+            '^' => ExprToken::Symbol("^"),
+            '<' => ExprToken::Symbol("<"),
+            '>' => ExprToken::Symbol(">"),
+            '?' => ExprToken::Symbol("?"),
+            ':' => ExprToken::Symbol(":"),
+            '(' => ExprToken::Symbol("("),
+            ')' => ExprToken::Symbol(")"),
+            '[' => ExprToken::Symbol("["),
+            ']' => ExprToken::Symbol("]"),
+            ',' => ExprToken::Symbol(","),
+            ';' => ExprToken::Symbol(";"),
+            _ => unreachable!("single-symbol filter accepted an unsupported character"),
+        });
+
+    choice((multi_symbol, literal, ident, single_symbol))
+        .padded()
+        .map_with(|token, extra| {
+            let span: chumsky::span::SimpleSpan<usize> = extra.span();
+            SpannedExprToken {
+                token,
+                span: span_from_offsets(src, file, span.start(), span.end()),
+            }
+        })
+        .repeated()
+        .collect::<Vec<_>>()
+        .then_ignore(end())
+        .parse(src)
+        .into_result()
+        .map_err(|errors| {
+            let token = errors
+                .into_iter()
+                .next()
+                .map(|error| error.to_string())
+                .unwrap_or_else(|| "expression".to_string());
+            ExprParseError::UnexpectedToken { token }
+        })
 }
 
 fn expr_token_from_token(token: Token) -> Result<SpannedExprToken, (ExprParseError, Span)> {
@@ -815,6 +954,30 @@ fn expression_span(tokens: &[SpannedExprToken]) -> Span {
         .last()
         .expect("expression_span requires at least one token");
     span_from_bounds(&first.span, last.span.end)
+}
+
+fn span_from_offsets(src: &str, file: &str, start: usize, end: usize) -> Span {
+    let mut line = 1usize;
+    let mut column = 1usize;
+    for (idx, ch) in src.char_indices() {
+        if idx >= start {
+            break;
+        }
+        if ch == '\n' {
+            line += 1;
+            column = 1;
+        } else {
+            column += 1;
+        }
+    }
+
+    Span {
+        file: file.to_string(),
+        start,
+        end,
+        line,
+        column,
+    }
 }
 
 fn expr_error_token_from_lex_error(err: &LexError) -> String {
@@ -3021,6 +3184,31 @@ seq on rising(clk) reset rst {
             !err.is_empty(),
             "chumsky parser should report at least one error"
         );
+    }
+
+    #[test]
+    fn chumsky_expr_parser_matches_legacy_expression_ast() {
+        let cases = [
+            "en ? count + 1 : count",
+            "a &&\n  b ? zext(x, 9) : trunc(y, 8)",
+            "8'hff",
+            "zext(a, 9) + zext(b, 9)",
+            "sum > 255",
+            "overflow ? 255 : trunc(sum, 8)",
+            "!busy && count != 0 || done",
+            "~a & b | c ^ d << 1 + e * 2",
+            "!in.valid || out.ready",
+            "ram.read(addr, idx + 1)",
+            "(a + b) * c",
+        ];
+
+        for src in cases {
+            assert_eq!(
+                parse_expr_v1(src),
+                parse_expr(src),
+                "Parser v1 expression AST mismatch for `{src}`"
+            );
+        }
     }
 
     fn item_block(item: &BlockItem) -> Option<&BlockNode> {
