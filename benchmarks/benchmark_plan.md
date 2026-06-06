@@ -28,6 +28,11 @@ Protocol evidence writes `build/evidence/protocol_summary.json` with aggregate
 Benchmark and paper-table scripts should consume those structured fields rather
 than recomputing rates from console output.
 
+`benchmarks/trace_localization.json` defines injected-error localization cases
+with ground-truth Ravel source locations. It currently covers parser, checker,
+protocol, simulation, and synthesis/QoR feedback stages and is intended to
+drive future confusion-matrix and repair-iteration studies.
+
 ## Baselines
 
 `benchmarks/baselines.json` defines the paper-facing baseline registry and the

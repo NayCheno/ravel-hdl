@@ -23,6 +23,8 @@ derived from `examples/status.json`; do not edit counts by hand without running
   ablation plan table support.
 - Added a strong-baseline registry with open prompt sources and generated
   baseline plan table support.
+- Added a trace-localization registry with injected-error ground truth and
+  generated trace-localization plan table support.
 
 ## v0.4 Artifact Baseline - 2026-06-05
 

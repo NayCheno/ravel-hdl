@@ -1,5 +1,5 @@
 {
-  "count": 800,
+  "count": 801,
   "files": [
     ".codex/skills/git-commit/SKILL.md",
     ".codex/skills/git-commit/agents/openai.yaml",
@@ -36,6 +36,7 @@
     "benchmarks/benchmark_v1.csv",
     "benchmarks/seed_tasks.csv",
     "benchmarks/suites.json",
+    "benchmarks/trace_localization.json",
     "config/llm_provider.example.toml",
     "crates/ravel-ast/Cargo.toml",
     "crates/ravel-ast/src/lib.rs",

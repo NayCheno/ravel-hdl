@@ -37,6 +37,7 @@ REQUIRED_BUNDLE_ITEMS = {
     "benchmarks/baselines.json",
     "benchmarks/benchmark_v1.csv",
     "benchmarks/suites.json",
+    "benchmarks/trace_localization.json",
     "examples/status.json",
     "PROJECT_MANIFEST.json",
     "tests/golden/",

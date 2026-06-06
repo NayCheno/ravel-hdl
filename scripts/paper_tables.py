@@ -20,6 +20,7 @@ DEFAULT_EVIDENCE_DIR = ROOT / "build" / "evidence"
 DEFAULT_OUT_DIR = ROOT / "build" / "paper" / "tables"
 DEFAULT_ABLATION_REGISTRY = ROOT / "benchmarks" / "ablations.json"
 DEFAULT_BASELINE_REGISTRY = ROOT / "benchmarks" / "baselines.json"
+DEFAULT_TRACE_LOCALIZATION_REGISTRY = ROOT / "benchmarks" / "trace_localization.json"
 
 EVIDENCE_FILES = [
     "summary.json",
@@ -64,6 +65,16 @@ def load_baselines(path: Path) -> dict[str, Any]:
     baselines = payload.get("baselines")
     if not isinstance(baselines, list):
         raise SystemExit(f"baseline registry has no baselines list: {relative(path)}")
+    return payload
+
+
+def load_trace_localization(path: Path) -> dict[str, Any]:
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if payload.get("schema") != "ravel.trace_localization.v1":
+        raise SystemExit(f"unsupported trace localization schema in {relative(path)}")
+    cases = payload.get("cases")
+    if not isinstance(cases, list):
+        raise SystemExit(f"trace localization registry has no cases list: {relative(path)}")
     return payload
 
 
@@ -223,11 +234,41 @@ def write_baseline_table(out_dir: Path, baseline_payload: dict[str, Any]) -> dic
     return {"path": relative(path), "baseline_count": len(baselines)}
 
 
+def write_trace_localization_table(
+    out_dir: Path,
+    trace_payload: dict[str, Any],
+) -> dict[str, object]:
+    path = out_dir / "trace_localization_plan.md"
+    cases = trace_payload["cases"]
+    lines = [
+        "# Trace Localization Plan",
+        "",
+        "| Case | Stage | Source | Ground Truth | Injected Artifact | Metric |",
+        "|---|---|---|---|---|---|",
+    ]
+    for case in cases:
+        source = case["ground_truth_source_location"]
+        injected = case.get("injected_artifact") or ""
+        lines.append(
+            "| "
+            f"`{case['case_id']}` | "
+            f"`{case['error_stage']}` | "
+            f"`{case['source_path']}` | "
+            f"`{source['file']}:{source['line']}` | "
+            f"`{injected}` | "
+            f"{case['metric']} |"
+        )
+    lines.append("")
+    path.write_text("\n".join(lines), encoding="utf-8")
+    return {"path": relative(path), "trace_case_count": len(cases)}
+
+
 def build_tables(
     out_dir: Path,
     evidence_dir: Path,
     ablation_registry: Path = DEFAULT_ABLATION_REGISTRY,
     baseline_registry: Path = DEFAULT_BASELINE_REGISTRY,
+    trace_localization_registry: Path = DEFAULT_TRACE_LOCALIZATION_REGISTRY,
 ) -> dict[str, object]:
     out_dir.mkdir(parents=True, exist_ok=True)
     counts = status_counts()
@@ -236,20 +277,25 @@ def build_tables(
     ]
     ablations = load_ablations(ablation_registry)
     baseline_payload = load_baselines(baseline_registry)
+    trace_payload = load_trace_localization(trace_localization_registry)
     gate_table = write_gate_status_table(out_dir, counts)
     evidence_table = write_evidence_table(out_dir, evidence_rows)
     ablation_table = write_ablation_table(out_dir, ablations)
     baseline_table = write_baseline_table(out_dir, baseline_payload)
+    trace_table = write_trace_localization_table(out_dir, trace_payload)
     payload = {
         "schema": "ravel.paper_tables.v1",
-        "tables": [gate_table, evidence_table, ablation_table, baseline_table],
+        "tables": [gate_table, evidence_table, ablation_table, baseline_table, trace_table],
         "evidence": evidence_rows,
         "ablations": ablations,
         "baselines": baseline_payload["baselines"],
         "baseline_controls": baseline_payload.get("shared_controls", {}),
+        "trace_localization_cases": trace_payload["cases"],
+        "trace_localization_metrics": trace_payload.get("metrics", []),
         "source": relative(STATUS_JSON),
         "ablation_registry": relative(ablation_registry),
         "baseline_registry": relative(baseline_registry),
+        "trace_localization_registry": relative(trace_localization_registry),
     }
     summary_path = out_dir / "paper_tables_summary.json"
     payload["summary"] = relative(summary_path)
@@ -263,6 +309,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--evidence-dir", type=Path, default=DEFAULT_EVIDENCE_DIR)
     parser.add_argument("--ablation-registry", type=Path, default=DEFAULT_ABLATION_REGISTRY)
     parser.add_argument("--baseline-registry", type=Path, default=DEFAULT_BASELINE_REGISTRY)
+    parser.add_argument(
+        "--trace-localization-registry",
+        type=Path,
+        default=DEFAULT_TRACE_LOCALIZATION_REGISTRY,
+    )
     return parser.parse_args()
 
 
@@ -273,6 +324,7 @@ def main() -> None:
         args.evidence_dir,
         args.ablation_registry,
         args.baseline_registry,
+        args.trace_localization_registry,
     )
     print(
         "Paper tables: "

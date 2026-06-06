@@ -11,6 +11,7 @@ REGISTRY = ROOT / "benchmarks" / "suites.json"
 BENCHMARK_V1 = ROOT / "benchmarks" / "benchmark_v1.csv"
 ABLATIONS = ROOT / "benchmarks" / "ablations.json"
 BASELINES = ROOT / "benchmarks" / "baselines.json"
+TRACE_LOCALIZATION = ROOT / "benchmarks" / "trace_localization.json"
 EXPECTED_ABLATIONS = {
     "no_canonical_profile",
     "no_grammar_constraints",
@@ -39,6 +40,7 @@ EXPECTED_BASELINE_CONTROLS = {
     "repair_budget",
     "timeout",
 }
+EXPECTED_TRACE_STAGES = {"checker", "parser", "protocol", "simulation", "synthesis"}
 
 
 class BenchmarkSuiteTest(unittest.TestCase):
@@ -258,6 +260,35 @@ class BenchmarkSuiteTest(unittest.TestCase):
         )
         self.assertTrue(rows[0]["baseline_quantitative"])
         self.assertIn("temperature", rows[0]["baseline_shared_controls"])
+
+    def test_trace_localization_registry_records_ground_truth(self) -> None:
+        registry = json.loads(TRACE_LOCALIZATION.read_text(encoding="utf-8"))
+        self.assertEqual(registry["schema"], "ravel.trace_localization.v1")
+        self.assertEqual(set(registry["metrics"]), {
+            "confusion_matrix",
+            "localization_accuracy",
+            "repair_iterations_delta",
+            "repair_success",
+        })
+        cases = registry["cases"]
+        self.assertGreaterEqual(len(cases), 6)
+        self.assertEqual({case["error_stage"] for case in cases}, EXPECTED_TRACE_STAGES)
+
+        for case in cases:
+            self.assertTrue(case["case_id"])
+            self.assertTrue((ROOT / case["source_path"]).is_file(), case["case_id"])
+            if case["injected_artifact"] is not None:
+                self.assertTrue((ROOT / case["injected_artifact"]).is_file(), case["case_id"])
+            self.assertTrue(case["expected_signal"])
+            source = case["ground_truth_source_location"]
+            self.assertTrue((ROOT / source["file"]).is_file(), case["case_id"])
+            self.assertGreaterEqual(source["line"], 1)
+            generated = case["ground_truth_generated_location"]
+            if generated is not None:
+                self.assertTrue((ROOT / generated["file"]).is_file(), case["case_id"])
+                self.assertGreaterEqual(generated["line"], 1)
+            for artifact in case["trace_artifacts"]:
+                self.assertTrue((ROOT / artifact).is_file(), f"{case['case_id']}: {artifact}")
 
 
 if __name__ == "__main__":

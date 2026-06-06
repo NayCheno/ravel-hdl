@@ -103,6 +103,16 @@ Rows include these common fields. When no baseline is selected, all values are
 | `baseline_comparison_role` | string or null | Role in the paper comparison. |
 | `baseline_shared_controls` | object or null | Shared experiment controls: model, temperature, spec, prompt/example/repair budgets, and timeout. |
 
+## Trace Localization
+
+Trace-localization study cases are listed in
+`benchmarks/trace_localization.json` (schema `ravel.trace_localization.v1`).
+Each case records an injected-error stage, expected signal, ground-truth source
+location, optional generated/SV location, trace artifacts, and the metric that a
+future study should compute. The registry covers parser, checker, protocol,
+simulation, and synthesis/QoR feedback stages; it is a study plan and ground
+truth source, not completed human or model-study results.
+
 ## Current Runner Modes
 
 ### `--mode todo`

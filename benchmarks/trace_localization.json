@@ -1,0 +1,143 @@
+{
+  "schema": "ravel.trace_localization.v1",
+  "description": "Paper-facing trace localization registry with injected-error cases and ground-truth source locations.",
+  "metrics": [
+    "localization_accuracy",
+    "repair_success",
+    "repair_iterations_delta",
+    "confusion_matrix"
+  ],
+  "cases": [
+    {
+      "case_id": "parser_bad_line",
+      "error_stage": "parser",
+      "source_path": "examples/invalid/bad_line.rvl",
+      "injected_artifact": null,
+      "expected_signal": ["RVL0002"],
+      "ground_truth_source_location": {
+        "file": "examples/invalid/bad_line.rvl",
+        "line": 4,
+        "column": 1,
+        "intent": "unsupported statement"
+      },
+      "ground_truth_generated_location": null,
+      "trace_artifacts": [],
+      "metric": "parser localization accuracy"
+    },
+    {
+      "case_id": "checker_undeclared_rhs",
+      "error_stage": "checker",
+      "source_path": "examples/invalid/undeclared_rhs_symbol.rvl",
+      "injected_artifact": null,
+      "expected_signal": ["RVL0501"],
+      "ground_truth_source_location": {
+        "file": "examples/invalid/undeclared_rhs_symbol.rvl",
+        "line": 4,
+        "column": 1,
+        "intent": "drive RHS symbol"
+      },
+      "ground_truth_generated_location": null,
+      "trace_artifacts": [],
+      "metric": "checker localization accuracy"
+    },
+    {
+      "case_id": "protocol_ready_cycle",
+      "error_stage": "protocol",
+      "source_path": "examples/invalid/ready_valid_ready_cycle.rvl",
+      "injected_artifact": null,
+      "expected_signal": ["RVL0708"],
+      "ground_truth_source_location": {
+        "file": "examples/invalid/ready_valid_ready_cycle.rvl",
+        "line": 6,
+        "column": 1,
+        "intent": "ready dependency cycle"
+      },
+      "ground_truth_generated_location": null,
+      "trace_artifacts": [],
+      "metric": "protocol localization accuracy"
+    },
+    {
+      "case_id": "memory_address_width",
+      "error_stage": "checker",
+      "source_path": "examples/invalid/sync_memory_address_too_narrow.rvl",
+      "injected_artifact": null,
+      "expected_signal": ["RVL0803"],
+      "ground_truth_source_location": {
+        "file": "examples/invalid/sync_memory_address_too_narrow.rvl",
+        "line": 11,
+        "column": 1,
+        "intent": "sync memory read address"
+      },
+      "ground_truth_generated_location": null,
+      "trace_artifacts": [],
+      "metric": "memory diagnostic localization accuracy"
+    },
+    {
+      "case_id": "sim_ready_valid_backpressure_data",
+      "error_stage": "simulation",
+      "source_path": "examples/ready_valid_register_slice.rvl",
+      "injected_artifact": "tests/fixtures/protocol_mutants/ready_valid_data_change_under_backpressure.sv",
+      "expected_signal": ["assertion_failure", "hold_valid_and_data_under_backpressure"],
+      "ground_truth_source_location": {
+        "file": "examples/ready_valid_register_slice.rvl",
+        "line": 25,
+        "column": 1,
+        "intent": "drive_out.data"
+      },
+      "ground_truth_generated_location": {
+        "file": "tests/fixtures/protocol_mutants/ready_valid_data_change_under_backpressure.sv",
+        "line": 30,
+        "column": 7,
+        "intent": "mutated data under backpressure"
+      },
+      "trace_artifacts": [
+        "tests/golden/trace_ready_valid_register_slice.json",
+        "tests/golden/sv_trace_ready_valid_register_slice.json"
+      ],
+      "metric": "trace-assisted simulation failure localization"
+    },
+    {
+      "case_id": "sim_fifo_pop_when_empty",
+      "error_stage": "simulation",
+      "source_path": "examples/sync_fifo.rvl",
+      "injected_artifact": "tests/fixtures/protocol_mutants/fifo_pop_when_empty.sv",
+      "expected_signal": ["assertion_failure", "no_pop_when_empty"],
+      "ground_truth_source_location": {
+        "file": "examples/sync_fifo.rvl",
+        "line": 31,
+        "column": 1,
+        "intent": "out.fire pop transition"
+      },
+      "ground_truth_generated_location": {
+        "file": "tests/fixtures/protocol_mutants/fifo_pop_when_empty.sv",
+        "line": 33,
+        "column": 7,
+        "intent": "mutated pop while empty"
+      },
+      "trace_artifacts": [
+        "tests/golden/trace_sync_fifo.json",
+        "tests/golden/sv_trace_sync_fifo.json"
+      ],
+      "metric": "trace-assisted FIFO monitor failure localization"
+    },
+    {
+      "case_id": "synth_fifo_depth_pressure",
+      "error_stage": "synthesis",
+      "source_path": "examples/param_fifo_depth.rvl",
+      "injected_artifact": "scripts/synthesis_qor_smoke.py",
+      "expected_signal": ["synth_status", "structural_metrics"],
+      "ground_truth_source_location": {
+        "file": "examples/param_fifo_depth.rvl",
+        "line": 16,
+        "column": 1,
+        "intent": "sync_mem depth and width pressure"
+      },
+      "ground_truth_generated_location": null,
+      "trace_artifacts": [
+        "tests/golden/trace_param_fifo_depth.json",
+        "tests/golden/sv_trace_param_fifo_depth.json"
+      ],
+      "metric": "synthesis feedback source localization"
+    }
+  ]
+}

@@ -40,6 +40,7 @@ SOURCE_FILES = [
     "benchmarks/suites.json",
     "benchmarks/ablations.json",
     "benchmarks/baselines.json",
+    "benchmarks/trace_localization.json",
     "benchmarks/benchmark_plan.md",
 ]
 SOURCE_DIRS = [
