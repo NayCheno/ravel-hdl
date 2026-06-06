@@ -1,0 +1,6 @@
+module ParamExpressionOverflow {
+  param DEPTH: u32 = 4294967295 + 1;
+  output y: bit;
+
+  drive y = 0;
+}

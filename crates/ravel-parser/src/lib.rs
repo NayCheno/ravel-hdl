@@ -23,6 +23,8 @@ pub enum ParseError {
         text: String,
         name: String,
     },
+    #[error("parameter constant expression overflows at line {line}: {text}")]
+    ParamConstOverflow { line: usize, text: String },
     #[error("pipeline blocks are not supported at line {line}: {text}")]
     UnsupportedPipeline { line: usize, text: String },
     #[error("unsupported sequential `else` form at line {line}: {text}")]
@@ -1069,6 +1071,15 @@ impl ParseError {
                 Some(Span::line(file, *line)),
                 "Declare the parameter earlier in the module or replace the reference with a decimal constant.",
             ),
+            ParseError::ParamConstOverflow { line, text } => diagnostic_with_hint(
+                "RVL0011",
+                format!(
+                    "parameter constant expression overflows at line {}: {}",
+                    line, text
+                ),
+                Some(Span::line(file, *line)),
+                "Keep parameter constant expressions within the current unsigned 32-bit range.",
+            ),
             ParseError::UnsupportedPipeline { line, text } => diagnostic_with_hint(
                 "RVL0005",
                 format!("pipeline blocks are not supported at line {}: {}", line, text),
@@ -1853,9 +1864,19 @@ fn parse_param(
             name: name.to_string(),
         });
     }
-    let const_value = value_expr
-        .as_ref()
-        .and_then(|expr| eval_const_param_expr(expr, params));
+    let const_value = match value_expr.as_ref() {
+        Some(expr) => match eval_const_param_expr(expr, params) {
+            Ok(value) => Some(value),
+            Err(ConstParamEvalError::Overflow) => {
+                return Err(ParseError::ParamConstOverflow {
+                    line: line_no,
+                    text: line.to_string(),
+                });
+            }
+            Err(ConstParamEvalError::Unsupported) => None,
+        },
+        None => None,
+    };
     if value_expr.is_none() || const_value.is_none() {
         return Err(ParseError::UnsupportedParamExpression {
             line: line_no,
@@ -1873,11 +1894,17 @@ fn parse_param(
     }))
 }
 
-fn eval_const_param_expr(expr: &Expr, params: &[ParamDecl]) -> Option<u32> {
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ConstParamEvalError {
+    Unsupported,
+    Overflow,
+}
+
+fn eval_const_param_expr(expr: &Expr, params: &[ParamDecl]) -> Result<u32, ConstParamEvalError> {
     match expr {
-        Expr::IntLiteral(value) if value.chars().all(|ch| ch.is_ascii_digit()) => {
-            value.parse::<u32>().ok()
-        }
+        Expr::IntLiteral(value) if value.chars().all(|ch| ch.is_ascii_digit()) => value
+            .parse::<u32>()
+            .map_err(|_| ConstParamEvalError::Overflow),
         Expr::Ident(name) => params
             .iter()
             .find(|param| param.name == *name)
@@ -1885,24 +1912,29 @@ fn eval_const_param_expr(expr: &Expr, params: &[ParamDecl]) -> Option<u32> {
                 param
                     .const_value
                     .or_else(|| param.value.parse::<u32>().ok())
-            }),
+            })
+            .ok_or(ConstParamEvalError::Unsupported),
         Expr::Binary {
             op: BinaryOp::Add,
             lhs,
             rhs,
-        } => eval_const_param_expr(lhs, params)?.checked_add(eval_const_param_expr(rhs, params)?),
+        } => eval_const_param_expr(lhs, params)?
+            .checked_add(eval_const_param_expr(rhs, params)?)
+            .ok_or(ConstParamEvalError::Overflow),
         Expr::Binary {
             op: BinaryOp::Sub,
             lhs,
             rhs,
-        } => eval_const_param_expr(lhs, params)?.checked_sub(eval_const_param_expr(rhs, params)?),
+        } => eval_const_param_expr(lhs, params)?
+            .checked_sub(eval_const_param_expr(rhs, params)?)
+            .ok_or(ConstParamEvalError::Overflow),
         Expr::Call { callee, args } if matches!(callee.as_str(), "log2ceil" | "clog2") => {
             let [arg] = args.as_slice() else {
-                return None;
+                return Err(ConstParamEvalError::Unsupported);
             };
-            log2ceil(eval_const_param_expr(arg, params)?)
+            log2ceil(eval_const_param_expr(arg, params)?).ok_or(ConstParamEvalError::Unsupported)
         }
-        _ => None,
+        _ => Err(ConstParamEvalError::Unsupported),
     }
 }
 
@@ -4143,6 +4175,23 @@ module BadMatchSubject {
                 ref name,
                 ..
             } if name == "DEPTH"
+        ));
+    }
+
+    #[test]
+    fn rejects_overflowing_param_expression_decl() {
+        let err = parse_module(
+            r#"module ParamSkeleton {
+  param DEPTH: u32 = 4294967295 + 1;
+}
+"#,
+            "param_skeleton.rvl",
+        )
+        .expect_err("param expressions should reject u32 overflow");
+
+        assert!(matches!(
+            err,
+            ParseError::ParamConstOverflow { line: 2, .. }
         ));
     }
 

@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0011",
+      "hint": "Keep parameter constant expressions within the current unsigned 32-bit range.",
+      "message": "parameter constant expression overflows at line 2: param DEPTH: u32 = 4294967295 + 1;",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/param_expression_overflow.rvl",
+        "line": 2,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "parse"
+}
