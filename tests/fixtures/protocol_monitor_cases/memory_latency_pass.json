@@ -1,0 +1,11 @@
+{
+  "schema": "ravel.protocol_monitor_case.v1",
+  "name": "memory_latency_pass",
+  "category": "memory_latency",
+  "gate_family": "sync_memory_read_latency_1",
+  "expected_monitor": "ravel_memory_latency_monitor",
+  "expected_property": "read_latency_one_data_alignment",
+  "expected_result": "pass",
+  "status": "expected_pass_seed",
+  "source": "tests/fixtures/protocol_monitor_cases/memory_latency_pass.sv"
+}

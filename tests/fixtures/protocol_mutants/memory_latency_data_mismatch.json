@@ -1,0 +1,12 @@
+{
+  "schema": "ravel.protocol_mutant_fixture.v1",
+  "name": "memory_latency_data_mismatch",
+  "category": "memory_latency",
+  "gate_family": "sync_memory_read_latency_1",
+  "violates": "read_latency_one_data_alignment",
+  "expected_monitor": "ravel_memory_latency_monitor",
+  "expected_property": "read_latency_one_data_alignment",
+  "expected_result": "assertion_failure",
+  "status": "expected_fail_seed",
+  "source": "tests/fixtures/protocol_mutants/memory_latency_data_mismatch.sv"
+}

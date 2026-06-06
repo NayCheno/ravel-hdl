@@ -177,17 +177,19 @@ make protocol-evidence
 schema `ravel.protocol_evidence.v1`, plus generated skeleton artifacts under
 `build/evidence/protocol/`: `ready_valid_hold_monitor.sv`,
 `ready_valid_monitor_bindings.sv`, `fifo_property_skeleton.sv`,
-`pipeline_latency_monitor.sv`, and `arbiter_fairness_monitor.sv`. The binding
+`pipeline_latency_monitor.sv`, `arbiter_fairness_monitor.sv`, and
+`memory_latency_monitor.sv`. The binding
 file contains per-stream `bind` skeletons for ready/valid current gates with an
 explicit clock/reset and records clockless combinational gates as
 `missing_clock_or_reset` in the JSON summary. The summary also records
 ready/valid checker fixtures for `RVL0701`-`RVL0708` and verifies that their
 checked-in JSON goldens are check-error payloads. When Icarus Verilog is
 available, the summary includes `monitor_case_results` for passing pipeline
-latency and arbiter fairness monitor fixtures and `mutant_results` showing
-whether the generated monitor/property skeletons detect the five
-expected-failing ready/valid, FIFO, pipeline-latency, and arbiter-fairness
-mutant fixtures; otherwise those rows are marked
+latency, arbiter fairness, and memory latency monitor fixtures and
+`mutant_results` showing whether the generated monitor/property skeletons
+detect the six expected-failing ready/valid, FIFO, pipeline-latency,
+arbiter-fairness, and memory-latency mutant fixtures; otherwise those rows are
+marked
 `skipped_no_simulator`. This is reusable monitor and checker-fixture evidence,
 not bounded formal proof.
 
