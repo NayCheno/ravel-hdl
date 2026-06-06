@@ -12,7 +12,7 @@
 | 算术/位移/位运算/比较/布尔/三元 | `+`、`-`、`*`、`/`、`%`、`<<`、`>>`、`&`、`\|`、`^`、`~`、比较、`&&`、`\|\|`、`!`、`?:`，并由 parser/checker/emitter tests 覆盖 | constant folding and algebraic rewrite | 完整 signed/unsigned promotion 和隐式宽度规则 |
 | 参数 | decimal-literal `param`、此前声明 param reference、`PARAM +/- literal/param` constant expression、`log2ceil(PARAM)` / `clog2(PARAM)`；支持 `depth=PARAM` 和 RHS param reference | additional const helpers and param dependency reporting | general constant folding、前向引用、SV `parameter` emission |
 | memory read | statement-level `read ram[addr] -> reg` 和 `ram.read(addr) -> reg` sugar | latency-aware expression-level read seed | full read-side method-call surface |
-| raw fallback | current gates 不依赖 raw RHS；non-trivial raw RHS 触发 `RVL0630`，backend support check 对非平凡 raw expression 触发 `RVL0905` | 删除更多 legacy raw RHS 逃逸 | 完整 AST JSON v2 parsed expression contract |
+| raw fallback | current gates 不依赖 raw RHS；non-trivial raw RHS 触发 `RVL0630`，backend support check 对任何非空 raw expression 触发 `RVL0905` | 删除更多 legacy raw RHS 逃逸 | 完整 AST JSON v2 parsed expression contract |
 
 ## 状态标记
 
@@ -20,7 +20,7 @@
 | --- | --- |
 | `parsed_supported` | Parser 解析为 `Expr`，Checker 接受，Emitter 确定性 lowering。 |
 | `parsed_unsupported` | Parser 可解析构造 AST，但 Checker 或 Emitter 显式拒绝（有 diagnostic）。 |
-| `raw_allowed` | Parser 未解析为 `Expr`，保留 raw string；Emitter 可 raw fallback（已文档化允许）。 |
+| `raw_allowed` | Parser 未解析为 `Expr`，保留 raw string；仅用于 legacy AST/formatter 兼容，不是 `emit-sv` supported path。 |
 | `raw_rejected` | Parser 未解析为 `Expr`，Emitter 的 `check_emit_supported()` 拒绝 raw fallback。 |
 
 ## 字面量
@@ -86,11 +86,13 @@
 | `assert never overflow` | `parsed_supported` | Parser 将 `never expr` 规范化为 negated boolean property；Emitter 生成 immediate 或 clocked assertion。 |
 | 非 parseable property `eventually overflow` | `raw_rejected` | Checker 报告 `RVL0632`，不允许 current gate 静默降级。 |
 
-## Raw Fallback 允许场景
+## Raw Fallback 策略
 
-以下场景 Emitter 保留 raw RHS fallback，但已文档化和测试：
+当前 `emit-sv` supported path 不允许 raw RHS fallback：
 
-- 有限 `wire` / `comb` 的 raw RHS（seed surface，不扩展）
+- AST / formatter 仍保留 raw RHS string 以维持 schema 和 source 兼容。
+- current-gate typed AST golden 要求 assignment、drive、condition、memory 和 assertion property 表达式不能静默落到 `Raw`。
+- `check_emit_supported()` 对任何非空 raw expression 使用 `RVL0905` 拒绝，避免 simple identifier / literal raw fallback 成为 supported backend path。
 
 ## Unsupported Expression 诊断覆盖
 
@@ -106,7 +108,7 @@
 | `RVL0902` | Unsupported binary operator |
 | `RVL0903` | Unsupported call（非 width helper） |
 | `RVL0904` | Unsupported method call（所有） |
-| `RVL0905` | backend support check saw a non-trivial raw expression without parsed Expr |
+| `RVL0905` | backend support check saw a non-empty raw expression without parsed Expr |
 
 ## 验证
 

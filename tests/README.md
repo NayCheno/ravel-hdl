@@ -171,4 +171,6 @@ a limited two-port sync memory read/write slice. `emits_memory_write_method_call
 covers statement-level `.write` sugar lowering in a crate-local snapshot-like
 test. None of these is a pipeline or full-FIFO scheduling gate.
 Non-stream field access, expression-level memory read/method-call semantics,
-and arbitrary helper nesting remain outside the current emitter gate.
+arbitrary helper nesting, and raw RHS fallback remain outside the current
+emitter gate. `backend_check_flags_simple_raw_rhs_fallback` covers the backend
+support check for simple raw identifiers as well as operator expressions.

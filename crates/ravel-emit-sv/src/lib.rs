@@ -292,7 +292,7 @@ fn check_expr_opt(
 ) {
     if let Some(ref expr) = expr_opt {
         check_expr(expr, span, context, diags);
-    } else if is_non_trivial_raw_expr(raw) {
+    } else if !raw.trim().is_empty() {
         diags.push(backend_diag(
             "RVL0905",
             format!(
@@ -306,31 +306,6 @@ fn check_expr_opt(
             ),
         ));
     }
-}
-
-fn is_non_trivial_raw_expr(raw: &str) -> bool {
-    let s = raw.trim();
-    if s.is_empty() {
-        return false;
-    }
-    if s.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
-        return false;
-    }
-    if s.chars().all(|c| c.is_ascii_digit()) {
-        return false;
-    }
-    s.contains('+')
-        || s.contains('-')
-        || s.contains('*')
-        || s.contains('/')
-        || s.contains("==")
-        || s.contains("!=")
-        || s.contains('<')
-        || s.contains('>')
-        || s.contains('?')
-        || s.contains('.')
-        || s.contains('(')
-        || s.contains(' ')
 }
 
 fn check_target_ref_opt(
@@ -3027,9 +3002,30 @@ endmodule
         });
 
         let diags = check_emit_supported(&module);
-        assert_eq!(diags.len(), 1, "should flag non-trivial raw RHS");
+        assert_eq!(diags.len(), 1, "should flag raw RHS");
         assert_eq!(diags[0].code, "RVL0905");
         assert!(diags[0].message.contains("a * b"));
+    }
+
+    #[test]
+    fn backend_check_flags_simple_raw_rhs_fallback() {
+        use ravel_ast::Drive;
+        use ravel_span::Span;
+
+        let mut module = ravel_ast::Module::new("Test", Span::line("test.rvl", 1));
+        module.drives.push(Drive {
+            lhs: "x".into(),
+            lhs_target: Some(ravel_ast::TargetRef::Ident("x".into())),
+            rhs: "a".into(),
+            rhs_expr: None,
+            span: Span::line("test.rvl", 2),
+        });
+
+        let diags = check_emit_supported(&module);
+        assert_eq!(diags.len(), 1, "should flag simple raw RHS");
+        assert_eq!(diags[0].code, "RVL0905");
+        assert!(diags[0].message.contains("drive RHS"));
+        assert!(diags[0].message.contains("a"));
     }
 
     #[test]
