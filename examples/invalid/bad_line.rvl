@@ -1,0 +1,5 @@
+module BadLine {
+  output y: bit;
+
+  nonsense;
+}

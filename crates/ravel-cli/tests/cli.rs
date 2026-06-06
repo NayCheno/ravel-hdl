@@ -55,10 +55,15 @@ fn assert_succeeded_with_empty_stderr(output: &Output) {
     assert_eq!(output_stderr, "");
 }
 
-fn assert_advanced_example_parse_error(stderr: &str) {
-    assert!(stderr.contains("BadLine"), "stderr:\n{stderr}");
+fn assert_unsupported_seq_match_parse_error(stderr: &str) {
+    assert!(stderr.contains("UnsupportedSeqMatch"), "stderr:\n{stderr}");
+    assert!(stderr.contains("0 { r := 0; }"), "stderr:\n{stderr}");
+}
+
+fn assert_memory_accumulator_check_error(stderr: &str) {
+    assert!(stderr.contains("error[RVL0605]"), "stderr:\n{stderr}");
     assert!(
-        stderr.contains("state := state == Idle"),
+        stderr.contains("method call `ram.read` is not supported"),
         "stderr:\n{stderr}"
     );
 }
@@ -176,13 +181,13 @@ fn ravelc_check_missing_drive_without_json_fails_without_output() {
 }
 
 #[test]
-fn ravelc_check_advanced_example_without_json_returns_parse_error() {
-    let advanced_example = workspace_path("examples/fsm_arbiter.rvl");
+fn ravelc_check_advanced_example_without_json_returns_check_error() {
+    let advanced_example = workspace_path("examples/memory_accumulator.rvl");
     let output = run("ravelc", &["check", advanced_example.to_str().unwrap()]);
 
     assert_failed_with_empty_stdout(&output);
     let stderr = stderr(&output);
-    assert_advanced_example_parse_error(&stderr);
+    assert_memory_accumulator_check_error(&stderr);
 }
 
 #[test]
@@ -200,14 +205,17 @@ fn ravelc_check_json_missing_drive_writes_json_to_stdout_only() {
 }
 
 #[test]
-fn ravelc_check_json_advanced_example_writes_parse_json_to_stdout_only() {
-    let output = run_from_workspace("ravelc", &["check", "examples/fsm_arbiter.rvl", "--json"]);
+fn ravelc_check_json_advanced_example_writes_check_json_to_stdout_only() {
+    let output = run_from_workspace(
+        "ravelc",
+        &["check", "examples/memory_accumulator.rvl", "--json"],
+    );
 
     assert_succeeded_with_empty_stderr(&output);
     let payload: Value = serde_json::from_slice(&output.stdout).expect("stdout should be JSON");
     assert_eq!(payload["ok"], false);
-    assert_eq!(payload["phase"], "parse");
-    assert_eq!(payload["diagnostics"][0]["code"], "RVL0002");
+    assert_eq!(payload["phase"], "check");
+    assert_eq!(payload["diagnostics"][0]["code"], "RVL0605");
 }
 
 #[test]
@@ -443,13 +451,13 @@ fn check_missing_drive_without_json_fails_without_output() {
 }
 
 #[test]
-fn check_advanced_example_without_json_returns_parse_error() {
-    let advanced_example = workspace_path("examples/fsm_arbiter.rvl");
+fn check_advanced_example_without_json_returns_check_error() {
+    let advanced_example = workspace_path("examples/memory_accumulator.rvl");
     let output = run("ravel", &["check", advanced_example.to_str().unwrap()]);
 
     assert_failed_with_empty_stdout(&output);
     let stderr = stderr(&output);
-    assert_advanced_example_parse_error(&stderr);
+    assert_memory_accumulator_check_error(&stderr);
 }
 
 #[test]
@@ -727,12 +735,12 @@ fn emit_sv_invalid_input_fails_without_writing_output_file() {
 #[test]
 fn emit_sv_parse_error_fails_without_writing_output_file() {
     let temp_dir = temp_dir("emit-sv-parse-error");
-    let output_path = temp_dir.join("fsm_arbiter.sv");
+    let output_path = temp_dir.join("unsupported_seq_match.sv");
     let output = run_from_workspace(
         "ravel",
         &[
             "emit-sv",
-            "examples/fsm_arbiter.rvl",
+            "examples/invalid/unsupported_seq_match.rvl",
             "--output",
             output_path.to_str().unwrap(),
         ],
@@ -740,7 +748,7 @@ fn emit_sv_parse_error_fails_without_writing_output_file() {
 
     assert_failed_with_empty_stdout(&output);
     let stderr = stderr(&output);
-    assert_advanced_example_parse_error(&stderr);
+    assert_unsupported_seq_match_parse_error(&stderr);
     assert!(
         !output_path.exists(),
         "emit-sv should not write output when parsing fails"
@@ -832,11 +840,14 @@ fn ast_json_current_gate_examples_match_goldens() {
 
 #[test]
 fn ast_json_parse_error_fails_without_output() {
-    let output = run_from_workspace("ravel", &["ast-json", "examples/fsm_arbiter.rvl"]);
+    let output = run_from_workspace(
+        "ravel",
+        &["ast-json", "examples/invalid/unsupported_seq_match.rvl"],
+    );
 
     assert_failed_with_empty_stdout(&output);
     let stderr = stderr(&output);
-    assert_advanced_example_parse_error(&stderr);
+    assert_unsupported_seq_match_parse_error(&stderr);
 }
 
 #[test]
@@ -862,11 +873,14 @@ fn format_invalid_input_fails_without_output() {
 
 #[test]
 fn format_parse_error_fails_without_output() {
-    let output = run_from_workspace("ravel", &["format", "examples/fsm_arbiter.rvl"]);
+    let output = run_from_workspace(
+        "ravel",
+        &["format", "examples/invalid/unsupported_seq_match.rvl"],
+    );
 
     assert_failed_with_empty_stdout(&output);
     let stderr = stderr(&output);
-    assert_advanced_example_parse_error(&stderr);
+    assert_unsupported_seq_match_parse_error(&stderr);
 }
 
 fn trace_json_golden_path_for(example_path: &str) -> PathBuf {

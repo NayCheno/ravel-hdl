@@ -46,9 +46,12 @@
     },
     {
       "path": "examples/fsm_arbiter.rvl",
-      "status": "advanced_design_target",
-      "validation_commands": [],
-      "notes": "Arbiter-scale FSM expressions and assertion policy are not implemented."
+      "status": "limited_current_gate",
+      "validation_commands": [
+        "check",
+        "emit-sv"
+      ],
+      "notes": "C3 2-request priority arbiter FSM in canonical enum/match form with structural grant mutual exclusion; generic N-request arbitration remains future work."
     },
     {
       "path": "examples/fsm_minimal.rvl",

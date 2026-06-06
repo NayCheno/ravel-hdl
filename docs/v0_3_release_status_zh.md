@@ -93,6 +93,7 @@
 | `examples/fsm_memory_guarded.rvl` | 带 `when` guard 的 `match` 分支同步存储器操作 |
 | `examples/fsm_3state.rvl` | 3 状态 FSM：IDLE → BUSY → DONE → IDLE |
 | `examples/fsm_traffic.rvl` | 2 状态交通灯控制器 |
+| `examples/fsm_arbiter.rvl` | C3 有限 2 请求优先级仲裁器 FSM：canonical enum/match 形式 |
 | `examples/fsm_arbiter_match_seed.rvl` | 最小 2 请求仲裁器 FSM：`match/when/default` |
 | `examples/fsm_priority_arbiter_2.rvl` | 2 请求优先级仲裁器 FSM；req0 > req1 |
 | `examples/fsm_round_robin_arbiter_2.rvl` | 2 请求轮询仲裁器 FSM；旋转优先级，寄存器跟踪上次授权 |
@@ -105,12 +106,11 @@
 
 | 示例 | 说明 |
 |---|---|
-| `examples/fsm_arbiter.rvl` | 仲裁器级 FSM 表达式和断言策略未实现 |
 | `examples/memory_accumulator.rvl` | 存储器累加器和 ready-valid 集成未实现 |
 
-**以上两个示例保持为 `advanced_design_target` 状态，直至对应的 Phase 6+ 条目标准满足。**
+**以上示例保持为 `advanced_design_target` 状态，直至对应的 Phase 6+ 条目标准满足。**
 
-注意：`sync_fifo.rvl`（固定深度 memory-backed FIFO）和 `ready_valid_pipeline.rvl`（单级 pipeline）已升级为 limited current gate（见 §1.2）。完整任意深度 full FIFO 与多级 full pipeline 仍是未来目标。
+注意：`sync_fifo.rvl`（固定深度 memory-backed FIFO）、`ready_valid_pipeline.rvl`（单级 pipeline）和 `fsm_arbiter.rvl`（2-request canonical priority arbiter FSM）已升级为 limited current gate（见 §1.2）。完整任意深度 full FIFO、多级 full pipeline 与 generic N-request arbiter 仍是未来目标。
 ---
 
 ## 3. 追踪产物（Trace Artifacts）
@@ -274,7 +274,7 @@ uv run python scripts/llm_repair_loop.py --repair --replay <jsonl> --rounds 3
 - **完整参数系统**：`param` 目前只接受 decimal literal，只支持 `sync_mem` 的 `depth=PARAM` 常量引用和 parsed RHS 中的 decimal-literal param 引用。不做 general constant folding、参数表达式或前向引用，不生成 SV `parameter`/`localparam`。
 - **完整表达式语义**：无完整类型推导、位宽兼容检查、隐式/显式扩展规则。
 - **完整 memory method-call surface**：仅支持 statement-level `.write` 和 `ram.read(addr) -> rdata;` 语法糖。expression-level memory read 和完整 read-side method-call 未实现。
-- **Arbiter-scale FSM**：`fsm_arbiter.rvl` 是高级目标。当前 FSM 覆盖 2-request/3-state 规模；N-request generic 仲裁器不在 Phase 0 范围内。
+- **Arbiter-scale FSM**：`fsm_arbiter.rvl` 仅覆盖 C3 有限 2-request canonical priority arbiter；N-request generic 仲裁器不在 Phase 0 范围内。
 - **Memory accumulator**：`memory_accumulator.rvl` 是高级目标。
 - **Yosys 仿真/综合**：Yosys 不在 Docker 镜像内，不纳入门控。
 - **QoR 约束**：面积、Fmax、延迟、吞吐量约束在语法设计中预留，但未用于编译器决策或 SV 输出。

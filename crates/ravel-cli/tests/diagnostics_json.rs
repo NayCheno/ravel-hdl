@@ -146,7 +146,7 @@ fn current_gate_check_json_ok_payloads_have_empty_diagnostics() {
 
 #[test]
 fn check_json_parse_errors_write_json_to_stdout_only() {
-    let output = run_check_json_relative("examples/fsm_arbiter.rvl");
+    let output = run_check_json_relative("examples/invalid/unsupported_seq_match.rvl");
 
     assert!(
         output.status.success(),
@@ -159,7 +159,7 @@ fn check_json_parse_errors_write_json_to_stdout_only() {
 
     let payload: Value = serde_json::from_slice(&output.stdout).expect("stdout should be JSON");
     assert_parse_payload_contract(&payload);
-    assert_eq!(diagnostic_codes(&payload), ["RVL0002"]);
+    assert_eq!(diagnostic_codes(&payload), ["RVL0007"]);
 }
 
 #[test]
@@ -607,12 +607,12 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_unknown_enum_reg_type.json"),
         ),
         (
-            "examples/fsm_arbiter.rvl",
-            include_str!("../../../tests/golden/check_fsm_arbiter_parse_error.json"),
-        ),
-        (
             "examples/invalid/expected_module.rvl",
             include_str!("../../../tests/golden/check_expected_module_parse_error.json"),
+        ),
+        (
+            "examples/invalid/bad_line.rvl",
+            include_str!("../../../tests/golden/check_bad_line_parse_error.json"),
         ),
         (
             "examples/invalid/unsupported_memory_method_statement.rvl",
@@ -627,10 +627,6 @@ fn check_json_matches_golden_payloads() {
         (
             "examples/ready_valid_pipeline.rvl",
             include_str!("../../../tests/golden/check_ready_valid_pipeline.json"),
-        ),
-        (
-            "examples/fsm_arbiter.rvl",
-            include_str!("../../../tests/golden/check_fsm_arbiter_parse_error.json"),
         ),
         (
             "examples/sync_fifo.rvl",
@@ -2123,14 +2119,6 @@ fn undeclared_rhs_symbol_json_preserves_assignment_span() {
 #[test]
 fn advanced_design_target_examples_report_unsupported_diagnostics() {
     let cases = [
-        (
-            "examples/fsm_arbiter.rvl",
-            "parse",
-            "RVL0002",
-            12,
-            "could not parse line 12: state := state == Idle  ? (req0 ? Grant0 : (req1 ? Grant1 : Idle)) :",
-            "Use the current module/port/stream/reg/seq/drive subset.",
-        ),
         (
             "examples/memory_accumulator.rvl",
             "check",

@@ -26,7 +26,7 @@ Current automated seed coverage:
 - diagnostics coverage matrix documented in `docs/diagnostics_coverage_zh.md`;
 - diagnostics coverage matrix consistency checked by Python unittest for explicit fixture/golden paths, matrix fixture/golden pair registration in the CLI golden test, all checked-in `check_*.json` goldens, golden diagnostic codes, parser/checker/non-error payload grouping, parse-error/check-error filename suffix phase consistency, group uniqueness, prompt-contract taxonomy coverage, required backticked CLI owner test names, non-error ok payload rows, and checker taxonomy smoke coverage;
 - diagnostics code stability policy documented in `prompts/diagnostics_json_contract.md`, with new-code updates tied to owning tests and JSON goldens;
-- advanced design target examples covered as unsupported parse/check diagnostics; `examples/fsm_minimal.rvl`, `examples/fsm_memory.rvl`, and `examples/fsm_memory_guarded.rvl` are now the small limited `match` / FSM gates, while `examples/fsm_arbiter.rvl` remains a future target;
+- advanced design target examples covered as unsupported parse/check diagnostics; `examples/fsm_minimal.rvl`, `examples/fsm_memory.rvl`, `examples/fsm_memory_guarded.rvl`, and `examples/fsm_arbiter.rvl` are now limited `match` / FSM gates, while generic N-request arbiter FSMs remain future targets;
 - Python unittest coverage for benchmark JSONL harness placeholder output, no-model compiler-check rows, repair-loop replay prompt assembly, redacted provider config parsing, checked example provider config metadata, and analysis status summaries;
 - Python unittest coverage for protocol evidence skeleton generation, protocol mutant manifest discovery, and three expected-failing ready/valid/FIFO seed fixtures used by future monitor/formal flows;
 - Python unittest coverage for `FILE_LIST.json` consistency against `git ls-files`;
@@ -65,6 +65,7 @@ Formatter golden inventory is checked path-by-path:
 `tests/golden/format_fsm_minimal.rvl`,
 `tests/golden/format_fsm_memory.rvl`,
 `tests/golden/format_fsm_memory_guarded.rvl`,
+`tests/golden/format_fsm_arbiter.rvl`,
 `tests/golden/format_fsm_arbiter_match_seed.rvl`,
 `tests/golden/format_fsm_priority_arbiter_2.rvl`,
 `tests/golden/format_fsm_round_robin_arbiter_2.rvl`,
@@ -94,6 +95,7 @@ SV golden inventory is checked path-by-path:
 `tests/golden/simple_adder.sv`,
 `tests/golden/single_port_read.sv`,
 `tests/golden/fsm_3state.sv`, and
+`tests/golden/fsm_arbiter.sv`,
 `tests/golden/fsm_priority_arbiter_2.sv`,
 `tests/golden/fsm_round_robin_arbiter_2.sv`,
 `tests/golden/fsm_arbiter_match_seed.sv`,

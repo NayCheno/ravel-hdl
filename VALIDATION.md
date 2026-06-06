@@ -88,6 +88,8 @@ cargo run -p ravel-cli -- check examples/fsm_3state.rvl
 cargo run -p ravel-cli -- emit-sv examples/fsm_3state.rvl
 cargo run -p ravel-cli -- check examples/fsm_traffic.rvl
 cargo run -p ravel-cli -- emit-sv examples/fsm_traffic.rvl
+cargo run -p ravel-cli -- check examples/fsm_arbiter.rvl
+cargo run -p ravel-cli -- emit-sv examples/fsm_arbiter.rvl
 cargo run -p ravel-cli -- check examples/fsm_arbiter_match_seed.rvl
 cargo run -p ravel-cli -- emit-sv examples/fsm_arbiter_match_seed.rvl
 cargo run -p ravel-cli -- check examples/read_method_sugar.rvl

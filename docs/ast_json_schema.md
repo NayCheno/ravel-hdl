@@ -29,6 +29,7 @@ tests/golden/ast_single_port_mem.json
 tests/golden/ast_edge_detect.json
 tests/golden/ast_fsm_3state.json
 tests/golden/ast_fsm_traffic.json
+tests/golden/ast_fsm_arbiter.json
 tests/golden/ast_pulse_stretch.json
 tests/golden/ast_simple_adder.json
 tests/golden/ast_single_port_read.json
@@ -332,6 +333,7 @@ across Windows hosts and Ubuntu containers.
   `tests/golden/ast_single_port_mem.json`,
   `tests/golden/ast_dual_port_mem.json`,
   `tests/golden/ast_read_method_sugar.json`, and
+  `tests/golden/ast_fsm_arbiter.json`, and
   `tests/golden/ast_fsm_arbiter_match_seed.json`.
 - Advanced examples remain design targets unless parser/checker tests prove
   support.

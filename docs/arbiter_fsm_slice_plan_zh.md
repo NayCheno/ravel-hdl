@@ -2,14 +2,16 @@
 
 更新时间：2026-06-04。
 
-本文冻结 `examples/fsm_arbiter.rvl` 的后续拆分方式。当前 compiler 已支持
+本文冻结 arbiter-scale FSM 的后续拆分方式。当前 compiler 已支持
 `examples/fsm_minimal.rvl`、`examples/fsm_memory.rvl` 和
 `examples/fsm_memory_guarded.rvl` 这种 minimal enum-state `match` / FSM gates；
-`examples/fsm_arbiter.rvl` 仍是 `advanced_design_target`。
+`examples/fsm_arbiter.rvl` 已改写为 canonical enum/match 形式并作为 C3
+2-request limited current gate 毕业。Compact chained ternary 和 generic
+N-request arbiter 仍是 future targets。
 
 ## Current Blocking Points
 
-`examples/fsm_arbiter.rvl` 当前首先在 multi-line chained ternary transition
+旧版 `examples/fsm_arbiter.rvl` 曾首先在 multi-line chained ternary transition
 处失败：
 
 ```ravel
@@ -19,7 +21,8 @@ state := state == Idle  ? (req0 ? Grant0 : (req1 ? Grant1 : Idle)) :
          Idle;
 ```
 
-即使该表达式能解析，完整 arbiter 仍至少依赖：
+该 target 已通过 explicit enum/match 改写毕业为 2-request limited gate。完整
+generic arbiter 仍至少依赖：
 
 - explicit `enum ArbState { Idle, Grant0, Grant1 }` declaration；
 - enum-valued comparison typing，例如 `state == Idle`（`==` / `!=` 小切片已完成，
@@ -41,19 +44,19 @@ compact enum-valued chained ternary：
   parsing 和 emitter lowering，适合作为后续 expression feature；
 - `assert never` 继续作为 parser/comment skeleton，不是 formal assertion lowering。
 
-推荐先新增一个 future `fsm_arbiter_match` 小切片，而不是直接毕业现有
-`examples/fsm_arbiter.rvl`。
+当前 `examples/fsm_arbiter.rvl` 已采用这一 explicit `match` 路径毕业；后续
+compact ternary arbiter syntax 仍应进入 expression roadmap。
 
 ## First Implementation Slice
 
-第一实现切片应是 arbiter-style explicit-match seed，而不是修改现有 arbiter example：
+第一实现切片已采用 arbiter-style explicit-match source：
 
-- 新增一个 small arbiter match example，显式声明 enum；
+- 使用 small arbiter match example，显式声明 enum；
 - 使用 `match state { Idle => { ... } ... }` 而不是 chained ternary；
 - 只使用当前已支持的 ordinary assignment、direct enum assignment 和 `drive`；
 - 添加 check / ast-json / format / emit-sv goldens；
-- 更新 `examples/status.json` 时只把新的 small match arbiter gate 标为 limited
-  current gate，现有 `examples/fsm_arbiter.rvl` 继续 advanced。
+- 更新 `examples/status.json` 时只把 canonical 2-request arbiter gate 标为
+  limited current gate；generic N-request arbiter 继续 future。
 
 该切片完成后，才考虑是否让 compact ternary arbiter syntax 进入 expression roadmap。
 
@@ -68,8 +71,7 @@ compact enum-valued chained ternary：
   signal，checker 产出 one-bit result，emitter 会把 variant lower 为 enum
   localparam label。
 
-这些能力仍不支持 `examples/fsm_arbiter.rvl` 中的 compact chained / multi-line
-transition。
+这些能力仍不支持旧 compact chained / multi-line transition 形式。
 
 后续若继续扩展 enum-valued ternary，必须单独提交：
 
@@ -79,7 +81,7 @@ transition。
   type rules；
 - emitter 对新增 enum expression shape 有 golden；
 - diagnostics 覆盖 branch mismatch、unknown variant、unsupported multi-line syntax；
-- `examples/fsm_arbiter.rvl` 仍只有在全部 gates 完成后才能毕业。
+- 旧 compact ternary arbiter source 只有在全部 expression gates 完成后才能毕业。
 
 ## Compact Arbiter Expression Boundary
 

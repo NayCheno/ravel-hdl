@@ -21,10 +21,13 @@ class RenderExampleStatusTablesTest(unittest.TestCase):
             for entry in entries
             if entry["status"] in {"phase0_mvp_gate", "limited_current_gate"}
         )
+        expected_advanced = sum(
+            1 for entry in entries if entry["status"] == "advanced_design_target"
+        )
 
         self.assertEqual(len(current), expected_current)
         self.assertGreaterEqual(len(current), 33)
-        self.assertEqual(len(advanced), 2)
+        self.assertEqual(len(advanced), expected_advanced)
         self.assertTrue(
             all(
                 entry["status"] in {"phase0_mvp_gate", "limited_current_gate"}
@@ -33,7 +36,7 @@ class RenderExampleStatusTablesTest(unittest.TestCase):
         )
         self.assertEqual(
             {entry["path"] for entry in advanced},
-            {"examples/fsm_arbiter.rvl", "examples/memory_accumulator.rvl"},
+            {"examples/memory_accumulator.rvl"},
         )
 
     def test_rendered_table_is_markdown_fragment(self) -> None:

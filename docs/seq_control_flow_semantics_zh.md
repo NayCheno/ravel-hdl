@@ -269,7 +269,8 @@ lower 为 `case`。
 malformed/unsupported match syntax 继续用 `RVL0007` 锁定
 `examples/invalid/unsupported_seq_match.rvl`。module-scope enum declaration 目前只是
 minimal FSM surface 的一部分；top-level enum declaration 继续用 `RVL0008` 拒绝，
-advanced `examples/fsm_arbiter.rvl` 仍不是 pass gate。
+`examples/fsm_arbiter.rvl` 只覆盖 C3 2-request canonical priority arbiter gate；
+generic N-request arbiter 仍不是 pass gate。
 
 ### Future Concrete Syntax Sketch
 

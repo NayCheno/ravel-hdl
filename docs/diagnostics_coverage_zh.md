@@ -56,7 +56,7 @@ Non-Error Payloads。同一个 `tests/golden/check_*.json` 只能登记在一个
 | Code | Meaning | Representative fixture | Golden payload | Additional owning tests |
 | --- | --- | --- | --- | --- |
 | `RVL0001` | source does not start with `module Name {` | `examples/invalid/expected_module.rvl` | `tests/golden/check_expected_module_parse_error.json` | `expected_module_json_reports_parse_phase_diagnostic` |
-| `RVL0002` | unrecognized or malformed source line | `examples/fsm_arbiter.rvl` | `tests/golden/check_fsm_arbiter_parse_error.json` | `advanced_design_target_examples_report_unsupported_diagnostics` |
+| `RVL0002` | unrecognized or malformed source line | `examples/invalid/bad_line.rvl` | `tests/golden/check_bad_line_parse_error.json` | `check_json_matches_golden_payloads` |
 | `RVL0003` | unterminated `seq` block | `examples/invalid/unterminated_seq.rvl` | `tests/golden/check_unterminated_seq_parse_error.json` | `unterminated_seq_json_reports_parse_phase_diagnostic` |
 | `RVL0004` | unterminated `module` block | `examples/invalid/unterminated_module.rvl` | `tests/golden/check_unterminated_module_parse_error.json` | `unterminated_module_json_reports_parse_phase_diagnostic` |
 | `RVL0005` | pipeline/stage scheduling block is unsupported | — | — | `advanced_design_target_examples_report_unsupported_diagnostics` |
@@ -160,6 +160,7 @@ Non-Error Payloads。同一个 `tests/golden/check_*.json` 只能登记在一个
 | edge detection ok check payload | `examples/edge_detect.rvl` | `tests/golden/check_edge_detect.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
 | three-state enum FSM ok check payload | `examples/fsm_3state.rvl` | `tests/golden/check_fsm_3state.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
 | traffic-light counter FSM ok check payload | `examples/fsm_traffic.rvl` | `tests/golden/check_fsm_traffic.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
+| C3 canonical FSM arbiter ok check payload | `examples/fsm_arbiter.rvl` | `tests/golden/check_fsm_arbiter.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
 | pulse-stretch ok check payload | `examples/pulse_stretch.rvl` | `tests/golden/check_pulse_stretch.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
 | simple adder ok check payload | `examples/simple_adder.rvl` | `tests/golden/check_simple_adder.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |
 | single-port sync-memory read ok check payload | `examples/single_port_read.rvl` | `tests/golden/check_single_port_read.json` | `current_gate_check_json_ok_payloads_have_empty_diagnostics`; `check_json_matches_golden_payloads` |

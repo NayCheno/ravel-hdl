@@ -360,7 +360,8 @@ uv run python -m unittest tests.python.test_file_list
   `examples/fsm_memory.rvl` 是 match branch sync-memory limited current gate；
   `examples/fsm_memory_guarded.rvl` 是 guarded match branch sync-memory limited
   current gate；
-  更大的 `examples/fsm_arbiter.rvl` 仍是 advanced target。
+  C3 `examples/fsm_arbiter.rvl` 后续已作为 2-request canonical priority
+  arbiter limited gate 毕业；generic N-request arbiter 仍是 future target。
 - 本条目只覆盖 seed-scale executable gates；compound enum expression、完整
   transition model、arbiter-scale FSM、full/read-side memory method-call surface 和更复杂的
   FSM/memory integration 必须作为后续独立设计和实现切片。
@@ -448,8 +449,9 @@ uv run python -m unittest tests.python.test_file_list
 6. P7D-03f：Graduation and status update（最小版本已完成）。
    - 已更新 `examples/status.json`、`PROJECT_MANIFEST.json`、`README.md`、
      `docs/project_status_zh.md`、`tests/README.md` 和 `FILE_LIST.json`。
-   - `examples/fsm_arbiter.rvl` 继续保持 advanced target，不能随
-     `fsm_minimal` / `fsm_memory` / `fsm_memory_guarded` 自动毕业。
+   - `examples/fsm_arbiter.rvl` 后续只以 2-request canonical priority
+     arbiter 形式毕业；不能随 `fsm_minimal` / `fsm_memory` /
+     `fsm_memory_guarded` 自动夸大为 generic N-request arbiter。
    - 最终验证必须运行 `make validate`；如记录到 `VALIDATION.md`，需写明 host
      或 container 环境。
 

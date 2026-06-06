@@ -1,16 +1,17 @@
 # Arbiter Seed 切片边界文档
 
 更新时间：2026-06-04。
-关联示例：`examples/fsm_arbiter_match_seed.rvl`、`examples/fsm_priority_arbiter_2.rvl`、
+关联示例：`examples/fsm_arbiter.rvl`、`examples/fsm_arbiter_match_seed.rvl`、`examples/fsm_priority_arbiter_2.rvl`、
 `examples/fsm_round_robin_arbiter_2.rvl`。
 
 ## 当前支持范围
 
-当前 RavelHDL 支持三类 2-request arbiter seeds，均限制为 explicit enum state +
+当前 RavelHDL 支持四类 2-request arbiter seeds，均限制为 explicit enum state +
 explicit match/when/default 编程模型：
 
 | 示例 | 类型 | 状态 | 互斥断言 |
 |---|---|---|---|
+| `fsm_arbiter.rvl` | canonical priority arbiter（C3 gate） | `limited_current_gate` | `assert never g0 == 1 && g1 == 1` |
 | `fsm_arbiter_match_seed.rvl` | match seed（基础 FSM 骨架） | `limited_current_gate` | per-state assign |
 | `fsm_priority_arbiter_2.rvl` | priority arbiter（req0 > req1） | `limited_current_gate` | per-state assign |
 | `fsm_round_robin_arbiter_2.rvl` | round-robin arbiter（旋转优先级） | `limited_current_gate` | `assert never g0 == 1 && g1 == 1` |
@@ -28,8 +29,8 @@ explicit match/when/default 编程模型：
 
 以下能力不在当前 gate 内，不应被解读为 supported：
 
-- ❌ **Full arbiter-scale FSM**：`examples/fsm_arbiter.rvl` 仍是 `advanced_design_target`，
-  代表 arbitrary N-request 通用仲裁器，当前不支持。
+- ❌ **Full arbiter-scale FSM**：`examples/fsm_arbiter.rvl` 只代表 2-request
+  canonical priority arbiter gate；arbitrary N-request 通用仲裁器当前不支持。
 - ❌ **Parameterized request width**：不支持 `input req: logic [N-1:0]` 和 loop-based grant。
 - ❌ **Compact chained ternary**：多级嵌套 ternary expression 不在 parser 支持范围内。
 - ❌ **Multi-line boolean expression**：复杂 condition expression chain（如
@@ -71,7 +72,7 @@ explicit match/when/default 编程模型：
 
 ## Full Arbiter Graduation 条件
 
-`examples/fsm_arbiter.rvl` 只有在以下全部条件满足后才能从 `advanced_design_target`
+Generic / full arbiter 只有在以下全部条件满足后才能从 future target
 升为 `limited_current_gate`：
 
 - parser 支持 parameterized request width
@@ -83,7 +84,7 @@ explicit match/when/default 编程模型：
 
 ## 非目标
 
-- 不把 `examples/fsm_arbiter.rvl` 毕业
+- 不把 C3 `examples/fsm_arbiter.rvl` 夸大为 generic arbiter
 - 不做 N-request generic arbiter
 - 不做 full liveness/fairness proof
 - 不做 compact multi-line expression parser
@@ -98,4 +99,5 @@ make validate
 git diff --check
 ```
 
-当前 `examples/fsm_arbiter.rvl` 仍是 `advanced_design_target`。
+当前 `examples/fsm_arbiter.rvl` 是 2-request limited current gate；generic
+N-request arbiter 仍是 future target。

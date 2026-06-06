@@ -6,17 +6,53 @@ module Arbiter {
   output grant0: bit;
   output grant1: bit;
 
-  reg state: ArbState reset Idle;
-
-  seq on rising(clk) reset rst {
-    state := state == Idle  ? (req0 ? Grant0 : (req1 ? Grant1 : Idle)) :
-             state == Grant0 ? (req0 ? Grant0 : Idle) :
-             state == Grant1 ? (req1 ? Grant1 : Idle) :
-             Idle;
+  enum ArbState {
+    Idle,
+    Grant0,
+    Grant1
   }
 
-  drive grant0 = state == Grant0;
-  drive grant1 = state == Grant1;
+  reg state: ArbState reset Idle;
+  reg g0: bit reset 0;
+  reg g1: bit reset 0;
 
-  assert never grant0 && grant1;
+  seq on rising(clk) reset rst {
+    match state {
+      Idle => {
+        g0 := req0 == 1 ? 1 : 0;
+        g1 := req0 == 0 && req1 == 1 ? 1 : 0;
+        when req0 == 1 {
+          state := Grant0;
+        } else {
+          when req1 == 1 {
+            state := Grant1;
+          }
+        }
+      }
+      Grant0 => {
+        g0 := 1;
+        g1 := 0;
+        when req0 == 0 {
+          state := Idle;
+        }
+      }
+      Grant1 => {
+        g0 := 0;
+        g1 := 1;
+        when req1 == 0 {
+          state := Idle;
+        }
+      }
+      default => {
+        state := Idle;
+        g0 := 0;
+        g1 := 0;
+      }
+    }
+  }
+
+  drive grant0 = g0;
+  drive grant1 = g1;
+
+  assert never g0 == 1 && g1 == 1;
 }

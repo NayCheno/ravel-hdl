@@ -3,14 +3,15 @@
 更新时间：2026-06-04。
 
 本文记录 Phase 8 对 protocol / memory / advanced FSM 顶层 examples 的拆分。
-其中 `ready_valid_pipeline.rvl` 和 `sync_fifo.rvl` 已在 v0.4 以 limited scope
-毕业；`memory_accumulator.rvl` 和 `fsm_arbiter.rvl` 仍是 advanced targets。
+其中 `ready_valid_pipeline.rvl`、`sync_fifo.rvl` 和 C3 canonical
+`fsm_arbiter.rvl` 已以 limited scope 毕业；`memory_accumulator.rvl` 仍是
+advanced target。
 后续 full pipeline / arbitrary-depth FIFO 继续拆成 issue-sized tasks：
 
 - full multi-stage pipeline（`examples/ready_valid_pipeline.rvl` 之外的 future surface）
 - full arbitrary-depth FIFO（`examples/sync_fifo.rvl` 之外的 future surface）
 - `examples/memory_accumulator.rvl`
-- `examples/fsm_arbiter.rvl`
+- generic N-request arbiter beyond `examples/fsm_arbiter.rvl`
 
 权威状态仍以 `docs/project_status_zh.md`、`PROJECT_MANIFEST.json`、
 `examples/status.json` 和实际 CLI/tests 为准。本文件只描述后续工作，不把
@@ -21,10 +22,11 @@ advanced examples 提升为当前支持能力。
 进入本 backlog 前必须保持：
 
 - `make validate` 和 `make docker-validate` 在当前 baseline 通过；
-- `examples/status.json` 把 `ready_valid_pipeline.rvl` 和 `sync_fifo.rvl`
-  标为 limited gates，把 `memory_accumulator.rvl` 和 `fsm_arbiter.rvl`
-  标为 `advanced_design_target`；small register-slice / fixed-depth gates
-  不自动毕业 full FIFO 或 full pipeline；
+- `examples/status.json` 把 `ready_valid_pipeline.rvl`、`sync_fifo.rvl` 和
+  C3 canonical `fsm_arbiter.rvl` 标为 limited gates，把
+  `memory_accumulator.rvl` 标为 `advanced_design_target`；small
+  register-slice / fixed-depth / 2-request gates 不自动毕业 full FIFO、full
+  pipeline 或 generic N-request arbiter；
 - current limited gates 的 check / emit-sv / format / ast-json / diagnostics
   goldens 继续从 `examples/status.json` 派生；
 - 不引入 CIRCT/MLIR、Verilator 或 Yosys 作为必需 gate；
@@ -35,7 +37,7 @@ advanced examples 提升为当前支持能力。
 - 不把单级 `examples/ready_valid_pipeline.rvl` 夸大为 full pipeline support。
 - 不把固定深度 `examples/sync_fifo.rvl` 夸大为 full FIFO support。
 - 不直接把 `examples/memory_accumulator.rvl` 整体毕业为 compiler gate。
-- 不直接把 `examples/fsm_arbiter.rvl` 整体毕业为 compiler gate。
+- 不把 C3 `examples/fsm_arbiter.rvl` 夸大为 generic N-request arbiter support。
 - 不在第一批切片中实现 scheduling/liveness/QoR 分析。
 - 不把 memory method-call surface 和 core-style sync memory surface 混成同一变更。
 

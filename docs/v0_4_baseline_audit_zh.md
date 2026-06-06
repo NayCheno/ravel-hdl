@@ -40,7 +40,7 @@ Both are protocol-level syntax gaps, not compiler bugs.
 | `sync_fifo.rvl` | `limited_current_gate` | Fixed depth=4 memory-backed FIFO, two-port `sync_mem`, explicit `rptr`/`wptr`/`count`; not arbitrary-depth full FIFO. |
 | `ready_valid_pipeline.rvl` | `limited_current_gate` | Single-stage ready/valid pipeline with explicit `valid_reg`/`data_reg`; no `pipeline {}` sugar or multi-stage scheduling. |
 | `memory_accumulator.rvl` | `advanced_design_target` | Full accumulator remains unsupported; `memory_accumulator_seed.rvl` is the current limited gate. |
-| `fsm_arbiter.rvl` | `advanced_design_target` | N-request generic arbiter remains unsupported; 2-request priority and round-robin seeds are current gates. |
+| `fsm_arbiter.rvl` | `limited_current_gate` | C3 2-request canonical priority arbiter gate; N-request generic arbiter remains unsupported. |
 
 ## Evidence baseline
 

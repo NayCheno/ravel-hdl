@@ -146,6 +146,9 @@ operations inside match branches. `examples/fsm_memory_guarded.rvl` covers
 `examples/fsm_arbiter_match_seed.rvl` is a minimal 2-request arbiter FSM gate
 covering match/when/default state transitions with per-state grant assertion;
 larger arbiter/control examples remain design targets.
+`examples/fsm_arbiter.rvl` is a C3 limited 2-request priority arbiter FSM gate
+in canonical enum/match form with structural grant mutual exclusion; generic
+N-request arbitration remains a design target.
 `examples/fsm_priority_arbiter_2.rvl` is a 2-request priority arbiter FSM gate
 with explicit match/when/default state transitions and ternary-based priority
 grant assignment; req0 has priority over req1 using conditional grant logic in
@@ -184,8 +187,8 @@ Top-level example support status is tracked in `examples/status.json`;
 `examples/invalid/` contains diagnostics fixtures rather than feature-support
 examples.
 
-Advanced examples such as `fsm_arbiter.rvl` and `memory_accumulator.rvl` are
-language-design targets and are not yet fully implemented in the seed compiler.
+Advanced examples such as `memory_accumulator.rvl` are language-design targets
+and are not yet fully implemented in the seed compiler.
 
 ## Repository structure
 
