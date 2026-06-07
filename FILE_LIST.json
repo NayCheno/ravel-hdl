@@ -1,6 +1,6 @@
 {
   "schema": "ravel.file_list.v1",
-  "count": 832,
+  "count": 833,
   "files": [
     ".codex/skills/git-commit/SKILL.md",
     ".codex/skills/git-commit/agents/openai.yaml",
@@ -826,6 +826,7 @@
     "tests/python/test_toolchain_doc.py",
     "tests/python/test_validation_doc.py",
     "tests/sim/fifo_randomized_tb.sv",
+    "tests/sim/fifo_wrapper_tb.sv",
     "tests/sim/fsm_arbiter_tb.sv",
     "tests/sim/fsm_round_robin_arbiter_2_tb.sv",
     "tests/sim/ready_valid_pipeline_tb.sv",
