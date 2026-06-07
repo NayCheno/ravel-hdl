@@ -190,6 +190,44 @@ class LlmRepairLoopTest(unittest.TestCase):
         self.assertIn('"error_stage": "simulation"', prompt)
         self.assertIn("repair the RavelHDL", prompt)
 
+    def test_replay_fixture_compresses_verification_feedback_into_prompt(self) -> None:
+        fixture = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        fixture["verification_feedback"] = {
+            "stage": "simulation",
+            "tool": "iverilog",
+            "status": "failed",
+            "ok": False,
+            "signals": ["assertion_failure", "hold_valid_and_data_under_backpressure"],
+            "artifacts": ["build/evidence/protocol/mutant_ready_valid.log"],
+            "diagnostics": "simulation failed\nassertion hold_valid_and_data_under_backpressure fired",
+        }
+        with tempfile.TemporaryDirectory() as temp_dir:
+            fixture_path = Path(temp_dir) / "repair_with_verification.json"
+            fixture_path.write_text(json.dumps(fixture), encoding="utf-8")
+
+            proc = subprocess.run(
+                [sys.executable, str(SCRIPT), "--replay", str(fixture_path)],
+                cwd=ROOT,
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=False,
+            )
+
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        payload = json.loads(proc.stdout)
+        prompt = payload["prompt"]
+        feedback = payload["verification_feedback"]
+
+        self.assertEqual(payload["sim_ok"], False)
+        self.assertEqual(payload["has_verification_feedback"], True)
+        self.assertEqual(feedback["schema"], "ravel.verification_feedback_compact.v1")
+        self.assertEqual(feedback["stage"], "simulation")
+        self.assertEqual(feedback["tool"], "iverilog")
+        self.assertIn("Verification feedback JSON:", prompt)
+        self.assertIn('"stage": "simulation"', prompt)
+        self.assertIn("assertion hold_valid", feedback["diagnostics_excerpt"])
+
     def test_provider_config_prints_redacted_metadata(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
             config = Path(temp_dir) / "llm_provider.toml"
@@ -332,6 +370,8 @@ class LlmRepairLoopTest(unittest.TestCase):
         self.assertEqual(payload["repair_hint_coverage"], 1.0)
         self.assertEqual(payload["trace_feedback_count"], 0)
         self.assertEqual(payload["trace_feedback_coverage"], 0)
+        self.assertEqual(payload["verification_feedback_count"], 0)
+        self.assertEqual(payload["verification_feedback_coverage"], 0)
         self.assertEqual(payload["synthesis_feedback_count"], 0)
         self.assertEqual(payload["synthesis_feedback_coverage"], 0)
         self.assertEqual(payload["repeated_diagnostics"], [])
@@ -359,6 +399,7 @@ class LlmRepairLoopTest(unittest.TestCase):
             self.assertEqual(row["has_repair_hint"], True)
             self.assertEqual(row["trace_available"], False)
             self.assertEqual(row["has_trace_feedback"], False)
+            self.assertEqual(row["has_verification_feedback"], False)
             self.assertEqual(row["has_synthesis_feedback"], False)
             self.assertEqual(row["repeated_diagnostics"], [])
             self.assertEqual(row["new_diagnostics_introduced"], [])
@@ -438,6 +479,40 @@ class LlmRepairLoopTest(unittest.TestCase):
         self.assertEqual(payload["trace_feedback_coverage"], 1.0)
         self.assertEqual(payload["fixtures"][0]["trace_available"], True)
         self.assertEqual(payload["fixtures"][0]["has_trace_feedback"], True)
+
+    def test_replay_batch_counts_formal_verification_feedback(self) -> None:
+        fixture = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        fixture["verification_feedback"] = {
+            "stage": "formal",
+            "tool": "bounded-model-smoke",
+            "status": "passed",
+            "ok": True,
+            "signals": ["ready_valid_hold"],
+            "artifacts": ["build/evidence/formal_summary.json"],
+            "diagnostics": "",
+        }
+        with tempfile.TemporaryDirectory() as temp_dir:
+            fixture_path = Path(temp_dir) / "repair.json"
+            fixture_path.write_text(json.dumps(fixture), encoding="utf-8")
+
+            proc = subprocess.run(
+                [sys.executable, str(SCRIPT), "--replay", str(Path(temp_dir))],
+                cwd=ROOT,
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=False,
+            )
+
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        payload = json.loads(proc.stdout)
+
+        self.assertEqual(payload["mode"], "replay_batch")
+        self.assertEqual(payload["verification_feedback_count"], 1)
+        self.assertEqual(payload["verification_feedback_coverage"], 1.0)
+        self.assertEqual(payload["stage_counts"]["formal_ok"], 1)
+        self.assertEqual(payload["fixtures"][0]["formal_ok"], True)
+        self.assertEqual(payload["fixtures"][0]["has_verification_feedback"], True)
 
 
 if __name__ == "__main__":

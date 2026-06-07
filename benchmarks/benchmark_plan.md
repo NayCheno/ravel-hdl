@@ -53,6 +53,12 @@ location, expected signal, and trace artifacts into the prompt. This supports
 trace-localized repair experiments without claiming that the confusion matrix
 or repair-iteration study has already been run.
 
+Replay and live repair tasks may also carry optional `verification_feedback`
+payloads for lint, simulator, protocol-monitor, or formal runner output. The
+harness compresses stage status, tool name, signals, artifacts, and a bounded
+diagnostic excerpt into the prompt. This is runner feedback plumbing; it does
+not imply that a full simulator/formal campaign has been executed.
+
 ## Baselines
 
 `benchmarks/baselines.json` defines the paper-facing baseline registry and the
