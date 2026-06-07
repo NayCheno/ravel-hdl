@@ -5,6 +5,9 @@ derived from `examples/status.json`; do not edit counts by hand without running
 `uv run python scripts/check_release_consistency.py`.
 
 ## Unreleased
+- Updated `CITATION.cff` to the `v0.5-typed-hardening-candidate` software
+  release tag so the citation metadata matches the current tagged release
+  anchor.
 
 - Added a machine-checkable release consistency gate for release records,
   artifact bundle contents, and Makefile wiring.

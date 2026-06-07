@@ -44,6 +44,13 @@ class OpenSourceMetadataTest(unittest.TestCase):
         self.assertIn("\"version\": \"v0.5\"", release_text)
         self.assertIn("\"typed_ast\":", release_text)
 
+    def test_citation_version_matches_latest_tagged_release_record(self) -> None:
+        citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
+        self.assertIn('version: "0.5-typed-hardening-candidate"', citation)
+        self.assertIn('date-released: "2026-06-07"', citation)
+        release_text = (ROOT / "RELEASE.md").read_text(encoding="utf-8")
+        self.assertIn('"git_tag": "v0.5-typed-hardening-candidate"', release_text)
+
     def test_citation_and_security_are_nonempty(self) -> None:
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
         security = (ROOT / "SECURITY.md").read_text(encoding="utf-8")
