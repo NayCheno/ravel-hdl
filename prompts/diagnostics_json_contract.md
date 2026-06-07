@@ -107,6 +107,19 @@ Current Phase 0 code taxonomy:
 | `RVL0805` | checker | sync memory write enable is not bool or one-bit |
 | `RVL0806` | checker | sync memory read target is not a matching register |
 | `RVL0807` | checker | sync memory has duplicate read or write operation in one seq block, including guarded or nested branches |
+| `RVL0901` | checker | duplicate module declaration in a compile unit |
+| `RVL0902` | checker/emitter | hierarchy unknown child module, or emitter unsupported binary operator |
+| `RVL0903` | checker/emitter | hierarchy instance missing a required child endpoint connection, or emitter unsupported call |
+| `RVL0904` | checker/emitter | hierarchy unknown child endpoint, or emitter unsupported method call |
+| `RVL0905` | checker/emitter | hierarchy unknown parent signal, or emitter raw expression fallback rejection |
+| `RVL0906` | checker | hierarchy instance connection has incompatible child/parent directions |
+| `RVL0907` | checker | hierarchy instance connection shape or type mismatches |
+| `RVL0908` | checker | hierarchy parameter override names an unknown child parameter |
+| `RVL0909` | checker | hierarchy parameter override value is not compatible with the child parameter type |
+| `RVL0910` | checker | hierarchy instance overrides the same parameter more than once |
+| `RVL0911` | checker | hierarchy instance connects the same child endpoint more than once |
+| `RVL0912` | checker | duplicate or shadowing instance name |
+| `RVL0913` | emitter | parameter override cannot be emitted because it affects structural width or memory depth |
 Code stability policy:
 
 - Treat existing codes in this table as append-only Phase 0 repair contracts.

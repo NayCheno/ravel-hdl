@@ -1,0 +1,16 @@
+module ChildTypeMismatch {
+  input a: u8;
+  output y: u8;
+
+  drive y = a;
+}
+
+module TopTypeMismatch {
+  input a: u8;
+  output y: u4;
+
+  instance child0: ChildTypeMismatch {
+    connect a = a;
+    connect y = y;
+  }
+}

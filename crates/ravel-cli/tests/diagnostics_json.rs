@@ -721,6 +721,22 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_unsupported_tune_block_parse_error.json"),
         ),
         (
+            "examples/invalid/instance_missing_connection.rvl",
+            include_str!("../../../tests/golden/check_instance_missing_connection.json"),
+        ),
+        (
+            "examples/invalid/instance_direction_mismatch.rvl",
+            include_str!("../../../tests/golden/check_instance_direction_mismatch.json"),
+        ),
+        (
+            "examples/invalid/instance_type_mismatch.rvl",
+            include_str!("../../../tests/golden/check_instance_type_mismatch.json"),
+        ),
+        (
+            "examples/invalid/instance_param_type_mismatch.rvl",
+            include_str!("../../../tests/golden/check_instance_param_type_mismatch.json"),
+        ),
+        (
             "examples/ready_valid_pipeline.rvl",
             include_str!("../../../tests/golden/check_ready_valid_pipeline.json"),
         ),
@@ -2913,6 +2929,19 @@ fn checker_json_covers_current_code_taxonomy() {
         (
             "examples/invalid/bad_seq_match_guarded_duplicate_memory_write.rvl",
             "RVL0807",
+        ),
+        (
+            "examples/invalid/instance_missing_connection.rvl",
+            "RVL0903",
+        ),
+        (
+            "examples/invalid/instance_direction_mismatch.rvl",
+            "RVL0906",
+        ),
+        ("examples/invalid/instance_type_mismatch.rvl", "RVL0907"),
+        (
+            "examples/invalid/instance_param_type_mismatch.rvl",
+            "RVL0909",
         ),
     ];
 

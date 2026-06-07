@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0903",
+      "hint": "Add `connect y = <parent_signal>;` inside the instance block.",
+      "message": "instance `child0` is missing connection for child port `y`",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/instance_missing_connection.rvl",
+        "line": 14,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}

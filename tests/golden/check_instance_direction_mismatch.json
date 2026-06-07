@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0906",
+      "hint": "Child output port connects to parent input port; use matching boundary direction or an internal wire.",
+      "message": "instance `child0` connection `y` has incompatible directions",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/instance_direction_mismatch.rvl",
+        "line": 14,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}

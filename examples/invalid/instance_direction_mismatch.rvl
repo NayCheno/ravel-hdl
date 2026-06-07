@@ -1,0 +1,16 @@
+module ChildDirectionMismatch {
+  input a: u8;
+  output y: u8;
+
+  drive y = a;
+}
+
+module TopDirectionMismatch {
+  input a: u8;
+  input parent_in: u8;
+
+  instance child0: ChildDirectionMismatch {
+    connect a = a;
+    connect y = parent_in;
+  }
+}

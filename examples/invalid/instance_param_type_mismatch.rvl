@@ -1,0 +1,18 @@
+module ChildParamMismatch {
+  param LIMIT: u8 = 8;
+  input value: u8;
+  output high: bit;
+
+  drive high = value > LIMIT;
+}
+
+module TopParamMismatch {
+  input value: u8;
+  output high: bit;
+
+  instance child0: ChildParamMismatch {
+    param LIMIT = 16'h0100;
+    connect value = value;
+    connect high = high;
+  }
+}

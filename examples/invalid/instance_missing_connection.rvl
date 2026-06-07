@@ -1,0 +1,17 @@
+module ChildMissingConn {
+  input a: u8;
+  output y: u8;
+
+  drive y = a;
+}
+
+module TopMissingConn {
+  input a: u8;
+  output y: u8;
+
+  drive y = a;
+
+  instance child0: ChildMissingConn {
+    connect a = a;
+  }
+}
