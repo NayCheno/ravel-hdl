@@ -393,6 +393,33 @@ class PaperArtifactTest(unittest.TestCase):
         self.assertIn("scripts/paper_figures.py", makefile)
         self.assertIn("scripts/generate_benchmark_artifacts.py", makefile)
 
+    def test_makefile_artifact_target_chains_release_and_derived_outputs(self) -> None:
+        makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+        self.assertIn("artifact: release-check", makefile)
+        for command in (
+            "uv run python scripts/generate_benchmark_artifacts.py",
+            "uv run python scripts/circt_mlir_smoke.py",
+            "uv run python scripts/paper_tables.py",
+            "uv run python scripts/paper_figures.py",
+            "uv run python scripts/build_release_artifact.py",
+        ):
+            self.assertIn(command, makefile)
+
+    def test_makefile_release_check_lists_full_evidence_profile(self) -> None:
+        makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+        required = (
+            "release-check: validate artifact-check protocol-evidence fifo-depth-evidence formal-smoke synthesis-qor-smoke",
+            "trace-localization-summary",
+            "human-review-summary",
+            "benchmark-experiment-plan",
+            "claim-check",
+            "evidence",
+            "sim-smoke",
+            "scripts/check_release_consistency.py",
+        )
+        for token in required:
+            self.assertIn(token, makefile)
+
     def test_benchmark_artifact_script_writes_jsonl_and_summary(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
             output = Path(temp_dir) / "benchmarks"
