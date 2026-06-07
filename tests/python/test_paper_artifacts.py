@@ -277,6 +277,11 @@ class PaperArtifactTest(unittest.TestCase):
             )
             self.assertEqual(proc.returncode, 0, proc.stderr)
             manifest = json.loads((output / "MANIFEST.json").read_text(encoding="utf-8"))
+        for entry in manifest["entries"]:
+            if entry["kind"] == "directory":
+                self.assertIn("file_count", entry)
+                self.assertIn("sha256", entry)
+                self.assertRegex(entry["sha256"], r"^[0-9a-f]{64}$")
 
         self.assertEqual(manifest["schema"], "ravel.release_artifact_manifest.v1")
         self.assertEqual(manifest["release"], "v0.4")

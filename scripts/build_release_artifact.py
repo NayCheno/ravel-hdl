@@ -125,6 +125,17 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+
+def sha256_dir(path: Path) -> str:
+    digest = hashlib.sha256()
+    for file_path in sorted(item for item in path.rglob("*") if item.is_file()):
+        rel = file_path.relative_to(path).as_posix().encode("utf-8")
+        digest.update(rel)
+        digest.update(b"\0")
+        digest.update(sha256_file(file_path).encode("ascii"))
+        digest.update(b"\n")
+    return digest.hexdigest()
+
 def file_count(path: Path) -> int:
     return sum(1 for item in path.rglob("*") if item.is_file())
 
@@ -149,6 +160,7 @@ def copy_dir(src: Path, dst: Path) -> dict[str, object]:
         "path": relative(dst),
         "kind": "directory",
         "file_count": file_count(dst),
+        "sha256": sha256_dir(dst),
     }
 
 
