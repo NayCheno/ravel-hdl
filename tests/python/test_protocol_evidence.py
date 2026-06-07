@@ -251,6 +251,37 @@ class ProtocolEvidenceTest(unittest.TestCase):
             self.assertEqual(payload["status"], "expected_pass_seed")
             self.assertTrue((ROOT / payload["source"]).exists())
 
+    def test_each_monitor_family_has_passing_case_and_failing_mutant(self) -> None:
+        expected_monitors = {
+            "ravel_ready_valid_hold_monitor",
+            "ravel_fifo_property_skeleton",
+            "ravel_pipeline_latency_monitor",
+            "ravel_arbiter_fairness_monitor",
+            "ravel_memory_latency_monitor",
+        }
+        monitor_cases = [
+            json.loads(path.read_text(encoding="utf-8"))
+            for path in sorted((ROOT / "tests" / "fixtures" / "protocol_monitor_cases").glob("*.json"))
+        ]
+        mutants = [
+            json.loads(path.read_text(encoding="utf-8"))
+            for path in sorted((ROOT / "tests" / "fixtures" / "protocol_mutants").glob("*.json"))
+        ]
+
+        passing_monitors = {
+            case["expected_monitor"]
+            for case in monitor_cases
+            if case["expected_result"] == "pass"
+        }
+        failing_monitors = {
+            mutant["expected_monitor"]
+            for mutant in mutants
+            if mutant["expected_result"] == "assertion_failure"
+        }
+
+        self.assertEqual(passing_monitors, expected_monitors)
+        self.assertEqual(failing_monitors, expected_monitors)
+
     def test_makefile_exposes_protocol_evidence_target(self) -> None:
         makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
         self.assertIn("protocol-evidence:", makefile)
