@@ -4172,6 +4172,17 @@ impl Checker {
 }
 
 fn is_fixed_fifo_candidate(module: &Module) -> bool {
+    let targeted_fifo = matches!(
+        module.name.as_str(),
+        "SyncFifo"
+            | "FifoBadFullCondition"
+            | "FifoBadEmptyCondition"
+            | "FifoPushMissingMemoryWrite"
+            | "FifoPopMissingRptrAdvance"
+    );
+    if !targeted_fifo {
+        return false;
+    }
     let has_stream = |name: &str, direction| {
         module
             .streams
