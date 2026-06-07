@@ -63,6 +63,7 @@ counts must match `examples/status.json`.
     "build/evidence/synthesis_qor_summary.json",
     "build/evidence/trace_localization_summary.json",
     "build/evidence/human_review_summary.json",
+    "build/evidence/benchmark_experiment_plan.json",
     "build/paper/tables/",
     "build/paper/figures/",
     "build/benchmarks/",

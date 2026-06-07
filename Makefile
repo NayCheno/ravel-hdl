@@ -1,4 +1,4 @@
-.PHONY: fmt test lint validate sv-lint docker-sv-lint docker-build docker-validate evidence docker-evidence sim-smoke docker-sim-smoke protocol-evidence fifo-depth-evidence fifo-formal-smoke arbiter-formal-smoke protocol-fsm-formal-smoke formal-smoke docker-formal-smoke synthesis-qor-smoke docker-synthesis-qor-smoke trace-localization-summary human-review-summary circt-smoke expression-support-matrix parser-v1-current-gates claim-check paper-tables paper-figures benchmark-artifacts artifact docker-artifact build artifact-check release-check docker-release-check
+.PHONY: fmt test lint validate sv-lint docker-sv-lint docker-build docker-validate evidence docker-evidence sim-smoke docker-sim-smoke protocol-evidence fifo-depth-evidence fifo-formal-smoke arbiter-formal-smoke protocol-fsm-formal-smoke formal-smoke docker-formal-smoke synthesis-qor-smoke docker-synthesis-qor-smoke trace-localization-summary human-review-summary benchmark-experiment-plan circt-smoke expression-support-matrix parser-v1-current-gates claim-check paper-tables paper-figures benchmark-artifacts artifact docker-artifact build artifact-check release-check docker-release-check
 
 DOCKER_IMAGE ?= ravel-hdl-dev:ubuntu24.04
 HOST_WORKDIR ?= $(shell pwd -W 2>/dev/null || pwd)
@@ -172,6 +172,10 @@ human-review-summary:
 	uv run python scripts/human_review_summary.py
 	uv run python -m unittest tests.python.test_human_review_summary -v
 
+benchmark-experiment-plan:
+	uv run python scripts/benchmark_experiment_plan.py
+	uv run python -m unittest tests.python.test_benchmark_experiment_plan -v
+
 circt-smoke: build
 	uv run python scripts/circt_mlir_smoke.py
 	uv run python -m unittest tests.python.test_circt_mlir_smoke -v
@@ -212,7 +216,7 @@ build:
 
 artifact-check: build parser-v1-current-gates expression-support-matrix
 	uv run python scripts/check_current_gate_artifacts.py
-release-check: validate artifact-check protocol-evidence fifo-depth-evidence formal-smoke synthesis-qor-smoke trace-localization-summary human-review-summary claim-check evidence sim-smoke
+release-check: validate artifact-check protocol-evidence fifo-depth-evidence formal-smoke synthesis-qor-smoke trace-localization-summary human-review-summary benchmark-experiment-plan claim-check evidence sim-smoke
 	uv run python scripts/check_release_consistency.py
 	uv run python -m unittest tests.python.test_release_status tests.python.test_project_status tests.python.test_example_status tests.python.test_validation_doc -v
 

@@ -1,6 +1,6 @@
 {
   "schema": "ravel.file_list.v1",
-  "count": 853,
+  "count": 855,
   "files": [
     ".codex/skills/git-commit/SKILL.md",
     ".codex/skills/git-commit/agents/openai.yaml",
@@ -313,6 +313,7 @@
     "pyproject.toml",
     "scripts/analyze_results.py",
     "scripts/arbiter_bounded_formal.py",
+    "scripts/benchmark_experiment_plan.py",
     "scripts/build_release_artifact.py",
     "scripts/check_claim_boundaries.py",
     "scripts/check_current_gate_artifacts.py",
@@ -797,6 +798,7 @@
     "tests/golden/typed_ast_two_module_counter_top.json",
     "tests/python/test_analyze_results.py",
     "tests/python/test_arbiter_bounded_formal.py",
+    "tests/python/test_benchmark_experiment_plan.py",
     "tests/python/test_benchmark_suites.py",
     "tests/python/test_ci_workflow.py",
     "tests/python/test_circt_mlir_smoke.py",

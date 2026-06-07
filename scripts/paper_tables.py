@@ -37,6 +37,7 @@ EVIDENCE_FILES = [
     "synthesis_qor_summary.json",
     "trace_localization_summary.json",
     "human_review_summary.json",
+    "benchmark_experiment_plan.json",
 ]
 
 
