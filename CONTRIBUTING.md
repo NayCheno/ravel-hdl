@@ -21,6 +21,10 @@ cargo clippy --workspace --all-targets -- -D warnings
 uv run python -m unittest discover -s tests/python
 ```
 
+The default GitHub CI runs `make validate`, Python consistency tests, and
+`make artifact-check`. Changes touching release evidence should still run the
+broader release/profile checks locally before review.
+
 ## Change Discipline
 
 - Keep changes scoped to one feature, fix, or evidence artifact.

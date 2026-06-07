@@ -14,4 +14,9 @@ jobs:
         run: curl -LsSf https://astral.sh/uv/install.sh | sh
       - name: Add uv to PATH
         run: echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-      - run: make validate
+      - name: Validate compiler gates
+        run: make validate
+      - name: Run Python consistency tests
+        run: uv run python -m unittest discover -s tests/python
+      - name: Check current-gate artifact smoke
+        run: make artifact-check
