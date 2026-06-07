@@ -213,10 +213,71 @@ def load_provider_config(config_path: Path) -> ProviderConfig:
     )
 
 
+def compact_synthesis_feedback(feedback: object) -> dict[str, object] | None:
+    if not isinstance(feedback, dict):
+        return None
+
+    metrics = feedback.get("qor_metrics")
+    if not isinstance(metrics, dict):
+        metrics = {}
+
+    warnings = metrics.get("warnings", [])
+    if not isinstance(warnings, list):
+        warnings = []
+    warnings = [warning for warning in warnings if isinstance(warning, str)][:3]
+
+    diagnostics = feedback.get("diagnostics")
+    diagnostics_excerpt = None
+    if isinstance(diagnostics, str) and diagnostics.strip():
+        diagnostics_excerpt = diagnostics.strip()[-1200:]
+
+    synth_ok = feedback.get("synth_ok")
+    if not isinstance(synth_ok, bool):
+        synth_ok = None
+
+    return {
+        "schema": "ravel.synthesis_feedback_compact.v1",
+        "target": feedback.get("target") if isinstance(feedback.get("target"), str) else None,
+        "category": feedback.get("category") if isinstance(feedback.get("category"), str) else None,
+        "synth_status": (
+            feedback.get("synth_status")
+            if isinstance(feedback.get("synth_status"), str)
+            else None
+        ),
+        "synth_ok": synth_ok,
+        "metrics": {
+            "area": metrics.get("area"),
+            "lut_count": metrics.get("lut_count"),
+            "cell_count": metrics.get("cell_count"),
+            "wire_count": metrics.get("wire_count"),
+            "wire_bits": metrics.get("wire_bits"),
+            "fmax_mhz": metrics.get("fmax_mhz"),
+            "latency_cycles": metrics.get("latency_cycles"),
+            "throughput": metrics.get("throughput"),
+        },
+        "warnings": warnings,
+        "diagnostics_excerpt": diagnostics_excerpt,
+        "repair_guidance": (
+            "Use synthesis warnings and QoR metrics as secondary feedback; "
+            "preserve functional semantics and fix compiler diagnostics first."
+        ),
+    }
+
+
 def build_repair_prompt(
-    spec: str, source: str, diagnostics_json: dict[str, object]
+    spec: str,
+    source: str,
+    diagnostics_json: dict[str, object],
+    synthesis_feedback: object = None,
 ) -> str:
     diagnostics_text = json.dumps(diagnostics_json, ensure_ascii=False, indent=2)
+    compact_feedback = compact_synthesis_feedback(synthesis_feedback)
+    synthesis_text = ""
+    if compact_feedback is not None:
+        synthesis_text = (
+            "\nSynthesis/QoR feedback JSON:\n"
+            f"{json.dumps(compact_feedback, ensure_ascii=False, indent=2)}\n"
+        )
     return (
         "Original specification:\n"
         f"{spec}\n\n"
@@ -224,6 +285,7 @@ def build_repair_prompt(
         f"{source}\n\n"
         "Diagnostics JSON:\n"
         f"{diagnostics_text}\n\n"
+        f"{synthesis_text}"
         "Return corrected RavelHDL source only."
     )
 
@@ -237,6 +299,7 @@ def repair_loop(
     max_iters: int = 3,
     model_fn: Callable[[str], str] | None = None,
     provider_config: ProviderConfig | None = None,
+    synthesis_feedback: object = None,
 ) -> RepairResult:
     """Run the repair loop.
 
@@ -265,7 +328,7 @@ def repair_loop(
             return RepairResult(task_id, True, check.phase, iteration, source, diagnostics)
         if iteration == max_iters:
             break
-        prompt = build_repair_prompt(spec, source, check.payload())
+        prompt = build_repair_prompt(spec, source, check.payload(), synthesis_feedback)
         source = model_fn(prompt)
 
     return RepairResult(task_id, False, check.phase, max_iters, source, diagnostics)
@@ -286,12 +349,14 @@ def replay_stage_fields(
     diagnostics_json: dict[str, object],
     *,
     iterations: int,
+    synthesis_feedback: dict[str, object] | None = None,
 ) -> dict[str, object]:
     diagnostics = diagnostics_json.get("diagnostics", [])
     if not isinstance(diagnostics, list):
         diagnostics = []
     phase = diagnostics_json.get("phase")
     check_ok = bool(diagnostics_json.get("ok"))
+    synth_ok = synthesis_feedback.get("synth_ok") if synthesis_feedback else None
     return {
         "status": "check_pass" if check_ok else "check_failed",
         "parse_ok": phase == "check" or check_ok,
@@ -301,7 +366,7 @@ def replay_stage_fields(
         "sim_ok": None,
         "protocol_ok": None,
         "formal_ok": None,
-        "synth_ok": None,
+        "synth_ok": synth_ok,
         "repair_rounds": iterations,
         "repair_iters": iterations,
         "token_budget": 0,
@@ -369,7 +434,10 @@ def validate_replay_fixture(payload: dict[str, object]) -> dict[str, object]:
     spec = required_string(payload, "spec")
     initial_source = required_string(payload, "initial_source")
     model_response = required_string(payload, "model_response")
-    prompt = build_repair_prompt(spec, initial_source, diagnostics_json)
+    synthesis_feedback = compact_synthesis_feedback(payload.get("synthesis_feedback"))
+    prompt = build_repair_prompt(
+        spec, initial_source, diagnostics_json, synthesis_feedback
+    )
 
     result = {
         "schema": "ravel.repair_replay.v2",
@@ -379,6 +447,8 @@ def validate_replay_fixture(payload: dict[str, object]) -> dict[str, object]:
         "diagnostic_codes": diagnostic_codes(diagnostics_json),
         "prompt": prompt,
         "model_response": model_response,
+        "synthesis_feedback": synthesis_feedback,
+        "has_synthesis_feedback": synthesis_feedback is not None,
         "has_repair_hint": any(
             isinstance(diagnostic, dict) and bool(diagnostic.get("hint"))
             for diagnostic in diagnostics_json.get("diagnostics", [])
@@ -387,7 +457,11 @@ def validate_replay_fixture(payload: dict[str, object]) -> dict[str, object]:
         "repeated_diagnostics": [],
         "new_diagnostics_introduced": [],
     }
-    result.update(replay_stage_fields(diagnostics_json, iterations=1))
+    result.update(
+        replay_stage_fields(
+            diagnostics_json, iterations=1, synthesis_feedback=synthesis_feedback
+        )
+    )
     return result
 
 
@@ -417,6 +491,9 @@ def replay_batch_summary(
         "synth_ok": sum(1 for row in rows if row.get("synth_ok") is True),
     }
     hint_count = sum(1 for row in rows if row.get("has_repair_hint") is True)
+    synthesis_feedback_count = sum(
+        1 for row in rows if row.get("has_synthesis_feedback") is True
+    )
     return {
         "schema": "ravel.repair_eval.v2",
         "mode": "replay_batch",
@@ -428,6 +505,10 @@ def replay_batch_summary(
         "repaired_success_after_n_rounds": None,
         "repair_hint_count": hint_count,
         "repair_hint_coverage": (hint_count / len(rows)) if rows else 0,
+        "synthesis_feedback_count": synthesis_feedback_count,
+        "synthesis_feedback_coverage": (
+            synthesis_feedback_count / len(rows) if rows else 0
+        ),
         "repeated_diagnostics": sorted(
             code for code, count in code_counts.items() if count > 1
         ),
@@ -454,6 +535,7 @@ def replay_batch_summary(
                 "diagnostics_count": row["diagnostics_count"],
                 "diagnostic_codes": row["diagnostic_codes"],
                 "has_repair_hint": row["has_repair_hint"],
+                "has_synthesis_feedback": row["has_synthesis_feedback"],
                 "repeated_diagnostics": row["repeated_diagnostics"],
                 "new_diagnostics_introduced": row["new_diagnostics_introduced"],
             }
@@ -580,6 +662,7 @@ def main() -> None:
                 ravelc="ravelc",
                 max_iters=args.max_iters,
                 provider_config=provider_config,
+                synthesis_feedback=task_payload.get("synthesis_feedback"),
             )
         except RuntimeError as exc:
             raise SystemExit(f"error: repair failed: {exc}") from exc

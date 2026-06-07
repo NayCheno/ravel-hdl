@@ -40,6 +40,12 @@ records study arms, experience controls, metrics, seeded bug fixtures, and
 ground-truth source locations; it is protocol metadata only and currently has
 zero completed participants.
 
+`scripts/llm_repair_loop.py` can accept optional `synthesis_feedback` payloads
+in replay and live repair tasks. The harness compresses synthesis status,
+selected QoR metrics, warnings, and a bounded diagnostic excerpt into the
+repair prompt. This is a feedback schema and prompt plumbing layer; it is not
+yet evidence that QoR improves without completed synthesis-backed experiments.
+
 ## Baselines
 
 `benchmarks/baselines.json` defines the paper-facing baseline registry and the

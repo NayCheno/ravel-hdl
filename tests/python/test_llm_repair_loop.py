@@ -50,6 +50,54 @@ class LlmRepairLoopTest(unittest.TestCase):
         self.assertNotIn("stderr", prompt.lower())
         self.assertIn("drive value = count;", payload["model_response"])
 
+    def test_replay_fixture_compresses_synthesis_feedback_into_prompt(self) -> None:
+        fixture = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        fixture["synthesis_feedback"] = {
+            "target": "examples/param_fifo_depth.rvl",
+            "category": "fifo_depth_tradeoff",
+            "synth_status": "failed",
+            "synth_ok": False,
+            "diagnostics": "warning: inferred wide mux\nerror: hierarchy check failed",
+            "qor_metrics": {
+                "area": None,
+                "lut_count": None,
+                "cell_count": 42,
+                "wire_count": 17,
+                "wire_bits": 128,
+                "fmax_mhz": None,
+                "latency_cycles": 1,
+                "throughput": "1 item/cycle when ready",
+                "warnings": ["timing estimate unavailable", "cell count is from Yosys"],
+            },
+        }
+        with tempfile.TemporaryDirectory() as temp_dir:
+            fixture_path = Path(temp_dir) / "repair_with_synth.json"
+            fixture_path.write_text(json.dumps(fixture), encoding="utf-8")
+
+            proc = subprocess.run(
+                [sys.executable, str(SCRIPT), "--replay", str(fixture_path)],
+                cwd=ROOT,
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=False,
+            )
+
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        payload = json.loads(proc.stdout)
+        prompt = payload["prompt"]
+        feedback = payload["synthesis_feedback"]
+
+        self.assertEqual(payload["synth_ok"], False)
+        self.assertEqual(payload["has_synthesis_feedback"], True)
+        self.assertEqual(feedback["schema"], "ravel.synthesis_feedback_compact.v1")
+        self.assertEqual(feedback["target"], "examples/param_fifo_depth.rvl")
+        self.assertEqual(feedback["metrics"]["cell_count"], 42)
+        self.assertIn("Synthesis/QoR feedback JSON:", prompt)
+        self.assertIn('"synth_status": "failed"', prompt)
+        self.assertIn("fix compiler diagnostics first", prompt)
+        self.assertIn("hierarchy check failed", feedback["diagnostics_excerpt"])
+
     def test_provider_config_prints_redacted_metadata(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
             config = Path(temp_dir) / "llm_provider.toml"
@@ -190,6 +238,8 @@ class LlmRepairLoopTest(unittest.TestCase):
         self.assertEqual(payload["diagnostic_code_counts"]["RVL0806"], 1)
         self.assertEqual(payload["repair_hint_count"], 2)
         self.assertEqual(payload["repair_hint_coverage"], 1.0)
+        self.assertEqual(payload["synthesis_feedback_count"], 0)
+        self.assertEqual(payload["synthesis_feedback_coverage"], 0)
         self.assertEqual(payload["repeated_diagnostics"], [])
         self.assertEqual(payload["new_diagnostics_introduced"], [])
 
@@ -213,8 +263,47 @@ class LlmRepairLoopTest(unittest.TestCase):
             self.assertEqual(row["wall_time_ms"], 0)
             self.assertEqual(row["seed"], 0)
             self.assertEqual(row["has_repair_hint"], True)
+            self.assertEqual(row["has_synthesis_feedback"], False)
             self.assertEqual(row["repeated_diagnostics"], [])
             self.assertEqual(row["new_diagnostics_introduced"], [])
+
+    def test_replay_batch_counts_synthesis_feedback(self) -> None:
+        fixture = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        fixture["synthesis_feedback"] = {
+            "target": "examples/ready_valid_pipeline.rvl",
+            "category": "pipeline_latency",
+            "synth_status": "passed",
+            "synth_ok": True,
+            "qor_metrics": {
+                "cell_count": 8,
+                "wire_count": 6,
+                "wire_bits": 32,
+                "latency_cycles": 1,
+                "warnings": [],
+            },
+        }
+        with tempfile.TemporaryDirectory() as temp_dir:
+            fixture_path = Path(temp_dir) / "repair.json"
+            fixture_path.write_text(json.dumps(fixture), encoding="utf-8")
+
+            proc = subprocess.run(
+                [sys.executable, str(SCRIPT), "--replay", str(Path(temp_dir))],
+                cwd=ROOT,
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=False,
+            )
+
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        payload = json.loads(proc.stdout)
+
+        self.assertEqual(payload["mode"], "replay_batch")
+        self.assertEqual(payload["synthesis_feedback_count"], 1)
+        self.assertEqual(payload["synthesis_feedback_coverage"], 1.0)
+        self.assertEqual(payload["stage_counts"]["synth_ok"], 1)
+        self.assertEqual(payload["fixtures"][0]["has_synthesis_feedback"], True)
+        self.assertEqual(payload["fixtures"][0]["synth_ok"], True)
 
 
 if __name__ == "__main__":

@@ -264,6 +264,16 @@ class DocCodeConsistencyTest(unittest.TestCase):
         self.assertIn("def call_model", repair_src)
         self.assertIn("chat/completions", repair_src)
 
+    def test_synthesis_feedback_prompt_plumbing_is_documented_and_implemented(self) -> None:
+        status = status_doc()
+        benchmark_plan = (ROOT / "benchmarks" / "benchmark_plan.md").read_text(encoding="utf-8")
+        repair_src = (ROOT / "scripts" / "llm_repair_loop.py").read_text(encoding="utf-8")
+
+        self.assertIn("synthesis_feedback", status)
+        self.assertIn("QoR metrics", benchmark_plan)
+        self.assertIn("def compact_synthesis_feedback", repair_src)
+        self.assertIn("Synthesis/QoR feedback JSON", repair_src)
+
     def test_docker_sv_lint_tools_status_is_consistent(self) -> None:
         """P0-1: docs/project_status_zh.md must not claim Docker lacks Icarus/Verilator."""
         doc = status_doc()

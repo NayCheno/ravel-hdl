@@ -110,7 +110,7 @@ Phase 3：SystemVerilog emitter hardening。
 - `benchmarks/human_review_study.json` 定义 G5 human-review pilot protocol，包含 SystemVerilog、RavelHDL、structured IR 三个 review arms、experience controls、metrics、seeded bug fixtures 和 ground-truth Ravel source locations；pilot target 是 8-12 participants，`completed_participants=0`，它不是已经完成的人类评审实验结果。
 - counter-class subset 和 `comb_002` limited expression slice 可作为当前 compiler validation gate。
 - 其他任务用于定义研究目标、baseline prompt 和后续 issue，不用于 Phase 0 pass/fail。
-- Python scripts 支持 suite selection（`--suite benchmark_v1`）、ablation 条件记录、baseline 条件记录与开源 prompt 加载、占位结果输出、no-model local compiler checks、benchmark JSONL replay（`--mode replay --replay-input <jsonl>`）、deterministic diagnostics repair fixture replay（`llm_repair_loop.py --replay`）、live LLM repair（`--repair`，基于 stdlib OpenAI-compatible chat completions client），和已有 JSONL 分析（pass@k、stage counts、failure taxonomy）；不调用 EDA 工具。`benchmark_v1`、ablation registry、baseline registry、trace-localization registry 与 human-review protocol registry 是 task/condition/prompt/ground-truth/study-protocol registry 和 no-model/replay/live entrypoint，不等价于已经完成的多模型或人类参与者统计实验。Python harness 已由 `pyproject.toml` / `uv.lock` 锁定，当前无第三方依赖。
+- Python scripts 支持 suite selection（`--suite benchmark_v1`）、ablation 条件记录、baseline 条件记录与开源 prompt 加载、占位结果输出、no-model local compiler checks、benchmark JSONL replay（`--mode replay --replay-input <jsonl>`）、deterministic diagnostics repair fixture replay（`llm_repair_loop.py --replay`）、live LLM repair（`--repair`，基于 stdlib OpenAI-compatible chat completions client）、可选 `synthesis_feedback` 压缩进入 repair prompt，和已有 JSONL 分析（pass@k、stage counts、failure taxonomy）；benchmark harness 不调用 EDA 工具，EDA 工具只由独立 evidence/smoke 脚本调用。`benchmark_v1`、ablation registry、baseline registry、trace-localization registry 与 human-review protocol registry 是 task/condition/prompt/ground-truth/study-protocol registry 和 no-model/replay/live entrypoint，不等价于已经完成的多模型或人类参与者统计实验；synthesis/QoR feedback plumbing 不等价于已完成 QoR 改善结论。Python harness 已由 `pyproject.toml` / `uv.lock` 锁定，当前无第三方依赖。
 
 ## Docker Ubuntu 24.04 开发方式
 
@@ -158,7 +158,7 @@ make validate
 LLM provider 配置目前只是后续真实模型集成的占位 schema。真实配置文件
 `config/llm_provider.toml` 被 gitignore / dockerignore，示例文件是
 `config/llm_provider.example.toml`，字段为 `base_url`、`model`、`api_key`。
-当前 harness 支持 `--replay` deterministic replay 和 `--repair` live LLM repair；`--config` 可解析并脱敏打印 provider config。
+当前 harness 支持 `--replay` deterministic replay 和 `--repair` live LLM repair；`--config` 可解析并脱敏打印 provider config。repair task / replay fixture 可以携带可选 `synthesis_feedback`，脚本会压缩 synthesis status、QoR metrics、warnings 和有限 diagnostics excerpt，再加入 repair prompt。
 
 这些工具可以作为后续可选工具链加入，但不能成为 Phase 0 validation gate。
 
