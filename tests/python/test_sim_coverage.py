@@ -38,6 +38,17 @@ class SimCoverageTest(unittest.TestCase):
         missing = [gate for gate in sorted(required) if not (SIM_DIR / f"{gate}_tb.sv").is_file()]
         self.assertEqual(missing, [])
 
+    def test_arbiter_current_gate_representatives_have_sim_testbenches(self) -> None:
+        required = {
+            "fsm_priority_arbiter_2",
+            "fsm_priority_arbiter_4",
+            "fsm_priority_arbiter_8",
+            "fsm_round_robin_arbiter_2",
+        }
+
+        missing = [gate for gate in sorted(required) if not (SIM_DIR / f"{gate}_tb.sv").is_file()]
+        self.assertEqual(missing, [])
+
     def test_memory_current_gate_representatives_have_sim_testbenches(self) -> None:
         required = {
             "single_port_mem",
