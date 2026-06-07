@@ -391,6 +391,34 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_duplicate_sync_memory_operation.json"),
         ),
         (
+            "examples/invalid/fifo_read_target_not_reg.rvl",
+            include_str!("../../../tests/golden/check_fifo_read_target_not_reg.json"),
+        ),
+        (
+            "examples/invalid/fifo_bad_sync_mem_depth.rvl",
+            include_str!("../../../tests/golden/check_fifo_bad_sync_mem_depth.json"),
+        ),
+        (
+            "examples/invalid/fifo_bad_sync_mem_ports.rvl",
+            include_str!("../../../tests/golden/check_fifo_bad_sync_mem_ports.json"),
+        ),
+        (
+            "examples/invalid/fifo_bad_full_condition.rvl",
+            include_str!("../../../tests/golden/check_fifo_bad_full_condition.json"),
+        ),
+        (
+            "examples/invalid/fifo_bad_empty_condition.rvl",
+            include_str!("../../../tests/golden/check_fifo_bad_empty_condition.json"),
+        ),
+        (
+            "examples/invalid/fifo_push_missing_memory_write.rvl",
+            include_str!("../../../tests/golden/check_fifo_push_missing_memory_write.json"),
+        ),
+        (
+            "examples/invalid/fifo_pop_missing_rptr_advance.rvl",
+            include_str!("../../../tests/golden/check_fifo_pop_missing_rptr_advance.json"),
+        ),
+        (
             "examples/invalid/duplicate_enum_decl.rvl",
             include_str!("../../../tests/golden/check_duplicate_enum_decl.json"),
         ),
@@ -2929,6 +2957,16 @@ fn checker_json_covers_current_code_taxonomy() {
         (
             "examples/invalid/duplicate_sync_memory_operation.rvl",
             "RVL0807",
+        ),
+        ("examples/invalid/fifo_bad_full_condition.rvl", "RVL0810"),
+        ("examples/invalid/fifo_bad_empty_condition.rvl", "RVL0810"),
+        (
+            "examples/invalid/fifo_push_missing_memory_write.rvl",
+            "RVL0810",
+        ),
+        (
+            "examples/invalid/fifo_pop_missing_rptr_advance.rvl",
+            "RVL0810",
         ),
         (
             "examples/invalid/bad_seq_match_guarded_duplicate_memory_write.rvl",

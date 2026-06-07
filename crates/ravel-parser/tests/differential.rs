@@ -443,6 +443,73 @@ fn parser_v1_expression_parser_matches_current_gate_legacy_exprs() {
 }
 
 #[test]
+fn parser_covers_v0_4_protocol_memory_gate_surfaces() {
+    let sync_fifo_source = std::fs::read_to_string(workspace_path("examples/sync_fifo.rvl"))
+        .expect("sync_fifo should be readable");
+    let sync_fifo =
+        parse_module(&sync_fifo_source, "examples/sync_fifo.rvl").expect("sync_fifo should parse");
+
+    assert_eq!(sync_fifo.streams.len(), 2);
+    assert!(
+        sync_fifo
+            .params
+            .iter()
+            .any(|param| param.name == "DEPTH" && param.value == "BASE_DEPTH"),
+        "sync_fifo DEPTH param should stay parser-visible"
+    );
+    let data_mem = sync_fifo
+        .memories
+        .iter()
+        .find(|memory| memory.name == "data")
+        .expect("sync_fifo data memory should parse");
+    assert_eq!(data_mem.depth, 4);
+    assert_eq!(data_mem.depth_param_ref.as_deref(), Some("DEPTH"));
+    assert_eq!(data_mem.ports, 2);
+    let seq = sync_fifo.seqs.first().expect("sync_fifo seq should parse");
+    assert!(
+        seq.whens.iter().any(|when| when.condition == "in.fire"
+            && when.memory_writes.iter().any(|write| {
+                write.memory == "data"
+                    && write.addr == "wptr"
+                    && write.data == "in.data"
+                    && write.addr_expr.is_some()
+                    && write.data_expr.is_some()
+            })),
+        "sync_fifo push branch should parse .fire and memory write sugar"
+    );
+    assert!(
+        seq.memory_reads.iter().any(|read| read.memory == "data"
+            && read.addr == "rptr"
+            && read.target_reg == "read_data_reg"
+            && read.addr_expr.is_some()),
+        "sync_fifo read statement should parse with an address expression"
+    );
+
+    let pipeline_source =
+        std::fs::read_to_string(workspace_path("examples/ready_valid_pipeline.rvl"))
+            .expect("ready_valid_pipeline should be readable");
+    let pipeline = parse_module(&pipeline_source, "examples/ready_valid_pipeline.rvl")
+        .expect("ready_valid_pipeline should parse");
+    assert_eq!(pipeline.streams.len(), 2);
+    let pipeline_seq = pipeline.seqs.first().expect("pipeline seq should parse");
+    assert!(
+        pipeline_seq
+            .assigns
+            .iter()
+            .any(|assign| assign.lhs == "valid_reg"
+                && assign.rhs.contains('?')
+                && assign.rhs_expr.is_some()),
+        "pipeline valid register nested ternary should stay parsed"
+    );
+    assert!(
+        pipeline.drives.iter().any(|drive| drive.lhs == "in.ready"
+            && drive.rhs.contains("out.ready")
+            && drive.rhs_expr.is_some()),
+        "pipeline ready expression should stay parser-visible"
+    );
+}
+
+#[test]
 fn parser_phase_diagnostics_are_stable_for_reserved_syntax() {
     let cases = [
         ("examples/invalid/unsupported_enum_decl.rvl", "RVL0008"),
@@ -450,6 +517,7 @@ fn parser_phase_diagnostics_are_stable_for_reserved_syntax() {
             "examples/invalid/unsupported_memory_method_statement.rvl",
             "RVL0010",
         ),
+        ("examples/invalid/unsupported_pipeline_block.rvl", "RVL0005"),
         ("examples/invalid/unsupported_seq_when_else.rvl", "RVL0006"),
         ("examples/invalid/unterminated_module.rvl", "RVL0004"),
     ];

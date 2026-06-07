@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0801",
+      "hint": "Use `sync_mem<T, depth=N, read_latency=1, ports=1>` with N > 0.",
+      "message": "memory `data` depth must be greater than zero",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/fifo_bad_sync_mem_depth.rvl",
+        "line": 9,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}

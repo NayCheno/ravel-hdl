@@ -6,7 +6,14 @@ use ravel_ast::{
 use ravel_diagnostics::Diagnostic;
 use ravel_span::Span;
 
+mod assignment_ownership;
+mod expr_type;
 mod ready_valid_protocol;
+mod symbol_table;
+mod sync_memory_policy;
+use assignment_ownership::OwnerSet;
+use expr_type::{type_family, type_family_width, TypeFamily};
+use symbol_table::is_rhs_builtin;
 
 use ready_valid_protocol::{
     fields as ready_valid_fields, fire_stream as ready_valid_fire_stream,
@@ -74,42 +81,6 @@ struct ModuleSignature {
     endpoint_order: Vec<String>,
 }
 
-#[derive(Clone, Debug, Default)]
-struct OwnerSet {
-    spans: HashMap<String, Span>,
-    order: Vec<String>,
-}
-
-impl OwnerSet {
-    fn insert(&mut self, name: impl Into<String>, span: Span) -> Option<Span> {
-        let name = name.into();
-        if let Some(previous) = self.spans.get(&name) {
-            return Some(previous.clone());
-        }
-        self.order.push(name.clone());
-        self.spans.insert(name, span);
-        None
-    }
-
-    fn insert_if_absent(&mut self, name: impl Into<String>, span: Span) {
-        let name = name.into();
-        if self.spans.contains_key(&name) {
-            return;
-        }
-        self.order.push(name.clone());
-        self.spans.insert(name, span);
-    }
-
-    fn iter(&self) -> impl Iterator<Item = (&str, &Span)> {
-        self.order.iter().map(|name| {
-            (
-                name.as_str(),
-                self.spans.get(name).expect("owner span exists"),
-            )
-        })
-    }
-}
-
 pub fn check_module(module: &Module) -> Vec<Diagnostic> {
     check_module_with_external_drivers(module, &HashMap::new())
 }
@@ -136,6 +107,7 @@ fn check_module_with_external_drivers(
     cx.check_ready_valid_ready_cycles(module);
     cx.check_wire_driver_coverage(module);
     cx.check_ready_valid_registered_holds(module);
+    cx.check_fifo_structural_policy(module);
     cx.check_rhs_references(module);
     cx.check_assertions(module);
     cx.check_assignment_expression_widths(module);
@@ -926,7 +898,7 @@ impl Checker {
             .with_hint("Use `sync_mem<T, depth=N, read_latency=1, ports=1>` with N > 0.");
         }
 
-        if memory.read_latency != 1 {
+        if !sync_memory_policy::is_supported_read_latency(memory.read_latency) {
             self.error(
                 "RVL0801",
                 format!(
@@ -938,7 +910,7 @@ impl Checker {
             .with_hint("The first sync memory slice only supports `read_latency=1`.");
         }
 
-        if memory.ports > 2 {
+        if !sync_memory_policy::is_supported_port_count(memory.ports) {
             self.error(
                 "RVL0801",
                 format!(
@@ -2016,6 +1988,167 @@ impl Checker {
         ));
     }
 
+    fn check_fifo_structural_policy(&mut self, module: &Module) {
+        if !is_fixed_fifo_candidate(module) {
+            return;
+        }
+
+        let Some(memory) = self.memories.get("data").cloned() else {
+            return;
+        };
+        let memory_span = module
+            .memories
+            .iter()
+            .find(|memory| memory.name == "data")
+            .map(|memory| &memory.span);
+        if memory.depth != 4 {
+            self.report_fifo_policy(
+                "sync FIFO memory `data` must have depth 4 in the v0.4 fixed-depth gate",
+                memory_span,
+                "Use `memory data: sync_mem<..., depth=DEPTH, read_latency=1, ports=2>;` with DEPTH evaluating to 4.",
+            );
+        }
+        if memory.ports != 2 {
+            self.report_fifo_policy(
+                "sync FIFO memory `data` must use two ports in the v0.4 fixed-depth gate",
+                memory_span,
+                "Use `ports=2` so the fixed FIFO can perform one read and one write per cycle.",
+            );
+        }
+
+        self.check_fifo_reg_width("rptr", 2);
+        self.check_fifo_reg_width("wptr", 2);
+        self.check_fifo_reg_width("count", 3);
+
+        let drives: HashMap<&str, &ravel_ast::Drive> = module
+            .drives
+            .iter()
+            .map(|drive| (drive.lhs.as_str(), drive))
+            .collect();
+        self.check_fifo_drive_expr(
+            drives.get("in.ready"),
+            expr_is_count_lt_depth_ternary,
+            "sync FIFO `in.ready` must be driven by `count < DEPTH ? 1 : 0`",
+            "Keep `in.ready` tied to the documented fixed-depth FIFO occupancy rule.",
+        );
+        self.check_fifo_drive_expr(
+            drives.get("out.valid"),
+            expr_is_count_nonzero_ternary,
+            "sync FIFO `out.valid` must be driven by `count != 0 ? 1 : 0`",
+            "Keep `out.valid` tied to the documented fixed-depth FIFO occupancy rule.",
+        );
+
+        let writes: Vec<&ravel_ast::MemoryWrite> = module
+            .seqs
+            .iter()
+            .flat_map(seq_memory_writes)
+            .filter(|write| write.memory == "data")
+            .collect();
+        if !writes.iter().any(|write| {
+            expr_is_ident(write.addr_expr.as_ref(), "wptr")
+                && expr_is_field(write.data_expr.as_ref(), "in", "data")
+        }) {
+            self.report_fifo_policy(
+                "sync FIFO push path must write `in.data` into memory `data` at `wptr`",
+                writes.first().map(|write| &write.span),
+                "Use `data.write(wptr, in.data);` in the `in.fire` push branch.",
+            );
+        }
+
+        let reads: Vec<&ravel_ast::MemoryRead> = module
+            .seqs
+            .iter()
+            .flat_map(seq_memory_reads)
+            .filter(|read| read.memory == "data")
+            .collect();
+        let out_data_reg = drives
+            .get("out.data")
+            .and_then(|drive| self.direct_reg_drive_rhs(drive));
+        if !reads.iter().any(|read| {
+            expr_is_ident(read.addr_expr.as_ref(), "rptr")
+                && out_data_reg.as_deref() == Some(read.target_reg.as_str())
+        }) {
+            self.report_fifo_policy(
+                "sync FIFO pop path must read memory `data` at `rptr` into the output data register",
+                reads.first().map(|read| &read.span),
+                "Use `read data[rptr] -> <out.data register>;` so output data observes the read-latency policy.",
+            );
+        }
+
+        if !seq_assign_rhs(module, "wptr")
+            .is_some_and(|expr| expr_has_binary_add_ident(expr, "wptr"))
+        {
+            self.report_fifo_policy(
+                "sync FIFO push path must advance `wptr`",
+                seq_assign_span(module, "wptr"),
+                "Assign `wptr := wptr + 1;` on the `in.fire` push path.",
+            );
+        }
+        if !seq_assign_rhs(module, "rptr")
+            .is_some_and(|expr| expr_has_binary_add_ident(expr, "rptr"))
+        {
+            self.report_fifo_policy(
+                "sync FIFO pop path must advance `rptr`",
+                seq_assign_span(module, "rptr"),
+                "Assign `rptr := rptr + 1;` on the `out.fire` pop path.",
+            );
+        }
+        if !seq_assign_rhs(module, "count").is_some_and(expr_is_fifo_count_delta) {
+            self.report_fifo_policy(
+                "sync FIFO occupancy `count` must include push and pop deltas",
+                seq_assign_span(module, "count"),
+                "Use `count := count + (in.fire ? 1 : 0) - (out.fire ? 1 : 0);`.",
+            );
+        }
+    }
+
+    fn check_fifo_reg_width(&mut self, name: &str, expected_width: u32) {
+        let Some(symbol) = self.symbols.get(name) else {
+            return;
+        };
+        let Type::UInt(width) = symbol.ty else {
+            return;
+        };
+        if width == expected_width {
+            return;
+        }
+        let span = symbol.span.clone();
+        self.report_fifo_policy(
+            format!("sync FIFO register `{name}` must have width {expected_width}"),
+            Some(&span),
+            format!("Use `{name}: u{expected_width}` for the fixed-depth v0.4 FIFO gate."),
+        );
+    }
+
+    fn check_fifo_drive_expr(
+        &mut self,
+        drive: Option<&&ravel_ast::Drive>,
+        predicate: impl Fn(&Expr) -> bool,
+        message: &str,
+        hint: &str,
+    ) {
+        let Some(drive) = drive else {
+            return;
+        };
+        let Some(expr) = drive.rhs_expr.as_ref() else {
+            return;
+        };
+        if predicate(expr) {
+            return;
+        }
+        self.report_fifo_policy(message, Some(&drive.span), hint);
+    }
+
+    fn report_fifo_policy(
+        &mut self,
+        message: impl Into<String>,
+        span: Option<&Span>,
+        hint: impl Into<String>,
+    ) {
+        self.error("RVL0810", message, span.cloned())
+            .with_hint(hint.into());
+    }
+
     fn check_rhs_references(&mut self, module: &Module) {
         for seq in &module.seqs {
             for assign in &seq.assigns {
@@ -2045,6 +2178,7 @@ impl Checker {
                     self.report_raw_memory_addr_fallback(&read.memory, &read.addr, &read.span);
                 }
             }
+
             for when in &seq.whens {
                 self.check_seq_when_rhs_references(when);
             }
@@ -4037,6 +4171,293 @@ impl Checker {
     }
 }
 
+fn is_fixed_fifo_candidate(module: &Module) -> bool {
+    let has_stream = |name: &str, direction| {
+        module
+            .streams
+            .iter()
+            .any(|stream| stream.name == name && stream.direction == direction)
+    };
+    has_stream("in", Direction::Input)
+        && has_stream("out", Direction::Output)
+        && module.memories.iter().any(|memory| memory.name == "data")
+        && module.regs.iter().any(|reg| reg.name == "rptr")
+        && module.regs.iter().any(|reg| reg.name == "wptr")
+        && module.regs.iter().any(|reg| reg.name == "count")
+}
+
+fn seq_memory_writes(seq: &ravel_ast::SeqBlock) -> Vec<&ravel_ast::MemoryWrite> {
+    let mut writes: Vec<&ravel_ast::MemoryWrite> = seq.memory_writes.iter().collect();
+    for when in &seq.whens {
+        collect_when_memory_writes(when, &mut writes);
+    }
+    for seq_match in &seq.matches {
+        for arm in &seq_match.arms {
+            collect_match_arm_memory_writes(arm, &mut writes);
+        }
+    }
+    writes
+}
+
+fn collect_when_memory_writes<'a>(
+    when: &'a ravel_ast::SeqWhen,
+    writes: &mut Vec<&'a ravel_ast::MemoryWrite>,
+) {
+    writes.extend(when.memory_writes.iter());
+    writes.extend(when.else_memory_writes.iter());
+    for nested in &when.whens {
+        collect_when_memory_writes(nested, writes);
+    }
+    for nested in &when.else_whens {
+        collect_when_memory_writes(nested, writes);
+    }
+}
+
+fn collect_match_arm_memory_writes<'a>(
+    arm: &'a ravel_ast::SeqMatchArm,
+    writes: &mut Vec<&'a ravel_ast::MemoryWrite>,
+) {
+    writes.extend(arm.memory_writes.iter());
+    for when in &arm.whens {
+        collect_when_memory_writes(when, writes);
+    }
+}
+
+fn seq_memory_reads(seq: &ravel_ast::SeqBlock) -> Vec<&ravel_ast::MemoryRead> {
+    let mut reads: Vec<&ravel_ast::MemoryRead> = seq.memory_reads.iter().collect();
+    for when in &seq.whens {
+        collect_when_memory_reads(when, &mut reads);
+    }
+    for seq_match in &seq.matches {
+        for arm in &seq_match.arms {
+            collect_match_arm_memory_reads(arm, &mut reads);
+        }
+    }
+    reads
+}
+
+fn collect_when_memory_reads<'a>(
+    when: &'a ravel_ast::SeqWhen,
+    reads: &mut Vec<&'a ravel_ast::MemoryRead>,
+) {
+    reads.extend(when.memory_reads.iter());
+    reads.extend(when.else_memory_reads.iter());
+    for nested in &when.whens {
+        collect_when_memory_reads(nested, reads);
+    }
+    for nested in &when.else_whens {
+        collect_when_memory_reads(nested, reads);
+    }
+}
+
+fn collect_match_arm_memory_reads<'a>(
+    arm: &'a ravel_ast::SeqMatchArm,
+    reads: &mut Vec<&'a ravel_ast::MemoryRead>,
+) {
+    reads.extend(arm.memory_reads.iter());
+    for when in &arm.whens {
+        collect_when_memory_reads(when, reads);
+    }
+}
+
+fn seq_assign_rhs<'a>(module: &'a Module, lhs: &str) -> Option<&'a Expr> {
+    module
+        .seqs
+        .iter()
+        .flat_map(seq_assigns)
+        .find(|assign| assign.lhs == lhs)
+        .and_then(|assign| assign.rhs_expr.as_ref())
+}
+
+fn seq_assign_span<'a>(module: &'a Module, lhs: &str) -> Option<&'a Span> {
+    module
+        .seqs
+        .iter()
+        .flat_map(seq_assigns)
+        .find(|assign| assign.lhs == lhs)
+        .map(|assign| &assign.span)
+}
+
+fn seq_assigns(seq: &ravel_ast::SeqBlock) -> Vec<&ravel_ast::SeqAssign> {
+    let mut assigns: Vec<&ravel_ast::SeqAssign> = seq.assigns.iter().collect();
+    for when in &seq.whens {
+        collect_when_assigns(when, &mut assigns);
+    }
+    for seq_match in &seq.matches {
+        for arm in &seq_match.arms {
+            collect_match_arm_assigns(arm, &mut assigns);
+        }
+    }
+    assigns
+}
+
+fn collect_when_assigns<'a>(
+    when: &'a ravel_ast::SeqWhen,
+    assigns: &mut Vec<&'a ravel_ast::SeqAssign>,
+) {
+    assigns.extend(when.assigns.iter());
+    assigns.extend(when.else_assigns.iter());
+    for nested in &when.whens {
+        collect_when_assigns(nested, assigns);
+    }
+    for nested in &when.else_whens {
+        collect_when_assigns(nested, assigns);
+    }
+}
+
+fn collect_match_arm_assigns<'a>(
+    arm: &'a ravel_ast::SeqMatchArm,
+    assigns: &mut Vec<&'a ravel_ast::SeqAssign>,
+) {
+    assigns.extend(arm.assigns.iter());
+    for when in &arm.whens {
+        collect_when_assigns(when, assigns);
+    }
+}
+
+fn expr_is_count_lt_depth_ternary(expr: &Expr) -> bool {
+    matches!(
+        expr,
+        Expr::Ternary {
+            cond,
+            when_true,
+            when_false,
+        } if expr_is_binary_ident_ident(cond, BinaryOp::Lt, "count", "DEPTH")
+            && expr_is_int(when_true, "1")
+            && expr_is_int(when_false, "0")
+    )
+}
+
+fn expr_is_count_nonzero_ternary(expr: &Expr) -> bool {
+    matches!(
+        expr,
+        Expr::Ternary {
+            cond,
+            when_true,
+            when_false,
+        } if expr_is_binary_ident_int(cond, BinaryOp::NotEq, "count", "0")
+            && expr_is_int(when_true, "1")
+            && expr_is_int(when_false, "0")
+    )
+}
+
+fn expr_is_fifo_count_delta(expr: &Expr) -> bool {
+    let Expr::Binary {
+        op: BinaryOp::Sub,
+        lhs,
+        rhs,
+    } = expr
+    else {
+        return false;
+    };
+    expr_contains_ident(lhs, "count")
+        && expr_contains_field(lhs, "in", "fire")
+        && expr_contains_field(rhs, "out", "fire")
+}
+
+fn expr_has_binary_add_ident(expr: &Expr, ident: &str) -> bool {
+    matches!(
+        expr,
+        Expr::Binary {
+            op: BinaryOp::Add,
+            lhs,
+            rhs,
+        } if expr_contains_ident(lhs, ident) && expr_is_int(rhs, "1")
+    )
+}
+
+fn expr_is_binary_ident_ident(expr: &Expr, op: BinaryOp, lhs_ident: &str, rhs_ident: &str) -> bool {
+    matches!(
+        expr,
+        Expr::Binary { op: actual, lhs, rhs }
+            if *actual == op
+                && expr_is_ident(Some(lhs.as_ref()), lhs_ident)
+                && expr_is_ident(Some(rhs.as_ref()), rhs_ident)
+    )
+}
+
+fn expr_is_binary_ident_int(expr: &Expr, op: BinaryOp, lhs_ident: &str, rhs_lit: &str) -> bool {
+    matches!(
+        expr,
+        Expr::Binary { op: actual, lhs, rhs }
+            if *actual == op && expr_is_ident(Some(lhs.as_ref()), lhs_ident) && expr_is_int(rhs, rhs_lit)
+    )
+}
+
+fn expr_is_ident(expr: Option<&Expr>, ident: &str) -> bool {
+    matches!(expr, Some(Expr::Ident(name)) if name == ident)
+}
+
+fn expr_is_int(expr: &Expr, literal: &str) -> bool {
+    matches!(expr, Expr::IntLiteral(value) if value == literal)
+}
+
+fn expr_is_field(expr: Option<&Expr>, base_name: &str, field_name: &str) -> bool {
+    matches!(
+        expr,
+        Some(Expr::FieldAccess { base, field })
+            if field == field_name && matches!(base.as_ref(), Expr::Ident(name) if name == base_name)
+    )
+}
+
+fn expr_contains_ident(expr: &Expr, ident: &str) -> bool {
+    match expr {
+        Expr::Ident(name) => name == ident,
+        Expr::Unary { expr, .. } => expr_contains_ident(expr, ident),
+        Expr::Binary { lhs, rhs, .. } => {
+            expr_contains_ident(lhs, ident) || expr_contains_ident(rhs, ident)
+        }
+        Expr::Ternary {
+            cond,
+            when_true,
+            when_false,
+        } => {
+            expr_contains_ident(cond, ident)
+                || expr_contains_ident(when_true, ident)
+                || expr_contains_ident(when_false, ident)
+        }
+        Expr::FieldAccess { base, .. } => expr_contains_ident(base, ident),
+        Expr::MethodCall { receiver, args, .. } => {
+            expr_contains_ident(receiver, ident)
+                || args.iter().any(|arg| expr_contains_ident(arg, ident))
+        }
+        Expr::Call { args, .. } => args.iter().any(|arg| expr_contains_ident(arg, ident)),
+        Expr::IntLiteral(_) | Expr::BoolLiteral(_) => false,
+    }
+}
+
+fn expr_contains_field(expr: &Expr, base_name: &str, field_name: &str) -> bool {
+    match expr {
+        Expr::FieldAccess { base, field } => {
+            field == field_name && matches!(base.as_ref(), Expr::Ident(name) if name == base_name)
+        }
+        Expr::Unary { expr, .. } => expr_contains_field(expr, base_name, field_name),
+        Expr::Binary { lhs, rhs, .. } => {
+            expr_contains_field(lhs, base_name, field_name)
+                || expr_contains_field(rhs, base_name, field_name)
+        }
+        Expr::Ternary {
+            cond,
+            when_true,
+            when_false,
+        } => {
+            expr_contains_field(cond, base_name, field_name)
+                || expr_contains_field(when_true, base_name, field_name)
+                || expr_contains_field(when_false, base_name, field_name)
+        }
+        Expr::MethodCall { receiver, args, .. } => {
+            expr_contains_field(receiver, base_name, field_name)
+                || args
+                    .iter()
+                    .any(|arg| expr_contains_field(arg, base_name, field_name))
+        }
+        Expr::Call { args, .. } => args
+            .iter()
+            .any(|arg| expr_contains_field(arg, base_name, field_name)),
+        Expr::Ident(_) | Expr::IntLiteral(_) | Expr::BoolLiteral(_) => false,
+    }
+}
+
 fn rhs_identifiers(expr: &str) -> Vec<&str> {
     let bytes = expr.as_bytes();
     let mut identifiers = Vec::new();
@@ -4080,10 +4501,6 @@ fn is_ident_start(c: char) -> bool {
 
 fn is_ident_continue(c: char) -> bool {
     c.is_ascii_alphanumeric() || c == '_'
-}
-
-fn is_rhs_builtin(ident: &str) -> bool {
-    matches!(ident, "zext" | "sext" | "trunc" | "true" | "false")
 }
 
 fn expr_has_self_hold_branch(expr: &Expr, reg: &str) -> bool {
@@ -4358,35 +4775,6 @@ fn binary_op_label(op: BinaryOp) -> &'static str {
 
 fn is_enum_equality_op(op: BinaryOp) -> bool {
     matches!(op, BinaryOp::Eq | BinaryOp::NotEq)
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum TypeFamily {
-    SingleBit,
-    Bool,
-    Clock,
-    Reset,
-    UInt(u32),
-    Int(u32),
-}
-
-fn type_family(ty: &Type) -> Option<TypeFamily> {
-    match ty {
-        Type::Bit | Type::UInt(1) => Some(TypeFamily::SingleBit),
-        Type::Bool => Some(TypeFamily::Bool),
-        Type::Clock => Some(TypeFamily::Clock),
-        Type::Reset => Some(TypeFamily::Reset),
-        Type::UInt(width) => Some(TypeFamily::UInt(*width)),
-        Type::Int(width) => Some(TypeFamily::Int(*width)),
-        Type::Custom(_) | Type::Raw(_) => None,
-    }
-}
-
-fn type_family_width(family: TypeFamily) -> u32 {
-    match family {
-        TypeFamily::SingleBit | TypeFamily::Bool | TypeFamily::Clock | TypeFamily::Reset => 1,
-        TypeFamily::UInt(width) | TypeFamily::Int(width) => width,
-    }
 }
 
 fn int_literal_fits_unsigned_width(value: &str, width: u32) -> bool {
@@ -5853,6 +6241,24 @@ module ReadyValidFire {
             codes(&diagnostics).contains(&"RVL0310"),
             "expected bad seq when condition diagnostic, got {diagnostics:#?}"
         );
+    }
+
+    #[test]
+    fn reports_fixed_fifo_structural_policy_errors() {
+        let cases = [
+            include_str!("../../../examples/invalid/fifo_bad_full_condition.rvl"),
+            include_str!("../../../examples/invalid/fifo_bad_empty_condition.rvl"),
+            include_str!("../../../examples/invalid/fifo_push_missing_memory_write.rvl"),
+            include_str!("../../../examples/invalid/fifo_pop_missing_rptr_advance.rvl"),
+        ];
+
+        for source in cases {
+            let diagnostics = diagnostics_for(source);
+            assert!(
+                codes(&diagnostics).contains(&"RVL0810"),
+                "expected FIFO structural diagnostic, got {diagnostics:#?}"
+            );
+        }
     }
 
     #[test]

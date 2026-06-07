@@ -107,6 +107,7 @@ Current Phase 0 code taxonomy:
 | `RVL0805` | checker | sync memory write enable is not bool or one-bit |
 | `RVL0806` | checker | sync memory read target is not a matching register |
 | `RVL0807` | checker | sync memory has duplicate read or write operation in one seq block, including guarded or nested branches |
+| `RVL0810` | checker | fixed-depth FIFO structural policy is violated |
 | `RVL0901` | checker | duplicate module declaration in a compile unit |
 | `RVL0902` | checker/emitter | hierarchy unknown child module, or emitter unsupported binary operator |
 | `RVL0903` | checker/emitter | hierarchy instance missing a required child endpoint connection, or emitter unsupported call |

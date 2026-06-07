@@ -1,0 +1,13 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0810",
+      "hint": "Assign `rptr := rptr + 1;` on the `out.fire` pop path.",
+      "message": "sync FIFO pop path must advance `rptr`",
+      "severity": "Error",
+      "span": null
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}

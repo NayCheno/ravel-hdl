@@ -1,0 +1,30 @@
+//! FIFO pop path reads memory but does not advance rptr.
+module FifoPopMissingRptrAdvance {
+  input clk: clock;
+  input rst: reset;
+
+  stream in: input ready_valid<u32>;
+  stream out: output ready_valid<u32>;
+
+  param BASE_DEPTH: u32 = 4;
+  param DEPTH: u32 = BASE_DEPTH;
+
+  memory data: sync_mem<u32, depth=DEPTH, read_latency=1, ports=2>;
+  reg rptr: u2 reset 0;
+  reg wptr: u2 reset 0;
+  reg count: u3 reset 0;
+  reg read_data_reg: u32 reset 0;
+
+  drive in.ready = count < DEPTH ? 1 : 0;
+  drive out.valid = count != 0 ? 1 : 0;
+  drive out.data = read_data_reg;
+
+  seq on rising(clk) reset rst {
+    when in.fire {
+      data.write(wptr, in.data);
+      wptr := wptr + 1;
+    }
+    count := count + (in.fire ? 1 : 0) - (out.fire ? 1 : 0);
+    read data[rptr] -> read_data_reg;
+  }
+}

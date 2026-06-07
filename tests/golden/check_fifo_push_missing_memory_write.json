@@ -1,0 +1,13 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0810",
+      "hint": "Use `data.write(wptr, in.data);` in the `in.fire` push branch.",
+      "message": "sync FIFO push path must write `in.data` into memory `data` at `wptr`",
+      "severity": "Error",
+      "span": null
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}

@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0810",
+      "hint": "Keep `out.valid` tied to the documented fixed-depth FIFO occupancy rule.",
+      "message": "sync FIFO `out.valid` must be driven by `count != 0 ? 1 : 0`",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/fifo_bad_empty_condition.rvl",
+        "line": 19,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}

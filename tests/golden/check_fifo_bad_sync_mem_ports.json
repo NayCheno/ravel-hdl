@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0801",
+      "hint": "The current sync memory slice supports `ports=1` or `ports=2`.",
+      "message": "memory `data` ports=3 is not supported",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/fifo_bad_sync_mem_ports.rvl",
+        "line": 9,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "check"
+}
