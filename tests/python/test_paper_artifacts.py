@@ -8,6 +8,20 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 
+def load_release_record(version: str) -> dict:
+    import re
+
+    text = (ROOT / "RELEASE.md").read_text(encoding="utf-8")
+    match = re.search(
+        rf"<!--\s*release-record:{re.escape(version)}\s*-->\s*```json\s*(\{{.*?\}})\s*```",
+        text,
+        re.DOTALL,
+    )
+    if not match:
+        raise AssertionError(f"missing release record for {version}")
+    return json.loads(match.group(1))
+
+
 
 class PaperArtifactTest(unittest.TestCase):
     def test_paper_table_and_figure_scripts_generate_summaries(self) -> None:
@@ -319,6 +333,46 @@ class PaperArtifactTest(unittest.TestCase):
             r"^sha256:[0-9a-f]{64}$",
         )
 
+    def test_release_record_bundle_items_are_present_in_built_manifest(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output = Path(temp_dir) / "artifact"
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    "scripts/build_release_artifact.py",
+                    "--output-dir",
+                    str(output),
+                ],
+                cwd=ROOT,
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            manifest = json.loads((output / "MANIFEST.json").read_text(encoding="utf-8"))
+
+        built_paths = {
+            Path(entry["path"]).relative_to(output).as_posix().rstrip("/")
+            for entry in manifest["entries"]
+        }
+        built_paths.add(str(manifest["manifest"]).rstrip("/"))
+        record_paths = [
+            str(path).rstrip("/")
+            for path in load_release_record("v0.4")["artifact_bundle"]
+        ]
+        missing = []
+        for path in record_paths:
+            if path == "build/release_artifacts/MANIFEST.json":
+                manifest_ref = str(manifest["manifest"]).rstrip("/")
+                if not manifest_ref.endswith("MANIFEST.json"):
+                    missing.append(path)
+                continue
+            if path in built_paths or any(path.startswith(f"{built}/") for built in built_paths):
+                continue
+            missing.append(path)
+        self.assertEqual(missing, [])
+
     def test_makefile_exposes_artifact_targets(self) -> None:
         makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
         for target in (
@@ -359,6 +413,7 @@ class PaperArtifactTest(unittest.TestCase):
             manifest = json.loads(
                 (output / "benchmark_artifacts_summary.json").read_text(encoding="utf-8")
             )
+
             todo_summary = json.loads((output / "benchmark_v1_todo_summary.json").read_text())
             check_summary = json.loads(
                 (output / "benchmark_v1_check_v2_summary.json").read_text()
