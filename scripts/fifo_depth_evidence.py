@@ -3,8 +3,9 @@
 
 This is D2 evidence for the current limited FIFO slice.  It intentionally
 generates depth-specific source files from one template under build/ instead
-of registering them as current gates: the language still lacks module
-parameter overrides and full FIFO semantics.
+of registering them as current gates: the current compiler supports a scalar
+same-file parameter override slice, but not full FIFO semantics or structural
+parameter recomputation for this FIFO template.
 """
 
 from __future__ import annotations
