@@ -55,6 +55,7 @@ single-fixture replay 使用 schema `ravel.repair_replay.v2`，除旧字段外�
 - `trace_available`
 - `diagnostics_count`
 - `diagnostics_feedback`（schema `ravel.diagnostics_feedback_compact.v1`）
+- `trace_feedback`（可选，schema `ravel.trace_feedback_compact.v1`）
 
 batch summary 使用 schema `ravel.repair_eval.v2`，包含：
 
@@ -76,6 +77,9 @@ batch summary 使用 schema `ravel.repair_eval.v2`，包含：
 - replay prompt 使用压缩后的 diagnostics feedback：保留 code、severity、
   bounded message/hint、span、count 和 code list，不把任意长 diagnostics payload
   原样塞入 prompt。
+- replay prompt 可附加压缩后的 trace-localized feedback：保留 case id、stage、
+  Ravel source ground truth、generated artifact location、expected signal 和 trace
+  artifacts；这只是 repair prompt plumbing，不代表已经完成 G6 localization study。
 - replay 的 `model` 固定为 `null`；live repair 在提供 provider config 时记录
   config 中的模型名。
 - replay 不验证 `model_response` 是否真的修复源码。

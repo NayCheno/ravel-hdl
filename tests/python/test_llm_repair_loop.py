@@ -135,6 +135,61 @@ class LlmRepairLoopTest(unittest.TestCase):
         self.assertIn("fix compiler diagnostics first", prompt)
         self.assertIn("hierarchy check failed", feedback["diagnostics_excerpt"])
 
+    def test_replay_fixture_compresses_trace_feedback_into_prompt(self) -> None:
+        fixture = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        fixture["trace_feedback"] = {
+            "case_id": "sim_ready_valid_backpressure_data",
+            "error_stage": "simulation",
+            "source_path": "examples/ready_valid_register_slice.rvl",
+            "expected_signal": [
+                "assertion_failure",
+                "hold_valid_and_data_under_backpressure",
+            ],
+            "ground_truth_source_location": {
+                "file": "examples/ready_valid_register_slice.rvl",
+                "line": 25,
+                "column": 1,
+                "intent": "drive_out.data",
+            },
+            "ground_truth_generated_location": {
+                "file": "tests/fixtures/protocol_mutants/mutant.sv",
+                "line": 30,
+                "column": 7,
+                "intent": "mutated data under backpressure",
+            },
+            "trace_artifacts": [
+                "tests/golden/trace_ready_valid_register_slice.json",
+                "tests/golden/sv_trace_ready_valid_register_slice.json",
+            ],
+            "metric": "trace-assisted simulation failure localization",
+        }
+        with tempfile.TemporaryDirectory() as temp_dir:
+            fixture_path = Path(temp_dir) / "repair_with_trace.json"
+            fixture_path.write_text(json.dumps(fixture), encoding="utf-8")
+
+            proc = subprocess.run(
+                [sys.executable, str(SCRIPT), "--replay", str(fixture_path)],
+                cwd=ROOT,
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=False,
+            )
+
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        payload = json.loads(proc.stdout)
+        prompt = payload["prompt"]
+        feedback = payload["trace_feedback"]
+
+        self.assertEqual(payload["trace_available"], True)
+        self.assertEqual(payload["has_trace_feedback"], True)
+        self.assertEqual(feedback["schema"], "ravel.trace_feedback_compact.v1")
+        self.assertEqual(feedback["case_id"], "sim_ready_valid_backpressure_data")
+        self.assertEqual(feedback["ground_truth_source_location"]["line"], 25)
+        self.assertIn("Trace-localized feedback JSON:", prompt)
+        self.assertIn('"error_stage": "simulation"', prompt)
+        self.assertIn("repair the RavelHDL", prompt)
+
     def test_provider_config_prints_redacted_metadata(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
             config = Path(temp_dir) / "llm_provider.toml"
@@ -275,6 +330,8 @@ class LlmRepairLoopTest(unittest.TestCase):
         self.assertEqual(payload["diagnostic_code_counts"]["RVL0806"], 1)
         self.assertEqual(payload["repair_hint_count"], 2)
         self.assertEqual(payload["repair_hint_coverage"], 1.0)
+        self.assertEqual(payload["trace_feedback_count"], 0)
+        self.assertEqual(payload["trace_feedback_coverage"], 0)
         self.assertEqual(payload["synthesis_feedback_count"], 0)
         self.assertEqual(payload["synthesis_feedback_coverage"], 0)
         self.assertEqual(payload["repeated_diagnostics"], [])
@@ -300,6 +357,8 @@ class LlmRepairLoopTest(unittest.TestCase):
             self.assertEqual(row["wall_time_ms"], 0)
             self.assertEqual(row["seed"], 0)
             self.assertEqual(row["has_repair_hint"], True)
+            self.assertEqual(row["trace_available"], False)
+            self.assertEqual(row["has_trace_feedback"], False)
             self.assertEqual(row["has_synthesis_feedback"], False)
             self.assertEqual(row["repeated_diagnostics"], [])
             self.assertEqual(row["new_diagnostics_introduced"], [])
@@ -341,6 +400,44 @@ class LlmRepairLoopTest(unittest.TestCase):
         self.assertEqual(payload["stage_counts"]["synth_ok"], 1)
         self.assertEqual(payload["fixtures"][0]["has_synthesis_feedback"], True)
         self.assertEqual(payload["fixtures"][0]["synth_ok"], True)
+
+    def test_replay_batch_counts_trace_feedback(self) -> None:
+        fixture = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        fixture["trace_feedback"] = {
+            "case_id": "checker_undeclared_rhs",
+            "error_stage": "checker",
+            "source_path": "examples/invalid/undeclared_rhs_symbol.rvl",
+            "expected_signal": ["RVL0501"],
+            "ground_truth_source_location": {
+                "file": "examples/invalid/undeclared_rhs_symbol.rvl",
+                "line": 4,
+                "column": 1,
+                "intent": "drive RHS symbol",
+            },
+            "trace_artifacts": [],
+            "metric": "checker localization accuracy",
+        }
+        with tempfile.TemporaryDirectory() as temp_dir:
+            fixture_path = Path(temp_dir) / "repair.json"
+            fixture_path.write_text(json.dumps(fixture), encoding="utf-8")
+
+            proc = subprocess.run(
+                [sys.executable, str(SCRIPT), "--replay", str(Path(temp_dir))],
+                cwd=ROOT,
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=False,
+            )
+
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        payload = json.loads(proc.stdout)
+
+        self.assertEqual(payload["mode"], "replay_batch")
+        self.assertEqual(payload["trace_feedback_count"], 1)
+        self.assertEqual(payload["trace_feedback_coverage"], 1.0)
+        self.assertEqual(payload["fixtures"][0]["trace_available"], True)
+        self.assertEqual(payload["fixtures"][0]["has_trace_feedback"], True)
 
 
 if __name__ == "__main__":

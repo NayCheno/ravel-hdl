@@ -46,6 +46,13 @@ selected QoR metrics, warnings, and a bounded diagnostic excerpt into the
 repair prompt. This is a feedback schema and prompt plumbing layer; it is not
 yet evidence that QoR improves without completed synthesis-backed experiments.
 
+The same repair harness can accept optional `trace_feedback` payloads derived
+from the trace-localization registry or a future simulator/formal/synthesis
+runner. It compresses the localized Ravel source location, generated-artifact
+location, expected signal, and trace artifacts into the prompt. This supports
+trace-localized repair experiments without claiming that the confusion matrix
+or repair-iteration study has already been run.
+
 ## Baselines
 
 `benchmarks/baselines.json` defines the paper-facing baseline registry and the

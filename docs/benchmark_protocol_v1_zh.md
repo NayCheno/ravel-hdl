@@ -215,6 +215,7 @@ replay-repair 模式输出单条 JSON 对象（非 JSONL）：
 | `diagnostics_count` | integer | 是 | diagnostics JSON 中的诊断数量 |
 | `diagnostic_codes` | array[string] | 是 | 最终诊断 code 列表 |
 | `diagnostics_feedback` | object | 是 | 压缩后的 diagnostics feedback，schema 为 `ravel.diagnostics_feedback_compact.v1`，用于 repair prompt |
+| `trace_feedback` | object or null | 是 | 可选压缩 trace-localized feedback，schema 为 `ravel.trace_feedback_compact.v1` |
 | `prompt` | string | 是 | 从 spec/source/diagnostics 组装出的 repair prompt |
 | `model_response` | string | 是 | fixture 中记录的模拟模型响应；replay 不验证其修复效果 |
 

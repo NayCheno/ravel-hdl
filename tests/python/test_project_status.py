@@ -279,10 +279,22 @@ class DocCodeConsistencyTest(unittest.TestCase):
         benchmark_protocol = (ROOT / "docs" / "benchmark_protocol_v1_zh.md").read_text(encoding="utf-8")
         repair_src = (ROOT / "scripts" / "llm_repair_loop.py").read_text(encoding="utf-8")
 
-        self.assertIn("压缩 diagnostics feedback", status)
+        self.assertIn("压缩 diagnostics / trace-localized / synthesis feedback", status)
         self.assertIn("ravel.diagnostics_feedback_compact.v1", benchmark_protocol)
         self.assertIn("def compact_diagnostics_feedback", repair_src)
         self.assertIn("Diagnostics feedback JSON", repair_src)
+
+    def test_trace_feedback_prompt_plumbing_is_documented_and_implemented(self) -> None:
+        status = status_doc()
+        benchmark_protocol = (ROOT / "docs" / "benchmark_protocol_v1_zh.md").read_text(encoding="utf-8")
+        benchmark_plan = (ROOT / "benchmarks" / "benchmark_plan.md").read_text(encoding="utf-8")
+        repair_src = (ROOT / "scripts" / "llm_repair_loop.py").read_text(encoding="utf-8")
+
+        self.assertIn("trace_feedback", status)
+        self.assertIn("ravel.trace_feedback_compact.v1", benchmark_protocol)
+        self.assertIn("trace-localized repair experiments", benchmark_plan)
+        self.assertIn("def compact_trace_feedback", repair_src)
+        self.assertIn("Trace-localized feedback JSON", repair_src)
 
     def test_docker_sv_lint_tools_status_is_consistent(self) -> None:
         """P0-1: docs/project_status_zh.md must not claim Docker lacks Icarus/Verilator."""
