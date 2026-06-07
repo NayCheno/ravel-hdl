@@ -138,5 +138,51 @@ class AnalyzeResultsTest(unittest.TestCase):
         self.assertEqual(taxonomy["diagnostic_code_counts"]["RVL0010"], 1)
         self.assertEqual(taxonomy["diagnostic_code_counts"]["RVL0201"], 1)
 
+
+    def test_replay_rows_contribute_to_pass_rate_and_taxonomy(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            results = Path(temp_dir) / "replay.jsonl"
+            rows = [
+                {
+                    "schema": "ravel.benchmark.result.v2",
+                    "task_id": "counter",
+                    "status": "replay_pass",
+                    "parse_ok": True,
+                    "check_ok": True,
+                    "emit_ok": True,
+                },
+                {
+                    "schema": "ravel.benchmark.result.v2",
+                    "task_id": "missing",
+                    "status": "replay_failed",
+                    "parse_ok": True,
+                    "check_ok": False,
+                    "emit_ok": False,
+                    "diagnostic_codes": ["RVL0201"],
+                },
+            ]
+            results.write_text(
+                "\n".join(json.dumps(row) for row in rows) + "\n",
+                encoding="utf-8",
+            )
+
+            proc = subprocess.run(
+                [sys.executable, str(SCRIPT), str(results)],
+                cwd=ROOT,
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=False,
+            )
+
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        result = json.loads(proc.stdout)
+        self.assertEqual(result["check_pass_rate_pct"], 50.0)
+        self.assertEqual(result["pass_at_1_pct"], 50.0)
+        taxonomy = result["failure_taxonomy"]
+        self.assertEqual(taxonomy["primary_failure_counts"]["passed"], 1)
+        self.assertEqual(taxonomy["primary_failure_counts"]["check_failed"], 1)
+        self.assertEqual(taxonomy["diagnostic_code_counts"]["RVL0201"], 1)
+
 if __name__ == "__main__":
     unittest.main()

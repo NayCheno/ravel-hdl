@@ -123,10 +123,13 @@ def main(path: str | Path) -> None:
     by_category: Counter[str] = Counter(r.get("category", "unknown") for r in rows)
 
     # Pass rates
-    check_pass = by_status.get("check_pass", 0)
-    check_fail = by_status.get("check_failed", 0)
-    total = check_pass + check_fail
-    pass_rate = (check_pass / total * 100) if total > 0 else None
+    evaluated_rows = [
+        row
+        for row in rows
+        if row.get("status") in {"check_pass", "check_failed", "replay_pass", "replay_failed"}
+    ]
+    pass_count = sum(1 for row in evaluated_rows if row_passed(row))
+    pass_rate = (pass_count / len(evaluated_rows) * 100) if evaluated_rows else None
 
     # Model stats (live mode)
     live_rows = [r for r in rows if r.get("model")]
