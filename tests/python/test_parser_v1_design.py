@@ -32,6 +32,18 @@ class ParserV1DesignDocTest(unittest.TestCase):
         ):
             self.assertIn(token, self.doc)
 
+    def test_grammar_to_parser_mapping_is_explicit(self) -> None:
+        for token in (
+            "Grammar-to-parser test mapping",
+            "examples/seq_when_else.rvl",
+            "examples/guarded_sync_memory.rvl",
+            "examples/ready_valid_pass.rvl",
+            "examples/invalid/unsupported_pipeline_block.rvl",
+            "tests.python.test_parser_v1_current_gates",
+            "make expression-support-matrix",
+        ):
+            self.assertIn(token, self.doc)
+
     def test_parser_technology_is_chumsky(self) -> None:
         self.assertIn("Decision: use `chumsky`", self.doc)
         self.assertIn('version = "1.0.0-alpha.8"', self.doc)

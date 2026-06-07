@@ -44,6 +44,28 @@ Parser v1 的 supported subset 冻结为 v0.4 current gates 已经验证的组�
 Anything outside this list is reserved until a later release record graduates it
 with parser/checker/emitter/golden/evidence coverage.
 
+## 2.1 Grammar-to-parser test mapping
+
+Every supported construct must have an owning parser/differential test hook
+before Parser v1 can claim parity:
+
+| Construct | Current gate / fixture | Owning test / gate |
+| --- | --- | --- |
+| `module Name { ... }` header | all current gates | `chumsky_module_header_parser_*`; `make parser-v1-current-gates` |
+| current-gate block structure | `examples/status.json` current gates | `parse_tree_json_reports_parser_v1_block_structure`; `tests.python.test_parser_v1_current_gates` |
+| multi-module compile unit | `examples/two_module_counter_top.rvl`, `examples/rv_pipeline_two_stage_by_instance.rvl`, `examples/fifo_wrapper.rvl` | `compile_unit_auxiliary_commands_accept_instances`; `tests.python.test_parser_v1_current_gates` |
+| `param` constant expressions | `examples/param_fifo_depth.rvl`, `examples/param_instance_override.rvl` | `typed_ast_json_reports_*param*`; `tests.python.test_example_status` param-dependency checks |
+| `drive` / `comb` / parsed expressions | `examples/simple_adder.rvl`, `examples/saturating_add.rvl`, `examples/ready_valid_pass.rvl` | `emit_sv_*_lowering_matches_golden`; `typed_ast_json_current_seed_examples_match_goldens`; `make expression-support-matrix` |
+| `seq`, `when`, `else`, `else if`, nested `when` | `examples/seq_when_else.rvl`, `examples/seq_else_if.rvl`, `examples/nested_seq_when.rvl`, `examples/deep_nested_seq_when.rvl` | current-gate CLI goldens; `tests.python.test_sim_coverage`; `make parser-v1-current-gates` |
+| enum / match FSM slice | `examples/fsm_minimal.rvl`, `examples/fsm_memory.rvl`, `examples/fsm_memory_guarded.rvl`, arbiter gates | `ast_json_enum_skeleton_includes_variants`; current-gate AST/SV goldens; simulation smoke |
+| sync memory declarations and operations | `examples/single_port_mem.rvl`, `examples/guarded_sync_memory.rvl`, `examples/dual_port_mem.rvl`, `examples/read_method_sugar.rvl` | current-gate AST/SV goldens; `tests.python.test_sim_coverage`; sync-memory checker tests |
+| ready/valid stream fields and `.fire` | `examples/ready_valid_*`, `examples/rv_pipeline_two_stage_by_instance.rvl`, `examples/fifo_wrapper.rvl` | ready/valid checker tests; trace/sv-trace goldens; full simulation smoke |
+| parser-phase reserved syntax rejection | `examples/invalid/unsupported_pipeline_block.rvl`, `unsupported_property_block.rvl`, `unsupported_qor_block.rvl`, `unsupported_stage_block.rvl`, `unsupported_tune_block.rvl` | `diagnostics_json` parser-phase goldens; `tests.python.test_diagnostics_coverage_matrix` |
+
+This table is normative: if a construct is not mapped to a checked fixture and
+test gate here, it is not yet a graduated Parser v1 supported surface.
+
+
 ## 3. Reserved Grammar
 
 The following syntax remains reserved, even if `grammar/ravel_core.ebnf` names it:
