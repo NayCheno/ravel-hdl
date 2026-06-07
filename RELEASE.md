@@ -64,6 +64,7 @@ counts must match `examples/status.json`.
     "build/paper/tables/",
     "build/paper/figures/",
     "build/benchmarks/",
+    "build/circt_smoke/",
     "build/release_artifacts/MANIFEST.json"
   ]
 }

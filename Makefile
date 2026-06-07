@@ -1,4 +1,4 @@
-.PHONY: fmt test lint validate sv-lint docker-sv-lint docker-build docker-validate evidence docker-evidence sim-smoke docker-sim-smoke protocol-evidence fifo-depth-evidence fifo-formal-smoke arbiter-formal-smoke protocol-fsm-formal-smoke formal-smoke docker-formal-smoke synthesis-qor-smoke docker-synthesis-qor-smoke expression-support-matrix parser-v1-current-gates claim-check paper-tables paper-figures benchmark-artifacts artifact docker-artifact build artifact-check release-check docker-release-check
+.PHONY: fmt test lint validate sv-lint docker-sv-lint docker-build docker-validate evidence docker-evidence sim-smoke docker-sim-smoke protocol-evidence fifo-depth-evidence fifo-formal-smoke arbiter-formal-smoke protocol-fsm-formal-smoke formal-smoke docker-formal-smoke synthesis-qor-smoke docker-synthesis-qor-smoke circt-smoke expression-support-matrix parser-v1-current-gates claim-check paper-tables paper-figures benchmark-artifacts artifact docker-artifact build artifact-check release-check docker-release-check
 
 DOCKER_IMAGE ?= ravel-hdl-dev:ubuntu24.04
 HOST_WORKDIR ?= $(shell pwd -W 2>/dev/null || pwd)
@@ -164,6 +164,10 @@ synthesis-qor-smoke:
 
 docker-synthesis-qor-smoke: docker-build
 	MSYS_NO_PATHCONV=1 docker run --rm --mount type=bind,source="$(HOST_WORKDIR)",target=//workspace -w //workspace $(DOCKER_IMAGE) make synthesis-qor-smoke
+circt-smoke: build
+	uv run python scripts/circt_mlir_smoke.py
+	uv run python -m unittest tests.python.test_circt_mlir_smoke -v
+
 
 expression-support-matrix:
 	uv run python scripts/check_expression_support_matrix.py
@@ -187,6 +191,7 @@ benchmark-artifacts:
 
 artifact: release-check
 	uv run python scripts/generate_benchmark_artifacts.py
+	uv run python scripts/circt_mlir_smoke.py
 	uv run python scripts/paper_tables.py
 	uv run python scripts/paper_figures.py
 	uv run python scripts/build_release_artifact.py

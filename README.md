@@ -129,6 +129,16 @@ make paper-figures
 make benchmark-artifacts
 ```
 
+Optional textual MLIR/CIRCT smoke artifacts can be generated with:
+
+```bash
+make circt-smoke
+```
+
+This is a secondary backend experiment and does not replace the SystemVerilog
+release path.
+
+
 The generated tables and figure sources live under `build/paper/`. They are
 derived from checked registries and evidence summaries; they are not a
 substitute for completed live LLM, human-participant, or QoR experiments unless
