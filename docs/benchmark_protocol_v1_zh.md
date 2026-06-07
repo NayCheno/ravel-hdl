@@ -178,7 +178,7 @@ uv run python scripts/llm_repair_loop.py --repair tasks/counter_fix.json --confi
 | 字段 | 类型 | 必需 | 说明 |
 | --- | --- | --- | --- |
 | `model` | string | 是 | 模型标识符 |
-| `temperature` | float | 是 | 采样温度（cold-start 为 0.0） |
+| `temperature` | float | 是 | `--temperature` 请求的采样温度（cold-start 默认 `0.0`） |
 | `parse_ok` | boolean | 是 | 生成的源码是否能解析为 AST |
 | `check_ok` | boolean | 是 | checker 是否返回 ok |
 | `emit_ok` | boolean | ravel 目标 | 发射器是否成功产生 SV（systemverilog 目标为 null） |
@@ -263,7 +263,7 @@ replay-repair 模式输出单条 JSON 对象（非 JSONL）：
 
 - 输出受 LLM 版本、采样温度、随机种子、网络延迟和 API provider 行为影响。
 - 项目不承诺 live 模式的可重现性。
-- 记录 `model`、`temperature`、`model_calls`、`elapsed_ms`、`prompt_hash` 以支持近似对比。
+- 记录 `model`、`temperature`、`model_calls`、`elapsed_ms`、`prompt_hash` 以支持近似对比；`temperature` 由 CLI `--temperature` 明确控制。
 - 不能作为 CI gate 或 paper 的主要定量主张来源。
 
 ---

@@ -2,7 +2,9 @@ import json
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 
@@ -229,6 +231,100 @@ class RunBenchmarksTest(unittest.TestCase):
         self.assertEqual(by_id["missing"]["check_ok"], None)
 
 
+    def test_live_mode_uses_requested_temperature(self) -> None:
+        requests: list[dict] = []
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self) -> None:  # noqa: N802
+                length = int(self.headers.get("Content-Length", "0"))
+                body = json.loads(self.rfile.read(length).decode("utf-8"))
+                requests.append(body)
+                response = {
+                    "choices": [
+                        {
+                            "message": {
+                                "content": "module TempSv(input logic a, output logic y); assign y = a; endmodule"
+                            }
+                        }
+                    ]
+                }
+                payload = json.dumps(response).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+
+            def log_message(self, format: str, *args: object) -> None:  # noqa: A003
+                return
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with tempfile.TemporaryDirectory() as temp_dir:
+                temp = Path(temp_dir)
+                tasks = temp / "tasks.csv"
+                tasks.write_text(
+                    "task_id,category,target,name,description\n"
+                    "sv_temp,cold_start,systemverilog,sv_temp,Pass through input to output.\n",
+                    encoding="utf-8",
+                )
+                config = temp / "provider.toml"
+                config.write_text(
+                    "[provider]\n"
+                    f"base_url = \"http://127.0.0.1:{server.server_port}\"\n"
+                    "model = \"mock-model\"\n"
+                    "api_key = \"test-key\"\n",
+                    encoding="utf-8",
+                )
+
+                proc = subprocess.run(
+                    [
+                        sys.executable,
+                        str(SCRIPT),
+                        "--tasks",
+                        str(tasks),
+                        "--mode",
+                        "live",
+                        "--config",
+                        str(config),
+                        "--temperature",
+                        "0.7",
+                    ],
+                    cwd=ROOT,
+                    text=True,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    check=False,
+                )
+        finally:
+            server.shutdown()
+            thread.join(timeout=5)
+            server.server_close()
+
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        rows = [json.loads(line) for line in proc.stdout.splitlines() if line.strip()]
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["status"], "check_pass")
+        self.assertEqual(rows[0]["temperature"], 0.7)
+        self.assertEqual(rows[0]["model"], "mock-model")
+        self.assertEqual(len(requests), 1)
+        self.assertEqual(requests[0]["temperature"], 0.7)
+
+    def test_rejects_temperature_outside_openai_range(self) -> None:
+        proc = subprocess.run(
+            [sys.executable, str(SCRIPT), "--temperature", "2.5"],
+            cwd=ROOT,
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            check=False,
+        )
+
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("--temperature must be between 0.0 and 2.0", proc.stderr)
+
     def test_help_includes_modes(self) -> None:
         proc = subprocess.run(
             [sys.executable, str(SCRIPT), "--help"],
@@ -248,6 +344,7 @@ class RunBenchmarksTest(unittest.TestCase):
         self.assertIn("--replay-input", proc.stdout)
         self.assertIn("--token-budget", proc.stdout)
         self.assertIn("--schema", proc.stdout)
+        self.assertIn("--temperature", proc.stdout)
         self.assertIn("--sim", proc.stdout)
         self.assertIn("Icarus", proc.stdout)
 

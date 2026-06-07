@@ -198,7 +198,7 @@ Live rows add to the check-mode fields:
 | --- | --- | --- | --- |
 | `schema` | string | yes | Always `"ravel.benchmark.result.v1"`. |
 | `model` | string | yes | Model identifier from provider config. |
-| `temperature` | float | yes | Sampling temperature (0.0 for cold-start). |
+| `temperature` | float | yes | Sampling temperature requested by `--temperature` (cold-start default `0.0`). |
 | `parse_ok` | boolean | yes | Did source parse to AST? |
 | `check_ok` | boolean | yes | Did checker return ok? |
 | `emit_ok` | boolean | yes | Did emitter produce SV? (ravel target only) |

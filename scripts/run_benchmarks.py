@@ -715,6 +715,7 @@ def _live_generate_and_check(
     schema: str = "v1",
     seed: int = 0,
     token_budget: int = 0,
+    temperature: float = 0.0,
 ) -> dict[str, object]:
     row = _base_row(task, schema, ablation, baseline)
     target = task.get("target", "ravel")
@@ -740,7 +741,7 @@ def _live_generate_and_check(
             f"Generate {'RavelHDL' if target == 'ravel' else 'SystemVerilog'} code for this task."
         ) + _ablation_prompt_note(ablation)
 
-        generated = _call_model(system_prompt, user_prompt, config, temperature=0.0)
+        generated = _call_model(system_prompt, user_prompt, config, temperature=temperature)
         source = _extract_code(generated)
         generated_chars = _char_count(source)
         generated_lines = _line_count(source)
@@ -777,7 +778,7 @@ def _live_generate_and_check(
                     .replace("{{DIAGNOSTICS_JSON}}", json.dumps(diagnostics, indent=2))
                 )
 
-                repaired = _call_model(system_prompt, repair_user, config, temperature=0.0)
+                repaired = _call_model(system_prompt, repair_user, config, temperature=temperature)
                 last_source = _extract_code(repaired)
                 total_calls += 1
 
@@ -810,7 +811,7 @@ def _live_generate_and_check(
             "status": "check_pass" if (check_ok and parse_ok) else "check_failed",
             "target": target,
             "model": config.model,
-            "temperature": 0.0,
+            "temperature": temperature,
             "parse_ok": parse_ok,
             "check_ok": check_ok,
             "emit_ok": emit_ok,
@@ -851,6 +852,9 @@ def _live_generate_and_check(
         elapsed_ms = int((time.monotonic() - t0) * 1000)
         row.update({
             "status": "runner_failed",
+            "target": target,
+            "model": config.model,
+            "temperature": temperature,
             "error": str(exc),
             "elapsed_ms": elapsed_ms,
         })
@@ -888,6 +892,8 @@ def _parse_args() -> argparse.Namespace:
                    help="Experiment seed recorded in schema v2 rows")
     p.add_argument("--token-budget", type=int, default=0,
                    help="Token budget recorded in schema v2 rows")
+    p.add_argument("--temperature", type=float, default=0.0,
+                   help="Sampling temperature for live mode model calls")
     p.add_argument("--lint", choices=["verilator", "iverilog"], default=None,
                    help="Optional SV lint tool (requires tool on PATH)")
     p.add_argument("--sim", choices=["icarus"], default=None,
@@ -917,6 +923,9 @@ def _suite_tasks_path(suite_name: str) -> Path:
 
 def main() -> None:
     args = _parse_args()
+    if args.temperature < 0.0 or args.temperature > 2.0:
+        print("Error: --temperature must be between 0.0 and 2.0", file=sys.stderr)
+        sys.exit(1)
     if args.list_ablations:
         for entry in _load_ablation_registry():
             print(entry["name"])
@@ -1002,6 +1011,7 @@ def main() -> None:
                 schema=args.schema,
                 seed=args.seed,
                 token_budget=args.token_budget,
+                temperature=args.temperature,
             )
             rows.append(row)
             line = json.dumps(row, sort_keys=True)

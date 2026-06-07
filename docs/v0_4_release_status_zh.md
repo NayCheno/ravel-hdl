@@ -361,7 +361,7 @@ v1 schema（`ravel.benchmark.result.v1`）的 JSONL 输出可被 v2 工具链读
 | `todo` | `uv run python scripts/run_benchmarks.py --mode todo` | 发出占位行（`status: "todo"`） |
 | `check` | `uv run python scripts/run_benchmarks.py --mode check` | 对每个任务的 `source_path` 运行 `ravel check --json` |
 | `replay` | `uv run python scripts/run_benchmarks.py --mode replay --replay-input prior.jsonl` | no-model JSONL replay，按 `task_id` 重跑 prior `source_path` |
-| `live` | `uv run python scripts/run_benchmarks.py --mode live` | 调用 LLM 生成代码 → check → lint → sim |
+| `live` | `uv run python scripts/run_benchmarks.py --mode live --temperature 0.0` | 调用 LLM 生成代码 → check → lint → sim |
 | `--repair-rounds N` | 与 `--repair` 联用 | 对 ravel target 任务进行多轮修复 |
 | `--replay` | `uv run python scripts/llm_repair_loop.py --replay <fixture-or-dir>` | 确定性重放单 fixture 或 protocol/FIFO fixture 目录 |
 
