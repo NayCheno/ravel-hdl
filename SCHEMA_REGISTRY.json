@@ -52,6 +52,20 @@
       "validation": "tests.python.test_parser_v1_current_gates"
     },
     {
+      "name": "trace map",
+      "version": "ravel.trace_map.v1",
+      "owner": "docs/v0_4_release_status_zh.md",
+      "compatibility": "Intent-level trace map entries are additive-only; intent id, kind, and source location fields remain stable for trace review.",
+      "validation": "crates/ravel-cli/tests/cli.rs::trace_json_current_gate_examples_match_goldens"
+    },
+    {
+      "name": "sv trace sidecar",
+      "version": "ravel.sv_trace.v1",
+      "owner": "docs/trace_coverage_matrix_zh.md",
+      "compatibility": "SV trace sidecar entries are additive-only; source intent references and line-range/hash fields remain stable for artifact review.",
+      "validation": "crates/ravel-cli/tests/cli.rs::sv_trace_json_current_gate_examples_match_goldens"
+    },
+    {
       "name": "benchmark result JSONL v1",
       "version": "ravel.benchmark.result.v1",
       "owner": "docs/benchmark_jsonl_schema.md",
@@ -113,6 +127,139 @@
       "owner": "scripts/paper_tables.py",
       "compatibility": "Paper-facing table summary fields are additive-only once reviewers depend on them.",
       "validation": "tests.python.test_paper_artifacts"
+    },
+    {
+      "name": "paper figures summary",
+      "version": "ravel.paper_figures.v1",
+      "owner": "scripts/paper_figures.py",
+      "compatibility": "Paper-facing figure summary fields are additive-only once artifact review scripts consume them.",
+      "validation": "tests.python.test_paper_artifacts"
+    },
+    {
+      "name": "benchmark artifacts manifest",
+      "version": "ravel.benchmark_artifacts.v1",
+      "owner": "scripts/generate_benchmark_artifacts.py",
+      "compatibility": "Benchmark artifact manifest fields are additive-only; mode names and schema version labels remain stable.",
+      "validation": "tests.python.test_paper_artifacts"
+    },
+    {
+      "name": "evidence summary",
+      "version": "ravel.evidence.summary.v2",
+      "owner": "scripts/summarize_evidence.py",
+      "compatibility": "Evidence summary fields are additive-only; lint/sim aggregate keys remain stable for release review.",
+      "validation": "tests.python.test_evidence_gate"
+    },
+    {
+      "name": "simulation smoke summary",
+      "version": "ravel.sim_smoke.summary.v1",
+      "owner": "scripts/sv_sim_current_gates.py",
+      "compatibility": "Simulation smoke summary fields are additive-only; per-gate status keys remain stable for release evidence.",
+      "validation": "tests.python.test_evidence_gate"
+    },
+    {
+      "name": "protocol evidence summary",
+      "version": "ravel.protocol_evidence.v1",
+      "owner": "scripts/protocol_evidence.py",
+      "compatibility": "Protocol evidence fields are additive-only; monitor and mutant summary keys remain stable for paper tables.",
+      "validation": "tests.python.test_protocol_evidence"
+    },
+    {
+      "name": "protocol mutant fixture",
+      "version": "ravel.protocol_mutant_fixture.v1",
+      "owner": "tests/fixtures/protocol_mutants",
+      "compatibility": "Fixture fields are stable seeds for protocol evidence smoke and human inspection.",
+      "validation": "tests.python.test_protocol_evidence"
+    },
+    {
+      "name": "protocol monitor case",
+      "version": "ravel.protocol_monitor_case.v1",
+      "owner": "tests/fixtures/protocol_monitor_cases",
+      "compatibility": "Monitor-case fixture fields are stable seeds for protocol evidence smoke and human inspection.",
+      "validation": "tests.python.test_protocol_evidence"
+    },
+    {
+      "name": "formal smoke summary",
+      "version": "ravel.formal_smoke.summary.v1",
+      "owner": "scripts/formal_smoke_summary.py",
+      "compatibility": "Formal smoke summary keys are additive-only; gate/property aggregate fields remain stable for release evidence.",
+      "validation": "tests.python.test_formal_smoke_summary"
+    },
+    {
+      "name": "fifo bounded formal summary",
+      "version": "ravel.fifo_bounded_formal.v1",
+      "owner": "scripts/fifo_bounded_formal.py",
+      "compatibility": "Bounded FIFO formal summary fields are additive-only; property result keys remain stable for evidence review.",
+      "validation": "tests.python.test_fifo_bounded_formal"
+    },
+    {
+      "name": "arbiter bounded formal summary",
+      "version": "ravel.arbiter_bounded_formal.v1",
+      "owner": "scripts/arbiter_bounded_formal.py",
+      "compatibility": "Bounded arbiter formal summary fields are additive-only; property result keys remain stable for evidence review.",
+      "validation": "tests.python.test_arbiter_bounded_formal"
+    },
+    {
+      "name": "protocol fsm bounded formal summary",
+      "version": "ravel.protocol_fsm_bounded_formal.v1",
+      "owner": "scripts/protocol_fsm_bounded_formal.py",
+      "compatibility": "Bounded protocol FSM formal summary fields are additive-only; property result keys remain stable for evidence review.",
+      "validation": "tests.python.test_protocol_fsm_bounded_formal"
+    },
+    {
+      "name": "synthesis QoR smoke summary",
+      "version": "ravel.synthesis_qor_smoke.v1",
+      "owner": "scripts/synthesis_qor_smoke.py",
+      "compatibility": "QoR smoke metrics are additive-only; target-count and qor_metrics keys remain stable for release review.",
+      "validation": "tests.python.test_synthesis_qor_smoke"
+    },
+    {
+      "name": "circt mlir smoke summary",
+      "version": "ravel.circt_mlir_smoke.v1",
+      "owner": "scripts/circt_mlir_smoke.py",
+      "compatibility": "CIRCT smoke summary fields are additive-only; example artifact list and status remain stable for secondary backend review.",
+      "validation": "tests.python.test_circt_mlir_smoke"
+    },
+    {
+      "name": "trace localization summary",
+      "version": "ravel.trace_localization_summary.v1",
+      "owner": "scripts/trace_localization_summary.py",
+      "compatibility": "Trace-localization summary fields are additive-only; confusion-matrix and case row keys remain stable for paper review.",
+      "validation": "tests.python.test_trace_localization_summary"
+    },
+    {
+      "name": "human review summary",
+      "version": "ravel.human_review_summary.v1",
+      "owner": "scripts/human_review_summary.py",
+      "compatibility": "Human-review summary fields are additive-only; pilot target and task/arm aggregates remain stable for protocol review.",
+      "validation": "tests.python.test_human_review_summary"
+    },
+    {
+      "name": "benchmark experiment plan",
+      "version": "ravel.benchmark_experiment_plan.v1",
+      "owner": "scripts/benchmark_experiment_plan.py",
+      "compatibility": "Experiment-plan rows are additive-only; baseline/ablation/seed/temperature matrix fields remain stable for controlled-run planning.",
+      "validation": "tests.python.test_benchmark_experiment_plan"
+    },
+    {
+      "name": "repair replay result",
+      "version": "ravel.repair_replay.v2",
+      "owner": "scripts/llm_repair_loop.py",
+      "compatibility": "Replay result fields are additive-only; stage booleans and repair iteration counts remain stable for evaluation analysis.",
+      "validation": "tests.python.test_llm_repair_loop"
+    },
+    {
+      "name": "repair evaluation summary",
+      "version": "ravel.repair_eval.v2",
+      "owner": "scripts/llm_repair_loop.py",
+      "compatibility": "Batch repair evaluation fields are additive-only; aggregate pass/failure counters remain stable for replay protocol review.",
+      "validation": "tests.python.test_llm_repair_loop"
+    },
+    {
+      "name": "repair live result",
+      "version": "ravel.repair_result.v2",
+      "owner": "scripts/llm_repair_loop.py",
+      "compatibility": "Live repair result fields are additive-only; ok/iteration/stage metadata remain stable for repair evaluation consumers.",
+      "validation": "tests.python.test_llm_repair_loop"
     }
   ]
 }

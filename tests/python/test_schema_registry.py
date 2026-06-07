@@ -21,6 +21,8 @@ class SchemaRegistryTest(unittest.TestCase):
         self.assertIn("ast-json compile unit", names)
         self.assertIn("typed-ast-json summary", names)
         self.assertIn("typed-ast-json compile unit summary", names)
+        self.assertIn("trace map", names)
+        self.assertIn("sv trace sidecar", names)
         self.assertIn("parser v1 block tree", names)
         self.assertIn("benchmark result JSONL v1", names)
         self.assertIn("benchmark result JSONL v2", names)
@@ -31,6 +33,25 @@ class SchemaRegistryTest(unittest.TestCase):
         self.assertIn("human review study registry", names)
         self.assertIn("release artifact manifest", names)
         self.assertIn("paper tables summary", names)
+        self.assertIn("paper figures summary", names)
+        self.assertIn("benchmark artifacts manifest", names)
+        self.assertIn("evidence summary", names)
+        self.assertIn("simulation smoke summary", names)
+        self.assertIn("protocol evidence summary", names)
+        self.assertIn("protocol mutant fixture", names)
+        self.assertIn("protocol monitor case", names)
+        self.assertIn("formal smoke summary", names)
+        self.assertIn("fifo bounded formal summary", names)
+        self.assertIn("arbiter bounded formal summary", names)
+        self.assertIn("protocol fsm bounded formal summary", names)
+        self.assertIn("synthesis QoR smoke summary", names)
+        self.assertIn("circt mlir smoke summary", names)
+        self.assertIn("trace localization summary", names)
+        self.assertIn("human review summary", names)
+        self.assertIn("benchmark experiment plan", names)
+        self.assertIn("repair replay result", names)
+        self.assertIn("repair evaluation summary", names)
+        self.assertIn("repair live result", names)
 
     def test_registry_owners_exist_and_versions_are_namespaced(self) -> None:
         payload = self.load_registry()
@@ -72,6 +93,25 @@ class SchemaRegistryTest(unittest.TestCase):
         )
         self.assertEqual(
             human_review["schema"], by_name["human review study registry"]["version"]
+        )
+
+        evidence_summary = json.loads(
+            (ROOT / "build" / "evidence" / "summary.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(evidence_summary["schema"], by_name["evidence summary"]["version"])
+
+        protocol_summary = json.loads(
+            (ROOT / "build" / "evidence" / "protocol_summary.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(
+            protocol_summary["schema"], by_name["protocol evidence summary"]["version"]
+        )
+
+        formal_summary = json.loads(
+            (ROOT / "build" / "evidence" / "formal_summary.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(
+            formal_summary["schema"], by_name["formal smoke summary"]["version"]
         )
 
 
