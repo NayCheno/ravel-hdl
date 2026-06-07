@@ -15,14 +15,20 @@
       "kind": "Stream",
       "name": "in",
       "source_file": "examples/ready_valid_pass.rvl",
-      "source_line": 2
+      "source_line": 2,
+      "sv_line_end": 12,
+      "sv_line_start": 2,
+      "sv_text_hash": "448656287874bc1b"
     },
     {
       "intent_id": 2,
       "kind": "Stream",
       "name": "out",
       "source_file": "examples/ready_valid_pass.rvl",
-      "source_line": 3
+      "source_line": 3,
+      "sv_line_end": 12,
+      "sv_line_start": 5,
+      "sv_text_hash": "c2cd8d599e3ab7b9"
     },
     {
       "intent_id": 3,

@@ -35,14 +35,20 @@
       "kind": "Stream",
       "name": "in",
       "source_file": "examples/param_fifo_depth.rvl",
-      "source_line": 13
+      "source_line": 13,
+      "sv_line_end": 43,
+      "sv_line_start": 4,
+      "sv_text_hash": "741e4f3ffbfb9350"
     },
     {
       "intent_id": 4,
       "kind": "Stream",
       "name": "out",
       "source_file": "examples/param_fifo_depth.rvl",
-      "source_line": 14
+      "source_line": 14,
+      "sv_line_end": 45,
+      "sv_line_start": 7,
+      "sv_text_hash": "9367a35df43d8686"
     },
     {
       "intent_id": 5,

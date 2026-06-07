@@ -35,14 +35,20 @@
       "kind": "Stream",
       "name": "in",
       "source_file": "examples/ready_valid_fire.rvl",
-      "source_line": 5
+      "source_line": 5,
+      "sv_line_end": 15,
+      "sv_line_start": 4,
+      "sv_text_hash": "f61c89aa996c89d0"
     },
     {
       "intent_id": 4,
       "kind": "Stream",
       "name": "out",
       "source_file": "examples/ready_valid_fire.rvl",
-      "source_line": 6
+      "source_line": 6,
+      "sv_line_end": 16,
+      "sv_line_start": 7,
+      "sv_text_hash": "b5e90d282118aa66"
     },
     {
       "intent_id": 5,

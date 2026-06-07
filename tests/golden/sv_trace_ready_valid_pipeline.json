@@ -35,14 +35,20 @@
       "kind": "Stream",
       "name": "in",
       "source_file": "examples/ready_valid_pipeline.rvl",
-      "source_line": 7
+      "source_line": 7,
+      "sv_line_end": 32,
+      "sv_line_start": 4,
+      "sv_text_hash": "9cbb53306defea04"
     },
     {
       "intent_id": 4,
       "kind": "Stream",
       "name": "out",
       "source_file": "examples/ready_valid_pipeline.rvl",
-      "source_line": 8
+      "source_line": 8,
+      "sv_line_end": 34,
+      "sv_line_start": 7,
+      "sv_text_hash": "3fb6d2f373e47fd0"
     },
     {
       "intent_id": 5,

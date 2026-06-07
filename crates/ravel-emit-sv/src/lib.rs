@@ -988,6 +988,14 @@ fn locate_intent_in_sv(lines: &[&str], entry: &ravel_ir::TraceEntry) -> Option<S
             })
         }
         IntentKind::Port => find_port_line(lines, name).map(|ln| single_line_range(id, ln, lines)),
+        IntentKind::Stream => {
+            find_stream_flattened_range(lines, name).map(|(start, end)| SvLineRange {
+                intent_id: id,
+                sv_line_start: start,
+                sv_line_end: end,
+                sv_text_hash: hash_lines(lines, start, end),
+            })
+        }
         IntentKind::Param => {
             find_param_decl_line(lines, name).map(|ln| single_line_range(id, ln, lines))
         }
@@ -1122,7 +1130,6 @@ fn locate_intent_in_sv(lines: &[&str], entry: &ravel_ir::TraceEntry) -> Option<S
             sv_line_end: end,
             sv_text_hash: hash_lines(lines, start, end),
         }),
-        _ => None,
     }
 }
 
@@ -1137,6 +1144,24 @@ fn find_port_line(lines: &[&str], name: &str) -> Option<usize> {
                 && t.contains(name)
         })
         .map(|i| i + 1)
+}
+
+fn find_stream_flattened_range(lines: &[&str], name: &str) -> Option<(usize, usize)> {
+    let valid = format!("{name}_valid");
+    let ready = format!("{name}_ready");
+    let data = format!("{name}_data");
+    let mut first: Option<usize> = None;
+    let mut last: Option<usize> = None;
+
+    for (index, line) in lines.iter().enumerate() {
+        if line.contains(&valid) || line.contains(&ready) || line.contains(&data) {
+            let line_no = index + 1;
+            first = Some(first.map_or(line_no, |current| current.min(line_no)));
+            last = Some(last.map_or(line_no, |current| current.max(line_no)));
+        }
+    }
+
+    first.zip(last)
 }
 
 /// Match a declaration like "  logic [7:0] count;" or "  logic state;"

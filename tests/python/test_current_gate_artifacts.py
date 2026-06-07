@@ -31,7 +31,7 @@ class CurrentGateArtifactCheckTest(unittest.TestCase):
         )
         self.assertIn("Trace consistency check:", result.stdout)
         self.assertIn(
-            "All current-gate SV trace entries map to source trace entries.",
+            "All current-gate SV trace entries map to source trace entries with >=95% line-range coverage.",
             result.stdout,
         )
 

@@ -129,8 +129,9 @@ def sv_trace_path(example_path: str) -> Path:
     return GOLDEN_DIR / f"sv_trace_{Path(example_path).stem}.json"
 
 
-def check_trace_consistency(gates: list[dict]) -> tuple[int, list[str]]:
+def check_trace_consistency(gates: list[dict]) -> tuple[int, int, list[str]]:
     checked = 0
+    ranged = 0
     errors: list[str] = []
     for gate in gates:
         example_path = str(gate["path"])
@@ -178,6 +179,8 @@ def check_trace_consistency(gates: list[dict]) -> tuple[int, list[str]]:
                     errors.append(
                         f"{sv_trace_golden.relative_to(ROOT)}: entries[{index}] has invalid sv_text_hash"
                     )
+                else:
+                    ranged += 1
             if entry.get("source_file") != example_path:
                 errors.append(
                     f"{sv_trace_golden.relative_to(ROOT)}: entries[{index}] has invalid source_file"
@@ -188,7 +191,14 @@ def check_trace_consistency(gates: list[dict]) -> tuple[int, list[str]]:
                 )
             checked += 1
 
-    return checked, errors
+    if checked:
+        coverage = ranged / checked
+        if coverage < 0.95:
+            errors.append(
+                f"SV trace line-range coverage {ranged}/{checked} ({coverage:.1%}) is below 95%"
+            )
+
+    return checked, ranged, errors
 
 
 
@@ -227,15 +237,18 @@ def main() -> int:
 
     print("All current-gate typed AST expressions are parsed.")
 
-    checked_traces, trace_errors = check_trace_consistency(gates)
-    print(f"Trace consistency check: {checked_traces} SV trace entries checked")
+    checked_traces, ranged_traces, trace_errors = check_trace_consistency(gates)
+    print(
+        f"Trace consistency check: {checked_traces} SV trace entries checked, "
+        f"{ranged_traces} with line ranges"
+    )
     if trace_errors:
         print(f"TRACE CONSISTENCY ERRORS ({len(trace_errors)}):")
         for error in trace_errors:
             print(f"  {error}")
         return 1
 
-    print("All current-gate SV trace entries map to source trace entries.")
+    print("All current-gate SV trace entries map to source trace entries with >=95% line-range coverage.")
     return 0
 
 

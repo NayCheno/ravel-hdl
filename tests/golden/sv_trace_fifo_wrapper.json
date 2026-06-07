@@ -35,14 +35,20 @@
       "kind": "Stream",
       "name": "in",
       "source_file": "examples/fifo_wrapper.rvl",
-      "source_line": 5
+      "source_line": 5,
+      "sv_line_end": 39,
+      "sv_line_start": 4,
+      "sv_text_hash": "bdd65706d0443e7c"
     },
     {
       "intent_id": 4,
       "kind": "Stream",
       "name": "out",
       "source_file": "examples/fifo_wrapper.rvl",
-      "source_line": 6
+      "source_line": 6,
+      "sv_line_end": 41,
+      "sv_line_start": 7,
+      "sv_text_hash": "d9974523ce49312a"
     },
     {
       "intent_id": 5,
@@ -234,14 +240,20 @@
       "kind": "Stream",
       "name": "in",
       "source_file": "examples/fifo_wrapper.rvl",
-      "source_line": 40
+      "source_line": 40,
+      "sv_line_end": 60,
+      "sv_line_start": 47,
+      "sv_text_hash": "bf67a43f3928af4c"
     },
     {
       "intent_id": 26,
       "kind": "Stream",
       "name": "out",
       "source_file": "examples/fifo_wrapper.rvl",
-      "source_line": 41
+      "source_line": 41,
+      "sv_line_end": 63,
+      "sv_line_start": 50,
+      "sv_text_hash": "3e4a556966c2cff9"
     },
     {
       "intent_id": 27,
