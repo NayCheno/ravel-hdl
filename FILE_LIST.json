@@ -1,6 +1,6 @@
 {
   "schema": "ravel.file_list.v1",
-  "count": 864,
+  "count": 870,
   "files": [
     ".codex/skills/git-commit/SKILL.md",
     ".codex/skills/git-commit/agents/openai.yaml",
@@ -840,6 +840,7 @@
     "tests/sim/edge_detect_tb.sv",
     "tests/sim/fifo_randomized_tb.sv",
     "tests/sim/fifo_wrapper_tb.sv",
+    "tests/sim/fsm_3state_tb.sv",
     "tests/sim/fsm_arbiter_tb.sv",
     "tests/sim/fsm_memory_guarded_tb.sv",
     "tests/sim/fsm_memory_tb.sv",
@@ -850,6 +851,7 @@
     "tests/sim/fsm_round_robin_arbiter_2_tb.sv",
     "tests/sim/guarded_sync_memory_tb.sv",
     "tests/sim/memory_accumulator_tb.sv",
+    "tests/sim/nested_seq_when_tb.sv",
     "tests/sim/param_fifo_depth_tb.sv",
     "tests/sim/param_instance_override_tb.sv",
     "tests/sim/pulse_stretch_tb.sv",
@@ -861,8 +863,12 @@
     "tests/sim/ready_valid_two_slot_buffer_tb.sv",
     "tests/sim/ready_valid_when_tb.sv",
     "tests/sim/rv_pipeline_two_stage_by_instance_tb.sv",
+    "tests/sim/saturating_add_tb.sv",
+    "tests/sim/seq_else_if_tb.sv",
+    "tests/sim/seq_when_else_tb.sv",
     "tests/sim/simple_adder_tb.sv",
     "tests/sim/single_port_mem_tb.sv",
+    "tests/sim/single_port_read_tb.sv",
     "tests/sim/sync_fifo_tb.sv",
     "tests/sim/two_module_counter_top_tb.sv",
     "uv.lock"

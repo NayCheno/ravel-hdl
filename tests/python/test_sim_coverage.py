@@ -76,6 +76,19 @@ class SimCoverageTest(unittest.TestCase):
         missing = [gate for gate in sorted(required) if not (SIM_DIR / f"{gate}_tb.sv").is_file()]
         self.assertEqual(missing, [])
 
+    def test_control_flow_and_expression_representatives_have_sim_testbenches(self) -> None:
+        required = {
+            "seq_when_else",
+            "seq_else_if",
+            "nested_seq_when",
+            "saturating_add",
+            "single_port_read",
+            "fsm_3state",
+        }
+
+        missing = [gate for gate in sorted(required) if not (SIM_DIR / f"{gate}_tb.sv").is_file()]
+        self.assertEqual(missing, [])
+
 
 if __name__ == "__main__":
     unittest.main()
