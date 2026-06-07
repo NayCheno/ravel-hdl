@@ -1,4 +1,3 @@
-import json
 import unittest
 from pathlib import Path
 
@@ -45,11 +44,11 @@ class OpenSourceMetadataTest(unittest.TestCase):
         self.assertIn("Reporting a Vulnerability", security)
 
     def test_issue_template_config_links_discussions(self) -> None:
-        config = json.loads(json.dumps({}))
         text = (ROOT / ".github" / "ISSUE_TEMPLATE" / "config.yml").read_text(encoding="utf-8")
         self.assertIn("contact_links", text)
-        self.assertIn("blank_issues_enabled", text)
-        self.assertIsInstance(config, dict)
+        self.assertIn("blank_issues_enabled: false", text)
+        self.assertIn("Artifact evaluation guide", text)
+        self.assertIn("security/policy", text)
 
 
 if __name__ == "__main__":
