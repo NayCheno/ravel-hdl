@@ -120,6 +120,12 @@ git tags, and the pinned Docker base digest.
 Public artifact schema versions are tracked in `SCHEMA_REGISTRY.json`, covering
 example status, grammar, diagnostics, and benchmark registry/result schemas.
 
+Raw release evidence is bundled, not just summarized: the artifact contains
+`build/evidence/iverilog.jsonl`, `build/evidence/verilator.jsonl`,
+`build/evidence/sim_smoke.jsonl`, protocol monitor skeleton files under
+`build/evidence/protocol/`, and deterministic benchmark JSONL under
+`build/benchmarks/`.
+
 
 Paper-facing derived assets are generated separately with:
 
