@@ -35,12 +35,16 @@ def ravel_command() -> list[str]:
     return ["cargo", "run", "-q", "-p", "ravel-cli", "--"]
 
 
-def run_parse_tree(path: str) -> dict[str, Any]:
-    command = [*ravel_command(), "parse-tree-json", path]
+def run_ravel_json(path: str, subcommand: str) -> dict[str, Any]:
+    command = [*ravel_command(), subcommand, path]
     result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, timeout=30)
     if result.returncode != 0:
-        raise RuntimeError(f"{path}: parse-tree-json failed: {result.stderr.strip()}")
+        raise RuntimeError(f"{path}: {subcommand} failed: {result.stderr.strip()}")
     return json.loads(result.stdout)
+
+
+def run_parse_tree(path: str) -> dict[str, Any]:
+    return run_ravel_json(path, "parse-tree-json")
 
 
 def block_items(payload: dict[str, Any]) -> list[dict[str, Any]]:
@@ -48,6 +52,39 @@ def block_items(payload: dict[str, Any]) -> list[dict[str, Any]]:
     if not isinstance(items, list):
         raise ValueError("payload items must be a list")
     return [item for item in items if isinstance(item, dict)]
+
+def module_names_from_block_tree(payload: dict[str, Any]) -> list[str]:
+    names: list[str] = []
+    for item in block_items(payload):
+        if item.get("kind") == "block" and item.get("block_kind") == "Module":
+            name = item.get("name")
+            if isinstance(name, str):
+                names.append(name)
+    return names
+
+
+def module_names_from_ast(payload: dict[str, Any]) -> list[str]:
+    if isinstance(payload.get("name"), str):
+        return [payload["name"]]
+    modules = payload.get("modules", [])
+    if not isinstance(modules, list):
+        raise ValueError("ast-json payload modules must be a list")
+    names: list[str] = []
+    for module in modules:
+        if isinstance(module, dict) and isinstance(module.get("name"), str):
+            names.append(module["name"])
+    return names
+
+def validate_against_ast(
+    path: str, block_tree: dict[str, Any], ast_json: dict[str, Any]
+) -> list[str]:
+    block_names = module_names_from_block_tree(block_tree)
+    ast_names = module_names_from_ast(ast_json)
+    if block_names != ast_names:
+        return [
+            f"{path}: Parser v1 module names {block_names!r} do not match legacy AST {ast_names!r}"
+        ]
+    return []
 
 
 def validate_payload(path: str, payload: dict[str, Any]) -> list[str]:
@@ -82,6 +119,7 @@ def write_summary(path: Path, examples: list[str], errors: list[str]) -> None:
         "schema": "ravel.parser_v1_current_gates.v1",
         "gate_count": len(examples),
         "all_ok": not errors,
+        "legacy_ast_parity": not errors,
         "checked_gates": examples,
         "errors": errors,
     }
@@ -106,6 +144,8 @@ def main() -> int:
         try:
             payload = run_parse_tree(path)
             errors.extend(validate_payload(path, payload))
+            ast_json = run_ravel_json(path, "ast-json")
+            errors.extend(validate_against_ast(path, payload, ast_json))
         except Exception as exc:  # noqa: BLE001 - report all gate failures together.
             errors.append(f"{path}: {exc}")
 

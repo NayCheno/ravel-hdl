@@ -17,6 +17,26 @@ class ParserV1CurrentGateTest(unittest.TestCase):
         self.assertIn("examples/counter.rvl", examples)
         self.assertIn("examples/saturating_add.rvl", examples)
 
+    def test_parser_v1_module_names_match_legacy_ast_names(self) -> None:
+        block_tree = {
+            "items": [
+                {"kind": "block", "block_kind": "Module", "name": "A", "span": {"line": 1, "column": 1}},
+                {"kind": "block", "block_kind": "Module", "name": "B", "span": {"line": 5, "column": 1}},
+            ]
+        }
+        ast_json = {"modules": [{"name": "A"}, {"name": "B"}]}
+
+        self.assertEqual(
+            check_parser_v1_current_gates.validate_against_ast(
+                "examples/two_module_counter_top.rvl", block_tree, ast_json
+            ),
+            [],
+        )
+        mismatch = check_parser_v1_current_gates.validate_against_ast(
+            "examples/bad.rvl", block_tree, {"modules": [{"name": "A"}]}
+        )
+        self.assertIn("do not match legacy AST", mismatch[0])
+
 
     def test_summary_payload_records_gate_count_and_errors(self) -> None:
         summary = ROOT / "build" / "test_parser_v1_current_gates" / "summary.json"
@@ -30,6 +50,7 @@ class ParserV1CurrentGateTest(unittest.TestCase):
         self.assertEqual(payload["schema"], "ravel.parser_v1_current_gates.v1")
         self.assertEqual(payload["gate_count"], 1)
         self.assertTrue(payload["all_ok"])
+        self.assertTrue(payload["legacy_ast_parity"])
         self.assertEqual(payload["checked_gates"], ["examples/counter.rvl"])
         self.assertEqual(payload["errors"], [])
 
