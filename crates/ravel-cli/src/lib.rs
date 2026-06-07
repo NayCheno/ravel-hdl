@@ -416,6 +416,7 @@ fn build_typed_ast_summary(module: &ravel_ast::Module) -> serde_json::Value {
                 &a.rhs,
                 &a.rhs_expr,
                 &symbols,
+                &a.span,
             ));
         }
         for w in &seq.whens {
@@ -447,6 +448,7 @@ fn build_typed_ast_summary(module: &ravel_ast::Module) -> serde_json::Value {
             &d.rhs,
             &d.rhs_expr,
             &symbols,
+            &d.span,
         ));
     }
     for comb in &module.combs {
@@ -457,6 +459,7 @@ fn build_typed_ast_summary(module: &ravel_ast::Module) -> serde_json::Value {
                 &a.rhs,
                 &a.rhs_expr,
                 &symbols,
+                &a.span,
             ));
         }
     }
@@ -465,6 +468,7 @@ fn build_typed_ast_summary(module: &ravel_ast::Module) -> serde_json::Value {
             "property": a.property,
             "property_expr_kind": expr_kind_name(&a.property_expr),
             "property_expr": typed_expr_json(&a.property_expr, &symbols),
+            "span": span_json(&a.span),
         }));
     }
 
@@ -527,6 +531,7 @@ fn assignment_entry(
     rhs: &str,
     rhs_expr: &Option<ravel_ast::Expr>,
     symbols: &ravel_ir::TypedScope,
+    span: &ravel_span::Span,
 ) -> serde_json::Value {
     let lhs_type = lhs_target
         .as_ref()
@@ -543,6 +548,7 @@ fn assignment_entry(
     let mut entry = serde_json::json!({
         "lhs": lhs,
         "rhs": rhs,
+        "span": span_json(span),
         "rhs_expr_kind": expr_kind_name(rhs_expr),
         "rhs_expr": typed_expr_json(rhs_expr, symbols),
         "lhs_type": type_label_opt(lhs_type.as_ref()),
@@ -608,6 +614,7 @@ fn collect_when_typed(
         "condition": w.condition,
         "condition_expr_kind": expr_kind_name(&w.condition_expr),
         "condition_expr": typed_expr_json(&w.condition_expr, symbols),
+        "span": span_json(&w.span),
     }));
     for a in &w.assigns {
         assignments.push(assignment_entry(
@@ -616,6 +623,7 @@ fn collect_when_typed(
             &a.rhs,
             &a.rhs_expr,
             symbols,
+            &a.span,
         ));
     }
     for a in &w.else_assigns {
@@ -625,6 +633,7 @@ fn collect_when_typed(
             &a.rhs,
             &a.rhs_expr,
             symbols,
+            &a.span,
         ));
     }
     for mw in &w.memory_writes {
@@ -674,6 +683,7 @@ fn collect_match_typed(
         "subject": m.subject,
         "subject_expr_kind": expr_kind_name(&m.subject_expr),
         "subject_expr": typed_expr_json(&m.subject_expr, symbols),
+        "span": span_json(&m.span),
     }));
     for arm in &m.arms {
         for a in &arm.assigns {
@@ -683,6 +693,7 @@ fn collect_match_typed(
                 &a.rhs,
                 &a.rhs_expr,
                 symbols,
+                &a.span,
             ));
         }
         for mw in &arm.memory_writes {
@@ -716,6 +727,7 @@ fn memory_write_entry(
         "data": mw.data,
         "data_expr_kind": expr_kind_name(&mw.data_expr),
         "data_expr": typed_expr_json(&mw.data_expr, symbols),
+        "span": span_json(&mw.span),
     });
     if let Some(enable) = &mw.enable {
         entry["enable"] = serde_json::json!(enable);
@@ -735,6 +747,7 @@ fn memory_read_entry(
         "addr_expr_kind": expr_kind_name(&mr.addr_expr),
         "addr_expr": typed_expr_json(&mr.addr_expr, symbols),
         "target_reg": mr.target_reg,
+        "span": span_json(&mr.span),
         "target_type": symbols.type_of_label(&mr.target_reg).map(ravel_ir::type_label),
     })
 }

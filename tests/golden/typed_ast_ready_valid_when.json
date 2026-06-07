@@ -16,7 +16,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/ready_valid_when.rvl",
+        "line": 13,
+        "start": 0
+      }
     }
   ],
   "conditions": [
@@ -29,7 +36,14 @@
         "type": "bit",
         "width": 1
       },
-      "condition_expr_kind": "FieldAccess"
+      "condition_expr_kind": "FieldAccess",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/ready_valid_when.rvl",
+        "line": 12,
+        "start": 0
+      }
     }
   ],
   "drives": [
@@ -48,7 +62,14 @@
         "width": 1
       },
       "rhs_expr_kind": "FieldAccess",
-      "rhs_type": "bit"
+      "rhs_type": "bit",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/ready_valid_when.rvl",
+        "line": 17,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -65,7 +86,14 @@
         "width": 1
       },
       "rhs_expr_kind": "FieldAccess",
-      "rhs_type": "bit"
+      "rhs_type": "bit",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/ready_valid_when.rvl",
+        "line": 18,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -82,7 +110,14 @@
         "width": 32
       },
       "rhs_expr_kind": "FieldAccess",
-      "rhs_type": "u32"
+      "rhs_type": "u32",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/ready_valid_when.rvl",
+        "line": 19,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -99,7 +134,14 @@
         "width": 1
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "bit"
+      "rhs_type": "bit",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/ready_valid_when.rvl",
+        "line": 20,
+        "start": 0
+      }
     }
   ],
   "match_subjects": [],

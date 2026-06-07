@@ -480,6 +480,10 @@ class ExampleStatusTest(unittest.TestCase):
                             typed_expr_fields.issubset(item["rhs_expr"]),
                             (path, section, index),
                         )
+                        self.assertIn("span", item, (path, section, index))
+                        self.assertIsInstance(item["span"], dict, (path, section, index))
+                        for field in ("file", "start", "end", "line", "column"):
+                            self.assertIn(field, item["span"], (path, section, index, field))
 
                 for section, expr_fields in {
                     "memory_writes": ("addr_expr", "data_expr", "enable_expr"),
@@ -489,6 +493,10 @@ class ExampleStatusTest(unittest.TestCase):
                     "assertions": ("property_expr",),
                 }.items():
                     for index, item in enumerate(summary.get(section, [])):
+                        self.assertIn("span", item, (path, section, index))
+                        self.assertIsInstance(item["span"], dict, (path, section, index))
+                        for span_field in ("file", "start", "end", "line", "column"):
+                            self.assertIn(span_field, item["span"], (path, section, index, span_field))
                         for field in expr_fields:
                             if field in item:
                                 self.assertTrue(

@@ -16,7 +16,14 @@
         "width": 1
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "bit"
+      "rhs_type": "bit",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/edge_detect.rvl",
+        "line": 11,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -33,7 +40,14 @@
         "width": 1
       },
       "rhs_expr_kind": "Ternary",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/edge_detect.rvl",
+        "line": 12,
+        "start": 0
+      }
     }
   ],
   "conditions": [],
@@ -53,7 +67,14 @@
         "width": 1
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "bit"
+      "rhs_type": "bit",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/edge_detect.rvl",
+        "line": 15,
+        "start": 0
+      }
     }
   ],
   "match_subjects": [],

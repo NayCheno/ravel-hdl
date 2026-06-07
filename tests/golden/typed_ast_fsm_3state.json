@@ -16,7 +16,14 @@
         "width": null
       },
       "rhs_expr_kind": "Ternary",
-      "rhs_type": "State"
+      "rhs_type": "State",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_3state.rvl",
+        "line": 18,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "unknown",
@@ -33,7 +40,14 @@
         "width": null
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "State"
+      "rhs_type": "State",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_3state.rvl",
+        "line": 21,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "unknown",
@@ -50,7 +64,14 @@
         "width": null
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "State"
+      "rhs_type": "State",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_3state.rvl",
+        "line": 24,
+        "start": 0
+      }
     }
   ],
   "conditions": [],
@@ -70,11 +91,25 @@
         "width": null
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "State"
+      "rhs_type": "State",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_3state.rvl",
+        "line": 29,
+        "start": 0
+      }
     }
   ],
   "match_subjects": [
     {
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_3state.rvl",
+        "line": 16,
+        "start": 0
+      },
       "subject": "state",
       "subject_expr": {
         "constant": null,

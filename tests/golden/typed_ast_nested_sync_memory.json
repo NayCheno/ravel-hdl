@@ -11,7 +11,14 @@
         "type": "bit",
         "width": 1
       },
-      "condition_expr_kind": "Ident"
+      "condition_expr_kind": "Ident",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/nested_sync_memory.rvl",
+        "line": 15,
+        "start": 0
+      }
     },
     {
       "condition": "gate",
@@ -22,7 +29,14 @@
         "type": "bit",
         "width": 1
       },
-      "condition_expr_kind": "Ident"
+      "condition_expr_kind": "Ident",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/nested_sync_memory.rvl",
+        "line": 16,
+        "start": 0
+      }
     }
   ],
   "drives": [
@@ -41,7 +55,14 @@
         "width": 32
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "u32"
+      "rhs_type": "u32",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/nested_sync_memory.rvl",
+        "line": 23,
+        "start": 0
+      }
     }
   ],
   "match_subjects": [],
@@ -57,6 +78,13 @@
       },
       "addr_expr_kind": "Ident",
       "mem": "ram",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/nested_sync_memory.rvl",
+        "line": 18,
+        "start": 0
+      },
       "target_reg": "rdata",
       "target_type": "u32"
     }
@@ -90,7 +118,14 @@
         "width": 1
       },
       "enable_expr_kind": "Ident",
-      "mem": "ram"
+      "mem": "ram",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/nested_sync_memory.rvl",
+        "line": 17,
+        "start": 0
+      }
     }
   ],
   "module": "NestedSyncMemory",

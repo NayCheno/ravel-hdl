@@ -16,7 +16,14 @@
         "width": null
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "State"
+      "rhs_type": "State",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_memory.rvl",
+        "line": 21,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "unknown",
@@ -33,7 +40,14 @@
         "width": null
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "State"
+      "rhs_type": "State",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_memory.rvl",
+        "line": 25,
+        "start": 0
+      }
     }
   ],
   "conditions": [],
@@ -53,11 +67,25 @@
         "width": 8
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "u8"
+      "rhs_type": "u8",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_memory.rvl",
+        "line": 31,
+        "start": 0
+      }
     }
   ],
   "match_subjects": [
     {
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_memory.rvl",
+        "line": 19,
+        "start": 0
+      },
       "subject": "state",
       "subject_expr": {
         "constant": null,
@@ -81,6 +109,13 @@
       },
       "addr_expr_kind": "Ident",
       "mem": "ram",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_memory.rvl",
+        "line": 26,
+        "start": 0
+      },
       "target_reg": "rdata",
       "target_type": "u8"
     }
@@ -114,7 +149,14 @@
         "width": 1
       },
       "enable_expr_kind": "Ident",
-      "mem": "ram"
+      "mem": "ram",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_memory.rvl",
+        "line": 22,
+        "start": 0
+      }
     }
   ],
   "module": "FsmMemory",

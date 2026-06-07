@@ -64,9 +64,12 @@ Current-gate AST JSON golden coverage is derived from
 single module or `ravel.typed_ast_compile_unit_summary.v1` for a same-file
 compile unit. This summary is intentionally narrower than `ast-json`: it records
 typed expression facts used by current gates. Assignment and drive entries
-record raw `lhs` / `rhs`, parsed RHS kind and type metadata, `lhs_type`,
-`rhs_type`, typed-IR `assignment_compatibility` (`compatible`, `incompatible`,
-or `unknown`), and the current `assignment_policy` string used by review tools.
+record raw `lhs` / `rhs`, statement `span`, parsed RHS kind and type metadata,
+`lhs_type`, `rhs_type`, typed-IR `assignment_compatibility` (`compatible`,
+`incompatible`, or `unknown`), and the current `assignment_policy` string used
+by review tools. Condition, match-subject, memory operation, and assertion
+entries also include their source statement `span` so typed summaries can be
+joined back to diagnostics and trace artifacts.
 The nested `rhs_expr.constant` field reports direct literals/bools/params and
 the supported simple folded constants (`+`, `-`, `*`, `/`, `%`, non-negative
 integer shift/bitwise operators, integer comparisons, boolean operators,

@@ -16,7 +16,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/memory_accumulator.rvl",
+        "line": 28,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "incompatible",
@@ -33,7 +40,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/memory_accumulator.rvl",
+        "line": 30,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "incompatible",
@@ -50,7 +64,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/memory_accumulator.rvl",
+        "line": 31,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "incompatible",
@@ -67,7 +88,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/memory_accumulator.rvl",
+        "line": 32,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "unknown",
@@ -84,7 +112,14 @@
         "width": null
       },
       "rhs_expr_kind": "Ternary",
-      "rhs_type": "AccState"
+      "rhs_type": "AccState",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/memory_accumulator.rvl",
+        "line": 33,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "unknown",
@@ -101,7 +136,14 @@
         "width": null
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "AccState"
+      "rhs_type": "AccState",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/memory_accumulator.rvl",
+        "line": 38,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -118,7 +160,14 @@
         "width": 32
       },
       "rhs_expr_kind": "Binary",
-      "rhs_type": "u32"
+      "rhs_type": "u32",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/memory_accumulator.rvl",
+        "line": 41,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -135,7 +184,14 @@
         "width": 32
       },
       "rhs_expr_kind": "Binary",
-      "rhs_type": "u32"
+      "rhs_type": "u32",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/memory_accumulator.rvl",
+        "line": 43,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -152,7 +208,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/memory_accumulator.rvl",
+        "line": 44,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "unknown",
@@ -169,7 +232,14 @@
         "width": null
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "AccState"
+      "rhs_type": "AccState",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/memory_accumulator.rvl",
+        "line": 45,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -186,7 +256,14 @@
         "width": 16
       },
       "rhs_expr_kind": "Binary",
-      "rhs_type": "u16"
+      "rhs_type": "u16",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/memory_accumulator.rvl",
+        "line": 47,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "unknown",
@@ -203,7 +280,14 @@
         "width": null
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "AccState"
+      "rhs_type": "AccState",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/memory_accumulator.rvl",
+        "line": 48,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -220,7 +304,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/memory_accumulator.rvl",
+        "line": 52,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "unknown",
@@ -237,7 +328,14 @@
         "width": null
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "AccState"
+      "rhs_type": "AccState",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/memory_accumulator.rvl",
+        "line": 54,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -254,7 +352,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/memory_accumulator.rvl",
+        "line": 58,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "unknown",
@@ -271,7 +376,14 @@
         "width": null
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "AccState"
+      "rhs_type": "AccState",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/memory_accumulator.rvl",
+        "line": 59,
+        "start": 0
+      }
     }
   ],
   "conditions": [
@@ -284,7 +396,14 @@
         "type": "bit",
         "width": 1
       },
-      "condition_expr_kind": "Binary"
+      "condition_expr_kind": "Binary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/memory_accumulator.rvl",
+        "line": 29,
+        "start": 0
+      }
     },
     {
       "condition": "idx + 1 == length",
@@ -295,7 +414,14 @@
         "type": "bit",
         "width": 1
       },
-      "condition_expr_kind": "Binary"
+      "condition_expr_kind": "Binary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/memory_accumulator.rvl",
+        "line": 42,
+        "start": 0
+      }
     },
     {
       "condition": "start == 0",
@@ -306,7 +432,14 @@
         "type": "bit",
         "width": 1
       },
-      "condition_expr_kind": "Binary"
+      "condition_expr_kind": "Binary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/memory_accumulator.rvl",
+        "line": 53,
+        "start": 0
+      }
     }
   ],
   "drives": [
@@ -325,7 +458,14 @@
         "width": 1
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "bit"
+      "rhs_type": "bit",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/memory_accumulator.rvl",
+        "line": 64,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -342,11 +482,25 @@
         "width": 32
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "u32"
+      "rhs_type": "u32",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/memory_accumulator.rvl",
+        "line": 65,
+        "start": 0
+      }
     }
   ],
   "match_subjects": [
     {
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/memory_accumulator.rvl",
+        "line": 26,
+        "start": 0
+      },
       "subject": "state",
       "subject_expr": {
         "constant": null,
@@ -370,6 +524,13 @@
       },
       "addr_expr_kind": "Binary",
       "mem": "ram",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/memory_accumulator.rvl",
+        "line": 37,
+        "start": 0
+      },
       "target_reg": "rdata",
       "target_type": "u32"
     }

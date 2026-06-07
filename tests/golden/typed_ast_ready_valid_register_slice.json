@@ -9,7 +9,14 @@
         "type": "bool",
         "width": 1
       },
-      "property_expr_kind": "Binary"
+      "property_expr_kind": "Binary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/ready_valid_register_slice.rvl",
+        "line": 29,
+        "start": 0
+      }
     },
     {
       "property": "out.data == data_q",
@@ -20,7 +27,14 @@
         "type": "bit",
         "width": 1
       },
-      "property_expr_kind": "Binary"
+      "property_expr_kind": "Binary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/ready_valid_register_slice.rvl",
+        "line": 30,
+        "start": 0
+      }
     }
   ],
   "assignments": [
@@ -39,7 +53,14 @@
         "width": 1
       },
       "rhs_expr_kind": "Ternary",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/ready_valid_register_slice.rvl",
+        "line": 19,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -56,7 +77,14 @@
         "width": 32
       },
       "rhs_expr_kind": "Ternary",
-      "rhs_type": "u32"
+      "rhs_type": "u32",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/ready_valid_register_slice.rvl",
+        "line": 20,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -73,7 +101,14 @@
         "width": 1
       },
       "rhs_expr_kind": "Ternary",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/ready_valid_register_slice.rvl",
+        "line": 14,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -90,7 +125,14 @@
         "width": 1
       },
       "rhs_expr_kind": "Ternary",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/ready_valid_register_slice.rvl",
+        "line": 15,
+        "start": 0
+      }
     }
   ],
   "conditions": [],
@@ -110,7 +152,14 @@
         "width": 1
       },
       "rhs_expr_kind": "Ternary",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/ready_valid_register_slice.rvl",
+        "line": 23,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -127,7 +176,14 @@
         "width": 1
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "bit"
+      "rhs_type": "bit",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/ready_valid_register_slice.rvl",
+        "line": 24,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -144,7 +200,14 @@
         "width": 32
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "u32"
+      "rhs_type": "u32",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/ready_valid_register_slice.rvl",
+        "line": 25,
+        "start": 0
+      }
     }
   ],
   "match_subjects": [],

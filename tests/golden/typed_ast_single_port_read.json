@@ -18,7 +18,14 @@
         "width": 8
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "u8"
+      "rhs_type": "u8",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/single_port_read.rvl",
+        "line": 15,
+        "start": 0
+      }
     }
   ],
   "match_subjects": [],

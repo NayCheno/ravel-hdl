@@ -16,7 +16,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/memory_accumulator_seed.rvl",
+        "line": 29,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -33,7 +40,14 @@
         "width": 4
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "u4"
+      "rhs_type": "u4",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/memory_accumulator_seed.rvl",
+        "line": 31,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -50,7 +64,14 @@
         "width": 8
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "u8"
+      "rhs_type": "u8",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/memory_accumulator_seed.rvl",
+        "line": 32,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "unknown",
@@ -67,7 +88,14 @@
         "width": null
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "AccState"
+      "rhs_type": "AccState",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/memory_accumulator_seed.rvl",
+        "line": 33,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "unknown",
@@ -84,7 +112,14 @@
         "width": null
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "AccState"
+      "rhs_type": "AccState",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/memory_accumulator_seed.rvl",
+        "line": 38,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -101,7 +136,14 @@
         "width": 8
       },
       "rhs_expr_kind": "Binary",
-      "rhs_type": "u8"
+      "rhs_type": "u8",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/memory_accumulator_seed.rvl",
+        "line": 41,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "unknown",
@@ -118,7 +160,14 @@
         "width": null
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "AccState"
+      "rhs_type": "AccState",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/memory_accumulator_seed.rvl",
+        "line": 42,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -135,7 +184,14 @@
         "width": 8
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "u8"
+      "rhs_type": "u8",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/memory_accumulator_seed.rvl",
+        "line": 46,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -152,7 +208,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/memory_accumulator_seed.rvl",
+        "line": 47,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "unknown",
@@ -169,7 +232,14 @@
         "width": null
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "AccState"
+      "rhs_type": "AccState",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/memory_accumulator_seed.rvl",
+        "line": 48,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -186,7 +256,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/memory_accumulator_seed.rvl",
+        "line": 51,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "unknown",
@@ -203,7 +280,14 @@
         "width": null
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "AccState"
+      "rhs_type": "AccState",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/memory_accumulator_seed.rvl",
+        "line": 52,
+        "start": 0
+      }
     }
   ],
   "conditions": [
@@ -216,7 +300,14 @@
         "type": "bit",
         "width": 1
       },
-      "condition_expr_kind": "Ident"
+      "condition_expr_kind": "Ident",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/memory_accumulator_seed.rvl",
+        "line": 30,
+        "start": 0
+      }
     }
   ],
   "drives": [
@@ -235,7 +326,14 @@
         "width": 1
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "bit"
+      "rhs_type": "bit",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/memory_accumulator_seed.rvl",
+        "line": 57,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -252,11 +350,25 @@
         "width": 8
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "u8"
+      "rhs_type": "u8",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/memory_accumulator_seed.rvl",
+        "line": 58,
+        "start": 0
+      }
     }
   ],
   "match_subjects": [
     {
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/memory_accumulator_seed.rvl",
+        "line": 27,
+        "start": 0
+      },
       "subject": "state",
       "subject_expr": {
         "constant": null,
@@ -280,6 +392,13 @@
       },
       "addr_expr_kind": "Ident",
       "mem": "ram",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/memory_accumulator_seed.rvl",
+        "line": 37,
+        "start": 0
+      },
       "target_reg": "rdata",
       "target_type": "u8"
     }
@@ -304,7 +423,14 @@
         "width": 8
       },
       "data_expr_kind": "Ident",
-      "mem": "ram"
+      "mem": "ram",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/memory_accumulator_seed.rvl",
+        "line": 45,
+        "start": 0
+      }
     }
   ],
   "module": "MemoryAccumulatorSeed",

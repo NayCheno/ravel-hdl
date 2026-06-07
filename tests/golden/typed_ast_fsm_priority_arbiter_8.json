@@ -9,7 +9,14 @@
         "type": "bool",
         "width": 1
       },
-      "property_expr_kind": "Unary"
+      "property_expr_kind": "Unary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 213,
+        "start": 0
+      }
     },
     {
       "property": "never g0 == 1 && g2 == 1",
@@ -20,7 +27,14 @@
         "type": "bool",
         "width": 1
       },
-      "property_expr_kind": "Unary"
+      "property_expr_kind": "Unary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 214,
+        "start": 0
+      }
     },
     {
       "property": "never g0 == 1 && g3 == 1",
@@ -31,7 +45,14 @@
         "type": "bool",
         "width": 1
       },
-      "property_expr_kind": "Unary"
+      "property_expr_kind": "Unary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 215,
+        "start": 0
+      }
     },
     {
       "property": "never g0 == 1 && g4 == 1",
@@ -42,7 +63,14 @@
         "type": "bool",
         "width": 1
       },
-      "property_expr_kind": "Unary"
+      "property_expr_kind": "Unary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 216,
+        "start": 0
+      }
     },
     {
       "property": "never g0 == 1 && g5 == 1",
@@ -53,7 +81,14 @@
         "type": "bool",
         "width": 1
       },
-      "property_expr_kind": "Unary"
+      "property_expr_kind": "Unary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 217,
+        "start": 0
+      }
     },
     {
       "property": "never g0 == 1 && g6 == 1",
@@ -64,7 +99,14 @@
         "type": "bool",
         "width": 1
       },
-      "property_expr_kind": "Unary"
+      "property_expr_kind": "Unary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 218,
+        "start": 0
+      }
     },
     {
       "property": "never g0 == 1 && g7 == 1",
@@ -75,7 +117,14 @@
         "type": "bool",
         "width": 1
       },
-      "property_expr_kind": "Unary"
+      "property_expr_kind": "Unary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 219,
+        "start": 0
+      }
     },
     {
       "property": "never g1 == 1 && g2 == 1",
@@ -86,7 +135,14 @@
         "type": "bool",
         "width": 1
       },
-      "property_expr_kind": "Unary"
+      "property_expr_kind": "Unary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 220,
+        "start": 0
+      }
     },
     {
       "property": "never g1 == 1 && g3 == 1",
@@ -97,7 +153,14 @@
         "type": "bool",
         "width": 1
       },
-      "property_expr_kind": "Unary"
+      "property_expr_kind": "Unary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 221,
+        "start": 0
+      }
     },
     {
       "property": "never g1 == 1 && g4 == 1",
@@ -108,7 +171,14 @@
         "type": "bool",
         "width": 1
       },
-      "property_expr_kind": "Unary"
+      "property_expr_kind": "Unary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 222,
+        "start": 0
+      }
     },
     {
       "property": "never g1 == 1 && g5 == 1",
@@ -119,7 +189,14 @@
         "type": "bool",
         "width": 1
       },
-      "property_expr_kind": "Unary"
+      "property_expr_kind": "Unary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 223,
+        "start": 0
+      }
     },
     {
       "property": "never g1 == 1 && g6 == 1",
@@ -130,7 +207,14 @@
         "type": "bool",
         "width": 1
       },
-      "property_expr_kind": "Unary"
+      "property_expr_kind": "Unary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 224,
+        "start": 0
+      }
     },
     {
       "property": "never g1 == 1 && g7 == 1",
@@ -141,7 +225,14 @@
         "type": "bool",
         "width": 1
       },
-      "property_expr_kind": "Unary"
+      "property_expr_kind": "Unary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 225,
+        "start": 0
+      }
     },
     {
       "property": "never g2 == 1 && g3 == 1",
@@ -152,7 +243,14 @@
         "type": "bool",
         "width": 1
       },
-      "property_expr_kind": "Unary"
+      "property_expr_kind": "Unary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 226,
+        "start": 0
+      }
     },
     {
       "property": "never g2 == 1 && g4 == 1",
@@ -163,7 +261,14 @@
         "type": "bool",
         "width": 1
       },
-      "property_expr_kind": "Unary"
+      "property_expr_kind": "Unary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 227,
+        "start": 0
+      }
     },
     {
       "property": "never g2 == 1 && g5 == 1",
@@ -174,7 +279,14 @@
         "type": "bool",
         "width": 1
       },
-      "property_expr_kind": "Unary"
+      "property_expr_kind": "Unary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 228,
+        "start": 0
+      }
     },
     {
       "property": "never g2 == 1 && g6 == 1",
@@ -185,7 +297,14 @@
         "type": "bool",
         "width": 1
       },
-      "property_expr_kind": "Unary"
+      "property_expr_kind": "Unary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 229,
+        "start": 0
+      }
     },
     {
       "property": "never g2 == 1 && g7 == 1",
@@ -196,7 +315,14 @@
         "type": "bool",
         "width": 1
       },
-      "property_expr_kind": "Unary"
+      "property_expr_kind": "Unary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 230,
+        "start": 0
+      }
     },
     {
       "property": "never g3 == 1 && g4 == 1",
@@ -207,7 +333,14 @@
         "type": "bool",
         "width": 1
       },
-      "property_expr_kind": "Unary"
+      "property_expr_kind": "Unary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 231,
+        "start": 0
+      }
     },
     {
       "property": "never g3 == 1 && g5 == 1",
@@ -218,7 +351,14 @@
         "type": "bool",
         "width": 1
       },
-      "property_expr_kind": "Unary"
+      "property_expr_kind": "Unary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 232,
+        "start": 0
+      }
     },
     {
       "property": "never g3 == 1 && g6 == 1",
@@ -229,7 +369,14 @@
         "type": "bool",
         "width": 1
       },
-      "property_expr_kind": "Unary"
+      "property_expr_kind": "Unary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 233,
+        "start": 0
+      }
     },
     {
       "property": "never g3 == 1 && g7 == 1",
@@ -240,7 +387,14 @@
         "type": "bool",
         "width": 1
       },
-      "property_expr_kind": "Unary"
+      "property_expr_kind": "Unary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 234,
+        "start": 0
+      }
     },
     {
       "property": "never g4 == 1 && g5 == 1",
@@ -251,7 +405,14 @@
         "type": "bool",
         "width": 1
       },
-      "property_expr_kind": "Unary"
+      "property_expr_kind": "Unary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 235,
+        "start": 0
+      }
     },
     {
       "property": "never g4 == 1 && g6 == 1",
@@ -262,7 +423,14 @@
         "type": "bool",
         "width": 1
       },
-      "property_expr_kind": "Unary"
+      "property_expr_kind": "Unary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 236,
+        "start": 0
+      }
     },
     {
       "property": "never g4 == 1 && g7 == 1",
@@ -273,7 +441,14 @@
         "type": "bool",
         "width": 1
       },
-      "property_expr_kind": "Unary"
+      "property_expr_kind": "Unary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 237,
+        "start": 0
+      }
     },
     {
       "property": "never g5 == 1 && g6 == 1",
@@ -284,7 +459,14 @@
         "type": "bool",
         "width": 1
       },
-      "property_expr_kind": "Unary"
+      "property_expr_kind": "Unary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 238,
+        "start": 0
+      }
     },
     {
       "property": "never g5 == 1 && g7 == 1",
@@ -295,7 +477,14 @@
         "type": "bool",
         "width": 1
       },
-      "property_expr_kind": "Unary"
+      "property_expr_kind": "Unary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 239,
+        "start": 0
+      }
     },
     {
       "property": "never g6 == 1 && g7 == 1",
@@ -306,7 +495,14 @@
         "type": "bool",
         "width": 1
       },
-      "property_expr_kind": "Unary"
+      "property_expr_kind": "Unary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 240,
+        "start": 0
+      }
     }
   ],
   "assignments": [
@@ -325,7 +521,14 @@
         "width": 1
       },
       "rhs_expr_kind": "Ternary",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 46,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -342,7 +545,14 @@
         "width": 1
       },
       "rhs_expr_kind": "Ternary",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 47,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -359,7 +569,14 @@
         "width": 1
       },
       "rhs_expr_kind": "Ternary",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 48,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -376,7 +593,14 @@
         "width": 1
       },
       "rhs_expr_kind": "Ternary",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 49,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -393,7 +617,14 @@
         "width": 1
       },
       "rhs_expr_kind": "Ternary",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 50,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -410,7 +641,14 @@
         "width": 1
       },
       "rhs_expr_kind": "Ternary",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 51,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -427,7 +665,14 @@
         "width": 1
       },
       "rhs_expr_kind": "Ternary",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 52,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -444,7 +689,14 @@
         "width": 1
       },
       "rhs_expr_kind": "Ternary",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 53,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "unknown",
@@ -461,7 +713,14 @@
         "width": null
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "ArbState"
+      "rhs_type": "ArbState",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 55,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "unknown",
@@ -478,7 +737,14 @@
         "width": null
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "ArbState"
+      "rhs_type": "ArbState",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 58,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "unknown",
@@ -495,7 +761,14 @@
         "width": null
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "ArbState"
+      "rhs_type": "ArbState",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 61,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "unknown",
@@ -512,7 +785,14 @@
         "width": null
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "ArbState"
+      "rhs_type": "ArbState",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 64,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "unknown",
@@ -529,7 +809,14 @@
         "width": null
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "ArbState"
+      "rhs_type": "ArbState",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 67,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "unknown",
@@ -546,7 +833,14 @@
         "width": null
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "ArbState"
+      "rhs_type": "ArbState",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 70,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "unknown",
@@ -563,7 +857,14 @@
         "width": null
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "ArbState"
+      "rhs_type": "ArbState",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 73,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "unknown",
@@ -580,7 +881,14 @@
         "width": null
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "ArbState"
+      "rhs_type": "ArbState",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 76,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -597,7 +905,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 87,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -614,7 +929,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 88,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -631,7 +953,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 89,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -648,7 +977,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 90,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -665,7 +1001,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 91,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -682,7 +1025,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 92,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -699,7 +1049,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 93,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -716,7 +1073,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 94,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "unknown",
@@ -733,7 +1097,14 @@
         "width": null
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "ArbState"
+      "rhs_type": "ArbState",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 96,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -750,7 +1121,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 100,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -767,7 +1145,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 101,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -784,7 +1169,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 102,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -801,7 +1193,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 103,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -818,7 +1217,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 104,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -835,7 +1241,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 105,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -852,7 +1265,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 106,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -869,7 +1289,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 107,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "unknown",
@@ -886,7 +1313,14 @@
         "width": null
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "ArbState"
+      "rhs_type": "ArbState",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 109,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -903,7 +1337,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 113,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -920,7 +1361,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 114,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -937,7 +1385,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 115,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -954,7 +1409,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 116,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -971,7 +1433,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 117,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -988,7 +1457,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 118,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1005,7 +1481,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 119,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1022,7 +1505,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 120,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "unknown",
@@ -1039,7 +1529,14 @@
         "width": null
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "ArbState"
+      "rhs_type": "ArbState",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 122,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1056,7 +1553,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 126,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1073,7 +1577,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 127,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1090,7 +1601,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 128,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1107,7 +1625,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 129,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1124,7 +1649,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 130,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1141,7 +1673,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 131,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1158,7 +1697,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 132,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1175,7 +1721,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 133,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "unknown",
@@ -1192,7 +1745,14 @@
         "width": null
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "ArbState"
+      "rhs_type": "ArbState",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 135,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1209,7 +1769,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 139,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1226,7 +1793,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 140,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1243,7 +1817,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 141,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1260,7 +1841,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 142,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1277,7 +1865,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 143,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1294,7 +1889,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 144,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1311,7 +1913,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 145,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1328,7 +1937,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 146,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "unknown",
@@ -1345,7 +1961,14 @@
         "width": null
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "ArbState"
+      "rhs_type": "ArbState",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 148,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1362,7 +1985,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 152,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1379,7 +2009,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 153,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1396,7 +2033,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 154,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1413,7 +2057,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 155,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1430,7 +2081,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 156,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1447,7 +2105,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 157,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1464,7 +2129,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 158,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1481,7 +2153,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 159,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "unknown",
@@ -1498,7 +2177,14 @@
         "width": null
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "ArbState"
+      "rhs_type": "ArbState",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 161,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1515,7 +2201,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 165,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1532,7 +2225,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 166,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1549,7 +2249,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 167,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1566,7 +2273,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 168,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1583,7 +2297,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 169,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1600,7 +2321,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 170,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1617,7 +2345,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 171,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1634,7 +2369,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 172,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "unknown",
@@ -1651,7 +2393,14 @@
         "width": null
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "ArbState"
+      "rhs_type": "ArbState",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 174,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1668,7 +2417,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 178,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1685,7 +2441,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 179,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1702,7 +2465,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 180,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1719,7 +2489,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 181,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1736,7 +2513,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 182,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1753,7 +2537,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 183,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1770,7 +2561,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 184,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1787,7 +2585,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 185,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "unknown",
@@ -1804,7 +2609,14 @@
         "width": null
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "ArbState"
+      "rhs_type": "ArbState",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 187,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "unknown",
@@ -1821,7 +2633,14 @@
         "width": null
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "ArbState"
+      "rhs_type": "ArbState",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 191,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1838,7 +2657,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 192,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1855,7 +2681,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 193,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1872,7 +2705,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 194,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1889,7 +2729,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 195,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1906,7 +2753,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 196,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1923,7 +2777,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 197,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1940,7 +2801,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 198,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -1957,7 +2825,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 199,
+        "start": 0
+      }
     }
   ],
   "conditions": [
@@ -1970,7 +2845,14 @@
         "type": "bit",
         "width": 1
       },
-      "condition_expr_kind": "Binary"
+      "condition_expr_kind": "Binary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 54,
+        "start": 0
+      }
     },
     {
       "condition": "req1 == 1",
@@ -1981,7 +2863,14 @@
         "type": "bit",
         "width": 1
       },
-      "condition_expr_kind": "Binary"
+      "condition_expr_kind": "Binary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 57,
+        "start": 0
+      }
     },
     {
       "condition": "req2 == 1",
@@ -1992,7 +2881,14 @@
         "type": "bit",
         "width": 1
       },
-      "condition_expr_kind": "Binary"
+      "condition_expr_kind": "Binary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 60,
+        "start": 0
+      }
     },
     {
       "condition": "req3 == 1",
@@ -2003,7 +2899,14 @@
         "type": "bit",
         "width": 1
       },
-      "condition_expr_kind": "Binary"
+      "condition_expr_kind": "Binary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 63,
+        "start": 0
+      }
     },
     {
       "condition": "req4 == 1",
@@ -2014,7 +2917,14 @@
         "type": "bit",
         "width": 1
       },
-      "condition_expr_kind": "Binary"
+      "condition_expr_kind": "Binary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 66,
+        "start": 0
+      }
     },
     {
       "condition": "req5 == 1",
@@ -2025,7 +2935,14 @@
         "type": "bit",
         "width": 1
       },
-      "condition_expr_kind": "Binary"
+      "condition_expr_kind": "Binary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 69,
+        "start": 0
+      }
     },
     {
       "condition": "req6 == 1",
@@ -2036,7 +2953,14 @@
         "type": "bit",
         "width": 1
       },
-      "condition_expr_kind": "Binary"
+      "condition_expr_kind": "Binary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 72,
+        "start": 0
+      }
     },
     {
       "condition": "req7 == 1",
@@ -2047,7 +2971,14 @@
         "type": "bit",
         "width": 1
       },
-      "condition_expr_kind": "Binary"
+      "condition_expr_kind": "Binary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 75,
+        "start": 0
+      }
     },
     {
       "condition": "req0 == 0",
@@ -2058,7 +2989,14 @@
         "type": "bit",
         "width": 1
       },
-      "condition_expr_kind": "Binary"
+      "condition_expr_kind": "Binary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 95,
+        "start": 0
+      }
     },
     {
       "condition": "req1 == 0",
@@ -2069,7 +3007,14 @@
         "type": "bit",
         "width": 1
       },
-      "condition_expr_kind": "Binary"
+      "condition_expr_kind": "Binary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 108,
+        "start": 0
+      }
     },
     {
       "condition": "req2 == 0",
@@ -2080,7 +3025,14 @@
         "type": "bit",
         "width": 1
       },
-      "condition_expr_kind": "Binary"
+      "condition_expr_kind": "Binary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 121,
+        "start": 0
+      }
     },
     {
       "condition": "req3 == 0",
@@ -2091,7 +3043,14 @@
         "type": "bit",
         "width": 1
       },
-      "condition_expr_kind": "Binary"
+      "condition_expr_kind": "Binary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 134,
+        "start": 0
+      }
     },
     {
       "condition": "req4 == 0",
@@ -2102,7 +3061,14 @@
         "type": "bit",
         "width": 1
       },
-      "condition_expr_kind": "Binary"
+      "condition_expr_kind": "Binary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 147,
+        "start": 0
+      }
     },
     {
       "condition": "req5 == 0",
@@ -2113,7 +3079,14 @@
         "type": "bit",
         "width": 1
       },
-      "condition_expr_kind": "Binary"
+      "condition_expr_kind": "Binary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 160,
+        "start": 0
+      }
     },
     {
       "condition": "req6 == 0",
@@ -2124,7 +3097,14 @@
         "type": "bit",
         "width": 1
       },
-      "condition_expr_kind": "Binary"
+      "condition_expr_kind": "Binary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 173,
+        "start": 0
+      }
     },
     {
       "condition": "req7 == 0",
@@ -2135,7 +3115,14 @@
         "type": "bit",
         "width": 1
       },
-      "condition_expr_kind": "Binary"
+      "condition_expr_kind": "Binary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 186,
+        "start": 0
+      }
     }
   ],
   "drives": [
@@ -2154,7 +3141,14 @@
         "width": 1
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "bit"
+      "rhs_type": "bit",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 204,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -2171,7 +3165,14 @@
         "width": 1
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "bit"
+      "rhs_type": "bit",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 205,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -2188,7 +3189,14 @@
         "width": 1
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "bit"
+      "rhs_type": "bit",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 206,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -2205,7 +3213,14 @@
         "width": 1
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "bit"
+      "rhs_type": "bit",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 207,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -2222,7 +3237,14 @@
         "width": 1
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "bit"
+      "rhs_type": "bit",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 208,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -2239,7 +3261,14 @@
         "width": 1
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "bit"
+      "rhs_type": "bit",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 209,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -2256,7 +3285,14 @@
         "width": 1
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "bit"
+      "rhs_type": "bit",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 210,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -2273,11 +3309,25 @@
         "width": 1
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "bit"
+      "rhs_type": "bit",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 211,
+        "start": 0
+      }
     }
   ],
   "match_subjects": [
     {
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_priority_arbiter_8.rvl",
+        "line": 44,
+        "start": 0
+      },
       "subject": "state",
       "subject_expr": {
         "constant": null,

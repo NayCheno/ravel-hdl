@@ -11,7 +11,14 @@
         "type": "bit",
         "width": 1
       },
-      "condition_expr_kind": "Ident"
+      "condition_expr_kind": "Ident",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/dual_port_mem.rvl",
+        "line": 20,
+        "start": 0
+      }
     }
   ],
   "drives": [
@@ -30,7 +37,14 @@
         "width": 8
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "u8"
+      "rhs_type": "u8",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/dual_port_mem.rvl",
+        "line": 27,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -47,7 +61,14 @@
         "width": 8
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "u8"
+      "rhs_type": "u8",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/dual_port_mem.rvl",
+        "line": 28,
+        "start": 0
+      }
     }
   ],
   "match_subjects": [],
@@ -72,7 +93,14 @@
         "width": 8
       },
       "data_expr_kind": "Ident",
-      "mem": "ram"
+      "mem": "ram",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/dual_port_mem.rvl",
+        "line": 21,
+        "start": 0
+      }
     }
   ],
   "module": "DualPortMem",

@@ -9,7 +9,14 @@
         "type": "bool",
         "width": 1
       },
-      "property_expr_kind": "Unary"
+      "property_expr_kind": "Unary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/ready_valid_fifo4_register_seed.rvl",
+        "line": 48,
+        "start": 0
+      }
     },
     {
       "property": "never (out_valid == 1) && (count == 0)",
@@ -20,7 +27,14 @@
         "type": "bool",
         "width": 1
       },
-      "property_expr_kind": "Unary"
+      "property_expr_kind": "Unary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/ready_valid_fifo4_register_seed.rvl",
+        "line": 49,
+        "start": 0
+      }
     },
     {
       "property": "never (in_ready == 1) && (count == 4)",
@@ -31,7 +45,14 @@
         "type": "bool",
         "width": 1
       },
-      "property_expr_kind": "Unary"
+      "property_expr_kind": "Unary",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/ready_valid_fifo4_register_seed.rvl",
+        "line": 50,
+        "start": 0
+      }
     }
   ],
   "assignments": [
@@ -50,7 +71,14 @@
         "width": 3
       },
       "rhs_expr_kind": "Ternary",
-      "rhs_type": "u3"
+      "rhs_type": "u3",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/ready_valid_fifo4_register_seed.rvl",
+        "line": 40,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -67,7 +95,14 @@
         "width": 8
       },
       "rhs_expr_kind": "Ternary",
-      "rhs_type": "u8"
+      "rhs_type": "u8",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/ready_valid_fifo4_register_seed.rvl",
+        "line": 29,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -84,7 +119,14 @@
         "width": 8
       },
       "rhs_expr_kind": "Ternary",
-      "rhs_type": "u8"
+      "rhs_type": "u8",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/ready_valid_fifo4_register_seed.rvl",
+        "line": 30,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -101,7 +143,14 @@
         "width": 8
       },
       "rhs_expr_kind": "Ternary",
-      "rhs_type": "u8"
+      "rhs_type": "u8",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/ready_valid_fifo4_register_seed.rvl",
+        "line": 31,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -118,7 +167,14 @@
         "width": 8
       },
       "rhs_expr_kind": "Ternary",
-      "rhs_type": "u8"
+      "rhs_type": "u8",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/ready_valid_fifo4_register_seed.rvl",
+        "line": 32,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -135,7 +191,14 @@
         "width": 2
       },
       "rhs_expr_kind": "Ternary",
-      "rhs_type": "u2"
+      "rhs_type": "u2",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/ready_valid_fifo4_register_seed.rvl",
+        "line": 33,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -152,7 +215,14 @@
         "width": 2
       },
       "rhs_expr_kind": "Ternary",
-      "rhs_type": "u2"
+      "rhs_type": "u2",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/ready_valid_fifo4_register_seed.rvl",
+        "line": 37,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -169,7 +239,14 @@
         "width": 1
       },
       "rhs_expr_kind": "Ternary",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/ready_valid_fifo4_register_seed.rvl",
+        "line": 23,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -186,7 +263,14 @@
         "width": 1
       },
       "rhs_expr_kind": "Ternary",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/ready_valid_fifo4_register_seed.rvl",
+        "line": 24,
+        "start": 0
+      }
     }
   ],
   "conditions": [
@@ -199,7 +283,14 @@
         "type": "bit",
         "width": 1
       },
-      "condition_expr_kind": "Ident"
+      "condition_expr_kind": "Ident",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/ready_valid_fifo4_register_seed.rvl",
+        "line": 28,
+        "start": 0
+      }
     },
     {
       "condition": "pop",
@@ -210,7 +301,14 @@
         "type": "bit",
         "width": 1
       },
-      "condition_expr_kind": "Ident"
+      "condition_expr_kind": "Ident",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/ready_valid_fifo4_register_seed.rvl",
+        "line": 36,
+        "start": 0
+      }
     }
   ],
   "drives": [
@@ -229,7 +327,14 @@
         "width": 1
       },
       "rhs_expr_kind": "Ternary",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/ready_valid_fifo4_register_seed.rvl",
+        "line": 43,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -246,7 +351,14 @@
         "width": 1
       },
       "rhs_expr_kind": "Ternary",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/ready_valid_fifo4_register_seed.rvl",
+        "line": 44,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -263,7 +375,14 @@
         "width": 8
       },
       "rhs_expr_kind": "Ternary",
-      "rhs_type": "u8"
+      "rhs_type": "u8",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/ready_valid_fifo4_register_seed.rvl",
+        "line": 45,
+        "start": 0
+      }
     }
   ],
   "match_subjects": [],

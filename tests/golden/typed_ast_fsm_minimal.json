@@ -16,7 +16,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_minimal.rvl",
+        "line": 19,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "unknown",
@@ -33,7 +40,14 @@
         "width": null
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "State"
+      "rhs_type": "State",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_minimal.rvl",
+        "line": 21,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -50,7 +64,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_minimal.rvl",
+        "line": 25,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "unknown",
@@ -67,7 +88,14 @@
         "width": null
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "State"
+      "rhs_type": "State",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_minimal.rvl",
+        "line": 27,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "unknown",
@@ -84,7 +112,14 @@
         "width": null
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "State"
+      "rhs_type": "State",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_minimal.rvl",
+        "line": 31,
+        "start": 0
+      }
     },
     {
       "assignment_compatibility": "compatible",
@@ -101,7 +136,14 @@
         "width": 1
       },
       "rhs_expr_kind": "IntLiteral",
-      "rhs_type": "u1"
+      "rhs_type": "u1",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_minimal.rvl",
+        "line": 32,
+        "start": 0
+      }
     }
   ],
   "conditions": [
@@ -114,7 +156,14 @@
         "type": "bit",
         "width": 1
       },
-      "condition_expr_kind": "Ident"
+      "condition_expr_kind": "Ident",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_minimal.rvl",
+        "line": 20,
+        "start": 0
+      }
     },
     {
       "condition": "done",
@@ -125,7 +174,14 @@
         "type": "bit",
         "width": 1
       },
-      "condition_expr_kind": "Ident"
+      "condition_expr_kind": "Ident",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_minimal.rvl",
+        "line": 26,
+        "start": 0
+      }
     }
   ],
   "drives": [
@@ -144,11 +200,25 @@
         "width": 1
       },
       "rhs_expr_kind": "Ident",
-      "rhs_type": "bit"
+      "rhs_type": "bit",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_minimal.rvl",
+        "line": 37,
+        "start": 0
+      }
     }
   ],
   "match_subjects": [
     {
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/fsm_minimal.rvl",
+        "line": 17,
+        "start": 0
+      },
       "subject": "state",
       "subject_expr": {
         "constant": null,

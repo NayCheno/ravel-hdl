@@ -18,7 +18,14 @@
             "width": 3
           },
           "rhs_expr_kind": "Binary",
-          "rhs_type": "u3"
+          "rhs_type": "u3",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/fifo_wrapper.rvl",
+            "line": 30,
+            "start": 0
+          }
         },
         {
           "assignment_compatibility": "compatible",
@@ -35,7 +42,14 @@
             "width": 2
           },
           "rhs_expr_kind": "Binary",
-          "rhs_type": "u2"
+          "rhs_type": "u2",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/fifo_wrapper.rvl",
+            "line": 23,
+            "start": 0
+          }
         },
         {
           "assignment_compatibility": "compatible",
@@ -52,7 +66,14 @@
             "width": 2
           },
           "rhs_expr_kind": "Binary",
-          "rhs_type": "u2"
+          "rhs_type": "u2",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/fifo_wrapper.rvl",
+            "line": 27,
+            "start": 0
+          }
         }
       ],
       "conditions": [
@@ -65,7 +86,14 @@
             "type": "bit",
             "width": 1
           },
-          "condition_expr_kind": "FieldAccess"
+          "condition_expr_kind": "FieldAccess",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/fifo_wrapper.rvl",
+            "line": 21,
+            "start": 0
+          }
         },
         {
           "condition": "out.fire",
@@ -76,7 +104,14 @@
             "type": "bit",
             "width": 1
           },
-          "condition_expr_kind": "FieldAccess"
+          "condition_expr_kind": "FieldAccess",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/fifo_wrapper.rvl",
+            "line": 26,
+            "start": 0
+          }
         }
       ],
       "drives": [
@@ -95,7 +130,14 @@
             "width": 1
           },
           "rhs_expr_kind": "Ternary",
-          "rhs_type": "u1"
+          "rhs_type": "u1",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/fifo_wrapper.rvl",
+            "line": 16,
+            "start": 0
+          }
         },
         {
           "assignment_compatibility": "compatible",
@@ -112,7 +154,14 @@
             "width": 1
           },
           "rhs_expr_kind": "Ternary",
-          "rhs_type": "u1"
+          "rhs_type": "u1",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/fifo_wrapper.rvl",
+            "line": 17,
+            "start": 0
+          }
         },
         {
           "assignment_compatibility": "compatible",
@@ -129,7 +178,14 @@
             "width": 32
           },
           "rhs_expr_kind": "Ident",
-          "rhs_type": "u32"
+          "rhs_type": "u32",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/fifo_wrapper.rvl",
+            "line": 18,
+            "start": 0
+          }
         }
       ],
       "match_subjects": [],
@@ -154,7 +210,14 @@
             "width": 32
           },
           "data_expr_kind": "FieldAccess",
-          "mem": "data"
+          "mem": "data",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/fifo_wrapper.rvl",
+            "line": 22,
+            "start": 0
+          }
         }
       ],
       "module": "SyncFifoCore",

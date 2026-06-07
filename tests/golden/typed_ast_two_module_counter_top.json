@@ -18,7 +18,14 @@
             "width": 8
           },
           "rhs_expr_kind": "Ternary",
-          "rhs_type": "u8"
+          "rhs_type": "u8",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/two_module_counter_top.rvl",
+            "line": 10,
+            "start": 0
+          }
         }
       ],
       "conditions": [],
@@ -38,7 +45,14 @@
             "width": 8
           },
           "rhs_expr_kind": "Ident",
-          "rhs_type": "u8"
+          "rhs_type": "u8",
+          "span": {
+            "column": 1,
+            "end": 0,
+            "file": "examples/two_module_counter_top.rvl",
+            "line": 13,
+            "start": 0
+          }
         }
       ],
       "match_subjects": [],
