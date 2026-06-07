@@ -274,6 +274,16 @@ class DocCodeConsistencyTest(unittest.TestCase):
         self.assertIn("def compact_synthesis_feedback", repair_src)
         self.assertIn("Synthesis/QoR feedback JSON", repair_src)
 
+    def test_diagnostics_feedback_compression_is_documented_and_implemented(self) -> None:
+        status = status_doc()
+        benchmark_protocol = (ROOT / "docs" / "benchmark_protocol_v1_zh.md").read_text(encoding="utf-8")
+        repair_src = (ROOT / "scripts" / "llm_repair_loop.py").read_text(encoding="utf-8")
+
+        self.assertIn("压缩 diagnostics feedback", status)
+        self.assertIn("ravel.diagnostics_feedback_compact.v1", benchmark_protocol)
+        self.assertIn("def compact_diagnostics_feedback", repair_src)
+        self.assertIn("Diagnostics feedback JSON", repair_src)
+
     def test_docker_sv_lint_tools_status_is_consistent(self) -> None:
         """P0-1: docs/project_status_zh.md must not claim Docker lacks Icarus/Verilator."""
         doc = status_doc()

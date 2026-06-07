@@ -44,11 +44,48 @@ class LlmRepairLoopTest(unittest.TestCase):
         self.assertEqual(payload["token_budget"], 0)
         self.assertEqual(payload["diagnostics_count"], 1)
         self.assertEqual(payload["diagnostic_codes"], ["RVL0201"])
-        self.assertIn("Diagnostics JSON:", prompt)
+        self.assertIn("Diagnostics feedback JSON:", prompt)
+        self.assertEqual(
+            payload["diagnostics_feedback"]["schema"],
+            "ravel.diagnostics_feedback_compact.v1",
+        )
+        self.assertEqual(payload["diagnostics_feedback"]["diagnostic_codes"], ["RVL0201"])
+        self.assertEqual(payload["diagnostics_feedback"]["diagnostics_count"], 1)
         self.assertIn('"phase": "check"', prompt)
         self.assertIn('"code": "RVL0201"', prompt)
         self.assertNotIn("stderr", prompt.lower())
         self.assertIn("drive value = count;", payload["model_response"])
+
+    def test_diagnostics_feedback_is_bounded_for_repair_prompts(self) -> None:
+        sys.path.insert(0, str(ROOT / "scripts"))
+        from llm_repair_loop import compact_diagnostics_feedback
+
+        diagnostics_json = {
+            "ok": False,
+            "phase": "check",
+            "diagnostics": [
+                {
+                    "code": f"RVL{i:04d}",
+                    "severity": "Error",
+                    "message": "x" * 500,
+                    "hint": "h" * 500,
+                    "span": {"file": "example.rvl", "line": i, "column": 1},
+                }
+                for i in range(7)
+            ],
+        }
+
+        compact = compact_diagnostics_feedback(diagnostics_json)
+
+        self.assertEqual(compact["schema"], "ravel.diagnostics_feedback_compact.v1")
+        self.assertEqual(compact["diagnostics_count"], 7)
+        self.assertEqual(len(compact["diagnostics"]), 5)
+        self.assertEqual(compact["diagnostic_codes"][0], "RVL0000")
+        self.assertEqual(compact["truncated"], True)
+        first = compact["diagnostics"][0]
+        self.assertEqual(len(first["message"]), 400)
+        self.assertEqual(len(first["hint"]), 400)
+        self.assertEqual(first["span"]["line"], 0)
 
     def test_replay_fixture_compresses_synthesis_feedback_into_prompt(self) -> None:
         fixture = json.loads(FIXTURE.read_text(encoding="utf-8"))

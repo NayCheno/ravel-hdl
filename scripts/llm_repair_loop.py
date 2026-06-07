@@ -264,13 +264,60 @@ def compact_synthesis_feedback(feedback: object) -> dict[str, object] | None:
     }
 
 
+def compact_diagnostics_feedback(diagnostics_json: dict[str, object]) -> dict[str, object]:
+    diagnostics = diagnostics_json.get("diagnostics", [])
+    if not isinstance(diagnostics, list):
+        diagnostics = []
+
+    phase = diagnostics_json.get("phase")
+    if not isinstance(phase, str):
+        phase = None
+
+    compact_diagnostics: list[dict[str, object]] = []
+    for diagnostic in diagnostics[:5]:
+        if not isinstance(diagnostic, dict):
+            continue
+        message = diagnostic.get("message")
+        hint = diagnostic.get("hint")
+        compact_diagnostics.append(
+            {
+                "code": diagnostic.get("code")
+                if isinstance(diagnostic.get("code"), str)
+                else None,
+                "severity": diagnostic.get("severity")
+                if isinstance(diagnostic.get("severity"), str)
+                else None,
+                "message": message[:400] if isinstance(message, str) else None,
+                "hint": hint[:400] if isinstance(hint, str) else None,
+                "span": diagnostic.get("span")
+                if isinstance(diagnostic.get("span"), dict)
+                else None,
+            }
+        )
+
+    return {
+        "schema": "ravel.diagnostics_feedback_compact.v1",
+        "ok": bool(diagnostics_json.get("ok")),
+        "phase": phase,
+        "diagnostics_count": len(diagnostics),
+        "diagnostic_codes": diagnostic_codes(diagnostics_json),
+        "diagnostics": compact_diagnostics,
+        "truncated": len(diagnostics) > len(compact_diagnostics),
+        "repair_guidance": (
+            "Prioritize diagnostics in order, preserve the requested hardware "
+            "intent, and return corrected RavelHDL source only."
+        ),
+    }
+
+
 def build_repair_prompt(
     spec: str,
     source: str,
     diagnostics_json: dict[str, object],
     synthesis_feedback: object = None,
 ) -> str:
-    diagnostics_text = json.dumps(diagnostics_json, ensure_ascii=False, indent=2)
+    diagnostics_feedback = compact_diagnostics_feedback(diagnostics_json)
+    diagnostics_text = json.dumps(diagnostics_feedback, ensure_ascii=False, indent=2)
     compact_feedback = compact_synthesis_feedback(synthesis_feedback)
     synthesis_text = ""
     if compact_feedback is not None:
@@ -283,7 +330,7 @@ def build_repair_prompt(
         f"{spec}\n\n"
         "Current RavelHDL source:\n"
         f"{source}\n\n"
-        "Diagnostics JSON:\n"
+        "Diagnostics feedback JSON:\n"
         f"{diagnostics_text}\n\n"
         f"{synthesis_text}"
         "Return corrected RavelHDL source only."
@@ -434,6 +481,7 @@ def validate_replay_fixture(payload: dict[str, object]) -> dict[str, object]:
     spec = required_string(payload, "spec")
     initial_source = required_string(payload, "initial_source")
     model_response = required_string(payload, "model_response")
+    diagnostics_feedback = compact_diagnostics_feedback(diagnostics_json)
     synthesis_feedback = compact_synthesis_feedback(payload.get("synthesis_feedback"))
     prompt = build_repair_prompt(
         spec, initial_source, diagnostics_json, synthesis_feedback
@@ -445,6 +493,7 @@ def validate_replay_fixture(payload: dict[str, object]) -> dict[str, object]:
         "task_id": task_id,
         "iterations": 1,
         "diagnostic_codes": diagnostic_codes(diagnostics_json),
+        "diagnostics_feedback": diagnostics_feedback,
         "prompt": prompt,
         "model_response": model_response,
         "synthesis_feedback": synthesis_feedback,
