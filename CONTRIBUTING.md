@@ -25,6 +25,10 @@ The default GitHub CI runs `make validate`, Python consistency tests, and
 `make artifact-check`. Changes touching release evidence should still run the
 broader release/profile checks locally before review.
 
+Pull requests should use `.github/PULL_REQUEST_TEMPLATE.md` and list the exact
+validation commands they ran, especially when a change affects artifact
+evidence, release metadata, or current-gate behavior.
+
 ## Change Discipline
 
 - Keep changes scoped to one feature, fix, or evidence artifact.

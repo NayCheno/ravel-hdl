@@ -38,6 +38,7 @@ counts must match `examples/status.json`.
   },
   "artifact_bundle": [
     ".github/ISSUE_TEMPLATE/",
+    ".github/PULL_REQUEST_TEMPLATE.md",
     "CITATION.cff",
     "CONTRIBUTING.md",
     "LICENSE",

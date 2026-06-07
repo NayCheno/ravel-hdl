@@ -1,6 +1,6 @@
 {
   "schema": "ravel.file_list.v1",
-  "count": 878,
+  "count": 879,
   "files": [
     ".codex/skills/git-commit/SKILL.md",
     ".codex/skills/git-commit/agents/openai.yaml",
@@ -14,6 +14,7 @@
     ".github/ISSUE_TEMPLATE/bug_report.yml",
     ".github/ISSUE_TEMPLATE/config.yml",
     ".github/ISSUE_TEMPLATE/feature_request.yml",
+    ".github/PULL_REQUEST_TEMPLATE.md",
     ".github/workflows/ci.yml",
     ".gitignore",
     "CHANGELOG.md",
