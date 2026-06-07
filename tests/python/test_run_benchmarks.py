@@ -173,8 +173,8 @@ class RunBenchmarksTest(unittest.TestCase):
         self.assertEqual(row["check_ok"], True)
         self.assertEqual(row["emit_ok"], True)
         self.assertEqual(row["sim_tool"], "icarus")
-        self.assertEqual(row["sim_ok"], None)
-        self.assertEqual(row["sim_status"], "no_testbench")
+        self.assertEqual(row["sim_ok"], True)
+        self.assertEqual(row["sim_status"], "pass")
 
     def test_replay_mode_reruns_prior_source_paths(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
