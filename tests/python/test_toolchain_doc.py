@@ -57,14 +57,20 @@ class ToolchainDocTest(unittest.TestCase):
         )
         self.assertEqual(
             fenced_block_after(doc, "Host commands, Make available:"),
-            ["make docker-build", "make docker-validate"],
+            ["make docker-build", "make docker-build-yosys", "make docker-validate"],
         )
         self.assertEqual(fenced_block_after(doc, "Container commands:"), ["make validate"])
 
         makefile = MAKEFILE.read_text(encoding="utf-8")
         self.assertIn("docker-build:", makefile)
+        self.assertIn("docker-build-yosys:", makefile)
         self.assertIn("docker-validate:", makefile)
         self.assertIn("make validate", makefile)
+        self.assertNotRegex(
+            makefile,
+            r"docker-validate:.*docker-build-yosys",
+            "default docker validation must not depend on the optional Yosys image",
+        )
 
     def test_docker_install_baseline_matches_dockerfile(self) -> None:
         doc = toolchain_doc()

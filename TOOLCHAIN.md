@@ -22,6 +22,7 @@ Host commands, Make available:
 
 ```bash
 make docker-build
+make docker-build-yosys
 make docker-validate
 ```
 
@@ -39,14 +40,27 @@ The image installs:
 - build-essential, pkg-config, curl, git, ca-certificates, make;
 - Icarus Verilog 12.0 and Verilator 5 (for optional `make docker-sv-lint`).
 
+The default image intentionally excludes Yosys so day-to-day validation stays
+small and fast. Artifact environments that need synthesis-backed QoR smoke can
+build the opt-in Yosys layer:
+
+```bash
+make docker-build-yosys
+docker run --rm -v "${PWD}:/workspace" -w /workspace ravel-hdl-dev:ubuntu24.04-yosys make synthesis-qor-smoke
+```
+
+This layer is controlled by `RAVEL_INSTALL_YOSYS=1` in the Dockerfile and
+installs the Ubuntu `yosys` package.
+
 Optional Docker formal-smoke entrypoint: `make docker-formal-smoke` runs the
 current FIFO, arbiter, ready/valid, and FSM Python bounded formal-smoke summary
 flow inside the image.
 
 Optional Docker synthesis/QoR entrypoint: `make docker-synthesis-qor-smoke`
 runs the representative synthesis/QoR smoke summary flow inside the image.
-Yosys is not installed in the Phase 0 image, so the summary records
-`skipped_no_yosys` rather than claiming synthesis-derived QoR results.
+With the default image, the summary records `skipped_no_yosys` rather than
+claiming synthesis-derived QoR results. With the opt-in Yosys image, the same
+script can run its Yosys smoke path.
 
 Optional Docker artifact entrypoint: `make docker-artifact` runs the full
 release gate, paper table/figure generation, and release bundle manifest flow
@@ -54,7 +68,8 @@ inside the image, including open-source metadata files used for contribution,
 security, citation, and issue reporting.
 
 CIRCT/MLIR and Yosys are intentionally not required for Phase 0 validation.
-Icarus and Verilator are installed but only used as optional SV syntax gates,
+Yosys is available only through `make docker-build-yosys`. Icarus and Verilator
+are installed in the default image but only used as optional SV syntax gates,
 never as default CI gates.
 
 ## Local Host Setup

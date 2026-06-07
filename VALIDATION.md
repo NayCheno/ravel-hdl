@@ -281,6 +281,7 @@ Synthesis/QoR smoke evidence is generated separately:
 ```bash
 make synthesis-qor-smoke
 make docker-synthesis-qor-smoke
+make docker-build-yosys
 ```
 
 `make synthesis-qor-smoke` writes
@@ -290,8 +291,10 @@ SystemVerilog and records deterministic structural proxy metrics for
 pipelined arithmetic, FIFO depth, arbiter scaling, and memory tradeoff tasks.
 If Yosys is available on PATH, the script also runs a small synthesis smoke
 pass; otherwise it records `skipped_no_yosys` and `qor_claim_status:
-not_claimed_without_synthesis`. This keeps QoR claims tied to actual synthesis
-data.
+not_claimed_without_synthesis`. The default Docker image intentionally follows
+the skip path; `make docker-build-yosys` builds an opt-in image with the Ubuntu
+`yosys` package for artifact environments that want synthesis-backed smoke
+evidence. This keeps QoR claims tied to actual synthesis data.
 
 Claim-boundary checks are generated separately:
 
@@ -334,7 +337,7 @@ Known validation gaps:
 
 - Rust tests are seed-scale only; parser/checker/emitter coverage is focused on Phase 0 behavior and is not exhaustive.
 - CLI integration tests cover the Phase 0 happy path, JSON diagnostics, AST JSON, and SV emission, but not every failure mode yet.
-- Verilator and Icarus are installed in the Docker image for optional SV lint (`make docker-sv-lint`). They are optional debugging gates, not required for `make validate`. Yosys, CIRCT, and MLIR tools are not installed and are not required gates.
+- Verilator and Icarus are installed in the default Docker image for optional SV lint (`make docker-sv-lint`). They are optional debugging gates, not required for `make validate`. Yosys is available only in the opt-in `make docker-build-yosys` image; CIRCT and MLIR tools are not installed and are not required gates.
 - Icarus lint uses `-gsupported-assertions` so current clocked SVA `assert property` output is parsed by the Docker lint evidence profile.
 - Icarus-backed simulation flows may still use `-gno-assertions` where a testbench needs executable simulation rather than SVA syntax lint.
 - `ready_valid_register_slice.rvl` includes protocol invariants emitted as clocked SVA `assert property` assertions. This is protocol verification smoke, not formal proof coverage.

@@ -96,6 +96,12 @@ make paper-tables
 `make synthesis-qor-smoke` records representative synthesis/QoR smoke evidence
 under `build/evidence/synthesis_qor_summary.json`; without Yosys it records
 `skipped_no_yosys` and does not support QoR improvement claims.
+For synthesis-backed QoR smoke, build the optional Yosys Docker layer:
+
+```bash
+make docker-build-yosys
+docker run --rm -v "${PWD}:/workspace" -w /workspace ravel-hdl-dev:ubuntu24.04-yosys make synthesis-qor-smoke
+```
 
 ## Artifact Evaluation
 

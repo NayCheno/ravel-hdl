@@ -1,6 +1,7 @@
-.PHONY: fmt test lint validate docs-consistency sv-lint docker-sv-lint docker-build docker-validate evidence docker-evidence sim-smoke docker-sim-smoke protocol-evidence fifo-depth-evidence fifo-formal-smoke arbiter-formal-smoke protocol-fsm-formal-smoke formal-smoke docker-formal-smoke synthesis-qor-smoke docker-synthesis-qor-smoke trace-localization-summary human-review-summary benchmark-experiment-plan circt-smoke expression-support-matrix parser-v1-current-gates claim-check paper-tables paper-figures benchmark-artifacts artifact docker-artifact build artifact-check release-check docker-release-check
+.PHONY: fmt test lint validate docs-consistency sv-lint docker-sv-lint docker-build docker-build-yosys docker-validate evidence docker-evidence sim-smoke docker-sim-smoke protocol-evidence fifo-depth-evidence fifo-formal-smoke arbiter-formal-smoke protocol-fsm-formal-smoke formal-smoke docker-formal-smoke synthesis-qor-smoke docker-synthesis-qor-smoke trace-localization-summary human-review-summary benchmark-experiment-plan circt-smoke expression-support-matrix parser-v1-current-gates claim-check paper-tables paper-figures benchmark-artifacts artifact docker-artifact build artifact-check release-check docker-release-check
 
 DOCKER_IMAGE ?= ravel-hdl-dev:ubuntu24.04
+DOCKER_YOSYS_IMAGE ?= ravel-hdl-dev:ubuntu24.04-yosys
 HOST_WORKDIR ?= $(shell pwd -W 2>/dev/null || pwd)
 UV_ENV_PLATFORM ?= $(shell uname -s 2>/dev/null || echo local)
 UV_PROJECT_ENVIRONMENT ?= .venv-$(UV_ENV_PLATFORM)
@@ -119,6 +120,9 @@ docker-sv-lint: docker-build
 
 docker-build:
 	docker build -t $(DOCKER_IMAGE) .
+
+docker-build-yosys:
+	docker build --build-arg RAVEL_INSTALL_YOSYS=1 -t $(DOCKER_YOSYS_IMAGE) .
 
 docker-validate: docker-build
 	MSYS_NO_PATHCONV=1 docker run --rm --mount type=bind,source="$(HOST_WORKDIR)",target=//workspace -w //workspace $(DOCKER_IMAGE) make validate
