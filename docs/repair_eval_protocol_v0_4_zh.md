@@ -12,8 +12,8 @@ prompt，并能被脚本批量统计。
 
 | Fixture | Diagnostic | 场景 |
 |---|---|---|
-| `pipeline_missing_ready_drive.json` | `RVL0703` | ready/valid pipeline 缺少 module-owned stream field drive |
-| `fifo_read_target_not_reg.json` | `RVL0806` | sync memory read target 不是 register |
+| `protocol_fifo_replay.jsonl` line 1 / `pipeline_missing_ready_drive.json` | `RVL0703` | ready/valid pipeline 缺少 module-owned stream field drive |
+| `protocol_fifo_replay.jsonl` line 2 / `fifo_read_target_not_reg.json` | `RVL0806` | sync memory read target 不是 register |
 
 每个 fixture 包含：
 
@@ -25,10 +25,10 @@ prompt，并能被脚本批量统计。
 
 ## Replay 命令
 
-单 fixture replay 输出单条 JSON 对象：
+JSONL fixture replay 可在单文件中输出 batch summary：
 
 ```bash
-uv run python scripts/llm_repair_loop.py --replay tests/fixtures/repair_missing_drive_replay.json
+uv run python scripts/llm_repair_loop.py --replay tests/fixtures/repair/protocol_fifo_replay.jsonl
 ```
 
 目录 replay 输出 batch summary：
@@ -62,6 +62,10 @@ batch summary 使用 schema `ravel.repair_eval.v2`，包含：
 - `repaired_success`
 - `stage_counts`
 - `diagnostic_code_counts`
+- `repair_hint_count`
+- `repair_hint_coverage`
+- `repeated_diagnostics`
+- `new_diagnostics_introduced`
 - 每个 fixture 的 `task_id`、`iterations`、`repair_iters`、stage fields、
   `diagnostics_count`、`diagnostic_codes`
 

@@ -342,11 +342,25 @@ def required_string(payload: dict[str, object], field: str) -> str:
     return value
 
 
-def run_replay_fixture(fixture_path: Path) -> dict[str, object]:
-    payload = json.loads(fixture_path.read_text(encoding="utf-8"))
+def load_replay_fixtures(path: Path) -> list[dict[str, object]]:
+    if path.suffix == ".jsonl":
+        fixtures: list[dict[str, object]] = []
+        for line_no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+            if not line.strip():
+                continue
+            payload = json.loads(line)
+            if not isinstance(payload, dict):
+                raise ValueError(f"replay JSONL line {line_no} must be an object")
+            fixtures.append(payload)
+        return fixtures
+
+    payload = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(payload, dict):
         raise ValueError("replay fixture must be a JSON object")
+    return [payload]
 
+
+def validate_replay_fixture(payload: dict[str, object]) -> dict[str, object]:
     diagnostics_json = payload.get("diagnostics_json")
     if not isinstance(diagnostics_json, dict):
         raise ValueError("replay fixture must include object field `diagnostics_json`")
@@ -365,14 +379,28 @@ def run_replay_fixture(fixture_path: Path) -> dict[str, object]:
         "diagnostic_codes": diagnostic_codes(diagnostics_json),
         "prompt": prompt,
         "model_response": model_response,
+        "has_repair_hint": any(
+            isinstance(diagnostic, dict) and bool(diagnostic.get("hint"))
+            for diagnostic in diagnostics_json.get("diagnostics", [])
+            if isinstance(diagnostics_json.get("diagnostics", []), list)
+        ),
+        "repeated_diagnostics": [],
+        "new_diagnostics_introduced": [],
     }
     result.update(replay_stage_fields(diagnostics_json, iterations=1))
     return result
 
 
-def run_replay_batch(replay_dir: Path) -> dict[str, object]:
-    fixtures = sorted(replay_dir.glob("*.json"))
-    rows = [run_replay_fixture(path) for path in fixtures]
+def run_replay_fixture(fixture_path: Path) -> dict[str, object]:
+    rows = [validate_replay_fixture(payload) for payload in load_replay_fixtures(fixture_path)]
+    if len(rows) != 1:
+        return replay_batch_summary(fixture_path.parent, rows, fixture_format=fixture_path.suffix)
+    return rows[0]
+
+
+def replay_batch_summary(
+    replay_dir: Path, rows: list[dict[str, object]], *, fixture_format: str
+) -> dict[str, object]:
     code_counts: dict[str, int] = {}
     for row in rows:
         for code in row.get("diagnostic_codes", []):
@@ -388,13 +416,22 @@ def run_replay_batch(replay_dir: Path) -> dict[str, object]:
         "formal_ok": sum(1 for row in rows if row.get("formal_ok") is True),
         "synth_ok": sum(1 for row in rows if row.get("synth_ok") is True),
     }
+    hint_count = sum(1 for row in rows if row.get("has_repair_hint") is True)
     return {
         "schema": "ravel.repair_eval.v2",
         "mode": "replay_batch",
         "fixture_dir": str(replay_dir),
+        "fixture_format": fixture_format,
         "total_fixtures": len(rows),
         "first_pass_success": 0,
         "repaired_success": None,
+        "repaired_success_after_n_rounds": None,
+        "repair_hint_count": hint_count,
+        "repair_hint_coverage": (hint_count / len(rows)) if rows else 0,
+        "repeated_diagnostics": sorted(
+            code for code, count in code_counts.items() if count > 1
+        ),
+        "new_diagnostics_introduced": [],
         "stage_counts": stage_counts,
         "diagnostic_code_counts": code_counts,
         "fixtures": [
@@ -416,10 +453,28 @@ def run_replay_batch(replay_dir: Path) -> dict[str, object]:
                 "trace_available": row["trace_available"],
                 "diagnostics_count": row["diagnostics_count"],
                 "diagnostic_codes": row["diagnostic_codes"],
+                "has_repair_hint": row["has_repair_hint"],
+                "repeated_diagnostics": row["repeated_diagnostics"],
+                "new_diagnostics_introduced": row["new_diagnostics_introduced"],
             }
             for row in rows
         ],
     }
+
+
+def run_replay_batch(replay_dir: Path) -> dict[str, object]:
+    jsonl_fixtures = sorted(replay_dir.glob("*.jsonl"))
+    if jsonl_fixtures:
+        rows = [
+            row
+            for fixture_path in jsonl_fixtures
+            for row in (validate_replay_fixture(payload) for payload in load_replay_fixtures(fixture_path))
+        ]
+        return replay_batch_summary(replay_dir, rows, fixture_format="jsonl")
+
+    fixtures = sorted(replay_dir.glob("*.json"))
+    rows = [validate_replay_fixture(json.loads(path.read_text(encoding="utf-8"))) for path in fixtures]
+    return replay_batch_summary(replay_dir, rows, fixture_format="json")
 
 
 def parse_args() -> argparse.Namespace:

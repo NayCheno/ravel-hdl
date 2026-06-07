@@ -181,12 +181,17 @@ class LlmRepairLoopTest(unittest.TestCase):
         self.assertEqual(payload["schema"], "ravel.repair_eval.v2")
         self.assertEqual(payload["mode"], "replay_batch")
         self.assertEqual(payload["total_fixtures"], 2)
+        self.assertEqual(payload["fixture_format"], "jsonl")
         self.assertEqual(payload["first_pass_success"], 0)
         self.assertEqual(payload["stage_counts"]["parse_ok"], 2)
         self.assertEqual(payload["stage_counts"]["check_ok"], 0)
         self.assertEqual(payload["stage_counts"]["emit_ok"], 0)
         self.assertEqual(payload["diagnostic_code_counts"]["RVL0703"], 1)
         self.assertEqual(payload["diagnostic_code_counts"]["RVL0806"], 1)
+        self.assertEqual(payload["repair_hint_count"], 2)
+        self.assertEqual(payload["repair_hint_coverage"], 1.0)
+        self.assertEqual(payload["repeated_diagnostics"], [])
+        self.assertEqual(payload["new_diagnostics_introduced"], [])
 
         task_ids = {row["task_id"] for row in payload["fixtures"]}
         self.assertEqual(
@@ -207,6 +212,9 @@ class LlmRepairLoopTest(unittest.TestCase):
             self.assertEqual(row["token_budget"], 0)
             self.assertEqual(row["wall_time_ms"], 0)
             self.assertEqual(row["seed"], 0)
+            self.assertEqual(row["has_repair_hint"], True)
+            self.assertEqual(row["repeated_diagnostics"], [])
+            self.assertEqual(row["new_diagnostics_introduced"], [])
 
 
 if __name__ == "__main__":
