@@ -24,6 +24,7 @@ counts must match `examples/status.json`.
   "evidence_summary": {
     "validate": "make validate",
     "artifact_check": "make artifact-check",
+    "expression_support_matrix": "make expression-support-matrix checks docs/expression_support_matrix_zh.md and recursive typed expression metadata for all current gates.",
     "release_check": "make release-check",
     "lint": "build/evidence/summary.json records current-gate Icarus and Verilator results; the current Docker baseline is 42/42 for both tools.",
     "sim_smoke": "build/evidence/sim_summary.json records simulation smoke output when make sim-smoke is run.",

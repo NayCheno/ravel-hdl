@@ -1,4 +1,4 @@
-.PHONY: fmt test lint validate sv-lint docker-sv-lint docker-build docker-validate evidence docker-evidence sim-smoke docker-sim-smoke protocol-evidence fifo-depth-evidence fifo-formal-smoke arbiter-formal-smoke protocol-fsm-formal-smoke formal-smoke docker-formal-smoke synthesis-qor-smoke docker-synthesis-qor-smoke claim-check paper-tables paper-figures benchmark-artifacts artifact docker-artifact build artifact-check release-check docker-release-check
+.PHONY: fmt test lint validate sv-lint docker-sv-lint docker-build docker-validate evidence docker-evidence sim-smoke docker-sim-smoke protocol-evidence fifo-depth-evidence fifo-formal-smoke arbiter-formal-smoke protocol-fsm-formal-smoke formal-smoke docker-formal-smoke synthesis-qor-smoke docker-synthesis-qor-smoke expression-support-matrix claim-check paper-tables paper-figures benchmark-artifacts artifact docker-artifact build artifact-check release-check docker-release-check
 
 DOCKER_IMAGE ?= ravel-hdl-dev:ubuntu24.04
 HOST_WORKDIR ?= $(shell pwd -W 2>/dev/null || pwd)
@@ -164,6 +164,10 @@ synthesis-qor-smoke:
 docker-synthesis-qor-smoke: docker-build
 	MSYS_NO_PATHCONV=1 docker run --rm --mount type=bind,source="$(HOST_WORKDIR)",target=//workspace -w //workspace $(DOCKER_IMAGE) make synthesis-qor-smoke
 
+expression-support-matrix:
+	uv run python scripts/check_expression_support_matrix.py
+	uv run python -m unittest tests.python.test_expression_support_matrix -v
+
 claim-check:
 	uv run python scripts/check_claim_boundaries.py
 
@@ -188,7 +192,7 @@ docker-artifact: docker-build
 build:
 	cargo build -p ravel-cli
 
-artifact-check: build
+artifact-check: build expression-support-matrix
 	uv run python scripts/check_current_gate_artifacts.py
 
 release-check: validate artifact-check protocol-evidence fifo-depth-evidence formal-smoke synthesis-qor-smoke claim-check evidence sim-smoke

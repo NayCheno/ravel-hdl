@@ -480,8 +480,9 @@ make sim-smoke          # simulation smoke（Icarus vvp）
 make artifact-check     # artifact coverage check
 ```
 
-`make artifact-check`（v0.4 新增）检查所有 current gate 的：
+`make artifact-check`（v0.4 新增，v0.5 扩展）检查所有 current gate 的：
 
+- Expression support matrix 文档覆盖，并递归检查 typed expression metadata
 - Golden SV 文件存在
 - Golden AST JSON 文件存在
 - Golden trace JSON 文件存在
@@ -494,13 +495,14 @@ make artifact-check     # artifact coverage check
 ### 8.4 完整发布门控
 
 ```bash
-make release-check      # full release gate（validate + artifact-check + protocol/formal/fifo/synthesis-QoR evidence + claim-check + evidence + sim-smoke + release consistency tests）
+make release-check      # full release gate（validate + artifact-check/expression matrix + protocol/formal/fifo/synthesis-QoR evidence + claim-check + evidence + sim-smoke + release consistency tests）
 ```
 
 `make release-check` 依次执行：
 
 1. `make validate`
 2. `make artifact-check`
+   - `make expression-support-matrix`
 3. `make protocol-evidence`
 4. `make fifo-depth-evidence`
 5. `make formal-smoke`
