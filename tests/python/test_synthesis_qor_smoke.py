@@ -41,12 +41,42 @@ class SynthesisQorSmokeTest(unittest.TestCase):
             "synthesis_smoke_available",
             "not_claimed_without_synthesis",
         })
+        self.assertIn(
+            "pipelined_arithmetic",
+            payload["qor_task_categories"],
+        )
+        self.assertEqual(payload["qor_result_schema"]["latency_cycles"], "integer|null")
         row = payload["results"][0]
         self.assertEqual(row["target"], "examples/simple_adder.rvl")
         self.assertTrue(row["emit_ok"])
         self.assertIn(row["synth_status"], {"passed", "failed", "skipped_no_yosys"})
         self.assertIsInstance(row["structural_metrics"]["module_count"], int)
         self.assertGreaterEqual(row["structural_metrics"]["line_count"], 1)
+        metrics = row["qor_metrics"]
+        for field in (
+            "area",
+            "lut_count",
+            "cell_count",
+            "fmax_mhz",
+            "latency_cycles",
+            "throughput",
+            "warnings",
+            "structural_proxy",
+        ):
+            self.assertIn(field, metrics)
+        self.assertEqual(metrics["latency_cycles"], 0)
+        self.assertIsInstance(metrics["warnings"], list)
+
+    def test_yosys_metric_parser_extracts_stat_counts(self) -> None:
+        from scripts import synthesis_qor_smoke
+
+        metrics = synthesis_qor_smoke.parse_yosys_metrics(
+            "Number of wires: 12\nNumber of wire bits: 34\nNumber of cells: 56\n"
+        )
+
+        self.assertEqual(metrics["wire_count"], 12)
+        self.assertEqual(metrics["wire_bits"], 34)
+        self.assertEqual(metrics["cell_count"], 56)
 
     def test_makefile_exposes_synthesis_qor_targets(self) -> None:
         makefile = (ROOT / "Makefile").read_text(encoding="utf-8")

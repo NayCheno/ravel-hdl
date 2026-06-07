@@ -360,6 +360,7 @@ v1 schema（`ravel.benchmark.result.v1`）的 JSONL 输出可被 v2 工具链读
 |---|---|---|
 | `todo` | `uv run python scripts/run_benchmarks.py --mode todo` | 发出占位行（`status: "todo"`） |
 | `check` | `uv run python scripts/run_benchmarks.py --mode check` | 对每个任务的 `source_path` 运行 `ravel check --json` |
+| `replay` | `uv run python scripts/run_benchmarks.py --mode replay --replay-input prior.jsonl` | no-model JSONL replay，按 `task_id` 重跑 prior `source_path` |
 | `live` | `uv run python scripts/run_benchmarks.py --mode live` | 调用 LLM 生成代码 → check → lint → sim |
 | `--repair-rounds N` | 与 `--repair` 联用 | 对 ravel target 任务进行多轮修复 |
 | `--replay` | `uv run python scripts/llm_repair_loop.py --replay <fixture-or-dir>` | 确定性重放单 fixture 或 protocol/FIFO fixture 目录 |
@@ -388,11 +389,13 @@ benchmark v2 对齐的 replay stage fields（`parse_ok`、`check_ok`、
 ### 6.6 当前协议状态
 
 - v2 JSONL schema 已冻结，向后兼容 v1。
-- Runner 支持 `todo`/`check`/`live` 三个 mode。
+- Runner 支持 `todo`/`check`/`replay`/`live` 四个 mode。
 - 修复循环支持 deterministic 单 fixture / 目录 `--replay` 和 live `--repair`。
-- v0.4 新增 sim-smoke 可选阶段（`--sim icarus`）；综合/QoR 只通过
-  `make synthesis-qor-smoke` 记录代表性 smoke summary，Yosys 不可用时显式
-  `skipped_no_yosys`，不作为 QoR 改善结论。
+- v0.4 新增 sim-smoke 可选阶段（`--sim icarus`）；综合/QoR 通过
+  `make synthesis-qor-smoke` 记录代表性 smoke summary 和 `qor_metrics`
+  schema（area / LUT / cell count / Fmax / latency / throughput / warnings）。
+  Yosys 不可用时显式 `skipped_no_yosys`，area/Fmax 等 synthesis-derived
+  字段保持 `null`，不作为 QoR 改善结论。
 - **当前 benchmark 是 seed scale**：counter-class 和 `satadd_001` 作为 compiler validation gate；pipeline/FIFO/accumulator 等任务仅定义研究目标，不成为 Phase 0 pass/fail 门控。
 
 ---
@@ -429,8 +432,9 @@ benchmark v2 对齐的 replay stage fields（`parse_ok`、`check_ok`、
 - **Arbiter-scale FSM**：`fsm_arbiter.rvl` 仅覆盖 C3 有限 2-request canonical priority arbiter；N-request generic 仲裁器不在 Phase 0 范围内。
 - **Memory accumulator**：`memory_accumulator.rvl` 是 D4 有限 current gate；`memory_accumulator_seed.rvl` 是 3-cycle limited seed。expression-level memory read、ready-valid memory integration 和 full/generic accumulator scheduling 仍是未来目标。
 - **Yosys 仿真/综合**：Yosys 不在 Docker 镜像内，不作为 Phase 0 必需工具；
-  `make synthesis-qor-smoke` 只记录可复现 smoke 状态和 structural proxy
-  metrics，Yosys 不可用时不产生 synthesis-derived QoR claim。
+  `make synthesis-qor-smoke` 只记录可复现 smoke 状态、`qor_metrics` schema
+  和 structural proxy metrics，Yosys 不可用时不产生 synthesis-derived QoR
+  claim。
 - **QoR 约束**：面积、Fmax、延迟、吞吐量约束在语法设计中预留，但未用于编译器决策或 SV 输出。
 
 ---

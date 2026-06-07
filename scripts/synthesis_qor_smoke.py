@@ -115,6 +115,68 @@ def structural_metrics(sv_text: str) -> dict[str, int]:
     }
 
 
+def latency_cycles(category: str) -> int | None:
+    if category == "pipelined_arithmetic":
+        return 0
+    if category == "pipeline_latency":
+        return 1
+    if category in {"fifo_depth_tradeoff", "memory_area_tradeoff"}:
+        return 1
+    if category == "arbiter_area_scaling":
+        return 1
+    return None
+
+
+def throughput_per_cycle(category: str) -> str | None:
+    if category in {"pipelined_arithmetic", "pipeline_latency", "fifo_depth_tradeoff"}:
+        return "1 item/cycle when ready"
+    if category == "memory_area_tradeoff":
+        return "1 memory operation/cycle in the supported slice"
+    if category == "arbiter_area_scaling":
+        return "1 grant/cycle in the supported slice"
+    return None
+
+
+def parse_yosys_metrics(output: str) -> dict[str, int | None]:
+    cells = re.search(r"Number of cells:\s+(\d+)", output)
+    wires = re.search(r"Number of wires:\s+(\d+)", output)
+    bits = re.search(r"Number of wire bits:\s+(\d+)", output)
+    return {
+        "cell_count": int(cells.group(1)) if cells else None,
+        "wire_count": int(wires.group(1)) if wires else None,
+        "wire_bits": int(bits.group(1)) if bits else None,
+    }
+
+
+def qor_metrics(
+    category: str,
+    structural: dict[str, int],
+    *,
+    synth_output: str = "",
+    yosys_available: bool = False,
+) -> dict[str, Any]:
+    parsed = parse_yosys_metrics(synth_output) if synth_output else {
+        "cell_count": None,
+        "wire_count": None,
+        "wire_bits": None,
+    }
+    warnings: list[str] = []
+    if not yosys_available:
+        warnings.append("Yosys unavailable; area/fmax metrics are null and QoR claims are disabled.")
+    return {
+        "area": None,
+        "lut_count": None,
+        "cell_count": parsed["cell_count"],
+        "wire_count": parsed["wire_count"],
+        "wire_bits": parsed["wire_bits"],
+        "fmax_mhz": None,
+        "latency_cycles": latency_cycles(category),
+        "throughput": throughput_per_cycle(category),
+        "warnings": warnings,
+        "structural_proxy": structural,
+    }
+
+
 def run_yosys(yosys: str, sv_path: Path, top_module: str) -> tuple[bool, str, str, int]:
     start = time.perf_counter()
     command = [
@@ -142,6 +204,7 @@ def target_result(target: Target, sv_dir: Path, yosys: str | None) -> dict[str, 
         "elapsed_ms": None,
         "structural_metrics": {},
         "yosys_command": None,
+        "qor_metrics": {},
         "diagnostics": "",
     }
     if emit_result.returncode != 0:
@@ -153,6 +216,9 @@ def target_result(target: Target, sv_dir: Path, yosys: str | None) -> dict[str, 
     sv_text = sv_path.read_text(encoding="utf-8")
     row["structural_metrics"] = structural_metrics(sv_text)
     if yosys is None:
+        row["qor_metrics"] = qor_metrics(
+            target.category, row["structural_metrics"], yosys_available=False
+        )
         row["synth_status"] = "skipped_no_yosys"
         return row
 
@@ -162,12 +228,19 @@ def target_result(target: Target, sv_dir: Path, yosys: str | None) -> dict[str, 
     row["elapsed_ms"] = elapsed_ms
     row["yosys_command"] = command
     row["diagnostics"] = output
+    row["qor_metrics"] = qor_metrics(
+        target.category,
+        row["structural_metrics"],
+        synth_output=output,
+        yosys_available=True,
+    )
     return row
 
 
 def build_summary(targets: list[Target], sv_dir: Path) -> dict[str, Any]:
     yosys = shutil.which("yosys")
     rows = [target_result(target, sv_dir, yosys) for target in targets]
+    categories = sorted({row["category"] for row in rows})
     synthesis_runs = sum(1 for row in rows if row["synth_status"] in {"passed", "failed"})
     synthesis_passed = sum(1 for row in rows if row["synth_status"] == "passed")
     synthesis_failed = sum(1 for row in rows if row["synth_status"] == "failed")
@@ -181,6 +254,16 @@ def build_summary(targets: list[Target], sv_dir: Path) -> dict[str, Any]:
         "synthesis_passed": synthesis_passed,
         "synthesis_failed": synthesis_failed,
         "synthesis_skipped": synthesis_skipped,
+        "qor_task_categories": categories,
+        "qor_result_schema": {
+            "area": "number|null",
+            "lut_count": "integer|null",
+            "cell_count": "integer|null",
+            "fmax_mhz": "number|null",
+            "latency_cycles": "integer|null",
+            "throughput": "string|null",
+            "warnings": "string[]",
+        },
         "qor_claim_status": (
             "synthesis_smoke_available"
             if synthesis_runs and synthesis_failed == 0
