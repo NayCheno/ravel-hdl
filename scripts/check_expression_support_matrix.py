@@ -74,6 +74,18 @@ def check_typed_node(
     if node.get("kind") == "Raw" and not allow_raw:
         errors.append(f"{context}: current gate expression must not use Raw fallback")
 
+    children = node.get("children", [])
+    if not isinstance(children, list):
+        errors.append(f"{context}: children must be a list when present")
+        return
+    for child_index, child in enumerate(children):
+        check_typed_node(
+            child,
+            f"{context}.children[{child_index}]",
+            errors,
+            allow_raw=allow_raw,
+        )
+
 
 def check_typed_ast_golden(example_path: str, errors: list[str]) -> None:
     path = typed_ast_path(example_path)
