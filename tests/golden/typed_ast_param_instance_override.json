@@ -17,6 +17,7 @@
               {
                 "constant": null,
                 "kind": "Ident",
+                "name": "value",
                 "signedness": "unsigned",
                 "type": "u8",
                 "width": 8
@@ -24,6 +25,7 @@
               {
                 "constant": "8",
                 "kind": "Ident",
+                "name": "LIMIT",
                 "signedness": "unsigned",
                 "type": "u8",
                 "width": 8
@@ -31,6 +33,7 @@
             ],
             "constant": null,
             "kind": "Binary",
+            "op": ">",
             "signedness": "unsigned",
             "type": "bit",
             "width": 1

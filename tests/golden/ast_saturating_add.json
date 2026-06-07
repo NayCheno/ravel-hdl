@@ -30,6 +30,34 @@
       }
     },
     {
+      "name": "sh",
+      "direction": "Input",
+      "ty": {
+        "UInt": 3
+      },
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 4,
+        "column": 1
+      }
+    },
+    {
+      "name": "signed_in",
+      "direction": "Input",
+      "ty": {
+        "Int": 8
+      },
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 5,
+        "column": 1
+      }
+    },
+    {
       "name": "y",
       "direction": "Output",
       "ty": {
@@ -39,7 +67,117 @@
         "file": "examples/saturating_add.rvl",
         "start": 0,
         "end": 0,
-        "line": 4,
+        "line": 6,
+        "column": 1
+      }
+    },
+    {
+      "name": "product",
+      "direction": "Output",
+      "ty": {
+        "UInt": 8
+      },
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 7,
+        "column": 1
+      }
+    },
+    {
+      "name": "quotient",
+      "direction": "Output",
+      "ty": {
+        "UInt": 8
+      },
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 8,
+        "column": 1
+      }
+    },
+    {
+      "name": "remainder",
+      "direction": "Output",
+      "ty": {
+        "UInt": 8
+      },
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 9,
+        "column": 1
+      }
+    },
+    {
+      "name": "shifted_left",
+      "direction": "Output",
+      "ty": {
+        "UInt": 8
+      },
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 10,
+        "column": 1
+      }
+    },
+    {
+      "name": "shifted_right",
+      "direction": "Output",
+      "ty": {
+        "UInt": 8
+      },
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 11,
+        "column": 1
+      }
+    },
+    {
+      "name": "bitmix",
+      "direction": "Output",
+      "ty": {
+        "UInt": 8
+      },
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 12,
+        "column": 1
+      }
+    },
+    {
+      "name": "signed_wide",
+      "direction": "Output",
+      "ty": {
+        "Int": 9
+      },
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 13,
+        "column": 1
+      }
+    },
+    {
+      "name": "any_order",
+      "direction": "Output",
+      "ty": "Bool",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 14,
         "column": 1
       }
     }
@@ -56,7 +194,7 @@
         "file": "examples/saturating_add.rvl",
         "start": 0,
         "end": 0,
-        "line": 6,
+        "line": 16,
         "column": 1
       }
     },
@@ -67,7 +205,144 @@
         "file": "examples/saturating_add.rvl",
         "start": 0,
         "end": 0,
-        "line": 7,
+        "line": 17,
+        "column": 1
+      }
+    },
+    {
+      "name": "denom",
+      "ty": {
+        "UInt": 8
+      },
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 18,
+        "column": 1
+      }
+    },
+    {
+      "name": "product_w",
+      "ty": {
+        "UInt": 8
+      },
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 19,
+        "column": 1
+      }
+    },
+    {
+      "name": "quotient_w",
+      "ty": {
+        "UInt": 8
+      },
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 20,
+        "column": 1
+      }
+    },
+    {
+      "name": "remainder_w",
+      "ty": {
+        "UInt": 8
+      },
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 21,
+        "column": 1
+      }
+    },
+    {
+      "name": "shifted_left_w",
+      "ty": {
+        "UInt": 8
+      },
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 22,
+        "column": 1
+      }
+    },
+    {
+      "name": "shifted_right_w",
+      "ty": {
+        "UInt": 8
+      },
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 23,
+        "column": 1
+      }
+    },
+    {
+      "name": "bitmix_w",
+      "ty": {
+        "UInt": 8
+      },
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 24,
+        "column": 1
+      }
+    },
+    {
+      "name": "signed_wide_w",
+      "ty": {
+        "Int": 9
+      },
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 25,
+        "column": 1
+      }
+    },
+    {
+      "name": "cmp_le",
+      "ty": "Bit",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 26,
+        "column": 1
+      }
+    },
+    {
+      "name": "cmp_ge",
+      "ty": "Bit",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 27,
+        "column": 1
+      }
+    },
+    {
+      "name": "any_order_w",
+      "ty": "Bool",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 28,
         "column": 1
       }
     }
@@ -83,7 +358,7 @@
             "file": "examples/saturating_add.rvl",
             "start": 0,
             "end": 0,
-            "line": 10,
+            "line": 31,
             "column": 1
           }
         },
@@ -94,7 +369,128 @@
             "file": "examples/saturating_add.rvl",
             "start": 0,
             "end": 0,
-            "line": 11,
+            "line": 32,
+            "column": 1
+          }
+        },
+        {
+          "lhs": "denom",
+          "rhs": "b == 0 ? 1 : b",
+          "span": {
+            "file": "examples/saturating_add.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 33,
+            "column": 1
+          }
+        },
+        {
+          "lhs": "product_w",
+          "rhs": "a * b",
+          "span": {
+            "file": "examples/saturating_add.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 34,
+            "column": 1
+          }
+        },
+        {
+          "lhs": "quotient_w",
+          "rhs": "a / denom",
+          "span": {
+            "file": "examples/saturating_add.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 35,
+            "column": 1
+          }
+        },
+        {
+          "lhs": "remainder_w",
+          "rhs": "a % denom",
+          "span": {
+            "file": "examples/saturating_add.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 36,
+            "column": 1
+          }
+        },
+        {
+          "lhs": "shifted_left_w",
+          "rhs": "a << sh",
+          "span": {
+            "file": "examples/saturating_add.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 37,
+            "column": 1
+          }
+        },
+        {
+          "lhs": "shifted_right_w",
+          "rhs": "a >> sh",
+          "span": {
+            "file": "examples/saturating_add.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 38,
+            "column": 1
+          }
+        },
+        {
+          "lhs": "bitmix_w",
+          "rhs": "(a & b) | (a ^ ~b)",
+          "span": {
+            "file": "examples/saturating_add.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 39,
+            "column": 1
+          }
+        },
+        {
+          "lhs": "signed_wide_w",
+          "rhs": "sext(signed_in, 9)",
+          "span": {
+            "file": "examples/saturating_add.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 40,
+            "column": 1
+          }
+        },
+        {
+          "lhs": "cmp_le",
+          "rhs": "a <= b",
+          "span": {
+            "file": "examples/saturating_add.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 41,
+            "column": 1
+          }
+        },
+        {
+          "lhs": "cmp_ge",
+          "rhs": "a >= b",
+          "span": {
+            "file": "examples/saturating_add.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 42,
+            "column": 1
+          }
+        },
+        {
+          "lhs": "any_order_w",
+          "rhs": "cmp_le || cmp_ge",
+          "span": {
+            "file": "examples/saturating_add.rvl",
+            "start": 0,
+            "end": 0,
+            "line": 43,
             "column": 1
           }
         }
@@ -103,7 +499,7 @@
         "file": "examples/saturating_add.rvl",
         "start": 0,
         "end": 0,
-        "line": 9,
+        "line": 30,
         "column": 1
       }
     }
@@ -117,7 +513,95 @@
         "file": "examples/saturating_add.rvl",
         "start": 0,
         "end": 0,
-        "line": 14,
+        "line": 46,
+        "column": 1
+      }
+    },
+    {
+      "lhs": "product",
+      "rhs": "product_w",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 47,
+        "column": 1
+      }
+    },
+    {
+      "lhs": "quotient",
+      "rhs": "quotient_w",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 48,
+        "column": 1
+      }
+    },
+    {
+      "lhs": "remainder",
+      "rhs": "remainder_w",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 49,
+        "column": 1
+      }
+    },
+    {
+      "lhs": "shifted_left",
+      "rhs": "shifted_left_w",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 50,
+        "column": 1
+      }
+    },
+    {
+      "lhs": "shifted_right",
+      "rhs": "shifted_right_w",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 51,
+        "column": 1
+      }
+    },
+    {
+      "lhs": "bitmix",
+      "rhs": "bitmix_w",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 52,
+        "column": 1
+      }
+    },
+    {
+      "lhs": "signed_wide",
+      "rhs": "signed_wide_w",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 53,
+        "column": 1
+      }
+    },
+    {
+      "lhs": "any_order",
+      "rhs": "any_order_w",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 54,
         "column": 1
       }
     }

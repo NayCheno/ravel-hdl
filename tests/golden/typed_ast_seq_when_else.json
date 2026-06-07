@@ -11,6 +11,7 @@
       "rhs_expr": {
         "constant": null,
         "kind": "Ident",
+        "name": "a",
         "signedness": "unsigned",
         "type": "u8",
         "width": 8
@@ -35,6 +36,7 @@
       "rhs_expr": {
         "constant": null,
         "kind": "Ident",
+        "name": "b",
         "signedness": "unsigned",
         "type": "u8",
         "width": 8
@@ -56,6 +58,7 @@
       "condition_expr": {
         "constant": null,
         "kind": "Ident",
+        "name": "cond",
         "signedness": "unsigned",
         "type": "bit",
         "width": 1
@@ -81,6 +84,7 @@
       "rhs_expr": {
         "constant": null,
         "kind": "Ident",
+        "name": "state",
         "signedness": "unsigned",
         "type": "u8",
         "width": 8

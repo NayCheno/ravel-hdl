@@ -11,10 +11,12 @@
       "rhs_expr": {
         "children": [
           {
+            "callee": "zext",
             "children": [
               {
                 "constant": null,
                 "kind": "Ident",
+                "name": "a",
                 "signedness": "unsigned",
                 "type": "u8",
                 "width": 8
@@ -22,6 +24,7 @@
               {
                 "constant": "9",
                 "kind": "IntLiteral",
+                "literal": "9",
                 "signedness": "unsigned",
                 "type": "u4",
                 "width": 4
@@ -34,10 +37,12 @@
             "width": 9
           },
           {
+            "callee": "zext",
             "children": [
               {
                 "constant": null,
                 "kind": "Ident",
+                "name": "b",
                 "signedness": "unsigned",
                 "type": "u8",
                 "width": 8
@@ -45,6 +50,7 @@
               {
                 "constant": "9",
                 "kind": "IntLiteral",
+                "literal": "9",
                 "signedness": "unsigned",
                 "type": "u4",
                 "width": 4
@@ -59,6 +65,7 @@
         ],
         "constant": null,
         "kind": "Binary",
+        "op": "+",
         "signedness": "unsigned",
         "type": "u9",
         "width": 9
@@ -69,7 +76,7 @@
         "column": 1,
         "end": 0,
         "file": "examples/saturating_add.rvl",
-        "line": 10,
+        "line": 31,
         "start": 0
       }
     },
@@ -85,6 +92,7 @@
           {
             "constant": null,
             "kind": "Ident",
+            "name": "sum",
             "signedness": "unsigned",
             "type": "u9",
             "width": 9
@@ -92,6 +100,7 @@
           {
             "constant": "255",
             "kind": "IntLiteral",
+            "literal": "255",
             "signedness": "unsigned",
             "type": "u8",
             "width": 8
@@ -99,6 +108,7 @@
         ],
         "constant": null,
         "kind": "Binary",
+        "op": ">",
         "signedness": "unsigned",
         "type": "bit",
         "width": 1
@@ -109,7 +119,551 @@
         "column": 1,
         "end": 0,
         "file": "examples/saturating_add.rvl",
-        "line": 11,
+        "line": 32,
+        "start": 0
+      }
+    },
+    {
+      "assignment_compatibility": "compatible",
+      "assignment_policy": "exact",
+      "lhs": "denom",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "u8",
+      "rhs": "b == 0 ? 1 : b",
+      "rhs_expr": {
+        "children": [
+          {
+            "children": [
+              {
+                "constant": null,
+                "kind": "Ident",
+                "name": "b",
+                "signedness": "unsigned",
+                "type": "u8",
+                "width": 8
+              },
+              {
+                "constant": "0",
+                "kind": "IntLiteral",
+                "literal": "0",
+                "signedness": "unsigned",
+                "type": "u1",
+                "width": 1
+              }
+            ],
+            "constant": null,
+            "kind": "Binary",
+            "op": "==",
+            "signedness": "unsigned",
+            "type": "bit",
+            "width": 1
+          },
+          {
+            "constant": "1",
+            "kind": "IntLiteral",
+            "literal": "1",
+            "signedness": "unsigned",
+            "type": "u1",
+            "width": 1
+          },
+          {
+            "constant": null,
+            "kind": "Ident",
+            "name": "b",
+            "signedness": "unsigned",
+            "type": "u8",
+            "width": 8
+          }
+        ],
+        "constant": null,
+        "kind": "Ternary",
+        "signedness": "unsigned",
+        "type": "u8",
+        "width": 8
+      },
+      "rhs_expr_kind": "Ternary",
+      "rhs_type": "u8",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/saturating_add.rvl",
+        "line": 33,
+        "start": 0
+      }
+    },
+    {
+      "assignment_compatibility": "compatible",
+      "assignment_policy": "exact",
+      "lhs": "product_w",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "u8",
+      "rhs": "a * b",
+      "rhs_expr": {
+        "children": [
+          {
+            "constant": null,
+            "kind": "Ident",
+            "name": "a",
+            "signedness": "unsigned",
+            "type": "u8",
+            "width": 8
+          },
+          {
+            "constant": null,
+            "kind": "Ident",
+            "name": "b",
+            "signedness": "unsigned",
+            "type": "u8",
+            "width": 8
+          }
+        ],
+        "constant": null,
+        "kind": "Binary",
+        "op": "*",
+        "signedness": "unsigned",
+        "type": "u8",
+        "width": 8
+      },
+      "rhs_expr_kind": "Binary",
+      "rhs_type": "u8",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/saturating_add.rvl",
+        "line": 34,
+        "start": 0
+      }
+    },
+    {
+      "assignment_compatibility": "compatible",
+      "assignment_policy": "exact",
+      "lhs": "quotient_w",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "u8",
+      "rhs": "a / denom",
+      "rhs_expr": {
+        "children": [
+          {
+            "constant": null,
+            "kind": "Ident",
+            "name": "a",
+            "signedness": "unsigned",
+            "type": "u8",
+            "width": 8
+          },
+          {
+            "constant": null,
+            "kind": "Ident",
+            "name": "denom",
+            "signedness": "unsigned",
+            "type": "u8",
+            "width": 8
+          }
+        ],
+        "constant": null,
+        "kind": "Binary",
+        "op": "/",
+        "signedness": "unsigned",
+        "type": "u8",
+        "width": 8
+      },
+      "rhs_expr_kind": "Binary",
+      "rhs_type": "u8",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/saturating_add.rvl",
+        "line": 35,
+        "start": 0
+      }
+    },
+    {
+      "assignment_compatibility": "compatible",
+      "assignment_policy": "exact",
+      "lhs": "remainder_w",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "u8",
+      "rhs": "a % denom",
+      "rhs_expr": {
+        "children": [
+          {
+            "constant": null,
+            "kind": "Ident",
+            "name": "a",
+            "signedness": "unsigned",
+            "type": "u8",
+            "width": 8
+          },
+          {
+            "constant": null,
+            "kind": "Ident",
+            "name": "denom",
+            "signedness": "unsigned",
+            "type": "u8",
+            "width": 8
+          }
+        ],
+        "constant": null,
+        "kind": "Binary",
+        "op": "%",
+        "signedness": "unsigned",
+        "type": "u8",
+        "width": 8
+      },
+      "rhs_expr_kind": "Binary",
+      "rhs_type": "u8",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/saturating_add.rvl",
+        "line": 36,
+        "start": 0
+      }
+    },
+    {
+      "assignment_compatibility": "compatible",
+      "assignment_policy": "exact",
+      "lhs": "shifted_left_w",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "u8",
+      "rhs": "a << sh",
+      "rhs_expr": {
+        "children": [
+          {
+            "constant": null,
+            "kind": "Ident",
+            "name": "a",
+            "signedness": "unsigned",
+            "type": "u8",
+            "width": 8
+          },
+          {
+            "constant": null,
+            "kind": "Ident",
+            "name": "sh",
+            "signedness": "unsigned",
+            "type": "u3",
+            "width": 3
+          }
+        ],
+        "constant": null,
+        "kind": "Binary",
+        "op": "<<",
+        "signedness": "unsigned",
+        "type": "u8",
+        "width": 8
+      },
+      "rhs_expr_kind": "Binary",
+      "rhs_type": "u8",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/saturating_add.rvl",
+        "line": 37,
+        "start": 0
+      }
+    },
+    {
+      "assignment_compatibility": "compatible",
+      "assignment_policy": "exact",
+      "lhs": "shifted_right_w",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "u8",
+      "rhs": "a >> sh",
+      "rhs_expr": {
+        "children": [
+          {
+            "constant": null,
+            "kind": "Ident",
+            "name": "a",
+            "signedness": "unsigned",
+            "type": "u8",
+            "width": 8
+          },
+          {
+            "constant": null,
+            "kind": "Ident",
+            "name": "sh",
+            "signedness": "unsigned",
+            "type": "u3",
+            "width": 3
+          }
+        ],
+        "constant": null,
+        "kind": "Binary",
+        "op": ">>",
+        "signedness": "unsigned",
+        "type": "u8",
+        "width": 8
+      },
+      "rhs_expr_kind": "Binary",
+      "rhs_type": "u8",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/saturating_add.rvl",
+        "line": 38,
+        "start": 0
+      }
+    },
+    {
+      "assignment_compatibility": "compatible",
+      "assignment_policy": "exact",
+      "lhs": "bitmix_w",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "u8",
+      "rhs": "(a & b) | (a ^ ~b)",
+      "rhs_expr": {
+        "children": [
+          {
+            "children": [
+              {
+                "constant": null,
+                "kind": "Ident",
+                "name": "a",
+                "signedness": "unsigned",
+                "type": "u8",
+                "width": 8
+              },
+              {
+                "constant": null,
+                "kind": "Ident",
+                "name": "b",
+                "signedness": "unsigned",
+                "type": "u8",
+                "width": 8
+              }
+            ],
+            "constant": null,
+            "kind": "Binary",
+            "op": "&",
+            "signedness": "unsigned",
+            "type": "u8",
+            "width": 8
+          },
+          {
+            "children": [
+              {
+                "constant": null,
+                "kind": "Ident",
+                "name": "a",
+                "signedness": "unsigned",
+                "type": "u8",
+                "width": 8
+              },
+              {
+                "children": [
+                  {
+                    "constant": null,
+                    "kind": "Ident",
+                    "name": "b",
+                    "signedness": "unsigned",
+                    "type": "u8",
+                    "width": 8
+                  }
+                ],
+                "constant": null,
+                "kind": "Unary",
+                "op": "~",
+                "signedness": "unsigned",
+                "type": "u8",
+                "width": 8
+              }
+            ],
+            "constant": null,
+            "kind": "Binary",
+            "op": "^",
+            "signedness": "unsigned",
+            "type": "u8",
+            "width": 8
+          }
+        ],
+        "constant": null,
+        "kind": "Binary",
+        "op": "|",
+        "signedness": "unsigned",
+        "type": "u8",
+        "width": 8
+      },
+      "rhs_expr_kind": "Binary",
+      "rhs_type": "u8",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/saturating_add.rvl",
+        "line": 39,
+        "start": 0
+      }
+    },
+    {
+      "assignment_compatibility": "compatible",
+      "assignment_policy": "exact",
+      "lhs": "signed_wide_w",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "i9",
+      "rhs": "sext(signed_in, 9)",
+      "rhs_expr": {
+        "callee": "sext",
+        "children": [
+          {
+            "constant": null,
+            "kind": "Ident",
+            "name": "signed_in",
+            "signedness": "signed",
+            "type": "i8",
+            "width": 8
+          },
+          {
+            "constant": "9",
+            "kind": "IntLiteral",
+            "literal": "9",
+            "signedness": "unsigned",
+            "type": "u4",
+            "width": 4
+          }
+        ],
+        "constant": null,
+        "kind": "Call",
+        "signedness": "signed",
+        "type": "i9",
+        "width": 9
+      },
+      "rhs_expr_kind": "Call",
+      "rhs_type": "i9",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/saturating_add.rvl",
+        "line": 40,
+        "start": 0
+      }
+    },
+    {
+      "assignment_compatibility": "compatible",
+      "assignment_policy": "exact",
+      "lhs": "cmp_le",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "bit",
+      "rhs": "a <= b",
+      "rhs_expr": {
+        "children": [
+          {
+            "constant": null,
+            "kind": "Ident",
+            "name": "a",
+            "signedness": "unsigned",
+            "type": "u8",
+            "width": 8
+          },
+          {
+            "constant": null,
+            "kind": "Ident",
+            "name": "b",
+            "signedness": "unsigned",
+            "type": "u8",
+            "width": 8
+          }
+        ],
+        "constant": null,
+        "kind": "Binary",
+        "op": "<=",
+        "signedness": "unsigned",
+        "type": "bit",
+        "width": 1
+      },
+      "rhs_expr_kind": "Binary",
+      "rhs_type": "bit",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/saturating_add.rvl",
+        "line": 41,
+        "start": 0
+      }
+    },
+    {
+      "assignment_compatibility": "compatible",
+      "assignment_policy": "exact",
+      "lhs": "cmp_ge",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "bit",
+      "rhs": "a >= b",
+      "rhs_expr": {
+        "children": [
+          {
+            "constant": null,
+            "kind": "Ident",
+            "name": "a",
+            "signedness": "unsigned",
+            "type": "u8",
+            "width": 8
+          },
+          {
+            "constant": null,
+            "kind": "Ident",
+            "name": "b",
+            "signedness": "unsigned",
+            "type": "u8",
+            "width": 8
+          }
+        ],
+        "constant": null,
+        "kind": "Binary",
+        "op": ">=",
+        "signedness": "unsigned",
+        "type": "bit",
+        "width": 1
+      },
+      "rhs_expr_kind": "Binary",
+      "rhs_type": "bit",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/saturating_add.rvl",
+        "line": 42,
+        "start": 0
+      }
+    },
+    {
+      "assignment_compatibility": "compatible",
+      "assignment_policy": "exact",
+      "lhs": "any_order_w",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "bool",
+      "rhs": "cmp_le || cmp_ge",
+      "rhs_expr": {
+        "children": [
+          {
+            "constant": null,
+            "kind": "Ident",
+            "name": "cmp_le",
+            "signedness": "unsigned",
+            "type": "bit",
+            "width": 1
+          },
+          {
+            "constant": null,
+            "kind": "Ident",
+            "name": "cmp_ge",
+            "signedness": "unsigned",
+            "type": "bit",
+            "width": 1
+          }
+        ],
+        "constant": null,
+        "kind": "Binary",
+        "op": "||",
+        "signedness": "none",
+        "type": "bool",
+        "width": 1
+      },
+      "rhs_expr_kind": "Binary",
+      "rhs_type": "bool",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/saturating_add.rvl",
+        "line": 43,
         "start": 0
       }
     }
@@ -128,6 +682,7 @@
           {
             "constant": null,
             "kind": "Ident",
+            "name": "overflow",
             "signedness": "unsigned",
             "type": "bit",
             "width": 1
@@ -135,15 +690,18 @@
           {
             "constant": "255",
             "kind": "IntLiteral",
+            "literal": "255",
             "signedness": "unsigned",
             "type": "u8",
             "width": 8
           },
           {
+            "callee": "trunc",
             "children": [
               {
                 "constant": null,
                 "kind": "Ident",
+                "name": "sum",
                 "signedness": "unsigned",
                 "type": "u9",
                 "width": 9
@@ -151,6 +709,7 @@
               {
                 "constant": "8",
                 "kind": "IntLiteral",
+                "literal": "8",
                 "signedness": "unsigned",
                 "type": "u4",
                 "width": 4
@@ -175,7 +734,207 @@
         "column": 1,
         "end": 0,
         "file": "examples/saturating_add.rvl",
-        "line": 14,
+        "line": 46,
+        "start": 0
+      }
+    },
+    {
+      "assignment_compatibility": "compatible",
+      "assignment_policy": "exact",
+      "lhs": "product",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "u8",
+      "rhs": "product_w",
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "name": "product_w",
+        "signedness": "unsigned",
+        "type": "u8",
+        "width": 8
+      },
+      "rhs_expr_kind": "Ident",
+      "rhs_type": "u8",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/saturating_add.rvl",
+        "line": 47,
+        "start": 0
+      }
+    },
+    {
+      "assignment_compatibility": "compatible",
+      "assignment_policy": "exact",
+      "lhs": "quotient",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "u8",
+      "rhs": "quotient_w",
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "name": "quotient_w",
+        "signedness": "unsigned",
+        "type": "u8",
+        "width": 8
+      },
+      "rhs_expr_kind": "Ident",
+      "rhs_type": "u8",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/saturating_add.rvl",
+        "line": 48,
+        "start": 0
+      }
+    },
+    {
+      "assignment_compatibility": "compatible",
+      "assignment_policy": "exact",
+      "lhs": "remainder",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "u8",
+      "rhs": "remainder_w",
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "name": "remainder_w",
+        "signedness": "unsigned",
+        "type": "u8",
+        "width": 8
+      },
+      "rhs_expr_kind": "Ident",
+      "rhs_type": "u8",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/saturating_add.rvl",
+        "line": 49,
+        "start": 0
+      }
+    },
+    {
+      "assignment_compatibility": "compatible",
+      "assignment_policy": "exact",
+      "lhs": "shifted_left",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "u8",
+      "rhs": "shifted_left_w",
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "name": "shifted_left_w",
+        "signedness": "unsigned",
+        "type": "u8",
+        "width": 8
+      },
+      "rhs_expr_kind": "Ident",
+      "rhs_type": "u8",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/saturating_add.rvl",
+        "line": 50,
+        "start": 0
+      }
+    },
+    {
+      "assignment_compatibility": "compatible",
+      "assignment_policy": "exact",
+      "lhs": "shifted_right",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "u8",
+      "rhs": "shifted_right_w",
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "name": "shifted_right_w",
+        "signedness": "unsigned",
+        "type": "u8",
+        "width": 8
+      },
+      "rhs_expr_kind": "Ident",
+      "rhs_type": "u8",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/saturating_add.rvl",
+        "line": 51,
+        "start": 0
+      }
+    },
+    {
+      "assignment_compatibility": "compatible",
+      "assignment_policy": "exact",
+      "lhs": "bitmix",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "u8",
+      "rhs": "bitmix_w",
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "name": "bitmix_w",
+        "signedness": "unsigned",
+        "type": "u8",
+        "width": 8
+      },
+      "rhs_expr_kind": "Ident",
+      "rhs_type": "u8",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/saturating_add.rvl",
+        "line": 52,
+        "start": 0
+      }
+    },
+    {
+      "assignment_compatibility": "compatible",
+      "assignment_policy": "exact",
+      "lhs": "signed_wide",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "i9",
+      "rhs": "signed_wide_w",
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "name": "signed_wide_w",
+        "signedness": "signed",
+        "type": "i9",
+        "width": 9
+      },
+      "rhs_expr_kind": "Ident",
+      "rhs_type": "i9",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/saturating_add.rvl",
+        "line": 53,
+        "start": 0
+      }
+    },
+    {
+      "assignment_compatibility": "compatible",
+      "assignment_policy": "exact",
+      "lhs": "any_order",
+      "lhs_expr_kind": "Ident",
+      "lhs_type": "bool",
+      "rhs": "any_order_w",
+      "rhs_expr": {
+        "constant": null,
+        "kind": "Ident",
+        "name": "any_order_w",
+        "signedness": "none",
+        "type": "bool",
+        "width": 1
+      },
+      "rhs_expr_kind": "Ident",
+      "rhs_type": "bool",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/saturating_add.rvl",
+        "line": 54,
         "start": 0
       }
     }

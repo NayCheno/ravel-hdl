@@ -11,6 +11,7 @@
       "rhs_expr": {
         "constant": "0",
         "kind": "IntLiteral",
+        "literal": "0",
         "signedness": "unsigned",
         "type": "u1",
         "width": 1
@@ -35,6 +36,7 @@
       "rhs_expr": {
         "constant": "0",
         "kind": "IntLiteral",
+        "literal": "0",
         "signedness": "unsigned",
         "type": "u1",
         "width": 1
@@ -59,6 +61,7 @@
       "rhs_expr": {
         "constant": "Grant0",
         "kind": "Ident",
+        "name": "Grant0",
         "signedness": "unknown",
         "type": "ArbState",
         "width": null
@@ -83,6 +86,7 @@
       "rhs_expr": {
         "constant": "Grant1",
         "kind": "Ident",
+        "name": "Grant1",
         "signedness": "unknown",
         "type": "ArbState",
         "width": null
@@ -107,6 +111,7 @@
       "rhs_expr": {
         "constant": "1",
         "kind": "IntLiteral",
+        "literal": "1",
         "signedness": "unsigned",
         "type": "u1",
         "width": 1
@@ -131,6 +136,7 @@
       "rhs_expr": {
         "constant": "0",
         "kind": "IntLiteral",
+        "literal": "0",
         "signedness": "unsigned",
         "type": "u1",
         "width": 1
@@ -155,6 +161,7 @@
       "rhs_expr": {
         "constant": "Idle",
         "kind": "Ident",
+        "name": "Idle",
         "signedness": "unknown",
         "type": "ArbState",
         "width": null
@@ -179,6 +186,7 @@
       "rhs_expr": {
         "constant": "0",
         "kind": "IntLiteral",
+        "literal": "0",
         "signedness": "unsigned",
         "type": "u1",
         "width": 1
@@ -203,6 +211,7 @@
       "rhs_expr": {
         "constant": "1",
         "kind": "IntLiteral",
+        "literal": "1",
         "signedness": "unsigned",
         "type": "u1",
         "width": 1
@@ -227,6 +236,7 @@
       "rhs_expr": {
         "constant": "Idle",
         "kind": "Ident",
+        "name": "Idle",
         "signedness": "unknown",
         "type": "ArbState",
         "width": null
@@ -251,6 +261,7 @@
       "rhs_expr": {
         "constant": "Idle",
         "kind": "Ident",
+        "name": "Idle",
         "signedness": "unknown",
         "type": "ArbState",
         "width": null
@@ -275,6 +286,7 @@
       "rhs_expr": {
         "constant": "0",
         "kind": "IntLiteral",
+        "literal": "0",
         "signedness": "unsigned",
         "type": "u1",
         "width": 1
@@ -299,6 +311,7 @@
       "rhs_expr": {
         "constant": "0",
         "kind": "IntLiteral",
+        "literal": "0",
         "signedness": "unsigned",
         "type": "u1",
         "width": 1
@@ -322,6 +335,7 @@
           {
             "constant": null,
             "kind": "Ident",
+            "name": "req0",
             "signedness": "unsigned",
             "type": "bit",
             "width": 1
@@ -329,6 +343,7 @@
           {
             "constant": "1",
             "kind": "IntLiteral",
+            "literal": "1",
             "signedness": "unsigned",
             "type": "u1",
             "width": 1
@@ -336,6 +351,7 @@
         ],
         "constant": null,
         "kind": "Binary",
+        "op": "==",
         "signedness": "unsigned",
         "type": "bit",
         "width": 1
@@ -356,6 +372,7 @@
           {
             "constant": null,
             "kind": "Ident",
+            "name": "req1",
             "signedness": "unsigned",
             "type": "bit",
             "width": 1
@@ -363,6 +380,7 @@
           {
             "constant": "1",
             "kind": "IntLiteral",
+            "literal": "1",
             "signedness": "unsigned",
             "type": "u1",
             "width": 1
@@ -370,6 +388,7 @@
         ],
         "constant": null,
         "kind": "Binary",
+        "op": "==",
         "signedness": "unsigned",
         "type": "bit",
         "width": 1
@@ -390,6 +409,7 @@
           {
             "constant": null,
             "kind": "Ident",
+            "name": "req0",
             "signedness": "unsigned",
             "type": "bit",
             "width": 1
@@ -397,6 +417,7 @@
           {
             "constant": "0",
             "kind": "IntLiteral",
+            "literal": "0",
             "signedness": "unsigned",
             "type": "u1",
             "width": 1
@@ -404,6 +425,7 @@
         ],
         "constant": null,
         "kind": "Binary",
+        "op": "==",
         "signedness": "unsigned",
         "type": "bit",
         "width": 1
@@ -424,6 +446,7 @@
           {
             "constant": null,
             "kind": "Ident",
+            "name": "req1",
             "signedness": "unsigned",
             "type": "bit",
             "width": 1
@@ -431,6 +454,7 @@
           {
             "constant": "0",
             "kind": "IntLiteral",
+            "literal": "0",
             "signedness": "unsigned",
             "type": "u1",
             "width": 1
@@ -438,6 +462,7 @@
         ],
         "constant": null,
         "kind": "Binary",
+        "op": "==",
         "signedness": "unsigned",
         "type": "bit",
         "width": 1
@@ -463,6 +488,7 @@
       "rhs_expr": {
         "constant": null,
         "kind": "Ident",
+        "name": "grant0",
         "signedness": "unsigned",
         "type": "bit",
         "width": 1
@@ -487,6 +513,7 @@
       "rhs_expr": {
         "constant": null,
         "kind": "Ident",
+        "name": "grant1",
         "signedness": "unsigned",
         "type": "bit",
         "width": 1
@@ -515,6 +542,7 @@
       "subject_expr": {
         "constant": null,
         "kind": "Ident",
+        "name": "state",
         "signedness": "unknown",
         "type": "ArbState",
         "width": null

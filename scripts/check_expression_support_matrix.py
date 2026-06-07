@@ -42,6 +42,74 @@ REQUIRED_DOC_TOKENS = {
 }
 
 TYPED_EXPR_FIELDS = {"kind", "type", "width", "signedness", "constant"}
+REQUIRED_BINARY_OPS = {
+    "+",
+    "-",
+    "*",
+    "/",
+    "%",
+    "<<",
+    ">>",
+    "&",
+    "|",
+    "^",
+    "==",
+    "!=",
+    "<",
+    "<=",
+    ">",
+    ">=",
+    "&&",
+    "||",
+}
+REQUIRED_UNARY_OPS = {"!", "~"}
+
+
+def collect_expr_shape_coverage(
+    node: object,
+    seen_binary_ops: set[str],
+    seen_unary_ops: set[str],
+    seen_calls: set[str],
+    seen_fields: set[str],
+) -> None:
+    if not isinstance(node, dict):
+        return
+
+    kind = node.get("kind")
+    if kind == "Binary" and isinstance(node.get("op"), str):
+        seen_binary_ops.add(node["op"])
+    elif kind == "Unary" and isinstance(node.get("op"), str):
+        seen_unary_ops.add(node["op"])
+    elif kind == "Call" and isinstance(node.get("callee"), str):
+        seen_calls.add(node["callee"])
+    elif kind == "FieldAccess" and isinstance(node.get("field"), str):
+        seen_fields.add(node["field"])
+
+    for child in node.get("children", []):
+        collect_expr_shape_coverage(child, seen_binary_ops, seen_unary_ops, seen_calls, seen_fields)
+
+
+def check_kind_specific_metadata(node: dict[str, object], context: str, errors: list[str]) -> None:
+    kind = node.get("kind")
+    required: tuple[str, ...] = ()
+    if kind == "Ident":
+        required = ("name",)
+    elif kind in {"IntLiteral", "BoolLiteral"}:
+        required = ("literal",)
+    elif kind in {"Unary", "Binary"}:
+        required = ("op",)
+    elif kind == "FieldAccess":
+        required = ("field",)
+    elif kind == "MethodCall":
+        required = ("method",)
+    elif kind == "Call":
+        required = ("callee",)
+
+    for field in required:
+        if field not in node:
+            errors.append(f"{context}: {kind} expression missing `{field}` metadata")
+
+
 
 
 def current_gate_examples() -> list[str]:
@@ -74,6 +142,7 @@ def check_typed_node(
     if node.get("kind") == "Raw" and not allow_raw:
         errors.append(f"{context}: current gate expression must not use Raw fallback")
 
+    check_kind_specific_metadata(node, context, errors)
     children = node.get("children", [])
     if not isinstance(children, list):
         errors.append(f"{context}: children must be a list when present")
@@ -86,8 +155,14 @@ def check_typed_node(
             allow_raw=allow_raw,
         )
 
-
-def check_typed_ast_golden(example_path: str, errors: list[str]) -> None:
+def check_typed_ast_golden(
+    example_path: str,
+    errors: list[str],
+    seen_binary_ops: set[str],
+    seen_unary_ops: set[str],
+    seen_calls: set[str],
+    seen_fields: set[str],
+) -> None:
     path = typed_ast_path(example_path)
     if not path.is_file():
         errors.append(f"missing typed AST golden: {path.relative_to(ROOT).as_posix()}")
@@ -119,6 +194,13 @@ def check_typed_ast_golden(example_path: str, errors: list[str]) -> None:
                     f"{example_path}:{section}[{index}].rhs",
                     errors,
                 )
+                collect_expr_shape_coverage(
+                    item.get("rhs_expr"),
+                    seen_binary_ops,
+                    seen_unary_ops,
+                    seen_calls,
+                    seen_fields,
+                )
 
         for section, fields in {
             "memory_writes": ("addr_expr", "data_expr", "enable_expr"),
@@ -136,10 +218,21 @@ def check_typed_ast_golden(example_path: str, errors: list[str]) -> None:
                             errors,
                             allow_raw=section == "assertions",
                         )
+                        collect_expr_shape_coverage(
+                            item[field],
+                            seen_binary_ops,
+                            seen_unary_ops,
+                            seen_calls,
+                            seen_fields,
+                        )
 
 
 def main() -> int:
     errors: list[str] = []
+    seen_binary_ops: set[str] = set()
+    seen_unary_ops: set[str] = set()
+    seen_calls: set[str] = set()
+    seen_fields: set[str] = set()
     doc = MATRIX_DOC.read_text(encoding="utf-8")
 
     for token in sorted(REQUIRED_DOC_TOKENS):
@@ -150,7 +243,27 @@ def main() -> int:
     if len(gates) < 33:
         errors.append(f"expected at least 33 current gates, found {len(gates)}")
     for example in gates:
-        check_typed_ast_golden(example, errors)
+        check_typed_ast_golden(
+            example,
+            errors,
+            seen_binary_ops,
+            seen_unary_ops,
+            seen_calls,
+            seen_fields,
+        )
+
+    missing_binary_ops = REQUIRED_BINARY_OPS - seen_binary_ops
+    if missing_binary_ops:
+        errors.append(f"typed AST current gates missing binary ops: {sorted(missing_binary_ops)}")
+    missing_unary_ops = REQUIRED_UNARY_OPS - seen_unary_ops
+    if missing_unary_ops:
+        errors.append(f"typed AST current gates missing unary ops: {sorted(missing_unary_ops)}")
+    for helper in ("zext", "sext", "trunc"):
+        if helper not in seen_calls:
+            errors.append(f"typed AST current gates missing width helper call: {helper}")
+    for field in ("valid", "ready", "data", "fire"):
+        if field not in seen_fields:
+            errors.append(f"typed AST current gates missing ready/valid field: {field}")
 
     if errors:
         print("expression support matrix check failed:")

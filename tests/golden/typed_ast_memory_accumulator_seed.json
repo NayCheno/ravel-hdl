@@ -11,6 +11,7 @@
       "rhs_expr": {
         "constant": "0",
         "kind": "IntLiteral",
+        "literal": "0",
         "signedness": "unsigned",
         "type": "u1",
         "width": 1
@@ -35,6 +36,7 @@
       "rhs_expr": {
         "constant": null,
         "kind": "Ident",
+        "name": "addr",
         "signedness": "unsigned",
         "type": "u4",
         "width": 4
@@ -59,6 +61,7 @@
       "rhs_expr": {
         "constant": null,
         "kind": "Ident",
+        "name": "delta",
         "signedness": "unsigned",
         "type": "u8",
         "width": 8
@@ -83,6 +86,7 @@
       "rhs_expr": {
         "constant": "Read",
         "kind": "Ident",
+        "name": "Read",
         "signedness": "unknown",
         "type": "AccState",
         "width": null
@@ -107,6 +111,7 @@
       "rhs_expr": {
         "constant": "Compute",
         "kind": "Ident",
+        "name": "Compute",
         "signedness": "unknown",
         "type": "AccState",
         "width": null
@@ -133,6 +138,7 @@
           {
             "constant": null,
             "kind": "Ident",
+            "name": "rdata",
             "signedness": "unsigned",
             "type": "u8",
             "width": 8
@@ -140,6 +146,7 @@
           {
             "constant": null,
             "kind": "Ident",
+            "name": "delta_reg",
             "signedness": "unsigned",
             "type": "u8",
             "width": 8
@@ -147,6 +154,7 @@
         ],
         "constant": null,
         "kind": "Binary",
+        "op": "+",
         "signedness": "unsigned",
         "type": "u8",
         "width": 8
@@ -171,6 +179,7 @@
       "rhs_expr": {
         "constant": "Writeback",
         "kind": "Ident",
+        "name": "Writeback",
         "signedness": "unknown",
         "type": "AccState",
         "width": null
@@ -195,6 +204,7 @@
       "rhs_expr": {
         "constant": null,
         "kind": "Ident",
+        "name": "acc",
         "signedness": "unsigned",
         "type": "u8",
         "width": 8
@@ -219,6 +229,7 @@
       "rhs_expr": {
         "constant": "1",
         "kind": "IntLiteral",
+        "literal": "1",
         "signedness": "unsigned",
         "type": "u1",
         "width": 1
@@ -243,6 +254,7 @@
       "rhs_expr": {
         "constant": "Idle",
         "kind": "Ident",
+        "name": "Idle",
         "signedness": "unknown",
         "type": "AccState",
         "width": null
@@ -267,6 +279,7 @@
       "rhs_expr": {
         "constant": "0",
         "kind": "IntLiteral",
+        "literal": "0",
         "signedness": "unsigned",
         "type": "u1",
         "width": 1
@@ -291,6 +304,7 @@
       "rhs_expr": {
         "constant": "Idle",
         "kind": "Ident",
+        "name": "Idle",
         "signedness": "unknown",
         "type": "AccState",
         "width": null
@@ -312,6 +326,7 @@
       "condition_expr": {
         "constant": null,
         "kind": "Ident",
+        "name": "start",
         "signedness": "unsigned",
         "type": "bit",
         "width": 1
@@ -337,6 +352,7 @@
       "rhs_expr": {
         "constant": null,
         "kind": "Ident",
+        "name": "done_reg",
         "signedness": "unsigned",
         "type": "bit",
         "width": 1
@@ -361,6 +377,7 @@
       "rhs_expr": {
         "constant": null,
         "kind": "Ident",
+        "name": "out_reg",
         "signedness": "unsigned",
         "type": "u8",
         "width": 8
@@ -389,6 +406,7 @@
       "subject_expr": {
         "constant": null,
         "kind": "Ident",
+        "name": "state",
         "signedness": "unknown",
         "type": "AccState",
         "width": null
@@ -402,6 +420,7 @@
       "addr_expr": {
         "constant": null,
         "kind": "Ident",
+        "name": "addr_reg",
         "signedness": "unsigned",
         "type": "u4",
         "width": 4
@@ -425,6 +444,7 @@
       "addr_expr": {
         "constant": null,
         "kind": "Ident",
+        "name": "addr_reg",
         "signedness": "unsigned",
         "type": "u4",
         "width": 4
@@ -434,6 +454,7 @@
       "data_expr": {
         "constant": null,
         "kind": "Ident",
+        "name": "acc",
         "signedness": "unsigned",
         "type": "u8",
         "width": 8

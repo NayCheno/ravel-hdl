@@ -64,6 +64,7 @@
 | 表达式 | 状态 | 说明 |
 | --- | --- | --- |
 | `cond ? a : b` | `parsed_supported` | Checker 检查 condition 和 branch 类型；Emitter lowers。 |
+| `examples/saturating_add.rvl` representative regression | `parsed_supported` | Current gate exercises arithmetic, shifts, bitwise ops, unary `~`, comparison, boolean `||`, ternary, and `zext` / `sext` / `trunc` helper metadata in checked typed AST goldens. |
 
 ## 函数/方法调用
 

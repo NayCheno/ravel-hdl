@@ -15,6 +15,7 @@
               {
                 "constant": null,
                 "kind": "Ident",
+                "name": "en",
                 "signedness": "unsigned",
                 "type": "bit",
                 "width": 1
@@ -24,6 +25,7 @@
                   {
                     "constant": null,
                     "kind": "Ident",
+                    "name": "count",
                     "signedness": "unsigned",
                     "type": "u8",
                     "width": 8
@@ -31,6 +33,7 @@
                   {
                     "constant": "1",
                     "kind": "IntLiteral",
+                    "literal": "1",
                     "signedness": "unsigned",
                     "type": "u1",
                     "width": 1
@@ -38,6 +41,7 @@
                 ],
                 "constant": null,
                 "kind": "Binary",
+                "op": "+",
                 "signedness": "unsigned",
                 "type": "u8",
                 "width": 8
@@ -45,6 +49,7 @@
               {
                 "constant": null,
                 "kind": "Ident",
+                "name": "count",
                 "signedness": "unsigned",
                 "type": "u8",
                 "width": 8
@@ -79,6 +84,7 @@
           "rhs_expr": {
             "constant": null,
             "kind": "Ident",
+            "name": "count",
             "signedness": "unsigned",
             "type": "u8",
             "width": 8

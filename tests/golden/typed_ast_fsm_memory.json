@@ -11,6 +11,7 @@
       "rhs_expr": {
         "constant": "Busy",
         "kind": "Ident",
+        "name": "Busy",
         "signedness": "unknown",
         "type": "State",
         "width": null
@@ -35,6 +36,7 @@
       "rhs_expr": {
         "constant": "Idle",
         "kind": "Ident",
+        "name": "Idle",
         "signedness": "unknown",
         "type": "State",
         "width": null
@@ -62,6 +64,7 @@
       "rhs_expr": {
         "constant": null,
         "kind": "Ident",
+        "name": "rdata",
         "signedness": "unsigned",
         "type": "u8",
         "width": 8
@@ -90,6 +93,7 @@
       "subject_expr": {
         "constant": null,
         "kind": "Ident",
+        "name": "state",
         "signedness": "unknown",
         "type": "State",
         "width": null
@@ -103,6 +107,7 @@
       "addr_expr": {
         "constant": null,
         "kind": "Ident",
+        "name": "addr",
         "signedness": "unsigned",
         "type": "u4",
         "width": 4
@@ -126,6 +131,7 @@
       "addr_expr": {
         "constant": null,
         "kind": "Ident",
+        "name": "addr",
         "signedness": "unsigned",
         "type": "u4",
         "width": 4
@@ -135,6 +141,7 @@
       "data_expr": {
         "constant": null,
         "kind": "Ident",
+        "name": "wdata",
         "signedness": "unsigned",
         "type": "u8",
         "width": 8
@@ -144,6 +151,7 @@
       "enable_expr": {
         "constant": null,
         "kind": "Ident",
+        "name": "wen",
         "signedness": "unsigned",
         "type": "bit",
         "width": 1

@@ -6,9 +6,9 @@
       "name": "SaturatingAdd",
       "source_file": "examples/saturating_add.rvl",
       "source_line": 1,
-      "sv_line_end": 16,
+      "sv_line_end": 56,
       "sv_line_start": 1,
-      "sv_text_hash": "9263bfdce3cac604"
+      "sv_text_hash": "fcd7beb41497b7d8"
     },
     {
       "intent_id": 1,
@@ -33,72 +33,472 @@
     {
       "intent_id": 3,
       "kind": "Port",
-      "name": "y",
+      "name": "sh",
       "source_file": "examples/saturating_add.rvl",
       "source_line": 4,
       "sv_line_end": 4,
       "sv_line_start": 4,
-      "sv_text_hash": "a8c0653f76d279e2"
+      "sv_text_hash": "557fafe6d383e4ee"
     },
     {
       "intent_id": 4,
-      "kind": "Wire",
-      "name": "sum",
+      "kind": "Port",
+      "name": "signed_in",
       "source_file": "examples/saturating_add.rvl",
-      "source_line": 6,
-      "sv_line_end": 7,
-      "sv_line_start": 7,
-      "sv_text_hash": "57ade46965ff366b"
+      "source_line": 5,
+      "sv_line_end": 5,
+      "sv_line_start": 5,
+      "sv_text_hash": "fb4398793f70984a"
     },
     {
       "intent_id": 5,
-      "kind": "Wire",
-      "name": "overflow",
+      "kind": "Port",
+      "name": "y",
       "source_file": "examples/saturating_add.rvl",
-      "source_line": 7,
-      "sv_line_end": 8,
-      "sv_line_start": 8,
-      "sv_text_hash": "04d4702da052aa56"
+      "source_line": 6,
+      "sv_line_end": 6,
+      "sv_line_start": 6,
+      "sv_text_hash": "9165d8d6e7a4f90a"
     },
     {
       "intent_id": 6,
-      "kind": "CombBlock",
-      "name": "comb_block",
+      "kind": "Port",
+      "name": "product",
       "source_file": "examples/saturating_add.rvl",
-      "source_line": 9,
-      "sv_line_end": 13,
-      "sv_line_start": 10,
-      "sv_text_hash": "721e0c505cd675b5"
+      "source_line": 7,
+      "sv_line_end": 7,
+      "sv_line_start": 7,
+      "sv_text_hash": "6839b160afeb0db6"
     },
     {
       "intent_id": 7,
-      "kind": "CombAssign",
-      "name": "comb_assign_sum",
+      "kind": "Port",
+      "name": "quotient",
       "source_file": "examples/saturating_add.rvl",
-      "source_line": 10,
-      "sv_line_end": 11,
-      "sv_line_start": 11,
-      "sv_text_hash": "62b697576973721d"
+      "source_line": 8,
+      "sv_line_end": 8,
+      "sv_line_start": 8,
+      "sv_text_hash": "18b53b917383403a"
     },
     {
       "intent_id": 8,
-      "kind": "CombAssign",
-      "name": "comb_assign_overflow",
+      "kind": "Port",
+      "name": "remainder",
       "source_file": "examples/saturating_add.rvl",
-      "source_line": 11,
-      "sv_line_end": 12,
-      "sv_line_start": 12,
-      "sv_text_hash": "2d35b8e2394570ba"
+      "source_line": 9,
+      "sv_line_end": 9,
+      "sv_line_start": 9,
+      "sv_text_hash": "6d101820d1dc4732"
     },
     {
       "intent_id": 9,
+      "kind": "Port",
+      "name": "shifted_left",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 10,
+      "sv_line_end": 10,
+      "sv_line_start": 10,
+      "sv_text_hash": "7b485bb604ee5098"
+    },
+    {
+      "intent_id": 10,
+      "kind": "Port",
+      "name": "shifted_right",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 11,
+      "sv_line_end": 11,
+      "sv_line_start": 11,
+      "sv_text_hash": "3e4b2ed47ff37587"
+    },
+    {
+      "intent_id": 11,
+      "kind": "Port",
+      "name": "bitmix",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 12,
+      "sv_line_end": 12,
+      "sv_line_start": 12,
+      "sv_text_hash": "9a371a7e24881328"
+    },
+    {
+      "intent_id": 12,
+      "kind": "Port",
+      "name": "signed_wide",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 13,
+      "sv_line_end": 13,
+      "sv_line_start": 13,
+      "sv_text_hash": "a9ba65ed18f7c3d0"
+    },
+    {
+      "intent_id": 13,
+      "kind": "Port",
+      "name": "any_order",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 14,
+      "sv_line_end": 14,
+      "sv_line_start": 14,
+      "sv_text_hash": "5a48e3e2263dd617"
+    },
+    {
+      "intent_id": 14,
+      "kind": "Wire",
+      "name": "sum",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 16,
+      "sv_line_end": 17,
+      "sv_line_start": 17,
+      "sv_text_hash": "57ade46965ff366b"
+    },
+    {
+      "intent_id": 15,
+      "kind": "Wire",
+      "name": "overflow",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 17,
+      "sv_line_end": 18,
+      "sv_line_start": 18,
+      "sv_text_hash": "04d4702da052aa56"
+    },
+    {
+      "intent_id": 16,
+      "kind": "Wire",
+      "name": "denom",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 18,
+      "sv_line_end": 19,
+      "sv_line_start": 19,
+      "sv_text_hash": "7459c2d873b98532"
+    },
+    {
+      "intent_id": 17,
+      "kind": "Wire",
+      "name": "product_w",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 19,
+      "sv_line_end": 20,
+      "sv_line_start": 20,
+      "sv_text_hash": "a42cde3608c5aecc"
+    },
+    {
+      "intent_id": 18,
+      "kind": "Wire",
+      "name": "quotient_w",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 20,
+      "sv_line_end": 21,
+      "sv_line_start": 21,
+      "sv_text_hash": "89a7708975c047b2"
+    },
+    {
+      "intent_id": 19,
+      "kind": "Wire",
+      "name": "remainder_w",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 21,
+      "sv_line_end": 22,
+      "sv_line_start": 22,
+      "sv_text_hash": "0700235e700b9814"
+    },
+    {
+      "intent_id": 20,
+      "kind": "Wire",
+      "name": "shifted_left_w",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 22,
+      "sv_line_end": 23,
+      "sv_line_start": 23,
+      "sv_text_hash": "20f32cfca0152220"
+    },
+    {
+      "intent_id": 21,
+      "kind": "Wire",
+      "name": "shifted_right_w",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 23,
+      "sv_line_end": 24,
+      "sv_line_start": 24,
+      "sv_text_hash": "e4b4edc7fec1ca15"
+    },
+    {
+      "intent_id": 22,
+      "kind": "Wire",
+      "name": "bitmix_w",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 24,
+      "sv_line_end": 25,
+      "sv_line_start": 25,
+      "sv_text_hash": "79ea4b72ed4d5184"
+    },
+    {
+      "intent_id": 23,
+      "kind": "Wire",
+      "name": "signed_wide_w",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 25,
+      "sv_line_end": 26,
+      "sv_line_start": 26,
+      "sv_text_hash": "d49496a1af624a40"
+    },
+    {
+      "intent_id": 24,
+      "kind": "Wire",
+      "name": "cmp_le",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 26,
+      "sv_line_end": 27,
+      "sv_line_start": 27,
+      "sv_text_hash": "7977029b5d73372e"
+    },
+    {
+      "intent_id": 25,
+      "kind": "Wire",
+      "name": "cmp_ge",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 27,
+      "sv_line_end": 28,
+      "sv_line_start": 28,
+      "sv_text_hash": "29e3119b2feafe3b"
+    },
+    {
+      "intent_id": 26,
+      "kind": "Wire",
+      "name": "any_order_w",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 28,
+      "sv_line_end": 29,
+      "sv_line_start": 29,
+      "sv_text_hash": "1731503b5bb9f35b"
+    },
+    {
+      "intent_id": 27,
+      "kind": "CombBlock",
+      "name": "comb_block",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 30,
+      "sv_line_end": 45,
+      "sv_line_start": 31,
+      "sv_text_hash": "b29ffd399eacc72f"
+    },
+    {
+      "intent_id": 28,
+      "kind": "CombAssign",
+      "name": "comb_assign_sum",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 31,
+      "sv_line_end": 32,
+      "sv_line_start": 32,
+      "sv_text_hash": "62b697576973721d"
+    },
+    {
+      "intent_id": 29,
+      "kind": "CombAssign",
+      "name": "comb_assign_overflow",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 32,
+      "sv_line_end": 33,
+      "sv_line_start": 33,
+      "sv_text_hash": "2d35b8e2394570ba"
+    },
+    {
+      "intent_id": 30,
+      "kind": "CombAssign",
+      "name": "comb_assign_denom",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 33,
+      "sv_line_end": 34,
+      "sv_line_start": 34,
+      "sv_text_hash": "7430d05d94e6603a"
+    },
+    {
+      "intent_id": 31,
+      "kind": "CombAssign",
+      "name": "comb_assign_product_w",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 34,
+      "sv_line_end": 35,
+      "sv_line_start": 35,
+      "sv_text_hash": "7fe874fb203b5b40"
+    },
+    {
+      "intent_id": 32,
+      "kind": "CombAssign",
+      "name": "comb_assign_quotient_w",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 35,
+      "sv_line_end": 36,
+      "sv_line_start": 36,
+      "sv_text_hash": "c8674bcdba2ae402"
+    },
+    {
+      "intent_id": 33,
+      "kind": "CombAssign",
+      "name": "comb_assign_remainder_w",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 36,
+      "sv_line_end": 37,
+      "sv_line_start": 37,
+      "sv_text_hash": "2f68a4ee5702ca00"
+    },
+    {
+      "intent_id": 34,
+      "kind": "CombAssign",
+      "name": "comb_assign_shifted_left_w",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 37,
+      "sv_line_end": 38,
+      "sv_line_start": 38,
+      "sv_text_hash": "68eb8ef4841c2ae9"
+    },
+    {
+      "intent_id": 35,
+      "kind": "CombAssign",
+      "name": "comb_assign_shifted_right_w",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 38,
+      "sv_line_end": 39,
+      "sv_line_start": 39,
+      "sv_text_hash": "7734975da58edf32"
+    },
+    {
+      "intent_id": 36,
+      "kind": "CombAssign",
+      "name": "comb_assign_bitmix_w",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 39,
+      "sv_line_end": 40,
+      "sv_line_start": 40,
+      "sv_text_hash": "04ffd6660067c64e"
+    },
+    {
+      "intent_id": 37,
+      "kind": "CombAssign",
+      "name": "comb_assign_signed_wide_w",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 40,
+      "sv_line_end": 41,
+      "sv_line_start": 41,
+      "sv_text_hash": "89fe354457778117"
+    },
+    {
+      "intent_id": 38,
+      "kind": "CombAssign",
+      "name": "comb_assign_cmp_le",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 41,
+      "sv_line_end": 42,
+      "sv_line_start": 42,
+      "sv_text_hash": "429eb9e3b23d973c"
+    },
+    {
+      "intent_id": 39,
+      "kind": "CombAssign",
+      "name": "comb_assign_cmp_ge",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 42,
+      "sv_line_end": 43,
+      "sv_line_start": 43,
+      "sv_text_hash": "a99a45f6e22c976d"
+    },
+    {
+      "intent_id": 40,
+      "kind": "CombAssign",
+      "name": "comb_assign_any_order_w",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 43,
+      "sv_line_end": 44,
+      "sv_line_start": 44,
+      "sv_text_hash": "ca2beffe17e4b22c"
+    },
+    {
+      "intent_id": 41,
       "kind": "Drive",
       "name": "drive_y",
       "source_file": "examples/saturating_add.rvl",
-      "source_line": 14,
-      "sv_line_end": 15,
-      "sv_line_start": 15,
+      "source_line": 46,
+      "sv_line_end": 47,
+      "sv_line_start": 47,
       "sv_text_hash": "461218fd9df64411"
+    },
+    {
+      "intent_id": 42,
+      "kind": "Drive",
+      "name": "drive_product",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 47,
+      "sv_line_end": 48,
+      "sv_line_start": 48,
+      "sv_text_hash": "ab83ab3ea8fcacfe"
+    },
+    {
+      "intent_id": 43,
+      "kind": "Drive",
+      "name": "drive_quotient",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 48,
+      "sv_line_end": 49,
+      "sv_line_start": 49,
+      "sv_text_hash": "5ef86542ca67989e"
+    },
+    {
+      "intent_id": 44,
+      "kind": "Drive",
+      "name": "drive_remainder",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 49,
+      "sv_line_end": 50,
+      "sv_line_start": 50,
+      "sv_text_hash": "9f372790d31fa84e"
+    },
+    {
+      "intent_id": 45,
+      "kind": "Drive",
+      "name": "drive_shifted_left",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 50,
+      "sv_line_end": 51,
+      "sv_line_start": 51,
+      "sv_text_hash": "2b474ddfa82dfb4e"
+    },
+    {
+      "intent_id": 46,
+      "kind": "Drive",
+      "name": "drive_shifted_right",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 51,
+      "sv_line_end": 52,
+      "sv_line_start": 52,
+      "sv_text_hash": "f4283a0f7ef69d8a"
+    },
+    {
+      "intent_id": 47,
+      "kind": "Drive",
+      "name": "drive_bitmix",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 52,
+      "sv_line_end": 53,
+      "sv_line_start": 53,
+      "sv_text_hash": "da4de21d3abaa226"
+    },
+    {
+      "intent_id": 48,
+      "kind": "Drive",
+      "name": "drive_signed_wide",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 53,
+      "sv_line_end": 54,
+      "sv_line_start": 54,
+      "sv_text_hash": "e5747e83f3fbc016"
+    },
+    {
+      "intent_id": 49,
+      "kind": "Drive",
+      "name": "drive_any_order",
+      "source_file": "examples/saturating_add.rvl",
+      "source_line": 54,
+      "sv_line_end": 55,
+      "sv_line_start": 55,
+      "sv_text_hash": "c79dff68f035c14e"
     }
   ],
   "schema": "ravel.sv_trace.v1",

@@ -600,11 +600,62 @@ fn typed_expr_node_json(
         "signedness": ty.as_ref().map(ravel_ir::type_signedness).unwrap_or("unknown"),
         "constant": symbols.infer_expr_constant(expr),
     });
+    add_typed_expr_shape_metadata(&mut payload, expr);
     let children = typed_expr_children_json(expr, symbols);
     if !children.is_empty() {
         payload["children"] = serde_json::Value::Array(children);
     }
     payload
+}
+
+fn add_typed_expr_shape_metadata(payload: &mut serde_json::Value, expr: &ravel_ast::Expr) {
+    match expr {
+        ravel_ast::Expr::Ident(name) => payload["name"] = serde_json::json!(name),
+        ravel_ast::Expr::IntLiteral(value) => payload["literal"] = serde_json::json!(value),
+        ravel_ast::Expr::BoolLiteral(value) => payload["literal"] = serde_json::json!(value),
+        ravel_ast::Expr::Unary { op, .. } => {
+            payload["op"] = serde_json::json!(unary_op_label(*op));
+        }
+        ravel_ast::Expr::Binary { op, .. } => {
+            payload["op"] = serde_json::json!(binary_op_label(*op));
+        }
+        ravel_ast::Expr::Ternary { .. } => {}
+        ravel_ast::Expr::FieldAccess { field, .. } => payload["field"] = serde_json::json!(field),
+        ravel_ast::Expr::MethodCall { method, .. } => {
+            payload["method"] = serde_json::json!(method);
+        }
+        ravel_ast::Expr::Call { callee, .. } => payload["callee"] = serde_json::json!(callee),
+    }
+}
+
+fn unary_op_label(op: ravel_ast::UnaryOp) -> &'static str {
+    match op {
+        ravel_ast::UnaryOp::Not => "!",
+        ravel_ast::UnaryOp::BitNot => "~",
+    }
+}
+
+fn binary_op_label(op: ravel_ast::BinaryOp) -> &'static str {
+    match op {
+        ravel_ast::BinaryOp::Add => "+",
+        ravel_ast::BinaryOp::Sub => "-",
+        ravel_ast::BinaryOp::Mul => "*",
+        ravel_ast::BinaryOp::Div => "/",
+        ravel_ast::BinaryOp::Mod => "%",
+        ravel_ast::BinaryOp::Shl => "<<",
+        ravel_ast::BinaryOp::Shr => ">>",
+        ravel_ast::BinaryOp::BitAnd => "&",
+        ravel_ast::BinaryOp::BitOr => "|",
+        ravel_ast::BinaryOp::BitXor => "^",
+        ravel_ast::BinaryOp::Eq => "==",
+        ravel_ast::BinaryOp::NotEq => "!=",
+        ravel_ast::BinaryOp::Lt => "<",
+        ravel_ast::BinaryOp::Le => "<=",
+        ravel_ast::BinaryOp::Gt => ">",
+        ravel_ast::BinaryOp::Ge => ">=",
+        ravel_ast::BinaryOp::And => "&&",
+        ravel_ast::BinaryOp::Or => "||",
+    }
 }
 
 fn typed_expr_children_json(

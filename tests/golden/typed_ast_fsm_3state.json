@@ -15,6 +15,7 @@
               {
                 "constant": null,
                 "kind": "Ident",
+                "name": "pulse",
                 "signedness": "unsigned",
                 "type": "bit",
                 "width": 1
@@ -22,6 +23,7 @@
               {
                 "constant": "1",
                 "kind": "IntLiteral",
+                "literal": "1",
                 "signedness": "unsigned",
                 "type": "u1",
                 "width": 1
@@ -29,6 +31,7 @@
             ],
             "constant": null,
             "kind": "Binary",
+            "op": "==",
             "signedness": "unsigned",
             "type": "bit",
             "width": 1
@@ -36,6 +39,7 @@
           {
             "constant": "Busy",
             "kind": "Ident",
+            "name": "Busy",
             "signedness": "unknown",
             "type": "State",
             "width": null
@@ -43,6 +47,7 @@
           {
             "constant": "Idle",
             "kind": "Ident",
+            "name": "Idle",
             "signedness": "unknown",
             "type": "State",
             "width": null
@@ -74,6 +79,7 @@
       "rhs_expr": {
         "constant": "Done",
         "kind": "Ident",
+        "name": "Done",
         "signedness": "unknown",
         "type": "State",
         "width": null
@@ -98,6 +104,7 @@
       "rhs_expr": {
         "constant": "Idle",
         "kind": "Ident",
+        "name": "Idle",
         "signedness": "unknown",
         "type": "State",
         "width": null
@@ -125,6 +132,7 @@
       "rhs_expr": {
         "constant": null,
         "kind": "Ident",
+        "name": "state",
         "signedness": "unknown",
         "type": "State",
         "width": null
@@ -153,6 +161,7 @@
       "subject_expr": {
         "constant": null,
         "kind": "Ident",
+        "name": "state",
         "signedness": "unknown",
         "type": "State",
         "width": null

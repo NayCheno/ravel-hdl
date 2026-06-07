@@ -17,6 +17,7 @@
                   {
                     "constant": null,
                     "kind": "Ident",
+                    "name": "count",
                     "signedness": "unsigned",
                     "type": "u3",
                     "width": 3
@@ -28,12 +29,14 @@
                           {
                             "constant": null,
                             "kind": "Ident",
+                            "name": "in",
                             "signedness": "unknown",
                             "type": null,
                             "width": null
                           }
                         ],
                         "constant": null,
+                        "field": "fire",
                         "kind": "FieldAccess",
                         "signedness": "unsigned",
                         "type": "bit",
@@ -42,6 +45,7 @@
                       {
                         "constant": "1",
                         "kind": "IntLiteral",
+                        "literal": "1",
                         "signedness": "unsigned",
                         "type": "u1",
                         "width": 1
@@ -49,6 +53,7 @@
                       {
                         "constant": "0",
                         "kind": "IntLiteral",
+                        "literal": "0",
                         "signedness": "unsigned",
                         "type": "u1",
                         "width": 1
@@ -63,6 +68,7 @@
                 ],
                 "constant": null,
                 "kind": "Binary",
+                "op": "+",
                 "signedness": "unsigned",
                 "type": "u3",
                 "width": 3
@@ -74,12 +80,14 @@
                       {
                         "constant": null,
                         "kind": "Ident",
+                        "name": "out",
                         "signedness": "unknown",
                         "type": null,
                         "width": null
                       }
                     ],
                     "constant": null,
+                    "field": "fire",
                     "kind": "FieldAccess",
                     "signedness": "unsigned",
                     "type": "bit",
@@ -88,6 +96,7 @@
                   {
                     "constant": "1",
                     "kind": "IntLiteral",
+                    "literal": "1",
                     "signedness": "unsigned",
                     "type": "u1",
                     "width": 1
@@ -95,6 +104,7 @@
                   {
                     "constant": "0",
                     "kind": "IntLiteral",
+                    "literal": "0",
                     "signedness": "unsigned",
                     "type": "u1",
                     "width": 1
@@ -109,6 +119,7 @@
             ],
             "constant": null,
             "kind": "Binary",
+            "op": "-",
             "signedness": "unsigned",
             "type": "u3",
             "width": 3
@@ -135,6 +146,7 @@
               {
                 "constant": null,
                 "kind": "Ident",
+                "name": "wptr",
                 "signedness": "unsigned",
                 "type": "u2",
                 "width": 2
@@ -142,6 +154,7 @@
               {
                 "constant": "1",
                 "kind": "IntLiteral",
+                "literal": "1",
                 "signedness": "unsigned",
                 "type": "u1",
                 "width": 1
@@ -149,6 +162,7 @@
             ],
             "constant": null,
             "kind": "Binary",
+            "op": "+",
             "signedness": "unsigned",
             "type": "u2",
             "width": 2
@@ -175,6 +189,7 @@
               {
                 "constant": null,
                 "kind": "Ident",
+                "name": "rptr",
                 "signedness": "unsigned",
                 "type": "u2",
                 "width": 2
@@ -182,6 +197,7 @@
               {
                 "constant": "1",
                 "kind": "IntLiteral",
+                "literal": "1",
                 "signedness": "unsigned",
                 "type": "u1",
                 "width": 1
@@ -189,6 +205,7 @@
             ],
             "constant": null,
             "kind": "Binary",
+            "op": "+",
             "signedness": "unsigned",
             "type": "u2",
             "width": 2
@@ -212,12 +229,14 @@
               {
                 "constant": null,
                 "kind": "Ident",
+                "name": "in",
                 "signedness": "unknown",
                 "type": null,
                 "width": null
               }
             ],
             "constant": null,
+            "field": "fire",
             "kind": "FieldAccess",
             "signedness": "unsigned",
             "type": "bit",
@@ -239,12 +258,14 @@
               {
                 "constant": null,
                 "kind": "Ident",
+                "name": "out",
                 "signedness": "unknown",
                 "type": null,
                 "width": null
               }
             ],
             "constant": null,
+            "field": "fire",
             "kind": "FieldAccess",
             "signedness": "unsigned",
             "type": "bit",
@@ -275,6 +296,7 @@
                   {
                     "constant": null,
                     "kind": "Ident",
+                    "name": "count",
                     "signedness": "unsigned",
                     "type": "u3",
                     "width": 3
@@ -282,6 +304,7 @@
                   {
                     "constant": "4",
                     "kind": "Ident",
+                    "name": "DEPTH",
                     "signedness": "unsigned",
                     "type": "u32",
                     "width": 32
@@ -289,6 +312,7 @@
                 ],
                 "constant": null,
                 "kind": "Binary",
+                "op": "<",
                 "signedness": "unsigned",
                 "type": "bit",
                 "width": 1
@@ -296,6 +320,7 @@
               {
                 "constant": "1",
                 "kind": "IntLiteral",
+                "literal": "1",
                 "signedness": "unsigned",
                 "type": "u1",
                 "width": 1
@@ -303,6 +328,7 @@
               {
                 "constant": "0",
                 "kind": "IntLiteral",
+                "literal": "0",
                 "signedness": "unsigned",
                 "type": "u1",
                 "width": 1
@@ -338,6 +364,7 @@
                   {
                     "constant": null,
                     "kind": "Ident",
+                    "name": "count",
                     "signedness": "unsigned",
                     "type": "u3",
                     "width": 3
@@ -345,6 +372,7 @@
                   {
                     "constant": "0",
                     "kind": "IntLiteral",
+                    "literal": "0",
                     "signedness": "unsigned",
                     "type": "u1",
                     "width": 1
@@ -352,6 +380,7 @@
                 ],
                 "constant": null,
                 "kind": "Binary",
+                "op": "!=",
                 "signedness": "unsigned",
                 "type": "bit",
                 "width": 1
@@ -359,6 +388,7 @@
               {
                 "constant": "1",
                 "kind": "IntLiteral",
+                "literal": "1",
                 "signedness": "unsigned",
                 "type": "u1",
                 "width": 1
@@ -366,6 +396,7 @@
               {
                 "constant": "0",
                 "kind": "IntLiteral",
+                "literal": "0",
                 "signedness": "unsigned",
                 "type": "u1",
                 "width": 1
@@ -397,6 +428,7 @@
           "rhs_expr": {
             "constant": null,
             "kind": "Ident",
+            "name": "read_data_reg",
             "signedness": "unsigned",
             "type": "u32",
             "width": 32
@@ -420,6 +452,7 @@
           "addr_expr": {
             "constant": null,
             "kind": "Ident",
+            "name": "wptr",
             "signedness": "unsigned",
             "type": "u2",
             "width": 2
@@ -431,12 +464,14 @@
               {
                 "constant": null,
                 "kind": "Ident",
+                "name": "in",
                 "signedness": "unknown",
                 "type": null,
                 "width": null
               }
             ],
             "constant": null,
+            "field": "data",
             "kind": "FieldAccess",
             "signedness": "unsigned",
             "type": "u32",

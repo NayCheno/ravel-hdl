@@ -15,6 +15,7 @@
               {
                 "constant": null,
                 "kind": "Ident",
+                "name": "cnt",
                 "signedness": "unsigned",
                 "type": "u4",
                 "width": 4
@@ -22,6 +23,7 @@
               {
                 "constant": "5",
                 "kind": "IntLiteral",
+                "literal": "5",
                 "signedness": "unsigned",
                 "type": "u3",
                 "width": 3
@@ -29,6 +31,7 @@
             ],
             "constant": null,
             "kind": "Binary",
+            "op": "==",
             "signedness": "unsigned",
             "type": "bit",
             "width": 1
@@ -36,6 +39,7 @@
           {
             "constant": "0",
             "kind": "IntLiteral",
+            "literal": "0",
             "signedness": "unsigned",
             "type": "u1",
             "width": 1
@@ -45,6 +49,7 @@
               {
                 "constant": null,
                 "kind": "Ident",
+                "name": "cnt",
                 "signedness": "unsigned",
                 "type": "u4",
                 "width": 4
@@ -52,6 +57,7 @@
               {
                 "constant": "1",
                 "kind": "IntLiteral",
+                "literal": "1",
                 "signedness": "unsigned",
                 "type": "u1",
                 "width": 1
@@ -59,6 +65,7 @@
             ],
             "constant": null,
             "kind": "Binary",
+            "op": "+",
             "signedness": "unsigned",
             "type": "u4",
             "width": 4
@@ -97,6 +104,7 @@
               {
                 "constant": null,
                 "kind": "Ident",
+                "name": "cnt",
                 "signedness": "unsigned",
                 "type": "u4",
                 "width": 4
@@ -104,6 +112,7 @@
               {
                 "constant": "3",
                 "kind": "IntLiteral",
+                "literal": "3",
                 "signedness": "unsigned",
                 "type": "u2",
                 "width": 2
@@ -111,6 +120,7 @@
             ],
             "constant": null,
             "kind": "Binary",
+            "op": "<",
             "signedness": "unsigned",
             "type": "bit",
             "width": 1
@@ -118,6 +128,7 @@
           {
             "constant": "1",
             "kind": "IntLiteral",
+            "literal": "1",
             "signedness": "unsigned",
             "type": "u1",
             "width": 1
@@ -125,6 +136,7 @@
           {
             "constant": "0",
             "kind": "IntLiteral",
+            "literal": "0",
             "signedness": "unsigned",
             "type": "u1",
             "width": 1
@@ -160,6 +172,7 @@
               {
                 "constant": null,
                 "kind": "Ident",
+                "name": "cnt",
                 "signedness": "unsigned",
                 "type": "u4",
                 "width": 4
@@ -167,6 +180,7 @@
               {
                 "constant": "3",
                 "kind": "IntLiteral",
+                "literal": "3",
                 "signedness": "unsigned",
                 "type": "u2",
                 "width": 2
@@ -174,6 +188,7 @@
             ],
             "constant": null,
             "kind": "Binary",
+            "op": "<",
             "signedness": "unsigned",
             "type": "bit",
             "width": 1
@@ -181,6 +196,7 @@
           {
             "constant": "0",
             "kind": "IntLiteral",
+            "literal": "0",
             "signedness": "unsigned",
             "type": "u1",
             "width": 1
@@ -188,6 +204,7 @@
           {
             "constant": "1",
             "kind": "IntLiteral",
+            "literal": "1",
             "signedness": "unsigned",
             "type": "u1",
             "width": 1

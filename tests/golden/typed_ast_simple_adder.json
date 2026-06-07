@@ -15,6 +15,7 @@
           {
             "constant": null,
             "kind": "Ident",
+            "name": "a",
             "signedness": "unsigned",
             "type": "u8",
             "width": 8
@@ -22,6 +23,7 @@
           {
             "constant": null,
             "kind": "Ident",
+            "name": "b",
             "signedness": "unsigned",
             "type": "u8",
             "width": 8
@@ -29,6 +31,7 @@
         ],
         "constant": null,
         "kind": "Binary",
+        "op": "+",
         "signedness": "unsigned",
         "type": "u8",
         "width": 8

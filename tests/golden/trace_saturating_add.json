@@ -39,7 +39,7 @@
     "3": {
       "id": 3,
       "kind": "Port",
-      "name": "y",
+      "name": "sh",
       "span": {
         "file": "examples/saturating_add.rvl",
         "start": 0,
@@ -50,8 +50,20 @@
     },
     "4": {
       "id": 4,
-      "kind": "Wire",
-      "name": "sum",
+      "kind": "Port",
+      "name": "signed_in",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 5,
+        "column": 1
+      }
+    },
+    "5": {
+      "id": 5,
+      "kind": "Port",
+      "name": "y",
       "span": {
         "file": "examples/saturating_add.rvl",
         "start": 0,
@@ -60,10 +72,10 @@
         "column": 1
       }
     },
-    "5": {
-      "id": 5,
-      "kind": "Wire",
-      "name": "overflow",
+    "6": {
+      "id": 6,
+      "kind": "Port",
+      "name": "product",
       "span": {
         "file": "examples/saturating_add.rvl",
         "start": 0,
@@ -72,10 +84,22 @@
         "column": 1
       }
     },
-    "6": {
-      "id": 6,
-      "kind": "CombBlock",
-      "name": "comb_block",
+    "7": {
+      "id": 7,
+      "kind": "Port",
+      "name": "quotient",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 8,
+        "column": 1
+      }
+    },
+    "8": {
+      "id": 8,
+      "kind": "Port",
+      "name": "remainder",
       "span": {
         "file": "examples/saturating_add.rvl",
         "start": 0,
@@ -84,10 +108,10 @@
         "column": 1
       }
     },
-    "7": {
-      "id": 7,
-      "kind": "CombAssign",
-      "name": "comb_assign_sum",
+    "9": {
+      "id": 9,
+      "kind": "Port",
+      "name": "shifted_left",
       "span": {
         "file": "examples/saturating_add.rvl",
         "start": 0,
@@ -96,10 +120,10 @@
         "column": 1
       }
     },
-    "8": {
-      "id": 8,
-      "kind": "CombAssign",
-      "name": "comb_assign_overflow",
+    "10": {
+      "id": 10,
+      "kind": "Port",
+      "name": "shifted_right",
       "span": {
         "file": "examples/saturating_add.rvl",
         "start": 0,
@@ -108,15 +132,471 @@
         "column": 1
       }
     },
-    "9": {
-      "id": 9,
+    "11": {
+      "id": 11,
+      "kind": "Port",
+      "name": "bitmix",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 12,
+        "column": 1
+      }
+    },
+    "12": {
+      "id": 12,
+      "kind": "Port",
+      "name": "signed_wide",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 13,
+        "column": 1
+      }
+    },
+    "13": {
+      "id": 13,
+      "kind": "Port",
+      "name": "any_order",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 14,
+        "column": 1
+      }
+    },
+    "14": {
+      "id": 14,
+      "kind": "Wire",
+      "name": "sum",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 16,
+        "column": 1
+      }
+    },
+    "15": {
+      "id": 15,
+      "kind": "Wire",
+      "name": "overflow",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 17,
+        "column": 1
+      }
+    },
+    "16": {
+      "id": 16,
+      "kind": "Wire",
+      "name": "denom",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 18,
+        "column": 1
+      }
+    },
+    "17": {
+      "id": 17,
+      "kind": "Wire",
+      "name": "product_w",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 19,
+        "column": 1
+      }
+    },
+    "18": {
+      "id": 18,
+      "kind": "Wire",
+      "name": "quotient_w",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 20,
+        "column": 1
+      }
+    },
+    "19": {
+      "id": 19,
+      "kind": "Wire",
+      "name": "remainder_w",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 21,
+        "column": 1
+      }
+    },
+    "20": {
+      "id": 20,
+      "kind": "Wire",
+      "name": "shifted_left_w",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 22,
+        "column": 1
+      }
+    },
+    "21": {
+      "id": 21,
+      "kind": "Wire",
+      "name": "shifted_right_w",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 23,
+        "column": 1
+      }
+    },
+    "22": {
+      "id": 22,
+      "kind": "Wire",
+      "name": "bitmix_w",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 24,
+        "column": 1
+      }
+    },
+    "23": {
+      "id": 23,
+      "kind": "Wire",
+      "name": "signed_wide_w",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 25,
+        "column": 1
+      }
+    },
+    "24": {
+      "id": 24,
+      "kind": "Wire",
+      "name": "cmp_le",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 26,
+        "column": 1
+      }
+    },
+    "25": {
+      "id": 25,
+      "kind": "Wire",
+      "name": "cmp_ge",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 27,
+        "column": 1
+      }
+    },
+    "26": {
+      "id": 26,
+      "kind": "Wire",
+      "name": "any_order_w",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 28,
+        "column": 1
+      }
+    },
+    "27": {
+      "id": 27,
+      "kind": "CombBlock",
+      "name": "comb_block",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 30,
+        "column": 1
+      }
+    },
+    "28": {
+      "id": 28,
+      "kind": "CombAssign",
+      "name": "comb_assign_sum",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 31,
+        "column": 1
+      }
+    },
+    "29": {
+      "id": 29,
+      "kind": "CombAssign",
+      "name": "comb_assign_overflow",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 32,
+        "column": 1
+      }
+    },
+    "30": {
+      "id": 30,
+      "kind": "CombAssign",
+      "name": "comb_assign_denom",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 33,
+        "column": 1
+      }
+    },
+    "31": {
+      "id": 31,
+      "kind": "CombAssign",
+      "name": "comb_assign_product_w",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 34,
+        "column": 1
+      }
+    },
+    "32": {
+      "id": 32,
+      "kind": "CombAssign",
+      "name": "comb_assign_quotient_w",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 35,
+        "column": 1
+      }
+    },
+    "33": {
+      "id": 33,
+      "kind": "CombAssign",
+      "name": "comb_assign_remainder_w",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 36,
+        "column": 1
+      }
+    },
+    "34": {
+      "id": 34,
+      "kind": "CombAssign",
+      "name": "comb_assign_shifted_left_w",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 37,
+        "column": 1
+      }
+    },
+    "35": {
+      "id": 35,
+      "kind": "CombAssign",
+      "name": "comb_assign_shifted_right_w",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 38,
+        "column": 1
+      }
+    },
+    "36": {
+      "id": 36,
+      "kind": "CombAssign",
+      "name": "comb_assign_bitmix_w",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 39,
+        "column": 1
+      }
+    },
+    "37": {
+      "id": 37,
+      "kind": "CombAssign",
+      "name": "comb_assign_signed_wide_w",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 40,
+        "column": 1
+      }
+    },
+    "38": {
+      "id": 38,
+      "kind": "CombAssign",
+      "name": "comb_assign_cmp_le",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 41,
+        "column": 1
+      }
+    },
+    "39": {
+      "id": 39,
+      "kind": "CombAssign",
+      "name": "comb_assign_cmp_ge",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 42,
+        "column": 1
+      }
+    },
+    "40": {
+      "id": 40,
+      "kind": "CombAssign",
+      "name": "comb_assign_any_order_w",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 43,
+        "column": 1
+      }
+    },
+    "41": {
+      "id": 41,
       "kind": "Drive",
       "name": "drive_y",
       "span": {
         "file": "examples/saturating_add.rvl",
         "start": 0,
         "end": 0,
-        "line": 14,
+        "line": 46,
+        "column": 1
+      }
+    },
+    "42": {
+      "id": 42,
+      "kind": "Drive",
+      "name": "drive_product",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 47,
+        "column": 1
+      }
+    },
+    "43": {
+      "id": 43,
+      "kind": "Drive",
+      "name": "drive_quotient",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 48,
+        "column": 1
+      }
+    },
+    "44": {
+      "id": 44,
+      "kind": "Drive",
+      "name": "drive_remainder",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 49,
+        "column": 1
+      }
+    },
+    "45": {
+      "id": 45,
+      "kind": "Drive",
+      "name": "drive_shifted_left",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 50,
+        "column": 1
+      }
+    },
+    "46": {
+      "id": 46,
+      "kind": "Drive",
+      "name": "drive_shifted_right",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 51,
+        "column": 1
+      }
+    },
+    "47": {
+      "id": 47,
+      "kind": "Drive",
+      "name": "drive_bitmix",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 52,
+        "column": 1
+      }
+    },
+    "48": {
+      "id": 48,
+      "kind": "Drive",
+      "name": "drive_signed_wide",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 53,
+        "column": 1
+      }
+    },
+    "49": {
+      "id": 49,
+      "kind": "Drive",
+      "name": "drive_any_order",
+      "span": {
+        "file": "examples/saturating_add.rvl",
+        "start": 0,
+        "end": 0,
+        "line": 54,
         "column": 1
       }
     }

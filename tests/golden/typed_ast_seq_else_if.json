@@ -11,6 +11,7 @@
       "rhs_expr": {
         "constant": "1",
         "kind": "IntLiteral",
+        "literal": "1",
         "signedness": "unsigned",
         "type": "u1",
         "width": 1
@@ -35,6 +36,7 @@
       "rhs_expr": {
         "constant": "0",
         "kind": "IntLiteral",
+        "literal": "0",
         "signedness": "unsigned",
         "type": "u1",
         "width": 1
@@ -59,6 +61,7 @@
       "rhs_expr": {
         "constant": null,
         "kind": "Ident",
+        "name": "fallback",
         "signedness": "unsigned",
         "type": "bit",
         "width": 1
@@ -80,6 +83,7 @@
       "condition_expr": {
         "constant": null,
         "kind": "Ident",
+        "name": "cond",
         "signedness": "unsigned",
         "type": "bit",
         "width": 1
@@ -98,6 +102,7 @@
       "condition_expr": {
         "constant": null,
         "kind": "Ident",
+        "name": "alt",
         "signedness": "unsigned",
         "type": "bit",
         "width": 1
@@ -123,6 +128,7 @@
       "rhs_expr": {
         "constant": null,
         "kind": "Ident",
+        "name": "r",
         "signedness": "unsigned",
         "type": "bit",
         "width": 1

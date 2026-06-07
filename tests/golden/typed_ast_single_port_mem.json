@@ -13,6 +13,7 @@
       "rhs_expr": {
         "constant": null,
         "kind": "Ident",
+        "name": "rdata",
         "signedness": "unsigned",
         "type": "u32",
         "width": 32

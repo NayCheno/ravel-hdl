@@ -15,12 +15,14 @@
           {
             "constant": null,
             "kind": "Ident",
+            "name": "out",
             "signedness": "unknown",
             "type": null,
             "width": null
           }
         ],
         "constant": null,
+        "field": "ready",
         "kind": "FieldAccess",
         "signedness": "unsigned",
         "type": "bit",
@@ -48,12 +50,14 @@
           {
             "constant": null,
             "kind": "Ident",
+            "name": "in",
             "signedness": "unknown",
             "type": null,
             "width": null
           }
         ],
         "constant": null,
+        "field": "valid",
         "kind": "FieldAccess",
         "signedness": "unsigned",
         "type": "bit",
@@ -81,12 +85,14 @@
           {
             "constant": null,
             "kind": "Ident",
+            "name": "in",
             "signedness": "unknown",
             "type": null,
             "width": null
           }
         ],
         "constant": null,
+        "field": "data",
         "kind": "FieldAccess",
         "signedness": "unsigned",
         "type": "u32",
@@ -114,12 +120,14 @@
           {
             "constant": null,
             "kind": "Ident",
+            "name": "in",
             "signedness": "unknown",
             "type": null,
             "width": null
           }
         ],
         "constant": null,
+        "field": "fire",
         "kind": "FieldAccess",
         "signedness": "unsigned",
         "type": "bit",
@@ -147,12 +155,14 @@
           {
             "constant": null,
             "kind": "Ident",
+            "name": "out",
             "signedness": "unknown",
             "type": null,
             "width": null
           }
         ],
         "constant": null,
+        "field": "fire",
         "kind": "FieldAccess",
         "signedness": "unsigned",
         "type": "bit",

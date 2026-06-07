@@ -15,6 +15,7 @@
           "rhs_expr": {
             "constant": null,
             "kind": "Ident",
+            "name": "out_ready",
             "signedness": "unsigned",
             "type": "bit",
             "width": 1
@@ -39,6 +40,7 @@
           "rhs_expr": {
             "constant": null,
             "kind": "Ident",
+            "name": "in_valid",
             "signedness": "unsigned",
             "type": "bit",
             "width": 1
@@ -63,6 +65,7 @@
           "rhs_expr": {
             "constant": null,
             "kind": "Ident",
+            "name": "in_data",
             "signedness": "unsigned",
             "type": "u32",
             "width": 32

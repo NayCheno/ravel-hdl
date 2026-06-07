@@ -11,6 +11,7 @@
       "rhs_expr": {
         "constant": "0",
         "kind": "IntLiteral",
+        "literal": "0",
         "signedness": "unsigned",
         "type": "u1",
         "width": 1
@@ -35,6 +36,7 @@
       "rhs_expr": {
         "constant": "0",
         "kind": "IntLiteral",
+        "literal": "0",
         "signedness": "unsigned",
         "type": "u1",
         "width": 1
@@ -59,6 +61,7 @@
       "rhs_expr": {
         "constant": "0",
         "kind": "IntLiteral",
+        "literal": "0",
         "signedness": "unsigned",
         "type": "u1",
         "width": 1
@@ -83,6 +86,7 @@
       "rhs_expr": {
         "constant": "0",
         "kind": "IntLiteral",
+        "literal": "0",
         "signedness": "unsigned",
         "type": "u1",
         "width": 1
@@ -111,6 +115,7 @@
               {
                 "constant": null,
                 "kind": "Ident",
+                "name": "length",
                 "signedness": "unsigned",
                 "type": "u16",
                 "width": 16
@@ -118,6 +123,7 @@
               {
                 "constant": "0",
                 "kind": "IntLiteral",
+                "literal": "0",
                 "signedness": "unsigned",
                 "type": "u1",
                 "width": 1
@@ -125,6 +131,7 @@
             ],
             "constant": null,
             "kind": "Binary",
+            "op": "==",
             "signedness": "unsigned",
             "type": "bit",
             "width": 1
@@ -132,6 +139,7 @@
           {
             "constant": "Done",
             "kind": "Ident",
+            "name": "Done",
             "signedness": "unknown",
             "type": "AccState",
             "width": null
@@ -139,6 +147,7 @@
           {
             "constant": "Read",
             "kind": "Ident",
+            "name": "Read",
             "signedness": "unknown",
             "type": "AccState",
             "width": null
@@ -170,6 +179,7 @@
       "rhs_expr": {
         "constant": "Accumulate",
         "kind": "Ident",
+        "name": "Accumulate",
         "signedness": "unknown",
         "type": "AccState",
         "width": null
@@ -196,6 +206,7 @@
           {
             "constant": null,
             "kind": "Ident",
+            "name": "acc",
             "signedness": "unsigned",
             "type": "u32",
             "width": 32
@@ -203,6 +214,7 @@
           {
             "constant": null,
             "kind": "Ident",
+            "name": "rdata",
             "signedness": "unsigned",
             "type": "u32",
             "width": 32
@@ -210,6 +222,7 @@
         ],
         "constant": null,
         "kind": "Binary",
+        "op": "+",
         "signedness": "unsigned",
         "type": "u32",
         "width": 32
@@ -236,6 +249,7 @@
           {
             "constant": null,
             "kind": "Ident",
+            "name": "acc",
             "signedness": "unsigned",
             "type": "u32",
             "width": 32
@@ -243,6 +257,7 @@
           {
             "constant": null,
             "kind": "Ident",
+            "name": "rdata",
             "signedness": "unsigned",
             "type": "u32",
             "width": 32
@@ -250,6 +265,7 @@
         ],
         "constant": null,
         "kind": "Binary",
+        "op": "+",
         "signedness": "unsigned",
         "type": "u32",
         "width": 32
@@ -274,6 +290,7 @@
       "rhs_expr": {
         "constant": "1",
         "kind": "IntLiteral",
+        "literal": "1",
         "signedness": "unsigned",
         "type": "u1",
         "width": 1
@@ -298,6 +315,7 @@
       "rhs_expr": {
         "constant": "Done",
         "kind": "Ident",
+        "name": "Done",
         "signedness": "unknown",
         "type": "AccState",
         "width": null
@@ -324,6 +342,7 @@
           {
             "constant": null,
             "kind": "Ident",
+            "name": "idx",
             "signedness": "unsigned",
             "type": "u16",
             "width": 16
@@ -331,6 +350,7 @@
           {
             "constant": "1",
             "kind": "IntLiteral",
+            "literal": "1",
             "signedness": "unsigned",
             "type": "u1",
             "width": 1
@@ -338,6 +358,7 @@
         ],
         "constant": null,
         "kind": "Binary",
+        "op": "+",
         "signedness": "unsigned",
         "type": "u16",
         "width": 16
@@ -362,6 +383,7 @@
       "rhs_expr": {
         "constant": "Read",
         "kind": "Ident",
+        "name": "Read",
         "signedness": "unknown",
         "type": "AccState",
         "width": null
@@ -386,6 +408,7 @@
       "rhs_expr": {
         "constant": "1",
         "kind": "IntLiteral",
+        "literal": "1",
         "signedness": "unsigned",
         "type": "u1",
         "width": 1
@@ -410,6 +433,7 @@
       "rhs_expr": {
         "constant": "Idle",
         "kind": "Ident",
+        "name": "Idle",
         "signedness": "unknown",
         "type": "AccState",
         "width": null
@@ -434,6 +458,7 @@
       "rhs_expr": {
         "constant": "0",
         "kind": "IntLiteral",
+        "literal": "0",
         "signedness": "unsigned",
         "type": "u1",
         "width": 1
@@ -458,6 +483,7 @@
       "rhs_expr": {
         "constant": "Idle",
         "kind": "Ident",
+        "name": "Idle",
         "signedness": "unknown",
         "type": "AccState",
         "width": null
@@ -481,6 +507,7 @@
           {
             "constant": null,
             "kind": "Ident",
+            "name": "start",
             "signedness": "unsigned",
             "type": "bit",
             "width": 1
@@ -488,6 +515,7 @@
           {
             "constant": "1",
             "kind": "IntLiteral",
+            "literal": "1",
             "signedness": "unsigned",
             "type": "u1",
             "width": 1
@@ -495,6 +523,7 @@
         ],
         "constant": null,
         "kind": "Binary",
+        "op": "==",
         "signedness": "unsigned",
         "type": "bit",
         "width": 1
@@ -517,6 +546,7 @@
               {
                 "constant": null,
                 "kind": "Ident",
+                "name": "idx",
                 "signedness": "unsigned",
                 "type": "u16",
                 "width": 16
@@ -524,6 +554,7 @@
               {
                 "constant": "1",
                 "kind": "IntLiteral",
+                "literal": "1",
                 "signedness": "unsigned",
                 "type": "u1",
                 "width": 1
@@ -531,6 +562,7 @@
             ],
             "constant": null,
             "kind": "Binary",
+            "op": "+",
             "signedness": "unsigned",
             "type": "u16",
             "width": 16
@@ -538,6 +570,7 @@
           {
             "constant": null,
             "kind": "Ident",
+            "name": "length",
             "signedness": "unsigned",
             "type": "u16",
             "width": 16
@@ -545,6 +578,7 @@
         ],
         "constant": null,
         "kind": "Binary",
+        "op": "==",
         "signedness": "unsigned",
         "type": "bit",
         "width": 1
@@ -565,6 +599,7 @@
           {
             "constant": null,
             "kind": "Ident",
+            "name": "start",
             "signedness": "unsigned",
             "type": "bit",
             "width": 1
@@ -572,6 +607,7 @@
           {
             "constant": "0",
             "kind": "IntLiteral",
+            "literal": "0",
             "signedness": "unsigned",
             "type": "u1",
             "width": 1
@@ -579,6 +615,7 @@
         ],
         "constant": null,
         "kind": "Binary",
+        "op": "==",
         "signedness": "unsigned",
         "type": "bit",
         "width": 1
@@ -604,6 +641,7 @@
       "rhs_expr": {
         "constant": null,
         "kind": "Ident",
+        "name": "done_reg",
         "signedness": "unsigned",
         "type": "bit",
         "width": 1
@@ -628,6 +666,7 @@
       "rhs_expr": {
         "constant": null,
         "kind": "Ident",
+        "name": "result_reg",
         "signedness": "unsigned",
         "type": "u32",
         "width": 32
@@ -656,6 +695,7 @@
       "subject_expr": {
         "constant": null,
         "kind": "Ident",
+        "name": "state",
         "signedness": "unknown",
         "type": "AccState",
         "width": null
@@ -671,6 +711,7 @@
           {
             "constant": null,
             "kind": "Ident",
+            "name": "base_addr",
             "signedness": "unsigned",
             "type": "u16",
             "width": 16
@@ -678,6 +719,7 @@
           {
             "constant": null,
             "kind": "Ident",
+            "name": "idx",
             "signedness": "unsigned",
             "type": "u16",
             "width": 16
@@ -685,6 +727,7 @@
         ],
         "constant": null,
         "kind": "Binary",
+        "op": "+",
         "signedness": "unsigned",
         "type": "u16",
         "width": 16

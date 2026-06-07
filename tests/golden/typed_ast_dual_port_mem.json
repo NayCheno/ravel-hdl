@@ -7,6 +7,7 @@
       "condition_expr": {
         "constant": null,
         "kind": "Ident",
+        "name": "wen",
         "signedness": "unsigned",
         "type": "bit",
         "width": 1
@@ -32,6 +33,7 @@
       "rhs_expr": {
         "constant": null,
         "kind": "Ident",
+        "name": "rdata_a",
         "signedness": "unsigned",
         "type": "u8",
         "width": 8
@@ -56,6 +58,7 @@
       "rhs_expr": {
         "constant": null,
         "kind": "Ident",
+        "name": "rdata_b",
         "signedness": "unsigned",
         "type": "u8",
         "width": 8
@@ -79,6 +82,7 @@
       "addr_expr": {
         "constant": null,
         "kind": "Ident",
+        "name": "addr_a",
         "signedness": "unsigned",
         "type": "u4",
         "width": 4
@@ -88,6 +92,7 @@
       "data_expr": {
         "constant": null,
         "kind": "Ident",
+        "name": "wdata",
         "signedness": "unsigned",
         "type": "u8",
         "width": 8

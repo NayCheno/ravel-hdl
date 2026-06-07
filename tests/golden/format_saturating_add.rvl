@@ -1,15 +1,55 @@
 module SaturatingAdd {
   input a: u8;
   input b: u8;
+  input sh: u3;
+  input signed_in: i8;
   output y: u8;
+  output product: u8;
+  output quotient: u8;
+  output remainder: u8;
+  output shifted_left: u8;
+  output shifted_right: u8;
+  output bitmix: u8;
+  output signed_wide: i9;
+  output any_order: bool;
 
   wire sum: u9;
   wire overflow: bit;
+  wire denom: u8;
+  wire product_w: u8;
+  wire quotient_w: u8;
+  wire remainder_w: u8;
+  wire shifted_left_w: u8;
+  wire shifted_right_w: u8;
+  wire bitmix_w: u8;
+  wire signed_wide_w: i9;
+  wire cmp_le: bit;
+  wire cmp_ge: bit;
+  wire any_order_w: bool;
 
   comb {
     sum = zext(a, 9) + zext(b, 9);
     overflow = sum > 255;
+    denom = b == 0 ? 1 : b;
+    product_w = a * b;
+    quotient_w = a / denom;
+    remainder_w = a % denom;
+    shifted_left_w = a << sh;
+    shifted_right_w = a >> sh;
+    bitmix_w = (a & b) | (a ^ ~b);
+    signed_wide_w = sext(signed_in, 9);
+    cmp_le = a <= b;
+    cmp_ge = a >= b;
+    any_order_w = cmp_le || cmp_ge;
   }
 
   drive y = overflow ? 255 : trunc(sum, 8);
+  drive product = product_w;
+  drive quotient = quotient_w;
+  drive remainder = remainder_w;
+  drive shifted_left = shifted_left_w;
+  drive shifted_right = shifted_right_w;
+  drive bitmix = bitmix_w;
+  drive signed_wide = signed_wide_w;
+  drive any_order = any_order_w;
 }

@@ -76,7 +76,10 @@ integer shift/bitwise operators, integer comparisons, boolean operators,
 ternary, `log2ceil`, `clog2`) as strings; unsafe or unsupported folds remain
 `null`. Compound expressions include recursive `children`, and each child
 records the same `kind`, `type`, `width`, `signedness`, and `constant` metadata
-as the parent node.
+as the parent node. Kind-specific review metadata is also emitted: `name` for
+identifiers, `literal` for integer/bool literals, `op` for unary/binary
+operators, `field` for field access, `method` for method calls, and `callee` for
+function calls.
 Modules with `param` declarations
 include `param_dependencies`, where each entry records `name`, `type`, raw
 `value`, evaluated `const_value`, and sorted prior-parameter `depends_on`
