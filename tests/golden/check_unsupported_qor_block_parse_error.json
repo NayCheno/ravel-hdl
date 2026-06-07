@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0013",
+      "hint": "Keep QoR constraints as a reserved syntax target until synthesis feedback and QoR lowering are supported.",
+      "message": "qor blocks are not supported at line 3: qor {",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/unsupported_qor_block.rvl",
+        "line": 3,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "parse"
+}

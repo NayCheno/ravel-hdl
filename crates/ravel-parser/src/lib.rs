@@ -34,6 +34,10 @@ pub enum ParseError {
     },
     #[error("pipeline blocks are not supported at line {line}: {text}")]
     UnsupportedPipeline { line: usize, text: String },
+    #[error("property blocks are not supported at line {line}: {text}")]
+    UnsupportedProperty { line: usize, text: String },
+    #[error("qor blocks are not supported at line {line}: {text}")]
+    UnsupportedQor { line: usize, text: String },
     #[error("unsupported sequential `else` form at line {line}: {text}")]
     UnsupportedSeqWhenElse { line: usize, text: String },
     #[error("sequential `match` block is not supported at line {line}: {text}")]
@@ -1324,6 +1328,18 @@ impl ParseError {
                 Some(Span::line(file, *line)),
                 "Keep pipeline/stage scheduling as a design target; use explicit stream drives and seq logic in current slices.",
             ),
+            ParseError::UnsupportedProperty { line, text } => diagnostic_with_hint(
+                "RVL0012",
+                format!("property blocks are not supported at line {}: {}", line, text),
+                Some(Span::line(file, *line)),
+                "Keep property blocks as a reserved syntax target; use supported immediate or clocked `assert` statements in current gates.",
+            ),
+            ParseError::UnsupportedQor { line, text } => diagnostic_with_hint(
+                "RVL0013",
+                format!("qor blocks are not supported at line {}: {}", line, text),
+                Some(Span::line(file, *line)),
+                "Keep QoR constraints as a reserved syntax target until synthesis feedback and QoR lowering are supported.",
+            ),
             ParseError::UnsupportedSeqWhenElse { line, text } => diagnostic_with_hint(
                 "RVL0006",
                 format!(
@@ -1796,7 +1812,7 @@ pub fn parse_module_legacy(src: &str, file: &str) -> Result<Module, ParseError> 
                 line: line_no,
                 text: line,
             });
-        } else if let Some(error) = unsupported_pipeline_error(&line, line_no) {
+        } else if let Some(error) = unsupported_reserved_block_error(&line, line_no) {
             return Err(error);
         } else if let Some(param) = parse_param(&line, file, line_no, &m.params)? {
             m.params.push(param);
@@ -2793,12 +2809,26 @@ fn unsupported_seq_control_error(line: &str, line_no: usize) -> Option<ParseErro
     None
 }
 
-fn unsupported_pipeline_error(line: &str, line_no: usize) -> Option<ParseError> {
-    line.starts_with("pipeline ")
-        .then(|| ParseError::UnsupportedPipeline {
+fn unsupported_reserved_block_error(line: &str, line_no: usize) -> Option<ParseError> {
+    if line.starts_with("pipeline ") {
+        return Some(ParseError::UnsupportedPipeline {
             line: line_no,
             text: line.to_string(),
-        })
+        });
+    }
+    if line.starts_with("property ") {
+        return Some(ParseError::UnsupportedProperty {
+            line: line_no,
+            text: line.to_string(),
+        });
+    }
+    if line == "qor {" || line.starts_with("qor ") {
+        return Some(ParseError::UnsupportedQor {
+            line: line_no,
+            text: line.to_string(),
+        });
+    }
+    None
 }
 
 fn unsupported_enum_decl_error(line: &str, line_no: usize) -> Option<ParseError> {
@@ -5361,6 +5391,29 @@ module BadMatchSubject {
     }
 
     #[test]
+    fn reports_reserved_property_and_qor_blocks_as_specific_parse_errors() {
+        let property_err = parse_module(
+            "module ReservedProperty {\n  input clk: clock;\n  property hold {\n    always clk;\n  }\n}\n",
+            "reserved_property.rvl",
+        )
+        .expect_err("property block should stay reserved in the public parser");
+        assert!(matches!(
+            property_err,
+            ParseError::UnsupportedProperty { line: 3, .. }
+        ));
+
+        let qor_err = parse_module(
+            "module ReservedQor {\n  input clk: clock;\n  qor {\n    target_fmax: 200;\n  }\n}\n",
+            "reserved_qor.rvl",
+        )
+        .expect_err("qor block should stay reserved in the public parser");
+        assert!(matches!(
+            qor_err,
+            ParseError::UnsupportedQor { line: 3, .. }
+        ));
+    }
+
+    #[test]
     fn maps_parse_error_kinds_to_repairable_diagnostics() {
         let cases = [
             (
@@ -5386,6 +5439,24 @@ module BadMatchSubject {
                 "RVL0005",
                 "pipeline blocks are not supported at line 9: pipeline latency 2 initiation 1 {",
                 Some(9),
+            ),
+            (
+                ParseError::UnsupportedProperty {
+                    line: 10,
+                    text: "property hold {".to_string(),
+                },
+                "RVL0012",
+                "property blocks are not supported at line 10: property hold {",
+                Some(10),
+            ),
+            (
+                ParseError::UnsupportedQor {
+                    line: 11,
+                    text: "qor {".to_string(),
+                },
+                "RVL0013",
+                "qor blocks are not supported at line 11: qor {",
+                Some(11),
             ),
             (
                 ParseError::UnterminatedSeq,

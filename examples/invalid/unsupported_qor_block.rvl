@@ -1,0 +1,6 @@
+module UnsupportedQorBlock {
+  input clk: clock;
+  qor {
+    target_fmax: 200;
+  }
+}

@@ -1,0 +1,6 @@
+module UnsupportedPropertyBlock {
+  input clk: clock;
+  property hold {
+    always clk;
+  }
+}

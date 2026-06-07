@@ -705,6 +705,14 @@ fn check_json_matches_golden_payloads() {
             ),
         ),
         (
+            "examples/invalid/unsupported_property_block.rvl",
+            include_str!("../../../tests/golden/check_unsupported_property_block_parse_error.json"),
+        ),
+        (
+            "examples/invalid/unsupported_qor_block.rvl",
+            include_str!("../../../tests/golden/check_unsupported_qor_block_parse_error.json"),
+        ),
+        (
             "examples/ready_valid_pipeline.rvl",
             include_str!("../../../tests/golden/check_ready_valid_pipeline.json"),
         ),

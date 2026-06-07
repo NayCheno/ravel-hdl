@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0012",
+      "hint": "Keep property blocks as a reserved syntax target; use supported immediate or clocked `assert` statements in current gates.",
+      "message": "property blocks are not supported at line 3: property hold {",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/unsupported_property_block.rvl",
+        "line": 3,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "parse"
+}

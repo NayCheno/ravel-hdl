@@ -63,6 +63,8 @@ Current Phase 0 code taxonomy:
 | `RVL0009` | parser | unterminated enum block |
 | `RVL0010` | parser | statement-level memory method-call syntax outside supported `.write(addr, data)` sugar is unsupported |
 | `RVL0011` | parser | parameter constant expression is unsupported, including forward, unknown, overflow, divide-by-zero, bad width, and self/circular references |
+| `RVL0012` | parser | reserved `property` block syntax is unsupported outside current immediate / clocked assertion statements |
+| `RVL0013` | parser | reserved `qor` block syntax is unsupported until QoR lowering and synthesis feedback are implemented |
 | `RVL0101`-`RVL0105` | checker | declaration, reset declaration, and enum/state declaration or assignment errors |
 | `RVL0201`-`RVL0205` | checker | module-scope `drive` and output-drive errors |
 | `RVL0301`-`RVL0309` | checker | sequential block clock/reset, single-domain, and `:=` assignment errors |
