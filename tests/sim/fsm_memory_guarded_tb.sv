@@ -45,27 +45,32 @@ module tb;
     tick();
     expect_y(8'h00, "no fire prevents idle write");
 
+    tick();
+    expect_y(8'h00, "no fire in busy phase also prevents readback");
+
     fire = 1;
     tick();
     fire = 0;
+    expect_y(8'h00, "idle fire performs write before any guarded read");
+
+    fire = 1;
     wen = 0;
-    expect_y(8'h00, "write fire still waits for busy read phase");
-
-    tick();
-    expect_y(8'h00, "no fire in busy phase prevents readback");
-
-    fire = 1;
     tick();
     fire = 0;
-    expect_y(8'h99, "busy fire reads stored value");
+    expect_y(8'h99, "busy fire after guarded write reads stored value");
+
+    tick();
+    expect_y(8'h99, "idle phase after first transaction preserves output");
+    tick();
+    expect_y(8'h99, "busy phase returns machine to idle for next guarded write");
 
     addr = 4'h2;
     wdata = 8'h3c;
     wen = 1;
     fire = 1;
     tick();
-    fire = 1;
     wen = 0;
+    fire = 1;
     tick();
     fire = 0;
     expect_y(8'h3c, "paired fire across idle/busy phases writes and reads second address");
