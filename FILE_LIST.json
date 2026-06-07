@@ -1,6 +1,6 @@
 {
   "schema": "ravel.file_list.v1",
-  "count": 834,
+  "count": 835,
   "files": [
     ".codex/skills/git-commit/SKILL.md",
     ".codex/skills/git-commit/agents/openai.yaml",
@@ -829,6 +829,7 @@
     "tests/sim/fifo_wrapper_tb.sv",
     "tests/sim/fsm_arbiter_tb.sv",
     "tests/sim/fsm_round_robin_arbiter_2_tb.sv",
+    "tests/sim/param_fifo_depth_tb.sv",
     "tests/sim/param_instance_override_tb.sv",
     "tests/sim/ready_valid_pipeline_tb.sv",
     "tests/sim/ready_valid_register_slice_tb.sv",
