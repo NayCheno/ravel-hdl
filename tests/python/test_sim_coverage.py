@@ -52,9 +52,13 @@ class SimCoverageTest(unittest.TestCase):
     def test_memory_current_gate_representatives_have_sim_testbenches(self) -> None:
         required = {
             "single_port_mem",
+            "guarded_sync_memory",
             "sync_fifo",
             "param_fifo_depth",
             "fifo_wrapper",
+            "fsm_memory",
+            "fsm_memory_guarded",
+            "memory_accumulator",
         }
 
         missing = [gate for gate in sorted(required) if not (SIM_DIR / f"{gate}_tb.sv").is_file()]
