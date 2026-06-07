@@ -1,6 +1,6 @@
 {
   "schema": "ravel.file_list.v1",
-  "count": 879,
+  "count": 880,
   "files": [
     ".codex/skills/git-commit/SKILL.md",
     ".codex/skills/git-commit/agents/openai.yaml",
@@ -816,6 +816,7 @@
     "tests/python/test_formal_smoke_summary.py",
     "tests/python/test_human_review_summary.py",
     "tests/python/test_issue_backlog.py",
+    "tests/python/test_issue_templates.py",
     "tests/python/test_llm_repair_loop.py",
     "tests/python/test_open_source_metadata.py",
     "tests/python/test_paper_artifacts.py",
