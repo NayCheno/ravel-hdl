@@ -103,7 +103,7 @@ Phase 3：SystemVerilog emitter hardening。
 当前 benchmark 仍是实验准备阶段，但已有 seed suite 和 paper-oriented registry：
 
 - `benchmarks/seed_tasks.csv` 包含 counter、saturating add、arbiter、pipeline、FIFO、memory accumulator 等任务类别。
-- `benchmarks/suites.json` 定义 `seed` 与 `benchmark_v1`；`benchmarks/benchmark_v1.csv` 是 64-task registry，覆盖 comb arithmetic、sequential control、ready/valid protocol、FIFO/buffer、pipeline latency、memory accumulator、arbiter fairness 和 QoR-constrained 八类任务，并包含 direct SystemVerilog baseline rows。
+- `benchmarks/suites.json` 定义 `seed` 与 `benchmark_v1`；`benchmarks/benchmark_v1.csv` 是 80-task registry，覆盖 comb arithmetic、sequential control、ready/valid protocol、FIFO/buffer、pipeline latency、memory accumulator、arbiter fairness 和 QoR-constrained 八类任务，并包含 direct SystemVerilog baseline rows。
 - `benchmarks/ablations.json` 定义 8 个 paper-facing ablation 条件（canonical profile、grammar constraints、typed width checker、protocol primitive、property/monitor、trace feedback、formatter、QoR feedback）；runner 可用 `--list-ablations` / `--ablation <name>` 记录实验条件和 failure-trace 字段，但这只是可复现实验元数据，不等价于已经完成 ablation 统计结果。
 - `benchmarks/baselines.json` 定义 strong baseline registry 和统一实验控制（model、temperature、natural-language spec、prompt/example/repair budget、timeout）；direct SystemVerilog、Ravel surface、Ravel canonical 目前是可量化候选，structured JSON IR、Chisel、raw MLIR/CIRCT、CPPL/Arch-style baseline 只有开源 prompt 与定性/future-toolchain 记录，不能进入 quantitative comparison，除非相应工具链被固定并验证。
 - `benchmarks/trace_localization.json` 定义 G6 trace localization study 的 injected-error cases 和 ground-truth source locations，覆盖 parser、checker、protocol、simulation 和 synthesis/QoR feedback stages；它是 future localization / repair-iteration study 的结构化输入，不等价于已经完成 confusion matrix 或 participant/model study。

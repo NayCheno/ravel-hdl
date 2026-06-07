@@ -64,7 +64,7 @@ class PaperArtifactTest(unittest.TestCase):
                                 "mode": "todo",
                                 "jsonl": "build/benchmarks/benchmark_v1_todo.jsonl",
                                 "summary": "build/benchmarks/benchmark_v1_todo_summary.json",
-                                "rows": 64,
+                                "rows": 80,
                             },
                             {
                                 "suite": "benchmark_v1",
@@ -74,9 +74,9 @@ class PaperArtifactTest(unittest.TestCase):
                                 "summary": (
                                     "build/benchmarks/benchmark_v1_check_v2_summary.json"
                                 ),
-                                "rows": 64,
-                                "stage_counts": {"check_ok": 42, "emit_ok": 42},
-                                "sim_status_counts": {"no_testbench": 58, "pass": 6},
+                                "rows": 80,
+                                "stage_counts": {"check_ok": 50, "emit_ok": 50},
+                                "sim_status_counts": {"not_run_no_source": 30, "pass": 50},
                             },
                             {
                                 "suite": "benchmark_v1",
@@ -89,8 +89,8 @@ class PaperArtifactTest(unittest.TestCase):
                                 "replay_input": (
                                     "build/benchmarks/benchmark_v1_check_v2.jsonl"
                                 ),
-                                "rows": 64,
-                                "stage_counts": {"check_ok": 42, "emit_ok": 42},
+                                "rows": 80,
+                                "stage_counts": {"check_ok": 50, "emit_ok": 50},
                             },
                         ],
                     }
@@ -161,8 +161,8 @@ class PaperArtifactTest(unittest.TestCase):
         benchmark_artifacts = {
             artifact["mode"]: artifact for artifact in table_summary["benchmark_artifacts"]
         }
-        self.assertEqual(benchmark_artifacts["check"]["sim_status_counts"]["pass"], 6)
-        self.assertEqual(benchmark_artifacts["replay"]["rows"], 64)
+        self.assertEqual(benchmark_artifacts["check"]["sim_status_counts"]["pass"], 50)
+        self.assertEqual(benchmark_artifacts["replay"]["rows"], 80)
         self.assertGreaterEqual(len(table_summary["trace_localization_cases"]), 6)
         self.assertGreaterEqual(len(table_summary["human_review_tasks"]), 5)
         self.assertEqual(table_summary["human_review_pilot_target"]["completed_participants"], 0)
@@ -209,8 +209,8 @@ class PaperArtifactTest(unittest.TestCase):
         self.assertIn("property_count=33", formal_rows[0]["metric"])
         self.assertEqual(synthesis_rows[0]["status"], "present")
         self.assertIn("target_count=5", synthesis_rows[0]["metric"])
-        self.assertIn("check_ok=42", benchmark_table)
-        self.assertIn("pass=6", benchmark_table)
+        self.assertIn("check_ok=50", benchmark_table)
+        self.assertIn("pass=50", benchmark_table)
         self.assertEqual(figure_summary["schema"], "ravel.paper_figures.v1")
         self.assertEqual(figure_summary["figures"][0]["format"], "mermaid")
 
@@ -457,7 +457,7 @@ class PaperArtifactTest(unittest.TestCase):
         self.assertEqual(manifest["schema"], "ravel.benchmark_artifacts.v1")
         artifacts = {item["mode"]: item for item in manifest["artifacts"]}
         self.assertEqual(artifacts["todo"]["suite"], "benchmark_v1")
-        self.assertEqual(artifacts["todo"]["rows"], 64)
+        self.assertEqual(artifacts["todo"]["rows"], 80)
         self.assertEqual(artifacts["check"]["suite"], "benchmark_v1")
         self.assertEqual(artifacts["check"]["schema"], "v2")
         self.assertEqual(artifacts["check"]["rows"], 1)
@@ -468,7 +468,7 @@ class PaperArtifactTest(unittest.TestCase):
             Path(artifacts["replay"]["replay_input"]).name,
             "benchmark_v1_check_v2.jsonl",
         )
-        self.assertEqual(todo_summary["total_tasks"], 64)
+        self.assertEqual(todo_summary["total_tasks"], 80)
         self.assertEqual(check_summary["total_tasks"], 1)
         self.assertIn("stage_counts", check_summary)
         self.assertEqual(replay_summary["total_tasks"], 1)

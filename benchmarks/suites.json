@@ -10,8 +10,8 @@
     {
       "name": "benchmark_v1",
       "tasks": "benchmarks/benchmark_v1.csv",
-      "description": "Paper-oriented registry with 8 task families and direct-SV baseline rows.",
-      "task_count": 64
+      "description": "Paper-oriented 80-task registry with 8 task families, at least 10 rows per family, and direct-SV baseline rows.",
+      "task_count": 80
     }
   ]
 }

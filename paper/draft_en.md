@@ -97,7 +97,7 @@ H4: RavelHDL may make QoR objectives more controllable by exposing latency, II, 
 
 H5: RavelHDL trace maps improve debugging and LLM repair success compared with raw generated RTL diagnostics.
 
-Current artifact status: `benchmarks/benchmark_v1.csv` defines a 64-task
+Current artifact status: `benchmarks/benchmark_v1.csv` defines an 80-task
 paper-facing registry, `benchmarks/baselines.json` defines strong-baseline
 prompts and shared controls, `benchmarks/ablations.json` defines the planned
 ablation conditions, `benchmarks/trace_localization.json` defines injected-error

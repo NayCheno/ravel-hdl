@@ -17,11 +17,12 @@ parse/check pass rates.
 | Traceability | injected errors | localization / repair success |
 
 `benchmarks/suites.json` defines named suites. `benchmark_v1` currently points
-to `benchmarks/benchmark_v1.csv`, a 64-task registry across comb arithmetic,
+to `benchmarks/benchmark_v1.csv`, an 80-task registry across comb arithmetic,
 sequential control, ready/valid protocol, FIFO/buffer, pipeline latency,
-memory accumulator, arbiter fairness, and QoR-constrained task families. Each
-row records a natural-language spec, target language, oracle class, canonical
-check command, difficulty, and protocol/QoR/property/trace flags.
+memory accumulator, arbiter fairness, and QoR-constrained task families, with
+at least 10 rows per family. Each row records a natural-language spec, target
+language, oracle class, canonical check command, difficulty, and
+protocol/QoR/property/trace flags.
 
 Protocol evidence writes `build/evidence/protocol_summary.json` with aggregate
 `metrics.mutant_detection_rate` and `metrics.monitor_case_pass_rate` fields.

@@ -106,7 +106,7 @@ H4：RavelHDL 可能通过在 RTL lowering 前暴露 latency、II、resource 和
 
 H5：RavelHDL trace maps 比 raw generated RTL diagnostics 更能提升 debugging 和 LLM repair success。
 
-当前 artifact 状态：`benchmarks/benchmark_v1.csv` 定义 64-task paper-facing
+当前 artifact 状态：`benchmarks/benchmark_v1.csv` 定义 80-task paper-facing
 registry，`benchmarks/baselines.json` 定义 strong-baseline prompts 和 shared
 controls，`benchmarks/ablations.json` 定义 planned ablation conditions，
 `benchmarks/trace_localization.json` 定义 localization study 的 injected-error

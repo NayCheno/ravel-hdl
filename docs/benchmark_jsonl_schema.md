@@ -14,7 +14,7 @@ Named suites are listed in `benchmarks/suites.json` (schema
 | Suite | Task file | Purpose |
 | --- | --- | --- |
 | `seed` | `benchmarks/seed_tasks.csv` | Small smoke suite used by the current harness. |
-| `benchmark_v1` | `benchmarks/benchmark_v1.csv` | Paper-oriented 64-task registry across eight task families, including direct SystemVerilog baseline rows. |
+| `benchmark_v1` | `benchmarks/benchmark_v1.csv` | Paper-oriented 80-task registry across eight task families, including direct SystemVerilog baseline rows. |
 
 Task CSV columns:
 

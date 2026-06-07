@@ -60,7 +60,7 @@ class BenchmarkSuiteTest(unittest.TestCase):
         self.assertIn("seed", suites)
         self.assertIn("benchmark_v1", suites)
         self.assertEqual(suites["benchmark_v1"]["tasks"], "benchmarks/benchmark_v1.csv")
-        self.assertEqual(suites["benchmark_v1"]["task_count"], 64)
+        self.assertEqual(suites["benchmark_v1"]["task_count"], 80)
 
     def test_benchmark_v1_tasks_cover_required_families(self) -> None:
         with BENCHMARK_V1.open(encoding="utf-8-sig", newline="") as handle:
@@ -87,7 +87,7 @@ class BenchmarkSuiteTest(unittest.TestCase):
         for category in categories:
             self.assertGreaterEqual(
                 sum(1 for row in rows if row["category"] == category),
-                8,
+                10,
                 category,
             )
 
