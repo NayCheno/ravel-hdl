@@ -219,9 +219,8 @@ build:
 
 artifact-check: build parser-v1-current-gates expression-support-matrix
 	uv run python scripts/check_current_gate_artifacts.py
-release-check: validate artifact-check protocol-evidence fifo-depth-evidence formal-smoke synthesis-qor-smoke trace-localization-summary human-review-summary benchmark-experiment-plan claim-check evidence sim-smoke
+release-check: validate docs-consistency artifact-check protocol-evidence fifo-depth-evidence formal-smoke synthesis-qor-smoke trace-localization-summary human-review-summary benchmark-experiment-plan claim-check evidence sim-smoke
 	uv run python scripts/check_release_consistency.py
-	uv run python -m unittest tests.python.test_release_status tests.python.test_project_status tests.python.test_example_status tests.python.test_validation_doc -v
 
 docker-release-check: docker-build
 	MSYS_NO_PATHCONV=1 docker run --rm --mount type=bind,source="$(HOST_WORKDIR)",target=//workspace -w //workspace $(DOCKER_IMAGE) make release-check

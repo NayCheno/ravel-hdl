@@ -408,7 +408,7 @@ class PaperArtifactTest(unittest.TestCase):
     def test_makefile_release_check_lists_full_evidence_profile(self) -> None:
         makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
         required = (
-            "release-check: validate artifact-check protocol-evidence fifo-depth-evidence formal-smoke synthesis-qor-smoke",
+            "release-check: validate docs-consistency artifact-check protocol-evidence fifo-depth-evidence formal-smoke synthesis-qor-smoke",
             "trace-localization-summary",
             "human-review-summary",
             "benchmark-experiment-plan",
