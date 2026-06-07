@@ -34,6 +34,8 @@ Task CSV columns:
 | `oracle` | string | Reference/oracle class, such as `reference_current_gate`, `direct_sv_baseline`, `generated_oracle`, or `future_oracle`. |
 | `check_command` | string | Canonical check, monitor, simulation, or expected-unsupported command for the task. |
 | `difficulty` | string | `easy`, `medium`, or `hard`. |
+| `generated_artifact_criteria` | semicolon-separated string | Required generated artifacts or evidence classes for the task, such as `check_json`, `emit_sv`, `trace_json`, `sv_trace_json`, `protocol_evidence`, or `synthesis_qor_smoke`. |
+| `evidence_command` | string | Command or external evidence class used to evaluate the generated artifact. |
 
 ## Ablations
 

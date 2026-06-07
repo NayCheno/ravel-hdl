@@ -98,6 +98,17 @@ class BenchmarkSuiteTest(unittest.TestCase):
         self.assertTrue(all(row["description"] for row in rows))
         self.assertTrue(all(row["oracle"] for row in rows))
         self.assertTrue(all(row["check_command"] for row in rows))
+        self.assertTrue(all(row["generated_artifact_criteria"] for row in rows))
+        self.assertTrue(all(row["evidence_command"] for row in rows))
+        for row in rows:
+            criteria = set(row["generated_artifact_criteria"].split(";"))
+            if row["target"] == "ravel" and row["source_path"].strip():
+                self.assertTrue(
+                    {"check_json", "emit_sv", "trace_json", "sv_trace_json"}.issubset(criteria),
+                    row["task_id"],
+                )
+            if row["requires_qor"] == "true":
+                self.assertIn("synthesis_qor_smoke", criteria, row["task_id"])
 
         for row in rows:
             source = row["source_path"].strip()
