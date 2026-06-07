@@ -24,6 +24,34 @@
       "validation": "tests.python.test_diagnostics_coverage_matrix"
     },
     {
+      "name": "ast-json compile unit",
+      "version": "ravel.ast_compile_unit.v1",
+      "owner": "docs/ast_json_schema.md",
+      "compatibility": "AST schema changes require explicit migration notes, regenerated goldens, and release/changelog updates.",
+      "validation": "crates/ravel-cli/tests/cli.rs::ast_json_current_gate_examples_match_goldens"
+    },
+    {
+      "name": "typed-ast-json summary",
+      "version": "ravel.typed_ast_summary.v1",
+      "owner": "docs/ast_json_schema.md",
+      "compatibility": "Typed summary fields are review contracts; additive fields are allowed, but renamed or removed fields require golden regeneration and schema migration notes.",
+      "validation": "tests.python.test_example_status"
+    },
+    {
+      "name": "typed-ast-json compile unit summary",
+      "version": "ravel.typed_ast_compile_unit_summary.v1",
+      "owner": "docs/ast_json_schema.md",
+      "compatibility": "Compile-unit wrapper changes must preserve per-module typed summaries or bump schema with migration notes.",
+      "validation": "crates/ravel-cli/tests/cli.rs::typed_ast_json_current_seed_examples_match_goldens"
+    },
+    {
+      "name": "parser v1 block tree",
+      "version": "ravel.parser_v1_block_tree.v1",
+      "owner": "docs/ast_json_schema.md",
+      "compatibility": "Parser v1 review artifacts may add metadata, but block kind/name/span shape changes require parser migration notes and current-gate differential review.",
+      "validation": "tests.python.test_parser_v1_current_gates"
+    },
+    {
       "name": "benchmark result JSONL v1",
       "version": "ravel.benchmark.result.v1",
       "owner": "docs/benchmark_jsonl_schema.md",
@@ -57,6 +85,34 @@
       "owner": "benchmarks/baselines.json",
       "compatibility": "Baseline names and shared controls remain stable once published.",
       "validation": "tests.python.test_benchmark_suites"
+    },
+    {
+      "name": "trace localization registry",
+      "version": "ravel.trace_localization.v1",
+      "owner": "benchmarks/trace_localization.json",
+      "compatibility": "Injected-error case ids, stages, and registry fields remain stable once published for paper tables and summary scripts.",
+      "validation": "tests.python.test_benchmark_suites"
+    },
+    {
+      "name": "human review study registry",
+      "version": "ravel.human_review_study.v1",
+      "owner": "benchmarks/human_review_study.json",
+      "compatibility": "Study arm names and task protocol fields remain stable so human-review summaries stay reproducible.",
+      "validation": "tests.python.test_benchmark_suites"
+    },
+    {
+      "name": "release artifact manifest",
+      "version": "ravel.release_artifact_manifest.v1",
+      "owner": "scripts/build_release_artifact.py",
+      "compatibility": "Manifest fields are artifact review contracts; new keys must be additive and existing path/tool-version keys remain stable.",
+      "validation": "tests.python.test_paper_artifacts"
+    },
+    {
+      "name": "paper tables summary",
+      "version": "ravel.paper_tables.v1",
+      "owner": "scripts/paper_tables.py",
+      "compatibility": "Paper-facing table summary fields are additive-only once reviewers depend on them.",
+      "validation": "tests.python.test_paper_artifacts"
     }
   ]
 }

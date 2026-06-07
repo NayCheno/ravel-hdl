@@ -15,15 +15,22 @@ class SchemaRegistryTest(unittest.TestCase):
         payload = self.load_registry()
         self.assertEqual(payload["schema"], "ravel.schema_registry.v1")
         names = {entry["name"] for entry in payload["schemas"]}
-
         self.assertIn("examples/status.json", names)
         self.assertIn("grammar/ravel_core.ebnf", names)
         self.assertIn("diagnostics JSON", names)
+        self.assertIn("ast-json compile unit", names)
+        self.assertIn("typed-ast-json summary", names)
+        self.assertIn("typed-ast-json compile unit summary", names)
+        self.assertIn("parser v1 block tree", names)
         self.assertIn("benchmark result JSONL v1", names)
         self.assertIn("benchmark result JSONL v2", names)
         self.assertIn("benchmark suites", names)
         self.assertIn("benchmark ablations", names)
         self.assertIn("benchmark baselines", names)
+        self.assertIn("trace localization registry", names)
+        self.assertIn("human review study registry", names)
+        self.assertIn("release artifact manifest", names)
+        self.assertIn("paper tables summary", names)
 
     def test_registry_owners_exist_and_versions_are_namespaced(self) -> None:
         payload = self.load_registry()
@@ -52,6 +59,20 @@ class SchemaRegistryTest(unittest.TestCase):
 
         baselines = json.loads((ROOT / "benchmarks" / "baselines.json").read_text(encoding="utf-8"))
         self.assertEqual(baselines["schema"], by_name["benchmark baselines"]["version"])
+
+        trace_registry = json.loads(
+            (ROOT / "benchmarks" / "trace_localization.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(
+            trace_registry["schema"], by_name["trace localization registry"]["version"]
+        )
+
+        human_review = json.loads(
+            (ROOT / "benchmarks" / "human_review_study.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(
+            human_review["schema"], by_name["human review study registry"]["version"]
+        )
 
 
 if __name__ == "__main__":
