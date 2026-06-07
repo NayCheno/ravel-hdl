@@ -78,6 +78,7 @@ class ProtocolEvidenceTest(unittest.TestCase):
         self.assertIn("ravel_fifo_property_skeleton", fifo.read_text(encoding="utf-8"))
         monitor_skeleton_names = {entry["name"] for entry in payload["monitor_skeletons"]}
         self.assertIn("ravel_ready_valid_hold_monitor", monitor_skeleton_names)
+        self.assertIn("ravel_fifo_property_skeleton", monitor_skeleton_names)
         self.assertIn("ravel_pipeline_latency_monitor", monitor_skeleton_names)
         self.assertIn("ravel_arbiter_fairness_monitor", monitor_skeleton_names)
         self.assertIn("ravel_memory_latency_monitor", monitor_skeleton_names)

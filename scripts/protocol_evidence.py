@@ -1091,6 +1091,12 @@ def main() -> None:
                 "status": "skeleton",
             },
             {
+                "name": "ravel_fifo_property_skeleton",
+                "artifact": fifo_properties.as_posix(),
+                "property": "no push when full, no pop when empty, and count remains in bounds",
+                "status": "skeleton",
+            },
+            {
                 "name": "ravel_pipeline_latency_monitor",
                 "artifact": pipeline_latency_monitor.as_posix(),
                 "property": "in_fire |=> out_fire && out_data == in_data for LATENCY=1",
