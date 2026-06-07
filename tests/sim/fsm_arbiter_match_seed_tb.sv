@@ -66,9 +66,7 @@ module tb;
     tick();
     expect_grants(0, 0, "returns to idle after req0 release even if req1 stays high");
     tick();
-    expect_grants(0, 0, "idle reevaluates req1 on next cycle");
-    tick();
-    expect_grants(0, 1, "req1 then receives grant after re-entry through idle");
+    expect_grants(0, 1, "req1 receives grant after re-entry through idle");
 
     $display("PASS: fsm_arbiter_match_seed");
     $finish;

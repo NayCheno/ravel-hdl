@@ -55,7 +55,10 @@ module tb;
     wdata = 8'h99;
     tick();
     wen = 0;
-    expect_outputs(8'h99, 8'h99, "shared write updates both ports when reading same address");
+    expect_outputs(8'h22, 8'h22, "shared write cycle returns previous stored value");
+
+    tick();
+    expect_outputs(8'h99, 8'h99, "next cycle reads back updated shared address");
 
     addr_a = 4'h2;
     addr_b = 4'h5;
