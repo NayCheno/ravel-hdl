@@ -38,6 +38,10 @@ pub enum ParseError {
     UnsupportedProperty { line: usize, text: String },
     #[error("qor blocks are not supported at line {line}: {text}")]
     UnsupportedQor { line: usize, text: String },
+    #[error("stage blocks are not supported at line {line}: {text}")]
+    UnsupportedStage { line: usize, text: String },
+    #[error("tune blocks are not supported at line {line}: {text}")]
+    UnsupportedTune { line: usize, text: String },
     #[error("unsupported sequential `else` form at line {line}: {text}")]
     UnsupportedSeqWhenElse { line: usize, text: String },
     #[error("sequential `match` block is not supported at line {line}: {text}")]
@@ -1339,6 +1343,18 @@ impl ParseError {
                 format!("qor blocks are not supported at line {}: {}", line, text),
                 Some(Span::line(file, *line)),
                 "Keep QoR constraints as a reserved syntax target until synthesis feedback and QoR lowering are supported.",
+            ),
+            ParseError::UnsupportedStage { line, text } => diagnostic_with_hint(
+                "RVL0014",
+                format!("stage blocks are not supported at line {}: {}", line, text),
+                Some(Span::line(file, *line)),
+                "Keep stage scheduling inside the reserved pipeline surface until Parser v1 and pipeline lowering support it.",
+            ),
+            ParseError::UnsupportedTune { line, text } => diagnostic_with_hint(
+                "RVL0015",
+                format!("tune blocks are not supported at line {}: {}", line, text),
+                Some(Span::line(file, *line)),
+                "Keep tune directives as reserved QoR syntax until QoR constraints are checked and lowered.",
             ),
             ParseError::UnsupportedSeqWhenElse { line, text } => diagnostic_with_hint(
                 "RVL0006",
@@ -2824,6 +2840,18 @@ fn unsupported_reserved_block_error(line: &str, line_no: usize) -> Option<ParseE
     }
     if line == "qor {" || line.starts_with("qor ") {
         return Some(ParseError::UnsupportedQor {
+            line: line_no,
+            text: line.to_string(),
+        });
+    }
+    if line.starts_with("stage ") {
+        return Some(ParseError::UnsupportedStage {
+            line: line_no,
+            text: line.to_string(),
+        });
+    }
+    if line == "tune {" || line.starts_with("tune ") {
+        return Some(ParseError::UnsupportedTune {
             line: line_no,
             text: line.to_string(),
         });
@@ -5414,6 +5442,29 @@ module BadMatchSubject {
     }
 
     #[test]
+    fn reports_reserved_stage_and_tune_blocks_as_specific_parse_errors() {
+        let stage_err = parse_module(
+            "module ReservedStage {\n  input clk: clock;\n  stage s0 {\n    x = clk;\n  }\n}\n",
+            "reserved_stage.rvl",
+        )
+        .expect_err("stage block should stay reserved in the public parser");
+        assert!(matches!(
+            stage_err,
+            ParseError::UnsupportedStage { line: 3, .. }
+        ));
+
+        let tune_err = parse_module(
+            "module ReservedTune {\n  input clk: clock;\n  tune {\n    area: 10;\n  }\n}\n",
+            "reserved_tune.rvl",
+        )
+        .expect_err("tune block should stay reserved in the public parser");
+        assert!(matches!(
+            tune_err,
+            ParseError::UnsupportedTune { line: 3, .. }
+        ));
+    }
+
+    #[test]
     fn maps_parse_error_kinds_to_repairable_diagnostics() {
         let cases = [
             (
@@ -5457,6 +5508,24 @@ module BadMatchSubject {
                 "RVL0013",
                 "qor blocks are not supported at line 11: qor {",
                 Some(11),
+            ),
+            (
+                ParseError::UnsupportedStage {
+                    line: 12,
+                    text: "stage s0 {".to_string(),
+                },
+                "RVL0014",
+                "stage blocks are not supported at line 12: stage s0 {",
+                Some(12),
+            ),
+            (
+                ParseError::UnsupportedTune {
+                    line: 13,
+                    text: "tune {".to_string(),
+                },
+                "RVL0015",
+                "tune blocks are not supported at line 13: tune {",
+                Some(13),
             ),
             (
                 ParseError::UnterminatedSeq,

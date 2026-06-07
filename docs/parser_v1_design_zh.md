@@ -57,9 +57,9 @@ The following syntax remains reserved, even if `grammar/ravel_core.ebnf` names i
 
 Parser v1 must produce stable diagnostics for reserved syntax instead of
 silently accepting it into raw strings.
-Current public parser compatibility path already reserves `property` and `qor`
-blocks with stable parser diagnostics (`RVL0012` and `RVL0013`) instead of
-falling through to generic bad-line errors.
+Current public parser compatibility path already reserves `property`, `qor`,
+`stage`, and `tune` blocks with stable parser diagnostics (`RVL0012`-
+`RVL0015`) instead of falling through to generic bad-line errors.
 
 
 ## 4. Parser Technology

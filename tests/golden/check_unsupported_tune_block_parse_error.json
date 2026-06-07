@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0015",
+      "hint": "Keep tune directives as reserved QoR syntax until QoR constraints are checked and lowered.",
+      "message": "tune blocks are not supported at line 3: tune {",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/unsupported_tune_block.rvl",
+        "line": 3,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "parse"
+}

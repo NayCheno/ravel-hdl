@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "RVL0014",
+      "hint": "Keep stage scheduling inside the reserved pipeline surface until Parser v1 and pipeline lowering support it.",
+      "message": "stage blocks are not supported at line 3: stage s0 {",
+      "severity": "Error",
+      "span": {
+        "column": 1,
+        "end": 0,
+        "file": "examples/invalid/unsupported_stage_block.rvl",
+        "line": 3,
+        "start": 0
+      }
+    }
+  ],
+  "ok": false,
+  "phase": "parse"
+}

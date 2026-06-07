@@ -1,0 +1,6 @@
+module UnsupportedTuneBlock {
+  input clk: clock;
+  tune {
+    area: 10;
+  }
+}

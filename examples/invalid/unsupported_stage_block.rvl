@@ -1,0 +1,6 @@
+module UnsupportedStageBlock {
+  input clk: clock;
+  stage s0 {
+    x = clk;
+  }
+}

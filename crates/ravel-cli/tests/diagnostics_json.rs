@@ -713,6 +713,14 @@ fn check_json_matches_golden_payloads() {
             include_str!("../../../tests/golden/check_unsupported_qor_block_parse_error.json"),
         ),
         (
+            "examples/invalid/unsupported_stage_block.rvl",
+            include_str!("../../../tests/golden/check_unsupported_stage_block_parse_error.json"),
+        ),
+        (
+            "examples/invalid/unsupported_tune_block.rvl",
+            include_str!("../../../tests/golden/check_unsupported_tune_block_parse_error.json"),
+        ),
+        (
             "examples/ready_valid_pipeline.rvl",
             include_str!("../../../tests/golden/check_ready_valid_pipeline.json"),
         ),
