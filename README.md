@@ -107,10 +107,10 @@ make docker-artifact
 ```
 
 `make docker-release-check` runs the release profile: compiler validation,
-current-gate artifact checks, expression support matrix coverage, protocol
-evidence, FIFO depth evidence, bounded formal-smoke summaries, synthesis/QoR
-smoke, claim-boundary checks, SV lint evidence, simulation smoke, and release
-consistency tests.
+current-gate artifact checks, Parser v1 current-gate block-tree coverage,
+expression support matrix coverage, protocol evidence, FIFO depth evidence,
+bounded formal-smoke summaries, synthesis/QoR smoke, claim-boundary checks, SV
+lint evidence, simulation smoke, and release consistency tests.
 
 `make docker-artifact` reruns the release profile and then writes
 `build/release_artifacts/MANIFEST.json`. The manifest records copied source

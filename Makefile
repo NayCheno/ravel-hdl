@@ -1,4 +1,4 @@
-.PHONY: fmt test lint validate sv-lint docker-sv-lint docker-build docker-validate evidence docker-evidence sim-smoke docker-sim-smoke protocol-evidence fifo-depth-evidence fifo-formal-smoke arbiter-formal-smoke protocol-fsm-formal-smoke formal-smoke docker-formal-smoke synthesis-qor-smoke docker-synthesis-qor-smoke expression-support-matrix claim-check paper-tables paper-figures benchmark-artifacts artifact docker-artifact build artifact-check release-check docker-release-check
+.PHONY: fmt test lint validate sv-lint docker-sv-lint docker-build docker-validate evidence docker-evidence sim-smoke docker-sim-smoke protocol-evidence fifo-depth-evidence fifo-formal-smoke arbiter-formal-smoke protocol-fsm-formal-smoke formal-smoke docker-formal-smoke synthesis-qor-smoke docker-synthesis-qor-smoke expression-support-matrix parser-v1-current-gates claim-check paper-tables paper-figures benchmark-artifacts artifact docker-artifact build artifact-check release-check docker-release-check
 
 DOCKER_IMAGE ?= ravel-hdl-dev:ubuntu24.04
 HOST_WORKDIR ?= $(shell pwd -W 2>/dev/null || pwd)
@@ -168,6 +168,10 @@ expression-support-matrix:
 	uv run python scripts/check_expression_support_matrix.py
 	uv run python -m unittest tests.python.test_expression_support_matrix -v
 
+parser-v1-current-gates: build
+	uv run python scripts/check_parser_v1_current_gates.py
+	uv run python -m unittest tests.python.test_parser_v1_current_gates -v
+
 claim-check:
 	uv run python scripts/check_claim_boundaries.py
 
@@ -192,7 +196,7 @@ docker-artifact: docker-build
 build:
 	cargo build -p ravel-cli
 
-artifact-check: build expression-support-matrix
+artifact-check: build parser-v1-current-gates expression-support-matrix
 	uv run python scripts/check_current_gate_artifacts.py
 
 release-check: validate artifact-check protocol-evidence fifo-depth-evidence formal-smoke synthesis-qor-smoke claim-check evidence sim-smoke
