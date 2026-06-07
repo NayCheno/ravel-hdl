@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """RavelHDL cold-start benchmark runner.
 
-Modes:
 - --mode check     Local compiler check on existing source files (no model).
+- --mode replay    Deterministically rerun source paths recorded in a prior
+                   JSONL result file.
 - --mode live      Call an LLM to generate RavelHDL/SystemVerilog from task
                    descriptions, then check and optionally lint.
 
@@ -478,6 +479,76 @@ def _todo_row(
     row["status"] = "todo"
     return row
 
+def _load_jsonl(path: Path) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    with path.open(encoding="utf-8") as handle:
+        for line_no, line in enumerate(handle, 1):
+            text = line.strip()
+            if not text:
+                continue
+            try:
+                row = json.loads(text)
+            except json.JSONDecodeError as exc:
+                raise SystemExit(f"{path}:{line_no}: invalid JSONL row: {exc}") from exc
+            if not isinstance(row, dict):
+                raise SystemExit(f"{path}:{line_no}: replay row must be an object")
+            rows.append(row)
+    return rows
+
+
+def _replay_rows(
+    tasks: list[dict[str, str]],
+    replay_input: Path,
+    schema: str,
+    *,
+    ablation: dict[str, Any] | None = None,
+    baseline: dict[str, Any] | None = None,
+    lint_tool: str | None = None,
+    sim_tool: str | None = None,
+    seed: int = 0,
+    token_budget: int = 0,
+) -> list[dict[str, object]]:
+    prior_by_task = {str(row.get("task_id")): row for row in _load_jsonl(replay_input)}
+    rows: list[dict[str, object]] = []
+    for task in tasks:
+        prior = prior_by_task.get(task["task_id"])
+        replay_task = dict(task)
+        if prior is None:
+            row = _base_row(replay_task, schema, ablation, baseline)
+            row.update(
+                {
+                    "status": "replay_missing",
+                    "replay_input": str(replay_input),
+                    "source_path": replay_task.get("source_path", ""),
+                }
+            )
+            if schema == "v2":
+                row.update(_v2_stage_fields(seed=seed, token_budget=token_budget))
+            rows.append(row)
+            continue
+
+        source_path = str(prior.get("source_path") or replay_task.get("source_path") or "")
+        replay_task["source_path"] = source_path
+        row = _check_row(
+            replay_task,
+            schema,
+            ablation=ablation,
+            baseline=baseline,
+            lint_tool=lint_tool,
+            sim_tool=sim_tool,
+            seed=seed,
+            token_budget=token_budget,
+        )
+        row["replay_input"] = str(replay_input)
+        row["replay_prior_status"] = prior.get("status")
+        if row.get("status") == "check_pass":
+            row["status"] = "replay_pass"
+        elif row.get("status") == "check_failed":
+            row["status"] = "replay_failed"
+        rows.append(row)
+    return rows
+
+
 def _check_row(
     task: dict[str, str],
     schema: str = "v1",
@@ -793,7 +864,7 @@ def _live_generate_and_check(
 
 def _parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description="RavelHDL cold-start benchmark runner")
-    p.add_argument("--mode", choices=["todo", "check", "live"], default="todo")
+    p.add_argument("--mode", choices=["todo", "check", "replay", "live"], default="todo")
     p.add_argument("--schema", choices=["v1", "v2"], default="v1",
                    help="Benchmark schema version (v2 adds parse/emit/lint/sim fields)")
     p.add_argument("--target", choices=["ravel", "systemverilog"], default=None)
@@ -823,6 +894,8 @@ def _parse_args() -> argparse.Namespace:
                    help="Reserve v2 sim_ok fields for Icarus simulation smoke evidence")
     p.add_argument("--output", type=Path, default=None,
                    help="Write JSONL to file instead of stdout")
+    p.add_argument("--replay-input", type=Path, default=None,
+                   help="Prior JSONL results used by --mode replay")
     p.add_argument("--limit", type=int, default=0,
                    help="Limit to first N tasks (0 = all)")
     return p.parse_args()
@@ -895,6 +968,24 @@ def main() -> None:
             )
             for t in tasks
         ]
+    elif args.mode == "replay":
+        if args.replay_input is None:
+            print("Error: --mode replay requires --replay-input", file=sys.stderr)
+            sys.exit(1)
+        if not args.replay_input.exists():
+            print(f"Error: replay input not found: {args.replay_input}", file=sys.stderr)
+            sys.exit(1)
+        rows = _replay_rows(
+            tasks,
+            args.replay_input,
+            args.schema,
+            ablation=ablation,
+            baseline=baseline,
+            lint_tool=args.lint,
+            sim_tool=args.sim,
+            seed=args.seed,
+            token_budget=args.token_budget,
+        )
     elif args.mode == "live":
         config = ProviderConfig.from_env_or_config(args.config)
         if not config.configured:

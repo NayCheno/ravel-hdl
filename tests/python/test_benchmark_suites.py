@@ -2,6 +2,7 @@ import csv
 import json
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -128,6 +129,51 @@ class BenchmarkSuiteTest(unittest.TestCase):
         self.assertEqual(rows[0]["task_id"], "comb_001")
         self.assertEqual(rows[0]["status"], "todo")
 
+
+    def test_runner_accepts_benchmark_v1_replay_mode(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            replay = Path(temp_dir) / "prior.jsonl"
+            replay.write_text(
+                json.dumps(
+                    {
+                        "schema": "ravel.benchmark.result.v2",
+                        "task_id": "comb_001",
+                        "status": "check_pass",
+                        "source_path": "examples/simple_adder.rvl",
+                    }
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    "scripts/run_benchmarks.py",
+                    "--suite",
+                    "benchmark_v1",
+                    "--mode",
+                    "replay",
+                    "--schema",
+                    "v2",
+                    "--replay-input",
+                    str(replay),
+                    "--limit",
+                    "1",
+                ],
+                cwd=ROOT,
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=False,
+            )
+
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        rows = [json.loads(line) for line in proc.stdout.splitlines() if line.strip()]
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["task_id"], "comb_001")
+        self.assertEqual(rows[0]["status"], "replay_pass")
+        self.assertEqual(rows[0]["source_path"], "examples/simple_adder.rvl")
     def test_ablation_registry_covers_roadmap_conditions(self) -> None:
         registry = json.loads(ABLATIONS.read_text(encoding="utf-8"))
         self.assertEqual(registry["schema"], "ravel.benchmark.ablations.v1")

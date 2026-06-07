@@ -176,6 +176,15 @@ paper-table scripts:
 | `seed` | integer | v2 | Experiment seed recorded by `--seed`. |
 | `trace_available` | boolean or null | v2 | Did `ravel trace-json` run successfully for this checked source. |
 
+### `--mode replay`
+
+Reads prior JSONL rows from `--replay-input`, matches them by `task_id`, and
+deterministically reruns the recorded `source_path` through the same local
+compiler path as check mode. Replay never calls a model. Rows use
+`replay_pass`, `replay_failed`, or `replay_missing`, and include
+`replay_input` plus `replay_prior_status` when a prior row was found. With
+`--schema v2`, replay rows include the same stage fields as check mode.
+
 ### `--mode live`
 
 Calls an LLM to generate code from `description`, then checks/lints.
@@ -240,6 +249,7 @@ uv run python scripts/run_benchmarks.py --suite seed --mode check
 uv run python scripts/run_benchmarks.py --suite benchmark_v1 --mode todo
 uv run python scripts/run_benchmarks.py --suite benchmark_v1 --mode check --schema v2
 uv run python scripts/run_benchmarks.py --suite benchmark_v1 --mode check --schema v2 --sim icarus
+uv run python scripts/run_benchmarks.py --suite benchmark_v1 --mode replay --schema v2 --replay-input build/benchmarks/benchmark_v1_check_v2.jsonl
 uv run python scripts/run_benchmarks.py --list-ablations
 uv run python scripts/run_benchmarks.py --suite benchmark_v1 --mode todo --schema v2 --ablation no_trace_feedback
 uv run python scripts/run_benchmarks.py --list-baselines

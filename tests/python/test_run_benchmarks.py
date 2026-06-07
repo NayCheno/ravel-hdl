@@ -174,6 +174,61 @@ class RunBenchmarksTest(unittest.TestCase):
         self.assertEqual(row["sim_ok"], None)
         self.assertEqual(row["sim_status"], "no_testbench")
 
+    def test_replay_mode_reruns_prior_source_paths(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp = Path(temp_dir)
+            tasks = temp / "tasks.csv"
+            tasks.write_text(
+                "task_id,category,target,source_path\n"
+                "counter,cold_start,ravel,\n"
+                "missing,cold_start,ravel,examples/invalid/missing_drive.rvl\n",
+                encoding="utf-8",
+            )
+            replay = temp / "prior.jsonl"
+            replay.write_text(
+                json.dumps(
+                    {
+                        "schema": "ravel.benchmark.result.v2",
+                        "task_id": "counter",
+                        "status": "check_pass",
+                        "source_path": "examples/counter.rvl",
+                    }
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPT),
+                    "--tasks",
+                    str(tasks),
+                    "--mode",
+                    "replay",
+                    "--schema",
+                    "v2",
+                    "--replay-input",
+                    str(replay),
+                ],
+                cwd=ROOT,
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=False,
+            )
+
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        rows = [json.loads(line) for line in proc.stdout.splitlines() if line.strip()]
+        by_id = {row["task_id"]: row for row in rows}
+        self.assertEqual(by_id["counter"]["status"], "replay_pass")
+        self.assertEqual(by_id["counter"]["source_path"], "examples/counter.rvl")
+        self.assertEqual(by_id["counter"]["replay_prior_status"], "check_pass")
+        self.assertEqual(by_id["counter"]["check_ok"], True)
+        self.assertEqual(by_id["missing"]["status"], "replay_missing")
+        self.assertEqual(by_id["missing"]["check_ok"], None)
+
+
     def test_help_includes_modes(self) -> None:
         proc = subprocess.run(
             [sys.executable, str(SCRIPT), "--help"],
@@ -189,6 +244,8 @@ class RunBenchmarksTest(unittest.TestCase):
         self.assertIn("--suite", proc.stdout)
         self.assertIn("--repair-rounds", proc.stdout)
         self.assertIn("--seed", proc.stdout)
+        self.assertIn("replay", proc.stdout)
+        self.assertIn("--replay-input", proc.stdout)
         self.assertIn("--token-budget", proc.stdout)
         self.assertIn("--schema", proc.stdout)
         self.assertIn("--sim", proc.stdout)

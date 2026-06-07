@@ -42,10 +42,16 @@ uv run python scripts/run_benchmarks.py --mode check --limit 5
 uv run python scripts/run_benchmarks.py --mode check --output results.jsonl
 ```
 
-### 1.2 replay-repair（`--replay`）
+### 1.2 replay-repair / benchmark replay
 
-确定性诊断回放模式，由 `scripts/llm_repair_loop.py` 提供。读取一个 JSON fixture 文件，模拟一次修复迭代的输入输出，不调用任何 LLM API。
+确定性诊断回放有两层：
 
+- `scripts/llm_repair_loop.py --replay <fixture-or-dir>` 回放修复 fixture；
+- `scripts/run_benchmarks.py --mode replay --replay-input <jsonl>` 按 `task_id`
+  读取既有 benchmark JSONL，并重新运行其中记录的 `source_path`，用于验证
+  `benchmark_v1` 的 no-model replay path。
+
+二者都不调用任何 LLM API。
 **关键特性：**
 - 修复过程的纯函数回放：输入是 task_id、spec、initial_source、诊断 JSON，输出是修复结果。
 - 结果完全由 fixture JSON 决定，零网络依赖。
@@ -59,6 +65,10 @@ uv run python scripts/llm_repair_loop.py --replay tests/fixtures/repair_counter.
 
 # 验证配置（无需 --replay）
 uv run python scripts/llm_repair_loop.py --config config/llm_provider.toml --print-config
+
+# benchmark_v1 JSONL replay（不调用模型）
+uv run python scripts/run_benchmarks.py --suite benchmark_v1 --mode replay \
+  --schema v2 --replay-input build/benchmarks/benchmark_v1_check_v2.jsonl
 ```
 
 Fixture JSON 结构：
