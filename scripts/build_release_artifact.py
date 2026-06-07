@@ -97,6 +97,22 @@ def git_commit() -> str:
     return run_version(["git", "rev-parse", "HEAD"])
 
 
+def git_tags() -> list[str]:
+    if not (ROOT / ".git").exists():
+        return []
+    result = subprocess.run(
+        ["git", "tag", "--list"],
+        cwd=ROOT,
+        check=False,
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    if result.returncode != 0:
+        return []
+    return [line.strip() for line in result.stdout.splitlines() if line.strip()]
+
+
 def sha256_file(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as handle:
@@ -158,6 +174,7 @@ def tool_versions() -> dict[str, str | None]:
         "git_commit": git_commit(),
         "rustc": run_version(["rustc", "--version"]),
         "cargo": run_version(["cargo", "--version"]),
+        "git_tags": git_tags(),
         "python": run_version(["python", "--version"]),
         "uv": run_version(["uv", "--version"]),
         "docker": run_version(["docker", "--version"]),

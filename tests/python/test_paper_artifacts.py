@@ -276,6 +276,8 @@ class PaperArtifactTest(unittest.TestCase):
         self.assertIn(str((output / "build" / "paper").as_posix()), copied_paths)
         self.assertIn(str((output / "build" / "benchmarks").as_posix()), copied_paths)
         self.assertIn("git_commit", manifest["tool_versions"])
+        self.assertIn("git_tags", manifest["tool_versions"])
+        self.assertIsInstance(manifest["tool_versions"]["git_tags"], list)
         self.assertIn("docker_base_image", manifest["tool_versions"])
         self.assertEqual(manifest["tool_versions"]["docker_base_image"], "ubuntu:24.04")
         self.assertRegex(

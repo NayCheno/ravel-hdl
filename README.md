@@ -115,8 +115,8 @@ lint evidence, simulation smoke, and release consistency tests.
 `make docker-artifact` reruns the release profile and then writes
 `build/release_artifacts/MANIFEST.json`. The manifest records copied source
 truth files, docs, prompts, golden artifacts, evidence summaries, paper outputs,
-benchmark registry-smoke JSONL, tool versions, the current git commit, and the
-pinned Docker base digest.
+benchmark registry-smoke JSONL, tool versions, the current git commit, available
+git tags, and the pinned Docker base digest.
 Public artifact schema versions are tracked in `SCHEMA_REGISTRY.json`, covering
 example status, grammar, diagnostics, and benchmark registry/result schemas.
 

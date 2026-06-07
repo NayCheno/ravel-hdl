@@ -527,7 +527,7 @@ make paper-figures      # 生成 build/paper/figures/
 make artifact           # release-check + paper outputs + build/release_artifacts/MANIFEST.json
 ```
 
-`make artifact` 会生成 paper-facing Markdown tables、Mermaid figure source 和 release artifact manifest。`build/release_artifacts/MANIFEST.json` 使用 `ravel.release_artifact_manifest.v1` schema，记录复制的 source truth files、docs snapshot、goldens、evidence summaries、synthesis/QoR smoke summary、paper outputs、commit hash、Docker digest 和工具版本。
+`make artifact` 会生成 paper-facing Markdown tables、Mermaid figure source 和 release artifact manifest。`build/release_artifacts/MANIFEST.json` 使用 `ravel.release_artifact_manifest.v1` schema，记录复制的 source truth files、docs snapshot、goldens、evidence summaries、synthesis/QoR smoke summary、paper outputs、commit hash、git tags、Docker digest 和工具版本。
 
 ### 8.6 Docker 命令
 
