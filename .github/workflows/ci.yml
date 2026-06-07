@@ -3,7 +3,9 @@ name: ci
 on:
   push:
   pull_request:
-
+  workflow_dispatch:
+  schedule:
+    - cron: "17 3 * * *"
 jobs:
   validate:
     runs-on: ubuntu-latest
@@ -24,3 +26,21 @@ jobs:
         run: make sim-smoke
       - name: Check current-gate artifact smoke
         run: make artifact-check
+
+  release-smoke:
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run container release gate
+        run: make docker-release-check
+      - name: Upload evidence artifacts
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ravel-release-evidence
+          path: |
+            build/evidence/
+            build/benchmarks/
+            build/release_artifacts/
+            tests/golden/*.sv

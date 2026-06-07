@@ -16,6 +16,11 @@ class CiWorkflowTest(unittest.TestCase):
         self.assertIn('echo "$HOME/.local/bin" >> "$GITHUB_PATH"', workflow)
         self.assertIn("run: make validate", workflow)
 
+        self.assertIn("workflow_dispatch:", workflow)
+        self.assertIn("schedule:", workflow)
+        self.assertIn("run: make docker-release-check", workflow)
+        self.assertIn("uses: actions/upload-artifact@v4", workflow)
+        self.assertIn("build/evidence/", workflow)
     def test_phase0_ci_does_not_install_future_toolchains(self) -> None:
         workflow = CI_WORKFLOW.read_text(encoding="utf-8").lower()
 
