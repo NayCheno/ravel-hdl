@@ -117,6 +117,9 @@ lint evidence, simulation smoke, and release consistency tests.
 truth files, docs, prompts, golden artifacts, evidence summaries, paper outputs,
 benchmark registry-smoke JSONL, tool versions, the current git commit, and the
 pinned Docker base digest.
+Public artifact schema versions are tracked in `SCHEMA_REGISTRY.json`, covering
+example status, grammar, diagnostics, and benchmark registry/result schemas.
+
 
 Paper-facing derived assets are generated separately with:
 

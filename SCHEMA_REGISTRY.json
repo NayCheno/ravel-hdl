@@ -1,0 +1,62 @@
+{
+  "schema": "ravel.schema_registry.v1",
+  "description": "Versioned public schemas and compatibility contracts for artifact review.",
+  "schemas": [
+    {
+      "name": "examples/status.json",
+      "version": "ravel.examples.status.v1",
+      "owner": "examples/status.json",
+      "compatibility": "Additive fields allowed; status enum changes require release-status and validation updates.",
+      "validation": "tests.python.test_example_status"
+    },
+    {
+      "name": "grammar/ravel_core.ebnf",
+      "version": "ravel.grammar.core.v1",
+      "owner": "grammar/ravel_core.ebnf",
+      "compatibility": "Supported grammar additions require parser, formatter, checker, emitter, and current-gate goldens.",
+      "validation": "scripts/check_parser_v1_current_gates.py"
+    },
+    {
+      "name": "diagnostics JSON",
+      "version": "ravel.diagnostics.json.v1",
+      "owner": "prompts/diagnostics_json_contract.md",
+      "compatibility": "Diagnostic codes are stable repair contracts; new codes require goldens and coverage matrix updates.",
+      "validation": "tests.python.test_diagnostics_coverage_matrix"
+    },
+    {
+      "name": "benchmark result JSONL v1",
+      "version": "ravel.benchmark.result.v1",
+      "owner": "docs/benchmark_jsonl_schema.md",
+      "compatibility": "Legacy no-model/todo rows; only additive optional metadata is allowed.",
+      "validation": "tests.python.test_run_benchmarks"
+    },
+    {
+      "name": "benchmark result JSONL v2",
+      "version": "ravel.benchmark.result.v2",
+      "owner": "docs/benchmark_jsonl_schema.md",
+      "compatibility": "Stage fields and evidence booleans are stable; new stages must be nullable for old rows.",
+      "validation": "tests.python.test_run_benchmarks"
+    },
+    {
+      "name": "benchmark suites",
+      "version": "ravel.benchmark.suites.v1",
+      "owner": "benchmarks/suites.json",
+      "compatibility": "Suite entries may be added; existing suite names remain stable for scripts and paper tables.",
+      "validation": "tests.python.test_benchmark_suites"
+    },
+    {
+      "name": "benchmark ablations",
+      "version": "ravel.benchmark.ablations.v1",
+      "owner": "benchmarks/ablations.json",
+      "compatibility": "Ablation names and runner flags remain stable once published.",
+      "validation": "tests.python.test_benchmark_suites"
+    },
+    {
+      "name": "benchmark baselines",
+      "version": "ravel.benchmark.baselines.v1",
+      "owner": "benchmarks/baselines.json",
+      "compatibility": "Baseline names and shared controls remain stable once published.",
+      "validation": "tests.python.test_benchmark_suites"
+    }
+  ]
+}

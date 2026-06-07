@@ -50,6 +50,7 @@ counts must match `examples/status.json`.
     "benchmarks/trace_localization.json",
     "examples/status.json",
     "PROJECT_MANIFEST.json",
+    "SCHEMA_REGISTRY.json",
     "tests/golden/",
     "VALIDATION.md",
     "RELEASE.md",

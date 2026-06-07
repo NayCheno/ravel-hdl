@@ -1,6 +1,6 @@
 {
   "schema": "ravel.file_list.v1",
-  "count": 842,
+  "count": 844,
   "files": [
     ".codex/skills/git-commit/SKILL.md",
     ".codex/skills/git-commit/agents/openai.yaml",
@@ -28,6 +28,7 @@
     "PROJECT_MANIFEST.json",
     "README.md",
     "RELEASE.md",
+    "SCHEMA_REGISTRY.json",
     "SECURITY.md",
     "TOOLCHAIN.md",
     "VALIDATION.md",
@@ -821,6 +822,7 @@
     "tests/python/test_release_status.py",
     "tests/python/test_render_example_status_tables.py",
     "tests/python/test_run_benchmarks.py",
+    "tests/python/test_schema_registry.py",
     "tests/python/test_sim_coverage.py",
     "tests/python/test_sv_lint_jsonl.py",
     "tests/python/test_synthesis_qor_smoke.py",

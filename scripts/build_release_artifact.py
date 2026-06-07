@@ -35,6 +35,7 @@ SOURCE_FILES = [
     "CHANGELOG.md",
     "PROJECT_MANIFEST.json",
     "FILE_LIST.json",
+    "SCHEMA_REGISTRY.json",
     "examples/status.json",
     "benchmarks/seed_tasks.csv",
     "benchmarks/benchmark_v1.csv",
