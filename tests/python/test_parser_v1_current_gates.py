@@ -17,6 +17,22 @@ class ParserV1CurrentGateTest(unittest.TestCase):
         self.assertIn("examples/counter.rvl", examples)
         self.assertIn("examples/saturating_add.rvl", examples)
 
+
+    def test_summary_payload_records_gate_count_and_errors(self) -> None:
+        summary = ROOT / "build" / "test_parser_v1_current_gates" / "summary.json"
+        check_parser_v1_current_gates.write_summary(
+            summary,
+            ["examples/counter.rvl"],
+            [],
+        )
+
+        payload = json.loads(summary.read_text(encoding="utf-8"))
+        self.assertEqual(payload["schema"], "ravel.parser_v1_current_gates.v1")
+        self.assertEqual(payload["gate_count"], 1)
+        self.assertTrue(payload["all_ok"])
+        self.assertEqual(payload["checked_gates"], ["examples/counter.rvl"])
+        self.assertEqual(payload["errors"], [])
+
     def test_validate_payload_rejects_missing_module_root(self) -> None:
         errors = check_parser_v1_current_gates.validate_payload(
             "examples/bad.rvl",

@@ -47,6 +47,7 @@ REQUIRED_BUNDLE_ITEMS = {
     "CHANGELOG.md",
     "build/evidence/summary.json",
     "build/evidence/sim_summary.json",
+    "build/evidence/parser_v1_current_gates.json",
     "build/evidence/protocol_summary.json",
     "build/evidence/formal_summary.json",
     "build/evidence/synthesis_qor_summary.json",

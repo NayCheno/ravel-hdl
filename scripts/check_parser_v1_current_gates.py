@@ -16,6 +16,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 STATUS_JSON = ROOT / "examples" / "status.json"
+DEFAULT_SUMMARY = ROOT / "build" / "evidence" / "parser_v1_current_gates.json"
 
 
 def current_gate_examples() -> list[str]:
@@ -75,10 +76,22 @@ def validate_payload(path: str, payload: dict[str, Any]) -> list[str]:
             errors.append(f"{path}: root item missing source span")
     return errors
 
+def write_summary(path: Path, examples: list[str], errors: list[str]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "schema": "ravel.parser_v1_current_gates.v1",
+        "gate_count": len(examples),
+        "all_ok": not errors,
+        "checked_gates": examples,
+        "errors": errors,
+    }
+    path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Check parser-v1 block trees for current gates")
     parser.add_argument("--limit", type=int, default=None, help="debug limit for local development")
+    parser.add_argument("--summary", type=Path, default=DEFAULT_SUMMARY)
     return parser.parse_args()
 
 
@@ -96,13 +109,18 @@ def main() -> int:
         except Exception as exc:  # noqa: BLE001 - report all gate failures together.
             errors.append(f"{path}: {exc}")
 
+    write_summary(args.summary, examples, errors)
+
     if errors:
         print("parser-v1 current-gate check failed:")
         for error in errors:
             print(f"- {error}")
         return 1
 
-    print(f"parser-v1 current-gate check ok: {len(examples)} gates")
+    print(
+        f"parser-v1 current-gate check ok: {len(examples)} gates, "
+        f"summary {args.summary.relative_to(ROOT).as_posix()}"
+    )
     return 0
 
 

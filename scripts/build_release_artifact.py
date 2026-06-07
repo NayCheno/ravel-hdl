@@ -54,6 +54,7 @@ SOURCE_DIRS = [
 EVIDENCE_FILES = [
     "summary.json",
     "sim_summary.json",
+    "parser_v1_current_gates.json",
     "protocol_summary.json",
     "fifo_depth_summary.json",
     "fifo_bounded_formal.json",
