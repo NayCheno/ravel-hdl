@@ -129,6 +129,22 @@
       "lhs_type": "u8",
       "rhs": "rdata + delta_reg",
       "rhs_expr": {
+        "children": [
+          {
+            "constant": null,
+            "kind": "Ident",
+            "signedness": "unsigned",
+            "type": "u8",
+            "width": 8
+          },
+          {
+            "constant": null,
+            "kind": "Ident",
+            "signedness": "unsigned",
+            "type": "u8",
+            "width": 8
+          }
+        ],
         "constant": null,
         "kind": "Binary",
         "signedness": "unsigned",

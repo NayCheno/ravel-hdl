@@ -9,6 +9,45 @@
       "lhs_type": "State",
       "rhs": "pulse == 1 ? Busy : Idle",
       "rhs_expr": {
+        "children": [
+          {
+            "children": [
+              {
+                "constant": null,
+                "kind": "Ident",
+                "signedness": "unsigned",
+                "type": "bit",
+                "width": 1
+              },
+              {
+                "constant": "1",
+                "kind": "IntLiteral",
+                "signedness": "unsigned",
+                "type": "u1",
+                "width": 1
+              }
+            ],
+            "constant": null,
+            "kind": "Binary",
+            "signedness": "unsigned",
+            "type": "bit",
+            "width": 1
+          },
+          {
+            "constant": "Busy",
+            "kind": "Ident",
+            "signedness": "unknown",
+            "type": "State",
+            "width": null
+          },
+          {
+            "constant": "Idle",
+            "kind": "Ident",
+            "signedness": "unknown",
+            "type": "State",
+            "width": null
+          }
+        ],
         "constant": null,
         "kind": "Ternary",
         "signedness": "unknown",

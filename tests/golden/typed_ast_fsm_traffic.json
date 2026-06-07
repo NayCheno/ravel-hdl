@@ -9,6 +9,61 @@
       "lhs_type": "u4",
       "rhs": "cnt == 5 ? 0 : cnt + 1",
       "rhs_expr": {
+        "children": [
+          {
+            "children": [
+              {
+                "constant": null,
+                "kind": "Ident",
+                "signedness": "unsigned",
+                "type": "u4",
+                "width": 4
+              },
+              {
+                "constant": "5",
+                "kind": "IntLiteral",
+                "signedness": "unsigned",
+                "type": "u3",
+                "width": 3
+              }
+            ],
+            "constant": null,
+            "kind": "Binary",
+            "signedness": "unsigned",
+            "type": "bit",
+            "width": 1
+          },
+          {
+            "constant": "0",
+            "kind": "IntLiteral",
+            "signedness": "unsigned",
+            "type": "u1",
+            "width": 1
+          },
+          {
+            "children": [
+              {
+                "constant": null,
+                "kind": "Ident",
+                "signedness": "unsigned",
+                "type": "u4",
+                "width": 4
+              },
+              {
+                "constant": "1",
+                "kind": "IntLiteral",
+                "signedness": "unsigned",
+                "type": "u1",
+                "width": 1
+              }
+            ],
+            "constant": null,
+            "kind": "Binary",
+            "signedness": "unsigned",
+            "type": "u4",
+            "width": 4
+          }
+        ],
         "constant": null,
         "kind": "Ternary",
         "signedness": "unsigned",
@@ -36,6 +91,45 @@
       "lhs_type": "bit",
       "rhs": "cnt < 3 ? 1 : 0",
       "rhs_expr": {
+        "children": [
+          {
+            "children": [
+              {
+                "constant": null,
+                "kind": "Ident",
+                "signedness": "unsigned",
+                "type": "u4",
+                "width": 4
+              },
+              {
+                "constant": "3",
+                "kind": "IntLiteral",
+                "signedness": "unsigned",
+                "type": "u2",
+                "width": 2
+              }
+            ],
+            "constant": null,
+            "kind": "Binary",
+            "signedness": "unsigned",
+            "type": "bit",
+            "width": 1
+          },
+          {
+            "constant": "1",
+            "kind": "IntLiteral",
+            "signedness": "unsigned",
+            "type": "u1",
+            "width": 1
+          },
+          {
+            "constant": "0",
+            "kind": "IntLiteral",
+            "signedness": "unsigned",
+            "type": "u1",
+            "width": 1
+          }
+        ],
         "constant": null,
         "kind": "Ternary",
         "signedness": "unsigned",
@@ -60,6 +154,45 @@
       "lhs_type": "bit",
       "rhs": "cnt < 3 ? 0 : 1",
       "rhs_expr": {
+        "children": [
+          {
+            "children": [
+              {
+                "constant": null,
+                "kind": "Ident",
+                "signedness": "unsigned",
+                "type": "u4",
+                "width": 4
+              },
+              {
+                "constant": "3",
+                "kind": "IntLiteral",
+                "signedness": "unsigned",
+                "type": "u2",
+                "width": 2
+              }
+            ],
+            "constant": null,
+            "kind": "Binary",
+            "signedness": "unsigned",
+            "type": "bit",
+            "width": 1
+          },
+          {
+            "constant": "0",
+            "kind": "IntLiteral",
+            "signedness": "unsigned",
+            "type": "u1",
+            "width": 1
+          },
+          {
+            "constant": "1",
+            "kind": "IntLiteral",
+            "signedness": "unsigned",
+            "type": "u1",
+            "width": 1
+          }
+        ],
         "constant": null,
         "kind": "Ternary",
         "signedness": "unsigned",

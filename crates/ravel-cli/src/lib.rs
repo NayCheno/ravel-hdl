@@ -585,14 +585,64 @@ fn typed_expr_json(
             "constant": null,
         });
     };
+    typed_expr_node_json(expr, symbols)
+}
+
+fn typed_expr_node_json(
+    expr: &ravel_ast::Expr,
+    symbols: &ravel_ir::TypedScope,
+) -> serde_json::Value {
     let ty = symbols.infer_expr_type(expr);
-    serde_json::json!({
+    let mut payload = serde_json::json!({
         "kind": ravel_ir::expr_kind(expr),
         "type": type_label_opt(ty.as_ref()),
         "width": ty.as_ref().and_then(ravel_ir::type_width),
         "signedness": ty.as_ref().map(ravel_ir::type_signedness).unwrap_or("unknown"),
         "constant": symbols.infer_expr_constant(expr),
-    })
+    });
+    let children = typed_expr_children_json(expr, symbols);
+    if !children.is_empty() {
+        payload["children"] = serde_json::Value::Array(children);
+    }
+    payload
+}
+
+fn typed_expr_children_json(
+    expr: &ravel_ast::Expr,
+    symbols: &ravel_ir::TypedScope,
+) -> Vec<serde_json::Value> {
+    match expr {
+        ravel_ast::Expr::Ident(_)
+        | ravel_ast::Expr::IntLiteral(_)
+        | ravel_ast::Expr::BoolLiteral(_) => Vec::new(),
+        ravel_ast::Expr::Unary { expr, .. } => {
+            vec![typed_expr_node_json(expr, symbols)]
+        }
+        ravel_ast::Expr::Binary { lhs, rhs, .. } => vec![
+            typed_expr_node_json(lhs, symbols),
+            typed_expr_node_json(rhs, symbols),
+        ],
+        ravel_ast::Expr::Ternary {
+            cond,
+            when_true,
+            when_false,
+        } => vec![
+            typed_expr_node_json(cond, symbols),
+            typed_expr_node_json(when_true, symbols),
+            typed_expr_node_json(when_false, symbols),
+        ],
+        ravel_ast::Expr::FieldAccess { base, .. } => vec![typed_expr_node_json(base, symbols)],
+        ravel_ast::Expr::MethodCall { receiver, args, .. } => {
+            let mut children = Vec::with_capacity(args.len() + 1);
+            children.push(typed_expr_node_json(receiver, symbols));
+            children.extend(args.iter().map(|arg| typed_expr_node_json(arg, symbols)));
+            children
+        }
+        ravel_ast::Expr::Call { args, .. } => args
+            .iter()
+            .map(|arg| typed_expr_node_json(arg, symbols))
+            .collect(),
+    }
 }
 
 fn type_label_opt(ty: Option<&ravel_ast::Type>) -> serde_json::Value {

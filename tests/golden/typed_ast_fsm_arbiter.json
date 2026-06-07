@@ -3,6 +3,63 @@
     {
       "property": "never g0 == 1 && g1 == 1",
       "property_expr": {
+        "children": [
+          {
+            "children": [
+              {
+                "children": [
+                  {
+                    "constant": null,
+                    "kind": "Ident",
+                    "signedness": "unsigned",
+                    "type": "bit",
+                    "width": 1
+                  },
+                  {
+                    "constant": "1",
+                    "kind": "IntLiteral",
+                    "signedness": "unsigned",
+                    "type": "u1",
+                    "width": 1
+                  }
+                ],
+                "constant": null,
+                "kind": "Binary",
+                "signedness": "unsigned",
+                "type": "bit",
+                "width": 1
+              },
+              {
+                "children": [
+                  {
+                    "constant": null,
+                    "kind": "Ident",
+                    "signedness": "unsigned",
+                    "type": "bit",
+                    "width": 1
+                  },
+                  {
+                    "constant": "1",
+                    "kind": "IntLiteral",
+                    "signedness": "unsigned",
+                    "type": "u1",
+                    "width": 1
+                  }
+                ],
+                "constant": null,
+                "kind": "Binary",
+                "signedness": "unsigned",
+                "type": "bit",
+                "width": 1
+              }
+            ],
+            "constant": null,
+            "kind": "Binary",
+            "signedness": "none",
+            "type": "bool",
+            "width": 1
+          }
+        ],
         "constant": null,
         "kind": "Unary",
         "signedness": "none",
@@ -28,6 +85,45 @@
       "lhs_type": "bit",
       "rhs": "req0 == 1 ? 1 : 0",
       "rhs_expr": {
+        "children": [
+          {
+            "children": [
+              {
+                "constant": null,
+                "kind": "Ident",
+                "signedness": "unsigned",
+                "type": "bit",
+                "width": 1
+              },
+              {
+                "constant": "1",
+                "kind": "IntLiteral",
+                "signedness": "unsigned",
+                "type": "u1",
+                "width": 1
+              }
+            ],
+            "constant": null,
+            "kind": "Binary",
+            "signedness": "unsigned",
+            "type": "bit",
+            "width": 1
+          },
+          {
+            "constant": "1",
+            "kind": "IntLiteral",
+            "signedness": "unsigned",
+            "type": "u1",
+            "width": 1
+          },
+          {
+            "constant": "0",
+            "kind": "IntLiteral",
+            "signedness": "unsigned",
+            "type": "u1",
+            "width": 1
+          }
+        ],
         "constant": null,
         "kind": "Ternary",
         "signedness": "unsigned",
@@ -52,6 +148,77 @@
       "lhs_type": "bit",
       "rhs": "req0 == 0 && req1 == 1 ? 1 : 0",
       "rhs_expr": {
+        "children": [
+          {
+            "children": [
+              {
+                "children": [
+                  {
+                    "constant": null,
+                    "kind": "Ident",
+                    "signedness": "unsigned",
+                    "type": "bit",
+                    "width": 1
+                  },
+                  {
+                    "constant": "0",
+                    "kind": "IntLiteral",
+                    "signedness": "unsigned",
+                    "type": "u1",
+                    "width": 1
+                  }
+                ],
+                "constant": null,
+                "kind": "Binary",
+                "signedness": "unsigned",
+                "type": "bit",
+                "width": 1
+              },
+              {
+                "children": [
+                  {
+                    "constant": null,
+                    "kind": "Ident",
+                    "signedness": "unsigned",
+                    "type": "bit",
+                    "width": 1
+                  },
+                  {
+                    "constant": "1",
+                    "kind": "IntLiteral",
+                    "signedness": "unsigned",
+                    "type": "u1",
+                    "width": 1
+                  }
+                ],
+                "constant": null,
+                "kind": "Binary",
+                "signedness": "unsigned",
+                "type": "bit",
+                "width": 1
+              }
+            ],
+            "constant": null,
+            "kind": "Binary",
+            "signedness": "none",
+            "type": "bool",
+            "width": 1
+          },
+          {
+            "constant": "1",
+            "kind": "IntLiteral",
+            "signedness": "unsigned",
+            "type": "u1",
+            "width": 1
+          },
+          {
+            "constant": "0",
+            "kind": "IntLiteral",
+            "signedness": "unsigned",
+            "type": "u1",
+            "width": 1
+          }
+        ],
         "constant": null,
         "kind": "Ternary",
         "signedness": "unsigned",
@@ -337,6 +504,22 @@
     {
       "condition": "req0 == 1",
       "condition_expr": {
+        "children": [
+          {
+            "constant": null,
+            "kind": "Ident",
+            "signedness": "unsigned",
+            "type": "bit",
+            "width": 1
+          },
+          {
+            "constant": "1",
+            "kind": "IntLiteral",
+            "signedness": "unsigned",
+            "type": "u1",
+            "width": 1
+          }
+        ],
         "constant": null,
         "kind": "Binary",
         "signedness": "unsigned",
@@ -355,6 +538,22 @@
     {
       "condition": "req1 == 1",
       "condition_expr": {
+        "children": [
+          {
+            "constant": null,
+            "kind": "Ident",
+            "signedness": "unsigned",
+            "type": "bit",
+            "width": 1
+          },
+          {
+            "constant": "1",
+            "kind": "IntLiteral",
+            "signedness": "unsigned",
+            "type": "u1",
+            "width": 1
+          }
+        ],
         "constant": null,
         "kind": "Binary",
         "signedness": "unsigned",
@@ -373,6 +572,22 @@
     {
       "condition": "req0 == 0",
       "condition_expr": {
+        "children": [
+          {
+            "constant": null,
+            "kind": "Ident",
+            "signedness": "unsigned",
+            "type": "bit",
+            "width": 1
+          },
+          {
+            "constant": "0",
+            "kind": "IntLiteral",
+            "signedness": "unsigned",
+            "type": "u1",
+            "width": 1
+          }
+        ],
         "constant": null,
         "kind": "Binary",
         "signedness": "unsigned",
@@ -391,6 +606,22 @@
     {
       "condition": "req1 == 0",
       "condition_expr": {
+        "children": [
+          {
+            "constant": null,
+            "kind": "Ident",
+            "signedness": "unsigned",
+            "type": "bit",
+            "width": 1
+          },
+          {
+            "constant": "0",
+            "kind": "IntLiteral",
+            "signedness": "unsigned",
+            "type": "u1",
+            "width": 1
+          }
+        ],
         "constant": null,
         "kind": "Binary",
         "signedness": "unsigned",

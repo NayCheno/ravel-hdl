@@ -13,6 +13,22 @@
           "lhs_type": "bit",
           "rhs": "value > LIMIT",
           "rhs_expr": {
+            "children": [
+              {
+                "constant": null,
+                "kind": "Ident",
+                "signedness": "unsigned",
+                "type": "u8",
+                "width": 8
+              },
+              {
+                "constant": "8",
+                "kind": "Ident",
+                "signedness": "unsigned",
+                "type": "u8",
+                "width": 8
+              }
+            ],
             "constant": null,
             "kind": "Binary",
             "signedness": "unsigned",

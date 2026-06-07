@@ -11,6 +11,102 @@
           "lhs_type": "u3",
           "rhs": "count + (in.fire ? 1 : 0) - (out.fire ? 1 : 0)",
           "rhs_expr": {
+            "children": [
+              {
+                "children": [
+                  {
+                    "constant": null,
+                    "kind": "Ident",
+                    "signedness": "unsigned",
+                    "type": "u3",
+                    "width": 3
+                  },
+                  {
+                    "children": [
+                      {
+                        "children": [
+                          {
+                            "constant": null,
+                            "kind": "Ident",
+                            "signedness": "unknown",
+                            "type": null,
+                            "width": null
+                          }
+                        ],
+                        "constant": null,
+                        "kind": "FieldAccess",
+                        "signedness": "unsigned",
+                        "type": "bit",
+                        "width": 1
+                      },
+                      {
+                        "constant": "1",
+                        "kind": "IntLiteral",
+                        "signedness": "unsigned",
+                        "type": "u1",
+                        "width": 1
+                      },
+                      {
+                        "constant": "0",
+                        "kind": "IntLiteral",
+                        "signedness": "unsigned",
+                        "type": "u1",
+                        "width": 1
+                      }
+                    ],
+                    "constant": null,
+                    "kind": "Ternary",
+                    "signedness": "unsigned",
+                    "type": "u1",
+                    "width": 1
+                  }
+                ],
+                "constant": null,
+                "kind": "Binary",
+                "signedness": "unsigned",
+                "type": "u3",
+                "width": 3
+              },
+              {
+                "children": [
+                  {
+                    "children": [
+                      {
+                        "constant": null,
+                        "kind": "Ident",
+                        "signedness": "unknown",
+                        "type": null,
+                        "width": null
+                      }
+                    ],
+                    "constant": null,
+                    "kind": "FieldAccess",
+                    "signedness": "unsigned",
+                    "type": "bit",
+                    "width": 1
+                  },
+                  {
+                    "constant": "1",
+                    "kind": "IntLiteral",
+                    "signedness": "unsigned",
+                    "type": "u1",
+                    "width": 1
+                  },
+                  {
+                    "constant": "0",
+                    "kind": "IntLiteral",
+                    "signedness": "unsigned",
+                    "type": "u1",
+                    "width": 1
+                  }
+                ],
+                "constant": null,
+                "kind": "Ternary",
+                "signedness": "unsigned",
+                "type": "u1",
+                "width": 1
+              }
+            ],
             "constant": null,
             "kind": "Binary",
             "signedness": "unsigned",
@@ -35,6 +131,22 @@
           "lhs_type": "u2",
           "rhs": "wptr + 1",
           "rhs_expr": {
+            "children": [
+              {
+                "constant": null,
+                "kind": "Ident",
+                "signedness": "unsigned",
+                "type": "u2",
+                "width": 2
+              },
+              {
+                "constant": "1",
+                "kind": "IntLiteral",
+                "signedness": "unsigned",
+                "type": "u1",
+                "width": 1
+              }
+            ],
             "constant": null,
             "kind": "Binary",
             "signedness": "unsigned",
@@ -59,6 +171,22 @@
           "lhs_type": "u2",
           "rhs": "rptr + 1",
           "rhs_expr": {
+            "children": [
+              {
+                "constant": null,
+                "kind": "Ident",
+                "signedness": "unsigned",
+                "type": "u2",
+                "width": 2
+              },
+              {
+                "constant": "1",
+                "kind": "IntLiteral",
+                "signedness": "unsigned",
+                "type": "u1",
+                "width": 1
+              }
+            ],
             "constant": null,
             "kind": "Binary",
             "signedness": "unsigned",
@@ -80,6 +208,15 @@
         {
           "condition": "in.fire",
           "condition_expr": {
+            "children": [
+              {
+                "constant": null,
+                "kind": "Ident",
+                "signedness": "unknown",
+                "type": null,
+                "width": null
+              }
+            ],
             "constant": null,
             "kind": "FieldAccess",
             "signedness": "unsigned",
@@ -98,6 +235,15 @@
         {
           "condition": "out.fire",
           "condition_expr": {
+            "children": [
+              {
+                "constant": null,
+                "kind": "Ident",
+                "signedness": "unknown",
+                "type": null,
+                "width": null
+              }
+            ],
             "constant": null,
             "kind": "FieldAccess",
             "signedness": "unsigned",
@@ -123,6 +269,45 @@
           "lhs_type": "bit",
           "rhs": "count < DEPTH ? 1 : 0",
           "rhs_expr": {
+            "children": [
+              {
+                "children": [
+                  {
+                    "constant": null,
+                    "kind": "Ident",
+                    "signedness": "unsigned",
+                    "type": "u3",
+                    "width": 3
+                  },
+                  {
+                    "constant": "4",
+                    "kind": "Ident",
+                    "signedness": "unsigned",
+                    "type": "u32",
+                    "width": 32
+                  }
+                ],
+                "constant": null,
+                "kind": "Binary",
+                "signedness": "unsigned",
+                "type": "bit",
+                "width": 1
+              },
+              {
+                "constant": "1",
+                "kind": "IntLiteral",
+                "signedness": "unsigned",
+                "type": "u1",
+                "width": 1
+              },
+              {
+                "constant": "0",
+                "kind": "IntLiteral",
+                "signedness": "unsigned",
+                "type": "u1",
+                "width": 1
+              }
+            ],
             "constant": null,
             "kind": "Ternary",
             "signedness": "unsigned",
@@ -147,6 +332,45 @@
           "lhs_type": "bit",
           "rhs": "count != 0 ? 1 : 0",
           "rhs_expr": {
+            "children": [
+              {
+                "children": [
+                  {
+                    "constant": null,
+                    "kind": "Ident",
+                    "signedness": "unsigned",
+                    "type": "u3",
+                    "width": 3
+                  },
+                  {
+                    "constant": "0",
+                    "kind": "IntLiteral",
+                    "signedness": "unsigned",
+                    "type": "u1",
+                    "width": 1
+                  }
+                ],
+                "constant": null,
+                "kind": "Binary",
+                "signedness": "unsigned",
+                "type": "bit",
+                "width": 1
+              },
+              {
+                "constant": "1",
+                "kind": "IntLiteral",
+                "signedness": "unsigned",
+                "type": "u1",
+                "width": 1
+              },
+              {
+                "constant": "0",
+                "kind": "IntLiteral",
+                "signedness": "unsigned",
+                "type": "u1",
+                "width": 1
+              }
+            ],
             "constant": null,
             "kind": "Ternary",
             "signedness": "unsigned",
@@ -203,6 +427,15 @@
           "addr_expr_kind": "Ident",
           "data": "in.data",
           "data_expr": {
+            "children": [
+              {
+                "constant": null,
+                "kind": "Ident",
+                "signedness": "unknown",
+                "type": null,
+                "width": null
+              }
+            ],
             "constant": null,
             "kind": "FieldAccess",
             "signedness": "unsigned",

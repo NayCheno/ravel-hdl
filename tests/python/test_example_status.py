@@ -192,6 +192,22 @@ def typed_ast_module_summaries(payload: dict[str, object]) -> list[dict[str, obj
     raise AssertionError(f"unexpected typed AST schema: {schema!r}")
 
 
+def assert_typed_expr_tree_has_metadata(
+    test: unittest.TestCase,
+    expr: object,
+    context: tuple[object, ...],
+) -> None:
+    typed_expr_fields = {"kind", "type", "width", "signedness", "constant"}
+    test.assertIsInstance(expr, dict, context)
+    assert isinstance(expr, dict)
+    test.assertTrue(typed_expr_fields.issubset(expr), context)
+    children = expr.get("children", [])
+    test.assertIsInstance(children, list, context)
+    assert isinstance(children, list)
+    for child_index, child in enumerate(children):
+        assert_typed_expr_tree_has_metadata(test, child, (*context, "children", child_index))
+
+
 class ExampleStatusTest(unittest.TestCase):
     def test_schema_and_status_vocabulary_are_stable(self) -> None:
         payload = status_payload()
@@ -454,8 +470,6 @@ class ExampleStatusTest(unittest.TestCase):
                             self.assertNotEqual(value, "Raw", (path, section, index, field))
 
     def test_current_gate_typed_ast_nodes_include_type_metadata(self) -> None:
-        typed_expr_fields = {"kind", "type", "width", "signedness", "constant"}
-
         for entry in current_gate_entries():
             path = entry["path"]
             assert isinstance(path, str)
@@ -476,9 +490,10 @@ class ExampleStatusTest(unittest.TestCase):
                             {"compatible", "incompatible", "unknown"},
                             (path, section, index),
                         )
-                        self.assertTrue(
-                            typed_expr_fields.issubset(item["rhs_expr"]),
-                            (path, section, index),
+                        assert_typed_expr_tree_has_metadata(
+                            self,
+                            item["rhs_expr"],
+                            (path, section, index, "rhs_expr"),
                         )
                         self.assertIn("span", item, (path, section, index))
                         self.assertIsInstance(item["span"], dict, (path, section, index))
@@ -496,11 +511,14 @@ class ExampleStatusTest(unittest.TestCase):
                         self.assertIn("span", item, (path, section, index))
                         self.assertIsInstance(item["span"], dict, (path, section, index))
                         for span_field in ("file", "start", "end", "line", "column"):
-                            self.assertIn(span_field, item["span"], (path, section, index, span_field))
+                            self.assertIn(
+                                span_field, item["span"], (path, section, index, span_field)
+                            )
                         for field in expr_fields:
                             if field in item:
-                                self.assertTrue(
-                                    typed_expr_fields.issubset(item[field]),
+                                assert_typed_expr_tree_has_metadata(
+                                    self,
+                                    item[field],
                                     (path, section, index, field),
                                 )
 

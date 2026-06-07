@@ -30,6 +30,15 @@
     {
       "condition": "in.fire",
       "condition_expr": {
+        "children": [
+          {
+            "constant": null,
+            "kind": "Ident",
+            "signedness": "unknown",
+            "type": null,
+            "width": null
+          }
+        ],
         "constant": null,
         "kind": "FieldAccess",
         "signedness": "unsigned",
@@ -55,6 +64,15 @@
       "lhs_type": "bit",
       "rhs": "out.ready",
       "rhs_expr": {
+        "children": [
+          {
+            "constant": null,
+            "kind": "Ident",
+            "signedness": "unknown",
+            "type": null,
+            "width": null
+          }
+        ],
         "constant": null,
         "kind": "FieldAccess",
         "signedness": "unsigned",
@@ -79,6 +97,15 @@
       "lhs_type": "bit",
       "rhs": "in.valid",
       "rhs_expr": {
+        "children": [
+          {
+            "constant": null,
+            "kind": "Ident",
+            "signedness": "unknown",
+            "type": null,
+            "width": null
+          }
+        ],
         "constant": null,
         "kind": "FieldAccess",
         "signedness": "unsigned",
@@ -103,6 +130,15 @@
       "lhs_type": "u32",
       "rhs": "in.data",
       "rhs_expr": {
+        "children": [
+          {
+            "constant": null,
+            "kind": "Ident",
+            "signedness": "unknown",
+            "type": null,
+            "width": null
+          }
+        ],
         "constant": null,
         "kind": "FieldAccess",
         "signedness": "unsigned",

@@ -70,11 +70,13 @@ record raw `lhs` / `rhs`, statement `span`, parsed RHS kind and type metadata,
 by review tools. Condition, match-subject, memory operation, and assertion
 entries also include their source statement `span` so typed summaries can be
 joined back to diagnostics and trace artifacts.
-The nested `rhs_expr.constant` field reports direct literals/bools/params and
-the supported simple folded constants (`+`, `-`, `*`, `/`, `%`, non-negative
+The nested typed expression payloads report direct literals/bools/params and the
+supported simple folded constants (`+`, `-`, `*`, `/`, `%`, non-negative
 integer shift/bitwise operators, integer comparisons, boolean operators,
 ternary, `log2ceil`, `clog2`) as strings; unsafe or unsupported folds remain
-`null`.
+`null`. Compound expressions include recursive `children`, and each child
+records the same `kind`, `type`, `width`, `signedness`, and `constant` metadata
+as the parent node.
 Modules with `param` declarations
 include `param_dependencies`, where each entry records `name`, `type`, raw
 `value`, evaluated `const_value`, and sorted prior-parameter `depends_on`

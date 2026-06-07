@@ -105,6 +105,45 @@
       "lhs_type": "AccState",
       "rhs": "length == 0 ? Done : Read",
       "rhs_expr": {
+        "children": [
+          {
+            "children": [
+              {
+                "constant": null,
+                "kind": "Ident",
+                "signedness": "unsigned",
+                "type": "u16",
+                "width": 16
+              },
+              {
+                "constant": "0",
+                "kind": "IntLiteral",
+                "signedness": "unsigned",
+                "type": "u1",
+                "width": 1
+              }
+            ],
+            "constant": null,
+            "kind": "Binary",
+            "signedness": "unsigned",
+            "type": "bit",
+            "width": 1
+          },
+          {
+            "constant": "Done",
+            "kind": "Ident",
+            "signedness": "unknown",
+            "type": "AccState",
+            "width": null
+          },
+          {
+            "constant": "Read",
+            "kind": "Ident",
+            "signedness": "unknown",
+            "type": "AccState",
+            "width": null
+          }
+        ],
         "constant": null,
         "kind": "Ternary",
         "signedness": "unknown",
@@ -153,6 +192,22 @@
       "lhs_type": "u32",
       "rhs": "acc + rdata",
       "rhs_expr": {
+        "children": [
+          {
+            "constant": null,
+            "kind": "Ident",
+            "signedness": "unsigned",
+            "type": "u32",
+            "width": 32
+          },
+          {
+            "constant": null,
+            "kind": "Ident",
+            "signedness": "unsigned",
+            "type": "u32",
+            "width": 32
+          }
+        ],
         "constant": null,
         "kind": "Binary",
         "signedness": "unsigned",
@@ -177,6 +232,22 @@
       "lhs_type": "u32",
       "rhs": "acc + rdata",
       "rhs_expr": {
+        "children": [
+          {
+            "constant": null,
+            "kind": "Ident",
+            "signedness": "unsigned",
+            "type": "u32",
+            "width": 32
+          },
+          {
+            "constant": null,
+            "kind": "Ident",
+            "signedness": "unsigned",
+            "type": "u32",
+            "width": 32
+          }
+        ],
         "constant": null,
         "kind": "Binary",
         "signedness": "unsigned",
@@ -249,6 +320,22 @@
       "lhs_type": "u16",
       "rhs": "idx + 1",
       "rhs_expr": {
+        "children": [
+          {
+            "constant": null,
+            "kind": "Ident",
+            "signedness": "unsigned",
+            "type": "u16",
+            "width": 16
+          },
+          {
+            "constant": "1",
+            "kind": "IntLiteral",
+            "signedness": "unsigned",
+            "type": "u1",
+            "width": 1
+          }
+        ],
         "constant": null,
         "kind": "Binary",
         "signedness": "unsigned",
@@ -390,6 +477,22 @@
     {
       "condition": "start == 1",
       "condition_expr": {
+        "children": [
+          {
+            "constant": null,
+            "kind": "Ident",
+            "signedness": "unsigned",
+            "type": "bit",
+            "width": 1
+          },
+          {
+            "constant": "1",
+            "kind": "IntLiteral",
+            "signedness": "unsigned",
+            "type": "u1",
+            "width": 1
+          }
+        ],
         "constant": null,
         "kind": "Binary",
         "signedness": "unsigned",
@@ -408,6 +511,38 @@
     {
       "condition": "idx + 1 == length",
       "condition_expr": {
+        "children": [
+          {
+            "children": [
+              {
+                "constant": null,
+                "kind": "Ident",
+                "signedness": "unsigned",
+                "type": "u16",
+                "width": 16
+              },
+              {
+                "constant": "1",
+                "kind": "IntLiteral",
+                "signedness": "unsigned",
+                "type": "u1",
+                "width": 1
+              }
+            ],
+            "constant": null,
+            "kind": "Binary",
+            "signedness": "unsigned",
+            "type": "u16",
+            "width": 16
+          },
+          {
+            "constant": null,
+            "kind": "Ident",
+            "signedness": "unsigned",
+            "type": "u16",
+            "width": 16
+          }
+        ],
         "constant": null,
         "kind": "Binary",
         "signedness": "unsigned",
@@ -426,6 +561,22 @@
     {
       "condition": "start == 0",
       "condition_expr": {
+        "children": [
+          {
+            "constant": null,
+            "kind": "Ident",
+            "signedness": "unsigned",
+            "type": "bit",
+            "width": 1
+          },
+          {
+            "constant": "0",
+            "kind": "IntLiteral",
+            "signedness": "unsigned",
+            "type": "u1",
+            "width": 1
+          }
+        ],
         "constant": null,
         "kind": "Binary",
         "signedness": "unsigned",
@@ -516,6 +667,22 @@
     {
       "addr": "base_addr + idx",
       "addr_expr": {
+        "children": [
+          {
+            "constant": null,
+            "kind": "Ident",
+            "signedness": "unsigned",
+            "type": "u16",
+            "width": 16
+          },
+          {
+            "constant": null,
+            "kind": "Ident",
+            "signedness": "unsigned",
+            "type": "u16",
+            "width": 16
+          }
+        ],
         "constant": null,
         "kind": "Binary",
         "signedness": "unsigned",

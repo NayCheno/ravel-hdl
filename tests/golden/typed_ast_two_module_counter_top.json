@@ -11,6 +11,45 @@
           "lhs_type": "u8",
           "rhs": "en ? count + 1 : count",
           "rhs_expr": {
+            "children": [
+              {
+                "constant": null,
+                "kind": "Ident",
+                "signedness": "unsigned",
+                "type": "bit",
+                "width": 1
+              },
+              {
+                "children": [
+                  {
+                    "constant": null,
+                    "kind": "Ident",
+                    "signedness": "unsigned",
+                    "type": "u8",
+                    "width": 8
+                  },
+                  {
+                    "constant": "1",
+                    "kind": "IntLiteral",
+                    "signedness": "unsigned",
+                    "type": "u1",
+                    "width": 1
+                  }
+                ],
+                "constant": null,
+                "kind": "Binary",
+                "signedness": "unsigned",
+                "type": "u8",
+                "width": 8
+              },
+              {
+                "constant": null,
+                "kind": "Ident",
+                "signedness": "unsigned",
+                "type": "u8",
+                "width": 8
+              }
+            ],
             "constant": null,
             "kind": "Ternary",
             "signedness": "unsigned",

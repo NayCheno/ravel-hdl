@@ -9,6 +9,54 @@
       "lhs_type": "u9",
       "rhs": "zext(a, 9) + zext(b, 9)",
       "rhs_expr": {
+        "children": [
+          {
+            "children": [
+              {
+                "constant": null,
+                "kind": "Ident",
+                "signedness": "unsigned",
+                "type": "u8",
+                "width": 8
+              },
+              {
+                "constant": "9",
+                "kind": "IntLiteral",
+                "signedness": "unsigned",
+                "type": "u4",
+                "width": 4
+              }
+            ],
+            "constant": null,
+            "kind": "Call",
+            "signedness": "unsigned",
+            "type": "u9",
+            "width": 9
+          },
+          {
+            "children": [
+              {
+                "constant": null,
+                "kind": "Ident",
+                "signedness": "unsigned",
+                "type": "u8",
+                "width": 8
+              },
+              {
+                "constant": "9",
+                "kind": "IntLiteral",
+                "signedness": "unsigned",
+                "type": "u4",
+                "width": 4
+              }
+            ],
+            "constant": null,
+            "kind": "Call",
+            "signedness": "unsigned",
+            "type": "u9",
+            "width": 9
+          }
+        ],
         "constant": null,
         "kind": "Binary",
         "signedness": "unsigned",
@@ -33,6 +81,22 @@
       "lhs_type": "bit",
       "rhs": "sum > 255",
       "rhs_expr": {
+        "children": [
+          {
+            "constant": null,
+            "kind": "Ident",
+            "signedness": "unsigned",
+            "type": "u9",
+            "width": 9
+          },
+          {
+            "constant": "255",
+            "kind": "IntLiteral",
+            "signedness": "unsigned",
+            "type": "u8",
+            "width": 8
+          }
+        ],
         "constant": null,
         "kind": "Binary",
         "signedness": "unsigned",
@@ -60,6 +124,45 @@
       "lhs_type": "u8",
       "rhs": "overflow ? 255 : trunc(sum, 8)",
       "rhs_expr": {
+        "children": [
+          {
+            "constant": null,
+            "kind": "Ident",
+            "signedness": "unsigned",
+            "type": "bit",
+            "width": 1
+          },
+          {
+            "constant": "255",
+            "kind": "IntLiteral",
+            "signedness": "unsigned",
+            "type": "u8",
+            "width": 8
+          },
+          {
+            "children": [
+              {
+                "constant": null,
+                "kind": "Ident",
+                "signedness": "unsigned",
+                "type": "u9",
+                "width": 9
+              },
+              {
+                "constant": "8",
+                "kind": "IntLiteral",
+                "signedness": "unsigned",
+                "type": "u4",
+                "width": 4
+              }
+            ],
+            "constant": null,
+            "kind": "Call",
+            "signedness": "unsigned",
+            "type": "u8",
+            "width": 8
+          }
+        ],
         "constant": null,
         "kind": "Ternary",
         "signedness": "unsigned",
