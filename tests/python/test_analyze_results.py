@@ -138,6 +138,51 @@ class AnalyzeResultsTest(unittest.TestCase):
         self.assertEqual(taxonomy["diagnostic_code_counts"]["RVL0010"], 1)
         self.assertEqual(taxonomy["diagnostic_code_counts"]["RVL0201"], 1)
 
+    def test_live_model_summary_reports_mean_repair_iterations(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            results = Path(temp_dir) / "live.jsonl"
+            rows = [
+                {
+                    "schema": "ravel.benchmark.result.v2",
+                    "task_id": "a",
+                    "status": "check_pass",
+                    "model": "test-model",
+                    "model_calls": 2,
+                    "repair_iters": 1,
+                    "source_chars": 100,
+                    "lint_ok": True,
+                },
+                {
+                    "schema": "ravel.benchmark.result.v2",
+                    "task_id": "b",
+                    "status": "check_failed",
+                    "model": "test-model",
+                    "model_calls": 3,
+                    "repair_iters": 3,
+                    "source_chars": 200,
+                    "lint_ok": False,
+                },
+            ]
+            results.write_text(
+                "\n".join(json.dumps(row) for row in rows) + "\n",
+                encoding="utf-8",
+            )
+
+            proc = subprocess.run(
+                [sys.executable, str(SCRIPT), str(results)],
+                cwd=ROOT,
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=False,
+            )
+
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        live = json.loads(proc.stdout)["live_model"]
+        self.assertEqual(live["total_repair_iterations"], 4)
+        self.assertEqual(live["mean_repair_iterations"], 2.0)
+        self.assertEqual(live["total_model_calls"], 5)
+
 
     def test_replay_rows_contribute_to_pass_rate_and_taxonomy(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:

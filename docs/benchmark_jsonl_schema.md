@@ -240,9 +240,9 @@ Live rows add to the check-mode fields:
 `scripts/analyze_results.py` prints a JSON summary: status counts, target
 breakdown, `pass_at_1_pct`, `pass_at_5_pct`, failure taxonomy, v2 stage
 counts, `sim_status_counts` when v2 rows record simulation status, and (for
-live rows) model statistics. `failure_taxonomy` contains primary failure
-counts, stage failure counts, and diagnostic-code counts for paper-facing
-failure breakdowns.
+live rows) model statistics including total and mean repair iterations.
+`failure_taxonomy` contains primary failure counts, stage failure counts, and
+diagnostic-code counts for paper-facing failure breakdowns.
 
 ## Suite Entry Points
 

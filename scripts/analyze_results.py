@@ -139,6 +139,7 @@ def main(path: str | Path) -> None:
         total_repairs = sum(
             r.get("repair_iters", r.get("repair_iterations", 0)) for r in live_rows
         )
+        mean_repairs = total_repairs / len(live_rows)
         avg_chars = (
             sum(r.get("source_chars", 0) for r in live_rows) / len(live_rows)
             if live_rows else 0
@@ -151,6 +152,7 @@ def main(path: str | Path) -> None:
         total_calls = 0
         total_repairs = 0
         avg_chars = 0
+        mean_repairs = 0
         sv_lint_ok_count = 0
 
     summary: dict[str, Any] = {
@@ -170,6 +172,7 @@ def main(path: str | Path) -> None:
             "models": sorted(models),
             "total_model_calls": total_calls,
             "total_repair_iterations": total_repairs,
+            "mean_repair_iterations": round(mean_repairs, 2),
             "avg_source_chars": round(avg_chars, 0),
             "sv_lint_ok_count": sv_lint_ok_count,
             "sv_lint_ok_of": len(live_rows),
