@@ -21,10 +21,12 @@ RELEASE_MD = ROOT / "RELEASE.md"
 CHANGELOG_MD = ROOT / "CHANGELOG.md"
 MAKEFILE = ROOT / "Makefile"
 
-RELEASE_RECORD_RE = re.compile(
-    r"<!--\s*release-record:v0\.4\s*-->\s*```json\s*(\{.*?\})\s*```",
-    re.DOTALL,
-)
+def release_record_re(version: str) -> re.Pattern[str]:
+    escaped = re.escape(version)
+    return re.compile(
+        rf"<!--\s*release-record:{escaped}\s*-->\s*```json\s*(\{{.*?\}})\s*```",
+        re.DOTALL,
+    )
 COMMIT_RE = re.compile(r"^[0-9a-f]{7,40}$")
 
 REQUIRED_BUNDLE_ITEMS = {
@@ -88,25 +90,25 @@ def load_status_counts() -> Counter[str]:
     return Counter(str(entry.get("status", "")) for entry in entries)
 
 
-def load_v04_record(errors: list[str]) -> dict[str, Any]:
+def load_release_record(version: str, errors: list[str]) -> dict[str, Any]:
     if not RELEASE_MD.is_file():
         fail("missing RELEASE.md", errors)
         return {}
 
     text = RELEASE_MD.read_text(encoding="utf-8")
-    match = RELEASE_RECORD_RE.search(text)
+    match = release_record_re(version).search(text)
     if match is None:
-        fail("RELEASE.md must contain a v0.4 release-record JSON block", errors)
+        fail(f"RELEASE.md must contain a {version} release-record JSON block", errors)
         return {}
 
     try:
         record = json.loads(match.group(1))
     except json.JSONDecodeError as exc:
-        fail(f"v0.4 release record is not valid JSON: {exc}", errors)
+        fail(f"{version} release record is not valid JSON: {exc}", errors)
         return {}
 
     if not isinstance(record, dict):
-        fail("v0.4 release record must be a JSON object", errors)
+        fail(f"{version} release record must be a JSON object", errors)
         return {}
     return record
 
@@ -140,6 +142,38 @@ def check_record_counts(record: dict[str, Any], counts: Counter[str], errors: li
     actual = {key: gate_count.get(key) for key in expected}
     if actual != expected:
         fail(f"v0.4 gate_count mismatch: expected {expected}, found {actual}", errors)
+
+def check_v05_record(record: dict[str, Any], counts: Counter[str], errors: list[str]) -> None:
+    check_record_counts(record, counts, errors)
+    if record.get("version") != "v0.5":
+        fail("v0.5 release record version must be v0.5", errors)
+    if record.get("source") != "examples/status.json":
+        fail("v0.5 release record source must be examples/status.json", errors)
+
+    commit = record.get("commit_hash")
+    if not isinstance(commit, str) or not COMMIT_RE.match(commit):
+        fail("v0.5 release record must contain a concrete hex commit_hash", errors)
+    elif not git_commit_exists(commit):
+        fail(f"v0.5 release record commit_hash does not exist in git: {commit}", errors)
+
+    if not isinstance(record.get("known_exceptions"), list):
+        fail("v0.5 release record must contain known_exceptions list", errors)
+
+    evidence = record.get("evidence_summary")
+    if not isinstance(evidence, dict):
+        fail("v0.5 release record must contain evidence_summary object", errors)
+    else:
+        for key in (
+            "validate",
+            "artifact_check",
+            "parser_v1_current_gates",
+            "expression_support_matrix",
+            "release_check",
+            "typed_ast",
+            "artifact_bundle",
+        ):
+            if key not in evidence:
+                fail(f"v0.5 evidence_summary missing {key}", errors)
 
 
 def check_record_metadata(record: dict[str, Any], errors: list[str]) -> None:
@@ -265,11 +299,14 @@ def check_makefile_hook(errors: list[str]) -> None:
 def main() -> int:
     errors: list[str] = []
     counts = load_status_counts()
-    record = load_v04_record(errors)
-    if record:
-        check_record_counts(record, counts, errors)
-        check_record_metadata(record, errors)
-        check_changelog(record, errors)
+    v04_record = load_release_record("v0.4", errors)
+    if v04_record:
+        check_record_counts(v04_record, counts, errors)
+        check_record_metadata(v04_record, errors)
+        check_changelog(v04_record, errors)
+    v05_record = load_release_record("v0.5", errors)
+    if v05_record:
+        check_v05_record(v05_record, counts, errors)
     if RELEASE_MD.is_file():
         check_release_gate_sections(errors)
     check_makefile_hook(errors)

@@ -31,6 +31,13 @@ class OpenSourceMetadataTest(unittest.TestCase):
         self.assertIn("SCHEMA_REGISTRY.json", release_text)
         self.assertIn(".github/PULL_REQUEST_TEMPLATE.md", release_text)
 
+    def test_release_contains_v05_candidate_record(self) -> None:
+        release_text = (ROOT / "RELEASE.md").read_text(encoding="utf-8")
+        self.assertIn("## v0.5 Typed-Hardening Candidate Record", release_text)
+        self.assertIn("<!-- release-record:v0.5 -->", release_text)
+        self.assertIn("\"version\": \"v0.5\"", release_text)
+        self.assertIn("\"typed_ast\":", release_text)
+
     def test_citation_and_security_are_nonempty(self) -> None:
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
         security = (ROOT / "SECURITY.md").read_text(encoding="utf-8")

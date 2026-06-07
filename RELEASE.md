@@ -74,6 +74,36 @@ counts must match `examples/status.json`.
 }
 ```
 
+## v0.5 Typed-Hardening Candidate Record
+
+<!-- release-record:v0.5 -->
+```json
+{
+  "version": "v0.5",
+  "status": "typed-hardening-candidate",
+  "source": "examples/status.json",
+  "commit_hash": "deec36a",
+  "gate_count": {
+    "phase0_mvp_gate": 1,
+    "limited_current_gate": 41,
+    "advanced_design_target": 0,
+    "current_total": 42,
+    "all_examples": 42
+  },
+  "known_exceptions": [],
+  "evidence_summary": {
+    "validate": "make validate",
+    "artifact_check": "make artifact-check",
+    "parser_v1_current_gates": "make parser-v1-current-gates checks Parser v1 block-tree coverage and legacy AST module-name parity for every current gate.",
+    "expression_support_matrix": "make expression-support-matrix checks docs/expression_support_matrix_zh.md plus recursive typed expression metadata coverage for all current gates.",
+    "typed_ast": "cargo test -p ravel-cli --test cli typed_ast_json_current_seed_examples_match_goldens and tests.python.test_example_status keep typed-ast-json current-gate coverage stable.",
+    "release_check": "make release-check",
+    "artifact_bundle": "build/release_artifacts/MANIFEST.json records copied release artifact inputs, benchmark registry-smoke and no-model check artifacts, tool versions, and the pinned Docker base digest when make artifact or make docker-artifact is run."
+  }
+}
+```
+
+
 ## v0.5 Release Gate
 
 v0.5 is the parser and typed-artifact hardening release. Before a v0.5 release
