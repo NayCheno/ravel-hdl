@@ -1,0 +1,12 @@
+module UnsupportedPipelineBlock {
+  input clk: clock;
+  input rst: reset;
+  input a: u8;
+  output y: u8;
+
+  pipeline latency 2 initiation 1 {
+    stage s0 {
+      y = a;
+    }
+  }
+}
