@@ -65,6 +65,7 @@ EVIDENCE_FILES = [
     "formal_summary.json",
     "synthesis_qor_summary.json",
     "trace_localization_summary.json",
+    "human_review_summary.json",
 ]
 
 
