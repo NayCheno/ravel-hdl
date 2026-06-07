@@ -109,6 +109,46 @@ def write_benchmark_check(
         "sim_status_counts": payload.get("sim_status_counts", {}),
     }
 
+def write_benchmark_replay(
+    out_dir: Path,
+    suite: str,
+    *,
+    replay_input: Path,
+    limit: int,
+) -> dict[str, object]:
+    jsonl_path = out_dir / f"{suite}_replay_v2.jsonl"
+    summary_path = out_dir / f"{suite}_replay_v2_summary.json"
+    command = [
+        sys.executable,
+        "scripts/run_benchmarks.py",
+        "--suite",
+        suite,
+        "--mode",
+        "replay",
+        "--schema",
+        "v2",
+        "--replay-input",
+        str(replay_input),
+    ]
+    if limit > 0:
+        command.extend(["--limit", str(limit)])
+    rows = run_capture(command)
+    jsonl_path.write_text(rows, encoding="utf-8")
+    summary = run_capture([sys.executable, "scripts/analyze_results.py", str(jsonl_path)])
+    summary_path.write_text(summary, encoding="utf-8")
+    payload = json.loads(summary)
+    return {
+        "suite": suite,
+        "mode": "replay",
+        "schema": "v2",
+        "jsonl": relative(jsonl_path),
+        "summary": relative(summary_path),
+        "replay_input": relative(replay_input),
+        "rows": payload.get("total_tasks"),
+        "stage_counts": payload.get("stage_counts", {}),
+    }
+
+
 
 def generate(
     out_dir: Path,
@@ -118,15 +158,22 @@ def generate(
     check_limit: int,
 ) -> dict[str, object]:
     out_dir.mkdir(parents=True, exist_ok=True)
+    check_artifact = write_benchmark_check(out_dir, suite, sim_tool=sim_tool, limit=check_limit)
     artifacts = [
         write_benchmark_todo(out_dir, suite),
-        write_benchmark_check(out_dir, suite, sim_tool=sim_tool, limit=check_limit),
+        check_artifact,
+        write_benchmark_replay(
+            out_dir,
+            suite,
+            replay_input=Path(str(check_artifact["jsonl"])),
+            limit=check_limit,
+        ),
     ]
     manifest = {
         "schema": "ravel.benchmark_artifacts.v1",
         "artifacts": artifacts,
         "note": (
-            "Deterministic registry-smoke and no-model check artifacts; "
+            "Deterministic registry-smoke, no-model check, and JSONL replay artifacts; "
             "not completed live LLM results."
         ),
     }

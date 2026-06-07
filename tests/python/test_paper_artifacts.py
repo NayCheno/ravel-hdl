@@ -64,6 +64,20 @@ class PaperArtifactTest(unittest.TestCase):
                                 "stage_counts": {"check_ok": 42, "emit_ok": 42},
                                 "sim_status_counts": {"no_testbench": 58, "pass": 6},
                             },
+                            {
+                                "suite": "benchmark_v1",
+                                "mode": "replay",
+                                "schema": "v2",
+                                "jsonl": "build/benchmarks/benchmark_v1_replay_v2.jsonl",
+                                "summary": (
+                                    "build/benchmarks/benchmark_v1_replay_v2_summary.json"
+                                ),
+                                "replay_input": (
+                                    "build/benchmarks/benchmark_v1_check_v2.jsonl"
+                                ),
+                                "rows": 64,
+                                "stage_counts": {"check_ok": 42, "emit_ok": 42},
+                            },
                         ],
                     }
                 ),
@@ -129,10 +143,12 @@ class PaperArtifactTest(unittest.TestCase):
         )
         self.assertEqual(len(table_summary["ablations"]), 8)
         self.assertEqual(len(table_summary["baselines"]), 7)
-        self.assertEqual(len(table_summary["benchmark_artifacts"]), 2)
-        self.assertEqual(
-            table_summary["benchmark_artifacts"][1]["sim_status_counts"]["pass"], 6
-        )
+        self.assertEqual(len(table_summary["benchmark_artifacts"]), 3)
+        benchmark_artifacts = {
+            artifact["mode"]: artifact for artifact in table_summary["benchmark_artifacts"]
+        }
+        self.assertEqual(benchmark_artifacts["check"]["sim_status_counts"]["pass"], 6)
+        self.assertEqual(benchmark_artifacts["replay"]["rows"], 64)
         self.assertGreaterEqual(len(table_summary["trace_localization_cases"]), 6)
         self.assertGreaterEqual(len(table_summary["human_review_tasks"]), 5)
         self.assertEqual(table_summary["human_review_pilot_target"]["completed_participants"], 0)
@@ -311,6 +327,9 @@ class PaperArtifactTest(unittest.TestCase):
             check_summary = json.loads(
                 (output / "benchmark_v1_check_v2_summary.json").read_text()
             )
+            replay_summary = json.loads(
+                (output / "benchmark_v1_replay_v2_summary.json").read_text()
+            )
 
         self.assertEqual(manifest["schema"], "ravel.benchmark_artifacts.v1")
         artifacts = {item["mode"]: item for item in manifest["artifacts"]}
@@ -319,9 +338,18 @@ class PaperArtifactTest(unittest.TestCase):
         self.assertEqual(artifacts["check"]["suite"], "benchmark_v1")
         self.assertEqual(artifacts["check"]["schema"], "v2")
         self.assertEqual(artifacts["check"]["rows"], 1)
+        self.assertEqual(artifacts["replay"]["suite"], "benchmark_v1")
+        self.assertEqual(artifacts["replay"]["schema"], "v2")
+        self.assertEqual(artifacts["replay"]["rows"], 1)
+        self.assertEqual(
+            Path(artifacts["replay"]["replay_input"]).name,
+            "benchmark_v1_check_v2.jsonl",
+        )
         self.assertEqual(todo_summary["total_tasks"], 64)
         self.assertEqual(check_summary["total_tasks"], 1)
         self.assertIn("stage_counts", check_summary)
+        self.assertEqual(replay_summary["total_tasks"], 1)
+        self.assertIn("stage_counts", replay_summary)
         self.assertIn("failure_taxonomy", todo_summary)
 
 
