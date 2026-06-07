@@ -218,6 +218,24 @@ class PaperArtifactTest(unittest.TestCase):
                 json.dumps({"schema": "ravel.synthesis_qor_smoke.v1", "all_ok": True}),
                 encoding="utf-8",
             )
+            (evidence / "iverilog.jsonl").write_text(
+                '{"ok": true, "path": "examples/counter.rvl"}\n',
+                encoding="utf-8",
+            )
+            (evidence / "verilator.jsonl").write_text(
+                '{"ok": true, "path": "examples/counter.rvl"}\n',
+                encoding="utf-8",
+            )
+            (evidence / "sim_smoke.jsonl").write_text(
+                '{"ok": true, "path": "examples/counter.rvl"}\n',
+                encoding="utf-8",
+            )
+            protocol_dir = evidence / "protocol"
+            protocol_dir.mkdir()
+            (protocol_dir / "ready_valid_hold_monitor.sv").write_text(
+                "module hold_monitor; endmodule\n",
+                encoding="utf-8",
+            )
             (paper / "table.md").write_text("| A | B |\n", encoding="utf-8")
             (benchmarks / "benchmark_v1_todo.jsonl").write_text(
                 '{"schema":"ravel.benchmark.result.v2","task_id":"t","status":"todo"}\n',
@@ -265,6 +283,22 @@ class PaperArtifactTest(unittest.TestCase):
         self.assertIn(str((output / "CONTRIBUTING.md").as_posix()), copied_paths)
         self.assertIn(str((output / "SECURITY.md").as_posix()), copied_paths)
         self.assertIn(str((output / "CITATION.cff").as_posix()), copied_paths)
+        self.assertIn(
+            str((output / "build" / "evidence" / "iverilog.jsonl").as_posix()),
+            copied_paths,
+        )
+        self.assertIn(
+            str((output / "build" / "evidence" / "verilator.jsonl").as_posix()),
+            copied_paths,
+        )
+        self.assertIn(
+            str((output / "build" / "evidence" / "sim_smoke.jsonl").as_posix()),
+            copied_paths,
+        )
+        self.assertIn(
+            str((output / "build" / "evidence" / "protocol").as_posix()),
+            copied_paths,
+        )
         self.assertIn(
             str((output / "build" / "evidence" / "synthesis_qor_summary.json").as_posix()),
             copied_paths,

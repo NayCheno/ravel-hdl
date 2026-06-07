@@ -54,6 +54,9 @@ SOURCE_DIRS = [
     "tests/golden",
 ]
 EVIDENCE_FILES = [
+    "iverilog.jsonl",
+    "verilator.jsonl",
+    "sim_smoke.jsonl",
     "summary.json",
     "sim_summary.json",
     "parser_v1_current_gates.json",
@@ -231,6 +234,12 @@ def build_artifact(
         entries.append(copy_dir(circt_dir, output_dir / "build" / "circt_smoke"))
     else:
         missing.append(relative(circt_dir))
+
+    protocol_dir = evidence_dir / "protocol"
+    if protocol_dir.is_dir():
+        entries.append(copy_dir(protocol_dir, output_dir / "build" / "evidence" / "protocol"))
+    else:
+        missing.append(relative(protocol_dir))
 
     manifest = {
         "schema": "ravel.release_artifact_manifest.v1",
