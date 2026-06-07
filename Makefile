@@ -124,6 +124,7 @@ evidence: validate
 	cargo build -p ravel-cli
 	uv run python scripts/sv_lint_current_gates.py --lint iverilog --jsonl build/evidence/iverilog.jsonl
 	uv run python scripts/sv_lint_current_gates.py --lint verilator --jsonl build/evidence/verilator.jsonl
+	uv run python scripts/sv_sim_current_gates.py --jsonl build/evidence/sim_smoke.jsonl
 	uv run python scripts/summarize_evidence.py
 
 docker-evidence: docker-build

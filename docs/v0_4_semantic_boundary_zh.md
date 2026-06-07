@@ -267,8 +267,8 @@ v0.4 的 current gate 禁止依赖 raw RHS string fallback：
 lint 证据收集命令：
 
 ```bash
-make evidence            # 收集 lint 证据
-make docker-evidence     # Docker 内收集
+make evidence            # 收集 lint 证据并刷新 simulation smoke summary
+make docker-evidence     # Docker 内收集 lint + simulation evidence
 ```
 
 ### 6.2 sim evidence（v0.4 新增）

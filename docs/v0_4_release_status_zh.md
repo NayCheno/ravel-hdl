@@ -228,7 +228,7 @@ ravel emit-sv --trace-comments <file.rvl>
 
 ### 5.1 External SV Lint Evidence（继承 v0.3）
 
-`make evidence` 对所有 current gate 的 emitted SV 运行外部 lint 工具，在 `build/evidence/` 下产生证据产物：
+`make evidence` 对所有 current gate 的 emitted SV 运行外部 lint 工具，并重新运行 Icarus simulation smoke 后在 `build/evidence/` 下产生证据产物：
 
 | 产物 | 格式 | Schema | 说明 |
 |---|---|---|---|
@@ -457,8 +457,8 @@ make validate           # fast local gate（fmt + test + clippy + check/emit-sv 
 ### 8.2 证据收集
 
 ```bash
-make evidence           # lint evidence（Icarus + Verilator）
-make sim-smoke          # simulation smoke（Icarus vvp）
+make evidence           # lint evidence（Icarus + Verilator）+ simulation smoke summary
+make sim-smoke          # simulation smoke only（Icarus vvp）
 ```
 
 `make evidence` 在 `make validate` 基础上增加：
@@ -530,8 +530,8 @@ make artifact           # release-check + paper outputs + build/release_artifact
 ```bash
 make docker-build
 make docker-validate            # Docker-based validation
-make docker-evidence            # Docker-based lint evidence
-make docker-sim-smoke           # Docker-based simulation smoke
+make docker-evidence            # Docker-based lint + simulation evidence
+make docker-sim-smoke           # Docker-based simulation smoke only
 make docker-synthesis-qor-smoke # Docker-based synthesis/QoR smoke summary
 make docker-release-check       # containerized release gate
 make docker-artifact            # containerized artifact bundle generation
