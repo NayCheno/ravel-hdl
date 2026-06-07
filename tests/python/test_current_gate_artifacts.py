@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class CurrentGateArtifactCheckTest(unittest.TestCase):
-    def test_current_gate_artifact_script_checks_typed_ast_expressions(self) -> None:
+    def test_current_gate_artifact_script_checks_typed_ast_and_trace_consistency(self) -> None:
         result = subprocess.run(
             [sys.executable, "scripts/check_current_gate_artifacts.py"],
             cwd=ROOT,
@@ -27,6 +27,11 @@ class CurrentGateArtifactCheckTest(unittest.TestCase):
         self.assertIn("Typed AST expression check:", result.stdout)
         self.assertIn(
             "All current-gate typed AST expressions are parsed.",
+            result.stdout,
+        )
+        self.assertIn("Trace consistency check:", result.stdout)
+        self.assertIn(
+            "All current-gate SV trace entries map to source trace entries.",
             result.stdout,
         )
 

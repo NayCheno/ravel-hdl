@@ -121,6 +121,77 @@ def check_typed_ast_expressions(gates: list[dict]) -> tuple[int, list[str]]:
     return checked, errors
 
 
+def trace_path(example_path: str) -> Path:
+    return GOLDEN_DIR / f"trace_{Path(example_path).stem}.json"
+
+
+def sv_trace_path(example_path: str) -> Path:
+    return GOLDEN_DIR / f"sv_trace_{Path(example_path).stem}.json"
+
+
+def check_trace_consistency(gates: list[dict]) -> tuple[int, list[str]]:
+    checked = 0
+    errors: list[str] = []
+    for gate in gates:
+        example_path = str(gate["path"])
+        trace_golden = trace_path(example_path)
+        sv_trace_golden = sv_trace_path(example_path)
+        if not trace_golden.exists() or not sv_trace_golden.exists():
+            continue
+
+        trace_payload = json.loads(trace_golden.read_text(encoding="utf-8"))
+        sv_payload = json.loads(sv_trace_golden.read_text(encoding="utf-8"))
+        trace_entries = trace_payload.get("entries", {})
+        sv_entries = sv_payload.get("entries", [])
+        if not isinstance(trace_entries, dict):
+            errors.append(f"{trace_golden.relative_to(ROOT)}: entries must be an object")
+            continue
+        if not isinstance(sv_entries, list):
+            errors.append(f"{sv_trace_golden.relative_to(ROOT)}: entries must be a list")
+            continue
+
+        trace_ids = {str(intent_id) for intent_id in trace_entries}
+        for index, entry in enumerate(sv_entries):
+            if not isinstance(entry, dict):
+                errors.append(f"{sv_trace_golden.relative_to(ROOT)}: entries[{index}] is not an object")
+                continue
+            intent_id = entry.get("intent_id")
+            if str(intent_id) not in trace_ids:
+                errors.append(
+                    f"{sv_trace_golden.relative_to(ROOT)}: entries[{index}] intent_id {intent_id!r} "
+                    f"does not exist in {trace_golden.relative_to(ROOT)}"
+                )
+            if "sv_line_start" in entry or "sv_line_end" in entry:
+                start = entry.get("sv_line_start")
+                end = entry.get("sv_line_end")
+                if (
+                    not isinstance(start, int)
+                    or not isinstance(end, int)
+                    or start < 1
+                    or end < start
+                ):
+                    errors.append(
+                        f"{sv_trace_golden.relative_to(ROOT)}: entries[{index}] has invalid SV line range"
+                    )
+                text_hash = entry.get("sv_text_hash")
+                if not isinstance(text_hash, str) or len(text_hash) < 8:
+                    errors.append(
+                        f"{sv_trace_golden.relative_to(ROOT)}: entries[{index}] has invalid sv_text_hash"
+                    )
+            if entry.get("source_file") != example_path:
+                errors.append(
+                    f"{sv_trace_golden.relative_to(ROOT)}: entries[{index}] has invalid source_file"
+                )
+            if not isinstance(entry.get("source_line"), int):
+                errors.append(
+                    f"{sv_trace_golden.relative_to(ROOT)}: entries[{index}] has invalid source_line"
+                )
+            checked += 1
+
+    return checked, errors
+
+
+
 def main() -> int:
     gates = load_current_gates()
     missing: list[str] = []
@@ -155,6 +226,16 @@ def main() -> int:
         return 1
 
     print("All current-gate typed AST expressions are parsed.")
+
+    checked_traces, trace_errors = check_trace_consistency(gates)
+    print(f"Trace consistency check: {checked_traces} SV trace entries checked")
+    if trace_errors:
+        print(f"TRACE CONSISTENCY ERRORS ({len(trace_errors)}):")
+        for error in trace_errors:
+            print(f"  {error}")
+        return 1
+
+    print("All current-gate SV trace entries map to source trace entries.")
     return 0
 
 
