@@ -20,5 +20,7 @@ jobs:
         run: uv run python -m unittest discover -s tests/python
       - name: Run docs consistency gate
         run: make docs-consistency
+      - name: Run simulation smoke
+        run: make sim-smoke
       - name: Check current-gate artifact smoke
         run: make artifact-check

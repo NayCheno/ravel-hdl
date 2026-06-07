@@ -36,6 +36,7 @@ class OpenSourceMetadataTest(unittest.TestCase):
         self.assertIn("run: make validate", ci)
         self.assertIn("uv run python -m unittest discover -s tests/python", ci)
         self.assertIn("run: make docs-consistency", ci)
+        self.assertIn("run: make sim-smoke", ci)
         self.assertIn("run: make artifact-check", ci)
     def test_release_contains_v05_candidate_record(self) -> None:
         release_text = (ROOT / "RELEASE.md").read_text(encoding="utf-8")
