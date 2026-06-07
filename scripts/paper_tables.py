@@ -35,6 +35,7 @@ EVIDENCE_FILES = [
     "protocol_fsm_bounded_formal.json",
     "formal_summary.json",
     "synthesis_qor_summary.json",
+    "trace_localization_summary.json",
 ]
 
 
