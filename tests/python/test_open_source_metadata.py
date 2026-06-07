@@ -30,6 +30,12 @@ class OpenSourceMetadataTest(unittest.TestCase):
         self.assertIn("SCHEMA_REGISTRY.json", release_text)
         self.assertIn(".github/PULL_REQUEST_TEMPLATE.md", release_text)
 
+
+    def test_ci_workflow_runs_validate_python_consistency_and_artifact_smoke(self) -> None:
+        ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        self.assertIn("run: make validate", ci)
+        self.assertIn("uv run python -m unittest discover -s tests/python", ci)
+        self.assertIn("run: make artifact-check", ci)
     def test_release_contains_v05_candidate_record(self) -> None:
         release_text = (ROOT / "RELEASE.md").read_text(encoding="utf-8")
         self.assertIn("## v0.5 Typed-Hardening Candidate Record", release_text)
