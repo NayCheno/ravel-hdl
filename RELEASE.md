@@ -13,6 +13,7 @@ counts must match `examples/status.json`.
   "status": "artifact-baseline",
   "source": "examples/status.json",
   "commit_hash": "b706f92",
+  "git_tag": "v0.4-artifact-baseline",
   "gate_count": {
     "phase0_mvp_gate": 1,
     "limited_current_gate": 41,
@@ -83,6 +84,7 @@ counts must match `examples/status.json`.
   "status": "typed-hardening-candidate",
   "source": "examples/status.json",
   "commit_hash": "deec36a",
+  "git_tag": "v0.5-typed-hardening-candidate",
   "gate_count": {
     "phase0_mvp_gate": 1,
     "limited_current_gate": 41,

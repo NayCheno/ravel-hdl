@@ -125,6 +125,30 @@ def git_commit_exists(commit: str) -> bool:
     )
     return result.returncode == 0
 
+def git_tag_points_to(tag: str, commit: str) -> bool:
+    if not (ROOT / ".git").exists():
+        return True
+    result = subprocess.run(
+        ["git", "rev-parse", "--verify", f"{tag}^{{commit}}"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        return False
+    return result.stdout.strip().startswith(commit)
+
+
+def check_release_tag(
+    version: str, record: dict[str, Any], commit: str, errors: list[str]
+) -> None:
+    tag = record.get("git_tag")
+    if not isinstance(tag, str) or not tag:
+        fail(f"{version} release record must contain non-empty git_tag", errors)
+    elif not git_tag_points_to(tag, commit):
+        fail(f"{version} release tag does not resolve to commit {commit}: {tag}", errors)
+
 
 def check_record_counts(record: dict[str, Any], counts: Counter[str], errors: list[str]) -> None:
     gate_count = record.get("gate_count")
@@ -155,6 +179,8 @@ def check_v05_record(record: dict[str, Any], counts: Counter[str], errors: list[
         fail("v0.5 release record must contain a concrete hex commit_hash", errors)
     elif not git_commit_exists(commit):
         fail(f"v0.5 release record commit_hash does not exist in git: {commit}", errors)
+    else:
+        check_release_tag("v0.5", record, commit, errors)
 
     if not isinstance(record.get("known_exceptions"), list):
         fail("v0.5 release record must contain known_exceptions list", errors)
@@ -187,6 +213,8 @@ def check_record_metadata(record: dict[str, Any], errors: list[str]) -> None:
         fail("v0.4 release record must contain a concrete hex commit_hash", errors)
     elif not git_commit_exists(commit):
         fail(f"v0.4 release record commit_hash does not exist in git: {commit}", errors)
+    else:
+        check_release_tag("v0.4", record, commit, errors)
 
     known = record.get("known_exceptions")
     if not isinstance(known, list):
