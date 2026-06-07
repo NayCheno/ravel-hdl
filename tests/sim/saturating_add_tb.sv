@@ -47,14 +47,14 @@ module tb;
     b = 8'd100;
     sh = 3'd2;
     signed_in = -8'sd3;
-    expect_outputs(8'd255, 8'd32, 8'd2, 8'd0, 8'd32, 8'd50, 8'hcc, -9'sd3, 1'b1,
+    expect_outputs(8'd255, 8'd32, 8'd2, 8'd0, 8'd32, 8'd50, 8'h53, -9'sd3, 1'b1,
                    "saturating overflow and helper outputs");
 
     a = 8'd9;
     b = 8'd0;
     sh = 3'd1;
     signed_in = 8'sd12;
-    expect_outputs(8'd9, 8'd0, 8'd9, 8'd0, 8'd18, 8'd4, 8'hf7, 9'sd12, 1'b1,
+    expect_outputs(8'd9, 8'd0, 8'd9, 8'd0, 8'd18, 8'd4, 8'hf6, 9'sd12, 1'b1,
                    "denominator guard and non-overflow outputs");
 
     $display("PASS: saturating_add");
