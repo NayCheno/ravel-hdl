@@ -28,10 +28,86 @@ class HumanReviewSummaryTest(unittest.TestCase):
         self.assertEqual(payload["schema"], "ravel.human_review_summary.v1")
         self.assertEqual(payload["status"], "protocol_ready_no_participants")
         self.assertEqual(payload["pilot_target"]["completed_participants"], 0)
+        self.assertEqual(payload["completed_participants"], 0)
+        self.assertEqual(
+            payload["acceptance"]["claim_status"],
+            "insufficient_participants_for_superiority_claim",
+        )
         self.assertTrue(payload["all_ok"])
         self.assertGreaterEqual(payload["task_count"], 5)
         self.assertGreaterEqual(payload["arm_count"], 3)
         self.assertIn("review_time_seconds", payload["metrics"])
+
+    def test_summary_script_scores_anonymous_result_rows(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp = Path(temp_dir)
+            results = temp / "human_review_results.jsonl"
+            out = temp / "human_review_summary.json"
+            rows = [
+                {
+                    "schema": "ravel.human_review.result.v1",
+                    "participant_id": "p01",
+                    "task_id": "review_ready_valid_backpressure",
+                    "arm": "ravelhdl",
+                    "review_time_seconds": 120,
+                    "bug_found": True,
+                    "confidence_likert_1_5": 4,
+                    "time_to_first_bug_seconds": 60,
+                },
+                {
+                    "schema": "ravel.human_review.result.v1",
+                    "participant_id": "p02",
+                    "task_id": "review_ready_valid_backpressure",
+                    "arm": "systemverilog",
+                    "review_time_seconds": 180,
+                    "bug_found": False,
+                    "confidence_likert_1_5": 3,
+                    "time_to_first_bug_seconds": 180,
+                },
+            ]
+            results.write_text(
+                "".join(json.dumps(row) + "\n" for row in rows),
+                encoding="utf-8",
+            )
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    "scripts/human_review_summary.py",
+                    "--results",
+                    str(results),
+                    "--out",
+                    str(out),
+                ],
+                cwd=ROOT,
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            payload = json.loads(out.read_text(encoding="utf-8"))
+
+        self.assertEqual(payload["status"], "pilot_results_available")
+        self.assertEqual(payload["result_row_count"], 2)
+        self.assertEqual(payload["completed_participants"], 2)
+        self.assertEqual(payload["pilot_target"]["completed_participants"], 2)
+        self.assertEqual(
+            payload["analysis_by_arm"]["ravelhdl"]["bug_finding_accuracy"],
+            1.0,
+        )
+        self.assertEqual(
+            payload["analysis_by_arm"]["systemverilog"]["bug_finding_accuracy"],
+            0.0,
+        )
+        self.assertEqual(
+            payload["analysis_by_arm"]["ravelhdl"]["median_review_time_seconds"],
+            120.0,
+        )
+        self.assertEqual(payload["acceptance"]["completed_participants_ge_8"], False)
+        self.assertEqual(
+            payload["acceptance"]["claim_status"],
+            "insufficient_participants_for_superiority_claim",
+        )
 
     def test_validate_registry_rejects_missing_task_source(self) -> None:
         errors = human_review_summary.validate_registry(

@@ -234,10 +234,24 @@
       "validation": "tests.python.test_trace_localization_summary"
     },
     {
+      "name": "trace localization result row",
+      "version": "ravel.trace_localization.result.v1",
+      "owner": "scripts/trace_localization_summary.py",
+      "compatibility": "Optional prediction rows are additive-only; case_id, condition, predicted_stage, predicted_locations, repair_ok, repair_iters, token_budget, and model remain stable when present.",
+      "validation": "tests.python.test_trace_localization_summary"
+    },
+    {
       "name": "human review summary",
       "version": "ravel.human_review_summary.v1",
       "owner": "scripts/human_review_summary.py",
       "compatibility": "Human-review summary fields are additive-only; pilot target and task/arm aggregates remain stable for protocol review.",
+      "validation": "tests.python.test_human_review_summary"
+    },
+    {
+      "name": "human review result row",
+      "version": "ravel.human_review.result.v1",
+      "owner": "scripts/human_review_summary.py",
+      "compatibility": "Optional anonymous result rows are additive-only; participant_id, task_id, arm, timing, bug_found, and confidence fields remain stable when present.",
       "validation": "tests.python.test_human_review_summary"
     },
     {

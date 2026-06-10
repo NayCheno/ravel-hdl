@@ -58,61 +58,187 @@ def validate_case(case: dict[str, Any]) -> list[str]:
     return errors
 
 
-def summarize(registry: dict[str, Any]) -> dict[str, Any]:
+def load_result_rows(path: Path | None) -> list[dict[str, Any]]:
+    if path is None:
+        return []
+    rows: list[dict[str, Any]] = []
+    for line_no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if not line.strip():
+            continue
+        payload = json.loads(line)
+        if not isinstance(payload, dict):
+            raise ValueError(f"{relative(path)}:{line_no}: result row must be an object")
+        rows.append(payload)
+    return rows
+
+
+def location_matches(predicted: object, ground_truth: dict[str, Any]) -> bool:
+    if not isinstance(predicted, dict):
+        return False
+    return (
+        predicted.get("file") == ground_truth.get("file")
+        and predicted.get("line") == ground_truth.get("line")
+    )
+
+
+def ranked_locations(row: dict[str, Any]) -> list[dict[str, Any]]:
+    value = row.get("predicted_locations", [])
+    if not isinstance(value, list):
+        return []
+    return [item for item in value if isinstance(item, dict)]
+
+
+def reciprocal_rank(
+    locations: list[dict[str, Any]],
+    ground_truth: dict[str, Any],
+) -> float:
+    for index, location in enumerate(locations, 1):
+        if location_matches(location, ground_truth):
+            return 1.0 / index
+    return 0.0
+
+
+def summarize(
+    registry: dict[str, Any],
+    result_rows: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
     cases = registry.get("cases", [])
     if not isinstance(cases, list):
         raise ValueError("trace localization cases must be a list")
+    result_rows = result_rows or []
+    result_by_case = {str(row.get("case_id")): row for row in result_rows}
 
     errors: list[str] = []
     stages = sorted({str(case.get("error_stage", "unknown")) for case in cases if isinstance(case, dict)})
     confusion = {stage: {other: 0 for other in stages} for stage in stages}
     rows: list[dict[str, Any]] = []
+    evaluated_rows: list[dict[str, Any]] = []
     for case in cases:
         if not isinstance(case, dict):
             errors.append("case entry is not an object")
             continue
         errors.extend(validate_case(case))
         stage = str(case.get("error_stage", "unknown"))
-        # Registry smoke has ground truth but no model predictions; predicted stage
-        # is set to the injected stage to make the table shape deterministic.
-        predicted_stage = stage
+        result = result_by_case.get(str(case.get("case_id")))
+        predicted_stage = None
+        locations: list[dict[str, Any]] = []
+        top1 = False
+        top3 = False
+        mrr = 0.0
+        if result is not None:
+            predicted_stage = str(result.get("predicted_stage", "unknown"))
+            locations = ranked_locations(result)
+            ground_truth = case.get("ground_truth_source_location", {})
+            if isinstance(ground_truth, dict):
+                top1 = bool(locations and location_matches(locations[0], ground_truth))
+                top3 = any(
+                    location_matches(location, ground_truth)
+                    for location in locations[:3]
+                )
+                mrr = reciprocal_rank(locations, ground_truth)
+            evaluated_rows.append(
+                {
+                    "case_id": case.get("case_id"),
+                    "condition": result.get("condition"),
+                    "top1": top1,
+                    "top3": top3,
+                    "mrr": mrr,
+                    "repair_ok": result.get("repair_ok"),
+                    "repair_iters": result.get("repair_iters"),
+                    "token_budget": result.get("token_budget"),
+                    "model": result.get("model"),
+                }
+            )
         confusion.setdefault(stage, {other: 0 for other in stages})
-        confusion[stage][predicted_stage] = confusion[stage].get(predicted_stage, 0) + 1
+        if predicted_stage is not None:
+            confusion[stage][predicted_stage] = confusion[stage].get(predicted_stage, 0) + 1
         rows.append(
             {
                 "case_id": case.get("case_id"),
                 "error_stage": stage,
                 "predicted_stage": predicted_stage,
+                "top1": top1 if result is not None else None,
+                "top3": top3 if result is not None else None,
+                "reciprocal_rank": mrr if result is not None else None,
                 "source_path": case.get("source_path"),
                 "expected_signal": case.get("expected_signal"),
                 "ground_truth_source_location": case.get("ground_truth_source_location"),
                 "trace_artifacts": case.get("trace_artifacts", []),
             }
         )
+    prediction_count = len(evaluated_rows)
+    repair_rows = [row for row in evaluated_rows if row.get("repair_ok") is not None]
 
     return {
         "schema": "ravel.trace_localization_summary.v1",
-        "status": "registry_smoke_no_repair_experiment",
+        "status": (
+            "results_available"
+            if prediction_count
+            else "registry_smoke_no_repair_experiment"
+        ),
         "case_count": len(rows),
+        "prediction_count": prediction_count,
         "stages": stages,
         "confusion_matrix": confusion,
-        "localization_accuracy": 1.0 if rows and not errors else None,
+        "top1_accuracy": (
+            sum(1 for row in evaluated_rows if row["top1"]) / prediction_count
+            if prediction_count
+            else None
+        ),
+        "top3_accuracy": (
+            sum(1 for row in evaluated_rows if row["top3"]) / prediction_count
+            if prediction_count
+            else None
+        ),
+        "mean_reciprocal_rank": (
+            sum(float(row["mrr"]) for row in evaluated_rows) / prediction_count
+            if prediction_count
+            else None
+        ),
+        "repair_pass_rate": (
+            sum(1 for row in repair_rows if row.get("repair_ok") is True) / len(repair_rows)
+            if repair_rows
+            else None
+        ),
+        "median_repair_iters": median_int(
+            [row.get("repair_iters") for row in repair_rows]
+        ),
+        "localization_accuracy": (
+            sum(1 for row in evaluated_rows if row["top1"]) / prediction_count
+            if prediction_count
+            else None
+        ),
         "rows": rows,
         "errors": errors,
         "all_ok": not errors and bool(rows),
     }
 
 
+def median_int(values: list[object]) -> float | None:
+    nums = sorted(int(value) for value in values if isinstance(value, int))
+    if not nums:
+        return None
+    mid = len(nums) // 2
+    if len(nums) % 2:
+        return float(nums[mid])
+    return (nums[mid - 1] + nums[mid]) / 2
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Summarize trace-localization registry")
     parser.add_argument("--registry", type=Path, default=DEFAULT_REGISTRY)
+    parser.add_argument(
+        "--results",
+        type=Path,
+        help="Optional JSONL predictions with case_id and predicted_locations.",
+    )
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     return parser.parse_args()
 
 
 def main() -> int:
     args = parse_args()
-    summary = summarize(load_registry(args.registry))
+    summary = summarize(load_registry(args.registry), load_result_rows(args.results))
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     if summary["errors"]:

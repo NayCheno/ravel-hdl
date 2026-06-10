@@ -150,6 +150,12 @@ def summarize_evidence_file(evidence_dir: Path, name: str) -> dict[str, object]:
         "synthesis_runs",
         "synthesis_passed",
         "synthesis_skipped",
+        "prediction_count",
+        "top1_accuracy",
+        "top3_accuracy",
+        "mean_reciprocal_rank",
+        "completed_participants",
+        "result_row_count",
     ):
         value = payload.get(key)
         if isinstance(value, (int, float, str)):

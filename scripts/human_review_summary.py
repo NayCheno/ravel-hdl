@@ -108,7 +108,104 @@ def validate_registry(payload: dict[str, Any]) -> list[str]:
     return errors
 
 
-def summarize(payload: dict[str, Any]) -> dict[str, Any]:
+def load_result_rows(path: Path | None) -> list[dict[str, Any]]:
+    if path is None:
+        return []
+    rows: list[dict[str, Any]] = []
+    for line_no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if not line.strip():
+            continue
+        payload = json.loads(line)
+        if not isinstance(payload, dict):
+            raise ValueError(f"{relative(path)}:{line_no}: result row must be an object")
+        rows.append(payload)
+    return rows
+
+
+def numeric_values(rows: list[dict[str, Any]], field: str) -> list[float]:
+    values: list[float] = []
+    for row in rows:
+        value = row.get(field)
+        if isinstance(value, (int, float)):
+            values.append(float(value))
+    return values
+
+
+def median(values: list[float]) -> float | None:
+    ordered = sorted(values)
+    if not ordered:
+        return None
+    mid = len(ordered) // 2
+    if len(ordered) % 2:
+        return ordered[mid]
+    return (ordered[mid - 1] + ordered[mid]) / 2
+
+
+def mean(values: list[float]) -> float | None:
+    if not values:
+        return None
+    return sum(values) / len(values)
+
+
+def validate_result_rows(
+    rows: list[dict[str, Any]],
+    arm_names: set[str],
+    task_ids: set[str],
+) -> list[str]:
+    errors: list[str] = []
+    for index, row in enumerate(rows, 1):
+        participant = row.get("participant_id")
+        if not isinstance(participant, str) or not participant:
+            errors.append(f"result row {index}: missing participant_id")
+        arm = row.get("arm")
+        if not isinstance(arm, str) or arm not in arm_names:
+            errors.append(f"result row {index}: unknown arm {arm!r}")
+        task_id = row.get("task_id")
+        if not isinstance(task_id, str) or task_id not in task_ids:
+            errors.append(f"result row {index}: unknown task_id {task_id!r}")
+        bug_found = row.get("bug_found")
+        if not isinstance(bug_found, bool):
+            errors.append(f"result row {index}: bug_found must be boolean")
+    return errors
+
+
+def summarize_results(
+    rows: list[dict[str, Any]],
+    arm_names: set[str],
+) -> dict[str, Any]:
+    by_arm: dict[str, dict[str, Any]] = {}
+    for arm in sorted(arm_names):
+        arm_rows = [row for row in rows if row.get("arm") == arm]
+        review_times = numeric_values(arm_rows, "review_time_seconds")
+        first_bug_times = numeric_values(arm_rows, "time_to_first_bug_seconds")
+        confidence = numeric_values(arm_rows, "confidence_likert_1_5")
+        bug_rows = [row for row in arm_rows if isinstance(row.get("bug_found"), bool)]
+        by_arm[arm] = {
+            "row_count": len(arm_rows),
+            "participant_count": len(
+                {
+                    row.get("participant_id")
+                    for row in arm_rows
+                    if isinstance(row.get("participant_id"), str)
+                }
+            ),
+            "bug_finding_accuracy": (
+                sum(1 for row in bug_rows if row.get("bug_found") is True)
+                / len(bug_rows)
+                if bug_rows
+                else None
+            ),
+            "median_review_time_seconds": median(review_times),
+            "median_time_to_first_bug_seconds": median(first_bug_times),
+            "mean_confidence_likert_1_5": mean(confidence),
+        }
+    return by_arm
+
+
+def summarize(
+    payload: dict[str, Any],
+    result_rows: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
     arms = payload.get("arms", []) if isinstance(payload.get("arms"), list) else []
     tasks = payload.get("tasks", []) if isinstance(payload.get("tasks"), list) else []
     pilot = (
@@ -118,6 +215,18 @@ def summarize(payload: dict[str, Any]) -> dict[str, Any]:
     )
     ethics = payload.get("ethics", {}) if isinstance(payload.get("ethics"), dict) else {}
     errors = validate_registry(payload)
+    result_rows = result_rows or []
+    arm_names = {
+        arm["name"]
+        for arm in arms
+        if isinstance(arm, dict) and isinstance(arm.get("name"), str)
+    }
+    task_ids = {
+        task["task_id"]
+        for task in tasks
+        if isinstance(task, dict) and isinstance(task.get("task_id"), str)
+    }
+    errors.extend(validate_result_rows(result_rows, arm_names, task_ids))
 
     tasks_by_arm: dict[str, int] = {}
     for arm in arms:
@@ -130,13 +239,39 @@ def summarize(payload: dict[str, Any]) -> dict[str, Any]:
                 and isinstance(task.get("representations"), dict)
                 and name in task["representations"]
             )
+    completed_participants = len(
+        {
+            row.get("participant_id")
+            for row in result_rows
+            if isinstance(row.get("participant_id"), str)
+        }
+    )
+    pilot_with_results = dict(pilot)
+    if result_rows:
+        pilot_with_results["completed_participants"] = completed_participants
     return {
         "schema": "ravel.human_review_summary.v1",
-        "status": payload.get("status", "unknown"),
-        "pilot_target": pilot,
+        "status": (
+            "pilot_results_available"
+            if result_rows
+            else payload.get("status", "unknown")
+        ),
+        "pilot_target": pilot_with_results,
         "arm_count": len(tasks_by_arm),
         "task_count": len(tasks),
         "tasks_by_arm": tasks_by_arm,
+        "result_row_count": len(result_rows),
+        "completed_participants": completed_participants,
+        "analysis_by_arm": summarize_results(result_rows, arm_names) if result_rows else {},
+        "acceptance": {
+            "completed_participants_ge_8": completed_participants >= 8,
+            "has_anonymous_raw_results": bool(result_rows),
+            "claim_status": (
+                "pilot_results_available"
+                if completed_participants >= 8
+                else "insufficient_participants_for_superiority_claim"
+            ),
+        },
         "metrics": payload.get("metrics", []),
         "experience_controls": payload.get("experience_controls", []),
         "ethics": {
@@ -153,13 +288,18 @@ def summarize(payload: dict[str, Any]) -> dict[str, Any]:
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Summarize human-review pilot registry")
     parser.add_argument("--registry", type=Path, default=DEFAULT_REGISTRY)
+    parser.add_argument(
+        "--results",
+        type=Path,
+        help="Optional anonymous JSONL review results.",
+    )
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     return parser.parse_args()
 
 
 def main() -> int:
     args = parse_args()
-    summary = summarize(load_registry(args.registry))
+    summary = summarize(load_registry(args.registry), load_result_rows(args.results))
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     if summary["errors"]:

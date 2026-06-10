@@ -115,6 +115,29 @@ future study should compute. The registry covers parser, checker, protocol,
 simulation, and synthesis/QoR feedback stages; it is a study plan and ground
 truth source, not completed human or model-study results.
 
+`scripts/trace_localization_summary.py` can optionally consume raw prediction
+JSONL rows with schema `ravel.trace_localization.result.v1`:
+
+```json
+{
+  "schema": "ravel.trace_localization.result.v1",
+  "case_id": "checker_undeclared_rhs",
+  "condition": "trace_feedback",
+  "predicted_stage": "checker",
+  "predicted_locations": [
+    {"file": "examples/invalid/undeclared_rhs_symbol.rvl", "line": 4, "column": 1}
+  ],
+  "repair_ok": true,
+  "repair_iters": 1,
+  "token_budget": 1024,
+  "model": "model-id"
+}
+```
+
+Without `--results`, the summary reports `prediction_count=0` and null
+accuracy/MRR fields. With `--results`, it computes top-1/top-3 accuracy, MRR,
+repair pass rate, and median repair iterations from the raw rows.
+
 ## Human Review Study
 
 Pilot human-review protocol metadata is listed in
@@ -125,6 +148,28 @@ metrics, seeded bug fixtures, and ground-truth Ravel source locations. Its
 status is `protocol_ready_no_participants`, with a target pilot size of 8-12
 participants and `completed_participants` set to 0; it is not a completed
 review study result.
+
+`scripts/human_review_summary.py` can optionally consume anonymous review-result
+JSONL rows with schema `ravel.human_review.result.v1`:
+
+```json
+{
+  "schema": "ravel.human_review.result.v1",
+  "participant_id": "p01",
+  "task_id": "review_ready_valid_backpressure",
+  "arm": "ravelhdl",
+  "review_time_seconds": 120,
+  "bug_found": true,
+  "confidence_likert_1_5": 4,
+  "time_to_first_bug_seconds": 60
+}
+```
+
+The summary reports distinct completed participants, arm-level bug-finding
+accuracy, median review time, median time-to-first-bug, mean confidence, and an
+acceptance flag for `completed_participants >= 8`. If fewer than 8 participants
+are present, the summary keeps `claim_status` at
+`insufficient_participants_for_superiority_claim`.
 
 ## Current Runner Modes
 

@@ -29,9 +29,66 @@ class TraceLocalizationSummaryTest(unittest.TestCase):
         self.assertEqual(payload["status"], "registry_smoke_no_repair_experiment")
         self.assertTrue(payload["all_ok"])
         self.assertGreaterEqual(payload["case_count"], 6)
+        self.assertEqual(payload["prediction_count"], 0)
+        self.assertIsNone(payload["localization_accuracy"])
         self.assertIn("parser", payload["confusion_matrix"])
         self.assertIn("checker", payload["confusion_matrix"])
         self.assertIn("simulation", payload["confusion_matrix"])
+
+    def test_summary_script_scores_prediction_results(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp = Path(temp_dir)
+            results = temp / "trace_results.jsonl"
+            out = temp / "trace_localization_summary.json"
+            results.write_text(
+                json.dumps(
+                    {
+                        "schema": "ravel.trace_localization.result.v1",
+                        "case_id": "checker_undeclared_rhs",
+                        "condition": "trace_feedback",
+                        "predicted_stage": "checker",
+                        "predicted_locations": [
+                            {
+                                "file": "examples/invalid/undeclared_rhs_symbol.rvl",
+                                "line": 4,
+                                "column": 1,
+                            }
+                        ],
+                        "repair_ok": True,
+                        "repair_iters": 1,
+                        "token_budget": 1024,
+                        "model": "mock-model",
+                    }
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    "scripts/trace_localization_summary.py",
+                    "--results",
+                    str(results),
+                    "--out",
+                    str(out),
+                ],
+                cwd=ROOT,
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            payload = json.loads(out.read_text(encoding="utf-8"))
+
+        self.assertEqual(payload["status"], "results_available")
+        self.assertEqual(payload["prediction_count"], 1)
+        self.assertEqual(payload["top1_accuracy"], 1.0)
+        self.assertEqual(payload["top3_accuracy"], 1.0)
+        self.assertEqual(payload["mean_reciprocal_rank"], 1.0)
+        self.assertEqual(payload["repair_pass_rate"], 1.0)
+        self.assertEqual(payload["median_repair_iters"], 1.0)
+        self.assertEqual(payload["confusion_matrix"]["checker"]["checker"], 1)
 
     def test_validate_case_rejects_missing_ground_truth_location(self) -> None:
         errors = trace_localization_summary.validate_case(
