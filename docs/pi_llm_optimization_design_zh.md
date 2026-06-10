@@ -6,15 +6,33 @@
 repair、trace localization 和 LLM-as-reviewer pilot 的稳定性、成本可观测性与
 工具反馈效率。它不替代 Rust compiler core，也不进入默认 `make validate`。
 
-参考项目：
+参考项目与已核对事实：
 
 - `earendil-works/pi` mono repo：包含 coding-agent CLI、agent runtime 和
   `pi-ai` unified multi-provider LLM API。
-- `@earendil-works/pi-ai`：统一多 provider API，支持 OpenCode Go、OpenAI、
-  Anthropic、Google、OpenRouter、Ollama 等 provider，提供 tool calling、
-  streaming、usage/cost tracking、context persistence 和 model handoff。
+- Pi 官方文档把 SDK、RPC mode、JSON event stream mode 列为 programmatic
+  integration 入口；SDK 支持自定义 tool，RPC 通过 stdin/stdout JSON 消息发送
+  `prompt`、`steer`、`follow_up`、`get_state` 和 `set_model`。
+- Pi provider/model registry 覆盖 subscription providers、API-key providers 和
+  custom providers；模型目录包含 provider、context window 与 input/output/cache
+  cost metadata，provider 文档列出 `opencode` / `opencode-go` auth key。
+- Custom model 配置支持 `openai-completions`、`openai-responses`、
+  `anthropic-messages` 和 `google-generative-ai` API 类型，并支持
+  OpenAI-compatible compatibility flags。
+- Pi 文档明确说明它不是 sandbox：project trust 只控制是否加载本地资源，
+  不能限制模型后续通过工具读写文件或运行命令。因此 RavelHDL 只能把 Pi 放进
+  受限 sidecar，而不能把完整 coding-agent CLI 当作 benchmark runner。
 - Pi 文档明确支持 interactive、print/JSON、RPC 和 SDK 四种模式；这对
   Python harness 通过 sidecar/RPC 调用很合适。
+
+当前 RavelHDL 事实边界：
+
+- `scripts/llm_repair_loop.py` 的 `ProviderConfig.client_mode` 目前只接受
+  `auto`、`openai`、`urllib`。
+- `scripts/run_benchmarks.py`、`scripts/llm_review_pilot.py` 和
+  `scripts/llm_trace_localization_pilot.py` 复用这条 OpenAI-compatible 路径。
+- 因此 `client = "pi"` 只能作为下一步实现目标，不能写进当前可运行示例配置；
+  当前 live baseline 仍应通过 Python OpenAI SDK / urllib 产生。
 
 ## 1. 目标
 
@@ -41,7 +59,8 @@ OpenAI Python SDK 调用 OpenCode Go。但它仍有几个限制：
 ## 2. 推荐架构
 
 采用 **Python harness + Node sidecar**，而不是直接把完整 Pi coding-agent CLI
-嵌入 benchmark。
+嵌入 benchmark。sidecar 可以使用 Pi SDK 或 RPC/JSON event stream；RavelHDL
+端只依赖一个稳定的 JSONL request/response contract。
 
 ```text
 scripts/run_benchmarks.py
@@ -64,7 +83,8 @@ OpenCode Go / OpenAI / Anthropic / local OpenAI-compatible providers
   runtime failure。
 - JSONL RPC 比直接 shell 调 `pi` CLI 更容易做 deterministic tests、timeout、
   incremental artifact flush 和 schema validation。
-- 不使用完整 coding-agent 自动改仓库，避免 benchmark 中出现不可控文件编辑。
+- 不使用完整 coding-agent 自动改仓库，避免 benchmark 中出现不可控文件编辑；
+  sidecar 只允许调用 RavelHDL 显式暴露的 tools。
 
 ### 2.1 客户端边界：OpenAI SDK、OpenAI-compatible、AI SDK 与 Pi
 
@@ -85,7 +105,8 @@ agent sidecar。**
 1. `client="auto"` 保持现状：优先 OpenAI Python SDK（安装 live extra 时），否则
    stdlib `urllib`。它继续用于 benchmark control arm。
 2. `client="pi"` 才启动 sidecar；sidecar 不可用时，row 写
-   `runner_failed_pi_unavailable`，不得自动降级成 baseline 成功。
+   `runner_failed_pi_unavailable`，不得自动降级成 baseline 成功。否则 A/B
+   对照会把 provider/runtime failure 混进 baseline success。
 3. Vercel AI SDK / `@ai-sdk/openai-compatible` 不放进 Python 主路径；如果使用，只能
    放在 `tools/pi_bridge` 内，作为 TypeScript sidecar 的 provider adapter。这样不会
    让默认 Rust/Python validation 依赖 npm。
@@ -96,10 +117,13 @@ agent sidecar。**
 5. 代理问题必须显式传递：Python 端的 `proxy_url` 解析后，要注入 sidecar 的
    `HTTP_PROXY` / `HTTPS_PROXY` / `NO_PROXY`，并把 `proxy_mode` 写入 JSONL row，避免
    live run 因未继承本机代理而出现 403。
+6. `@ai-sdk/openai-compatible` 可以作为 TypeScript sidecar 内部 adapter，但不作为
+   Python 主路径依赖；当前 OpenCode Go 的 `/chat/completions` 已可由 OpenAI
+   Python SDK 调用，AI SDK 的价值主要在 Node/Pi 生态内统一 fallback。
 
 ## 3. 新增组件
 
-建议新增：
+建议新增一个独立可选包：
 
 ```text
 tools/pi_bridge/package.json
@@ -111,6 +135,9 @@ scripts/pi_provider_client.py
 tests/python/test_pi_provider_client.py
 docs/pi_llm_optimization_design_zh.md
 ```
+
+`tools/pi_bridge` 不进入 workspace 默认构建；只由 `make pi-live-smoke` 或显式实验
+命令安装依赖和运行。
 
 ### 3.1 `provider_bridge.ts`
 
@@ -191,6 +218,9 @@ docs/pi_llm_optimization_design_zh.md
 
 ## 4. LLM 效率优化策略
 
+Pi 不能直接让模型“更聪明”。这里的优化目标是减少无效上下文、让模型通过 typed
+tool 得到短反馈、记录 provider/model 元数据，并把失败中断变成可分析 artifact。
+
 ### 4.1 Prompt 变短
 
 当前 repair prompt 可进一步拆成：
@@ -200,7 +230,8 @@ docs/pi_llm_optimization_design_zh.md
 - compact evidence：diagnostic codes、stage、trace locations、QoR summary；
 - tool budget：允许调用哪些工具、最多几轮。
 
-Pi 的 context/session 能记录稳定前缀和历史，Python row 只记录 hash 与 session id。
+Pi 的 session 能记录稳定前缀和历史；Python row 只记录 prompt hash、session id
+和 compact evidence，避免每个 repair round 重复写入长系统提示和完整日志。
 
 ### 4.2 工具优先 repair
 
@@ -217,7 +248,8 @@ Pi 的 context/session 能记录稳定前缀和历史，Python row 只记录 has
 
 ### 4.3 Model routing / handoff
 
-用 Pi 的 provider/model metadata 做分层：
+用 Pi 的 provider/model metadata 做分层，但必须把 handoff 作为实验 arm 明确记录，
+不能在同一 arm 内偷偷切模型：
 
 | 阶段 | 默认模型 | 升级条件 |
 | --- | --- | --- |
@@ -252,7 +284,9 @@ content；Python wrapper 应把 partial content 写入 row：
 
 ## 5. 配置设计
 
-扩展 `config/llm_provider.example.toml`，但保持兼容：
+等 `scripts/pi_provider_client.py` 和 sidecar 离线测试完成后，再扩展
+`config/llm_provider.example.toml`；在实现前不要把 `client = "pi"` 写成当前
+支持项。目标配置形态如下：
 
 ```toml
 [provider]
@@ -301,6 +335,10 @@ Fallback 规则：
 | pi-trace-tools | Pi bridge | `ravel_check`, `trace_json` | 测 trace localization |
 | pi-full-feedback | Pi bridge | check/emit/trace/QoR smoke | 测完整反馈 |
 
+所有 arm 必须使用相同 task subset、temperature、repair/tool budget、timeout、
+prompt version hash 和 proxy policy。`pi-no-tools` 是必需 arm：它区分“Pi runtime
+本身”与“tool feedback”带来的效果。
+
 主要指标：
 
 - pass@1 / pass@5
@@ -319,6 +357,8 @@ Phase A：可运行 sidecar
 - `npm ci --ignore-scripts` 仅在 `tools/pi_bridge` 内运行。
 - `uv run python -m unittest tests.python.test_pi_provider_client -v` 通过。
 - faux provider / mock bridge 可以离线测试，不需要真实 API key。
+- `config/llm_provider.example.toml` 仍能被当前 `llm_repair_loop.py --print-config`
+  解析；`client="pi"` 只有新增测试通过后才加入 allowed clients。
 
 Phase B：live smoke
 
@@ -332,8 +372,19 @@ Phase C：paper-facing experiment
 - 至少 20 个 `benchmark_v1` live rows。
 - 至少 2 个 arms：`baseline-openai-sdk` 与 `pi-check-tools`。
 - JSONL/summary 均进入 `build/benchmarks/pi_ablation/**`。
+- summary 包含 runner failure rate、tool-call count、token/cost、latency、repair
+  iterations 和 diagnostic resolution rate。
 - 报告只 claim “Pi-assisted tool feedback improved/failed to improve this
   measured setup”，不 claim 一般性 LLM 优越性。
+
+Phase D：主会证据门槛
+
+- 至少覆盖 80-task registry 中可量化任务，且包含 direct-SV 强 baseline。
+- 至少 3 个模型或 2 个模型家族；如果预算不足，明确降级为 pilot evidence。
+- 所有原始 JSONL、summary、prompt hash、provider config redaction、proxy mode、
+  tool versions 和 git commit 写入 release artifact。
+- 任何 “Pi 提升了 LLM 效率” 的论文句子必须绑定到 raw artifact 和统计结果；否则
+  只能写成设计或 pilot。
 
 ## 7. 风险与边界
 
@@ -345,13 +396,46 @@ Phase C：paper-facing experiment
 - 完整 Pi coding-agent CLI 不应在 benchmark 中自动编辑仓库；benchmark 只能调用
   sidecar 和受限 tools。
 - 使用 LLM reviewer pilot 不能替代真实 human review；只能作为 automation evidence。
+- 如果 Pi provider registry 的模型 metadata 与 OpenCode Go 实际 endpoint 行为不一致，
+  以 live JSONL 中的 request/response、usage 和 failure rows 为准，不用 registry
+  metadata 填补真实结果。
 
 ## 8. 推荐下一步实现顺序
 
 1. 新增 `tools/pi_bridge` mock/faux provider sidecar，不接真实 provider。
-2. 新增 `scripts/pi_provider_client.py`，实现 JSONL request/response 和 timeout。
-3. 接入 `client="pi"` 到 `llm_repair_loop.py`，只跑单 fixture smoke。
+2. 新增 `scripts/pi_provider_client.py`，实现 JSONL request/response、timeout、
+   partial row flush 和 structured failure。
+3. 接入 `client="pi"` 到 `llm_repair_loop.py`，只跑单 fixture smoke；同时更新
+   `ProviderConfig.client_mode` 和 provider config tests。
 4. 暴露 `ravel_check` tool，记录 tool-call trace。
 5. 加 `run_benchmarks.py --client pi --pi-tools ravel_check,trace_json`。
 6. 跑 3-row live smoke，再跑 20-row A/B ablation。
 7. 把结果汇总到 `benchmark_experiment_summary.json`，保持 claim boundary。
+
+## 9. 最小验收产物路径
+
+第一轮实现不要求真实大规模 benchmark，但必须产出以下文件：
+
+```text
+tools/pi_bridge/package.json
+tools/pi_bridge/package-lock.json
+tools/pi_bridge/src/provider_bridge.ts
+scripts/pi_provider_client.py
+tests/python/test_pi_provider_client.py
+build/evidence/pi_provider_client_smoke.jsonl
+build/evidence/pi_provider_client_smoke_summary.json
+```
+
+第二轮进入 benchmark 时，产物路径固定为：
+
+```text
+build/benchmarks/pi_ablation/baseline_openai_sdk_*.jsonl
+build/benchmarks/pi_ablation/baseline_openai_sdk_*_summary.json
+build/benchmarks/pi_ablation/pi_no_tools_*.jsonl
+build/benchmarks/pi_ablation/pi_no_tools_*_summary.json
+build/benchmarks/pi_ablation/pi_check_tools_*.jsonl
+build/benchmarks/pi_ablation/pi_check_tools_*_summary.json
+build/benchmarks/pi_ablation/pi_ablation_comparison_*.json
+```
+
+这些路径必须被 release artifact manifest 发现；否则不能进入 paper-facing evidence。
