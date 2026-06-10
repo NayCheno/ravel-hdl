@@ -1,6 +1,6 @@
 {
   "schema": "ravel.file_list.v1",
-  "count": 905,
+  "count": 907,
   "files": [
     ".codex/skills/git-commit/SKILL.md",
     ".codex/skills/git-commit/agents/openai.yaml",
@@ -332,6 +332,7 @@
     "scripts/check_release_consistency.py",
     "scripts/circt_mlir_smoke.py",
     "scripts/compare_benchmark_arms.py",
+    "scripts/docker_release_evidence.py",
     "scripts/fifo_bounded_formal.py",
     "scripts/fifo_depth_evidence.py",
     "scripts/formal_smoke_summary.py",
@@ -829,6 +830,7 @@
     "tests/python/test_current_gate_artifacts.py",
     "tests/python/test_diagnostics_coverage_matrix.py",
     "tests/python/test_docker_baseline.py",
+    "tests/python/test_docker_release_evidence.py",
     "tests/python/test_evidence_gate.py",
     "tests/python/test_example_status.py",
     "tests/python/test_expression_support_matrix.py",
