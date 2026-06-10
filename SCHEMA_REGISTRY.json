@@ -260,6 +260,20 @@
       "owner": "scripts/llm_repair_loop.py",
       "compatibility": "Live repair result fields are additive-only; ok/iteration/stage metadata remain stable for repair evaluation consumers.",
       "validation": "tests.python.test_llm_repair_loop"
+    },
+    {
+      "name": "live repair artifact row",
+      "version": "ravel.live_repair.result.v1",
+      "owner": "scripts/live_repair_artifacts.py",
+      "compatibility": "Artifact row fields are additive-only; skipped provider rows must remain explicit and machine-readable.",
+      "validation": "tests.python.test_live_repair_artifacts"
+    },
+    {
+      "name": "live repair artifact summary",
+      "version": "ravel.live_repair.summary.v1",
+      "owner": "scripts/live_repair_artifacts.py",
+      "compatibility": "Summary fields are additive-only; live_claim_status must distinguish skipped provider runs from real live repair attempts.",
+      "validation": "tests.python.test_live_repair_artifacts"
     }
   ]
 }

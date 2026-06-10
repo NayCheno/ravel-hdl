@@ -50,6 +50,7 @@ REQUIRED_BUNDLE_ITEMS = {
     "build/evidence/iverilog.jsonl",
     "build/evidence/verilator.jsonl",
     "build/evidence/sim_smoke.jsonl",
+    "build/evidence/live_repair.jsonl",
     "build/evidence/summary.json",
     "build/evidence/sim_summary.json",
     "build/evidence/parser_v1_current_gates.json",
@@ -57,6 +58,7 @@ REQUIRED_BUNDLE_ITEMS = {
     "build/evidence/protocol/",
     "build/evidence/formal_summary.json",
     "build/evidence/synthesis_qor_summary.json",
+    "build/evidence/live_repair_summary.json",
     "build/paper/tables/",
     "build/paper/figures/",
     "build/benchmarks/",
@@ -314,11 +316,14 @@ def check_makefile_hook(errors: list[str]) -> None:
         fail("release-check target must run scripts/check_release_consistency.py", errors)
     if "protocol-evidence" not in release_block:
         fail("release-check target must depend on protocol-evidence", errors)
+    if "live-repair-summary" not in release_block:
+        fail("release-check target must depend on live-repair-summary", errors)
     for target in (
         "artifact:",
         "paper-tables:",
         "paper-figures:",
         "benchmark-artifacts:",
+        "live-repair-summary:",
         "synthesis-qor-smoke:",
         "docker-synthesis-qor-smoke:",
         "claim-check:",

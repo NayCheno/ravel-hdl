@@ -1,4 +1,5 @@
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -244,6 +245,20 @@ class PaperArtifactTest(unittest.TestCase):
                 '{"ok": true, "path": "examples/counter.rvl"}\n',
                 encoding="utf-8",
             )
+            (evidence / "live_repair.jsonl").write_text(
+                '{"schema":"ravel.live_repair.result.v1","status":"skipped_no_provider_config"}\n',
+                encoding="utf-8",
+            )
+            (evidence / "live_repair_summary.json").write_text(
+                json.dumps(
+                    {
+                        "schema": "ravel.live_repair.summary.v1",
+                        "all_ok": True,
+                        "total_tasks": 1,
+                    }
+                ),
+                encoding="utf-8",
+            )
             protocol_dir = evidence / "protocol"
             protocol_dir.mkdir()
             (protocol_dir / "ready_valid_hold_monitor.sv").write_text(
@@ -315,6 +330,14 @@ class PaperArtifactTest(unittest.TestCase):
             copied_paths,
         )
         self.assertIn(
+            str((output / "build" / "evidence" / "live_repair.jsonl").as_posix()),
+            copied_paths,
+        )
+        self.assertIn(
+            str((output / "build" / "evidence" / "live_repair_summary.json").as_posix()),
+            copied_paths,
+        )
+        self.assertIn(
             str((output / "build" / "evidence" / "protocol").as_posix()),
             copied_paths,
         )
@@ -341,6 +364,21 @@ class PaperArtifactTest(unittest.TestCase):
     def test_release_record_bundle_items_are_present_in_built_manifest(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
             output = Path(temp_dir) / "artifact"
+            prep = subprocess.run(
+                [sys.executable, "scripts/live_repair_artifacts.py"],
+                cwd=ROOT,
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=False,
+                env={
+                    **os.environ,
+                    "RAVEL_LLM_BASE_URL": "",
+                    "RAVEL_LLM_MODEL": "",
+                    "RAVEL_LLM_API_KEY": "",
+                },
+            )
+            self.assertEqual(prep.returncode, 0, prep.stderr)
             proc = subprocess.run(
                 [
                     sys.executable,
@@ -386,12 +424,14 @@ class PaperArtifactTest(unittest.TestCase):
             "paper-tables:",
             "paper-figures:",
             "benchmark-artifacts:",
+            "live-repair-summary:",
         ):
             self.assertIn(target, makefile)
         self.assertIn("scripts/build_release_artifact.py", makefile)
         self.assertIn("scripts/paper_tables.py", makefile)
         self.assertIn("scripts/paper_figures.py", makefile)
         self.assertIn("scripts/generate_benchmark_artifacts.py", makefile)
+        self.assertIn("scripts/live_repair_artifacts.py", makefile)
 
     def test_makefile_artifact_target_chains_release_and_derived_outputs(self) -> None:
         makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
@@ -411,6 +451,7 @@ class PaperArtifactTest(unittest.TestCase):
             "release-check: validate docs-consistency artifact-check protocol-evidence fifo-depth-evidence formal-smoke synthesis-qor-smoke",
             "trace-localization-summary",
             "human-review-summary",
+            "live-repair-summary",
             "benchmark-experiment-plan",
             "claim-check",
             "evidence",

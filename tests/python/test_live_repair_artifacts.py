@@ -1,0 +1,68 @@
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[2]
+SCRIPT = ROOT / "scripts" / "live_repair_artifacts.py"
+FIXTURE = ROOT / "tests" / "fixtures" / "repair_missing_drive_replay.json"
+
+
+class LiveRepairArtifactsTest(unittest.TestCase):
+    def test_writes_skipped_jsonl_and_summary_without_provider(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp = Path(temp_dir)
+            jsonl = temp / "live_repair.jsonl"
+            summary = temp / "live_repair_summary.json"
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPT),
+                    "--fixture",
+                    str(FIXTURE),
+                    "--out-jsonl",
+                    str(jsonl),
+                    "--summary",
+                    str(summary),
+                ],
+                cwd=ROOT,
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=False,
+                env={
+                    **os.environ,
+                    "RAVEL_LLM_BASE_URL": "",
+                    "RAVEL_LLM_MODEL": "",
+                    "RAVEL_LLM_API_KEY": "",
+                },
+            )
+
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            rows = [json.loads(line) for line in jsonl.read_text().splitlines()]
+            payload = json.loads(summary.read_text(encoding="utf-8"))
+
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["schema"], "ravel.live_repair.result.v1")
+        self.assertEqual(rows[0]["mode"], "live_repair")
+        self.assertEqual(rows[0]["task_id"], "missing_drive_replay")
+        self.assertEqual(rows[0]["status"], "skipped_no_provider_config")
+        self.assertEqual(rows[0]["provider_configured"], False)
+        self.assertEqual(rows[0]["ok"], None)
+        self.assertEqual(payload["schema"], "ravel.live_repair.summary.v1")
+        self.assertEqual(payload["total_tasks"], 1)
+        self.assertEqual(payload["repair_attempts"], 0)
+        self.assertEqual(payload["live_claim_status"], "skipped_no_provider_config")
+        self.assertEqual(
+            payload["status_counts"],
+            {"skipped_no_provider_config": 1},
+        )
+        self.assertEqual(payload["all_ok"], True)
+
+
+if __name__ == "__main__":
+    unittest.main()

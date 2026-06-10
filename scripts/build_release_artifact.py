@@ -58,6 +58,7 @@ EVIDENCE_FILES = [
     "iverilog.jsonl",
     "verilator.jsonl",
     "sim_smoke.jsonl",
+    "live_repair.jsonl",
     "summary.json",
     "sim_summary.json",
     "parser_v1_current_gates.json",
@@ -70,6 +71,7 @@ EVIDENCE_FILES = [
     "synthesis_qor_summary.json",
     "trace_localization_summary.json",
     "human_review_summary.json",
+    "live_repair_summary.json",
     "benchmark_experiment_plan.json",
 ]
 

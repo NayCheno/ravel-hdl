@@ -52,6 +52,8 @@ class SchemaRegistryTest(unittest.TestCase):
         self.assertIn("repair replay result", names)
         self.assertIn("repair evaluation summary", names)
         self.assertIn("repair live result", names)
+        self.assertIn("live repair artifact row", names)
+        self.assertIn("live repair artifact summary", names)
 
     def test_registry_owners_exist_and_versions_are_namespaced(self) -> None:
         payload = self.load_registry()
