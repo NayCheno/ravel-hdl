@@ -18,7 +18,6 @@ Output: JSONL (one object per line) to stdout or --output file.
 """
 
 from __future__ import annotations
-from dataclasses import dataclass
 from pathlib import Path
 import argparse
 import csv
@@ -27,10 +26,15 @@ import os
 import subprocess
 import sys
 import time
-import tomllib
-import urllib.error
-import urllib.request
 from typing import Any
+
+from llm_repair_loop import (
+    ProviderConfig,
+    call_chat_completion,
+    chat_completions_url,
+    load_provider_config,
+    sdk_base_url,
+)
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -48,8 +52,6 @@ TASK_REQUIREMENT_FIELDS = (
     "requires_property",
     "requires_trace",
 )
-API_USER_AGENT = "ravel-hdl/0.1"
-
 
 # ── metadata ────────────────────────────────────────────────────────
 
@@ -190,204 +192,20 @@ def _baseline_fields(baseline: dict[str, Any] | None) -> dict[str, object]:
 # ── configuration ──────────────────────────────────────────────────
 
 
-@dataclass
-class ProviderConfig:
-    base_url: str
-    model: str
-    api_key: str
-    proxy_url: str = ""
-    client: str = "auto"
-    selected_client: str = ""
-
-    @classmethod
-    def from_env_or_config(cls, config_path: str | None = None) -> "ProviderConfig":
-        if config_path:
-            with open(config_path, "rb") as f:
-                data = tomllib.load(f)
-            provider = data.get("provider", {})
-            return cls(
-                base_url=provider.get("base_url", ""),
-                model=provider.get("model", ""),
-                api_key=provider.get("api_key", ""),
-                proxy_url=provider.get("proxy_url", "")
-                or os.environ.get("RAVEL_LLM_PROXY_URL", ""),
-                client=provider.get("client", "")
-                or os.environ.get("RAVEL_LLM_CLIENT", "auto"),
-            )
-        return cls(
-            base_url=os.environ.get("RAVEL_LLM_BASE_URL", ""),
-            model=os.environ.get("RAVEL_LLM_MODEL", ""),
-            api_key=os.environ.get("RAVEL_LLM_API_KEY", ""),
-            proxy_url=os.environ.get("RAVEL_LLM_PROXY_URL", ""),
-            client=os.environ.get("RAVEL_LLM_CLIENT", "auto"),
-        )
-
-    @property
-    def configured(self) -> bool:
-        return bool(self.base_url and self.model and self.api_key)
-
-    @property
-    def chat_completions_url(self) -> str:
-        return chat_completions_url(self.base_url)
-
-    @property
-    def proxy_mode(self) -> str:
-        proxy_url = self.proxy_url.strip()
-        if proxy_url.lower() in {"direct", "none", "off"}:
-            return "direct"
-        if proxy_url and proxy_url.lower() != "system":
-            return "explicit"
-        return "system" if urllib.request.getproxies() else "none"
-
-    @property
-    def proxy_configured(self) -> bool:
-        return self.proxy_mode in {"explicit", "system"}
-
-    @property
-    def client_mode(self) -> str:
-        client = self.client.strip().lower() or "auto"
-        if client not in {"auto", "openai", "urllib"}:
-            raise ValueError("provider client must be one of: auto, openai, urllib")
-        return client
-
-
-def chat_completions_url(base_url: str) -> str:
-    """Normalize OpenAI-compatible provider URLs.
-
-    Accept both provider roots (``https://host``), versioned roots
-    (``https://host/v1``), and full chat-completions endpoints such as
-    OpenCode Go's ``https://opencode.ai/zen/go/v1/chat/completions``.
-    """
-    url = base_url.rstrip("/")
-    if url.endswith("/chat/completions"):
-        return url
-    if url.endswith("/v1"):
-        return f"{url}/chat/completions"
-    return f"{url}/v1/chat/completions"
-
-
-def sdk_base_url(base_url: str) -> str:
-    """Normalize a provider URL for OpenAI SDK clients."""
-    url = base_url.rstrip("/")
-    suffix = "/chat/completions"
-    if url.endswith(suffix):
-        return url[: -len(suffix)]
-    if url.endswith("/v1"):
-        return url
-    return f"{url}/v1"
-
-
-def provider_opener(config: ProviderConfig) -> urllib.request.OpenerDirector:
-    proxy_url = config.proxy_url.strip()
-    if proxy_url.lower() in {"direct", "none", "off"}:
-        return urllib.request.build_opener(urllib.request.ProxyHandler({}))
-    if proxy_url and proxy_url.lower() != "system":
-        return urllib.request.build_opener(
-            urllib.request.ProxyHandler({"http": proxy_url, "https": proxy_url})
-        )
-    return urllib.request.build_opener()
-
-
-def _openai_http_client(config: ProviderConfig) -> object | None:
-    if config.proxy_mode == "explicit":
-        import httpx
-
-        return httpx.Client(proxy=config.proxy_url.strip(), timeout=120.0)
-    if config.proxy_mode == "direct":
-        import httpx
-
-        return httpx.Client(trust_env=False, timeout=120.0)
-    return None
-
-
-def _call_openai_sdk(
-    messages: list[dict[str, str]],
-    config: ProviderConfig,
-    *,
-    temperature: float = 0.0,
-) -> str:
-    try:
-        from openai import OpenAI
-    except ModuleNotFoundError as exc:
-        raise RuntimeError(
-            "OpenAI SDK client requested but the `openai` package is not "
-            "installed. Run with `uv run --extra live ...` or set "
-            "`client = \"urllib\"`."
-        ) from exc
-
-    kwargs: dict[str, object] = {
-        "api_key": config.api_key,
-        "base_url": sdk_base_url(config.base_url),
-        "timeout": 120.0,
-        "default_headers": {"User-Agent": API_USER_AGENT},
-    }
-    http_client = _openai_http_client(config)
-    if http_client is not None:
-        kwargs["http_client"] = http_client
-    client = OpenAI(**kwargs)
-    completion = client.chat.completions.create(
-        model=config.model,
-        messages=messages,  # type: ignore[arg-type]
-        temperature=temperature,
+def _provider_from_env_or_config(config_path: str | None = None) -> ProviderConfig:
+    if config_path:
+        return load_provider_config(Path(config_path))
+    return ProviderConfig(
+        base_url=os.environ.get("RAVEL_LLM_BASE_URL", ""),
+        model=os.environ.get("RAVEL_LLM_MODEL", ""),
+        api_key=os.environ.get("RAVEL_LLM_API_KEY", ""),
+        proxy_url=os.environ.get("RAVEL_LLM_PROXY_URL", ""),
+        client=os.environ.get("RAVEL_LLM_CLIENT", "auto"),
     )
-    content = completion.choices[0].message.content
-    if not isinstance(content, str):
-        raise RuntimeError("OpenAI SDK returned unexpected response format.")
-    return content
 
 
-def _call_urllib(
-    messages: list[dict[str, str]],
-    config: ProviderConfig,
-    *,
-    temperature: float = 0.0,
-) -> str:
-    url = config.chat_completions_url
-    body = json.dumps(
-        {
-            "model": config.model,
-            "messages": messages,
-            "temperature": temperature,
-        }
-    ).encode("utf-8")
-
-    headers = {
-        "Content-Type": "application/json",
-        "Accept": "application/json",
-        "User-Agent": API_USER_AGENT,
-    }
-    if config.api_key:
-        headers["Authorization"] = f"Bearer {config.api_key}"
-
-    req = urllib.request.Request(url, data=body, headers=headers, method="POST")
-    try:
-        with provider_opener(config).open(req, timeout=120) as resp:
-            payload = json.loads(resp.read().decode("utf-8"))
-            return payload["choices"][0]["message"]["content"]
-    except urllib.error.HTTPError as exc:
-        detail = exc.read().decode("utf-8", errors="replace")
-        raise RuntimeError(f"Model call failed: HTTP {exc.code}: {detail[:500]}") from exc
-    except (urllib.error.URLError, KeyError, IndexError, json.JSONDecodeError) as exc:
-        raise RuntimeError(f"Model call failed: {exc}") from exc
-
-
-def call_chat_completion(
-    messages: list[dict[str, str]],
-    config: ProviderConfig,
-    *,
-    temperature: float = 0.0,
-) -> str:
-    client_mode = config.client_mode
-    if client_mode in {"auto", "openai"}:
-        try:
-            config.selected_client = "openai"
-            return _call_openai_sdk(messages, config, temperature=temperature)
-        except RuntimeError as exc:
-            if client_mode == "openai" or "not installed" not in str(exc):
-                raise
-            config.selected_client = ""
-    config.selected_client = "urllib"
-    return _call_urllib(messages, config, temperature=temperature)
+def _provider_configured(config: ProviderConfig) -> bool:
+    return bool(config.base_url and config.model and config.api_key)
 
 
 # ── model caller ───────────────────────────────────────────────────
@@ -1210,8 +1028,8 @@ def main() -> None:
             token_budget=args.token_budget,
         )
     elif args.mode == "live":
-        config = ProviderConfig.from_env_or_config(args.config)
-        if not config.configured:
+        config = _provider_from_env_or_config(args.config)
+        if not _provider_configured(config):
             print("Error: no valid provider config (set --config or RAVEL_LLM_* env vars)", file=sys.stderr)
             sys.exit(1)
         for task in tasks:
