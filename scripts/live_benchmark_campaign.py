@@ -1,0 +1,428 @@
+#!/usr/bin/env python3
+"""Run a controlled live benchmark campaign and archive arm summaries.
+
+The script is intentionally thin: it orchestrates the existing live runner,
+summary script, and arm-comparison script under one set of shared controls.
+It does not make statistical claims; generated comparisons are descriptive
+pilot evidence unless the caller runs a larger controlled campaign.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import subprocess
+import sys
+import time
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+
+ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_OUT_DIR = ROOT / "build" / "benchmarks"
+SCHEMA = "ravel.live_benchmark_campaign.v1"
+DEFAULT_ARMS = ("ravel_canonical", "ravel_no_grammar", "direct_systemverilog")
+
+
+@dataclass(frozen=True)
+class ArmDefinition:
+    name: str
+    label: str
+    target: str
+    baseline: str
+    ablation: str | None = None
+    claim_boundary: str = (
+        "descriptive_live_pilot_arm_not_standalone_paper_evidence"
+    )
+
+
+ARM_DEFINITIONS: dict[str, ArmDefinition] = {
+    "ravel_canonical": ArmDefinition(
+        name="ravel_canonical",
+        label="Ravel canonical prompt",
+        target="ravel",
+        baseline="ravel_canonical_profile",
+    ),
+    "ravel_no_grammar": ArmDefinition(
+        name="ravel_no_grammar",
+        label="Ravel canonical prompt without grammar constraints",
+        target="ravel",
+        baseline="ravel_canonical_profile",
+        ablation="no_grammar_constraints",
+    ),
+    "direct_systemverilog": ArmDefinition(
+        name="direct_systemverilog",
+        label="Direct SystemVerilog prompt",
+        target="systemverilog",
+        baseline="direct_systemverilog",
+    ),
+}
+
+
+def relative(path: Path) -> str:
+    try:
+        return path.resolve().relative_to(ROOT).as_posix()
+    except ValueError:
+        return path.as_posix()
+
+
+def safe_label(value: str) -> str:
+    label = re.sub(r"[^A-Za-z0-9_.-]+", "_", value.strip())
+    label = label.strip("._-")
+    return label or "campaign"
+
+
+def load_json(path: Path) -> dict[str, Any]:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def write_json(path: Path, payload: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        json.dumps(payload, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+
+
+def selected_arms(raw: str) -> list[ArmDefinition]:
+    names = [part.strip() for part in raw.split(",") if part.strip()]
+    if not names:
+        raise SystemExit("--arms must select at least one arm")
+    unknown = [name for name in names if name not in ARM_DEFINITIONS]
+    if unknown:
+        available = ", ".join(sorted(ARM_DEFINITIONS))
+        raise SystemExit(
+            f"unknown live benchmark arm(s): {', '.join(unknown)}; available: {available}"
+        )
+    return [ARM_DEFINITIONS[name] for name in names]
+
+
+def run_command(argv: list[str]) -> dict[str, object]:
+    started = time.monotonic()
+    proc = subprocess.run(
+        argv,
+        cwd=ROOT,
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=False,
+    )
+    elapsed_ms = int((time.monotonic() - started) * 1000)
+    return {
+        "argv": argv,
+        "returncode": proc.returncode,
+        "elapsed_ms": elapsed_ms,
+        "stdout_tail": proc.stdout[-4000:],
+        "stderr_tail": proc.stderr[-4000:],
+    }
+
+
+def git_commit() -> str | None:
+    proc = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=ROOT,
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=False,
+    )
+    if proc.returncode != 0:
+        return None
+    return proc.stdout.strip()
+
+
+def build_run_command(
+    args: argparse.Namespace,
+    arm: ArmDefinition,
+    jsonl_path: Path,
+) -> list[str]:
+    command = [
+        sys.executable,
+        str(ROOT / "scripts" / "run_benchmarks.py"),
+        "--mode",
+        "live",
+        "--schema",
+        "v2",
+        "--target",
+        arm.target,
+        "--baseline",
+        arm.baseline,
+        "--repair-rounds",
+        str(args.repair_rounds),
+        "--seed",
+        str(args.seed),
+        "--token-budget",
+        str(args.token_budget),
+        "--temperature",
+        str(args.temperature),
+        "--output",
+        str(jsonl_path),
+    ]
+    if arm.ablation:
+        command.extend(["--ablation", arm.ablation])
+    if args.suite:
+        command.extend(["--suite", args.suite])
+    if args.tasks:
+        command.extend(["--tasks", str(args.tasks)])
+    if args.limit > 0:
+        command.extend(["--limit", str(args.limit)])
+    if args.config:
+        command.extend(["--config", str(args.config)])
+    if args.base_url:
+        command.extend(["--base-url", args.base_url])
+    if args.model:
+        command.extend(["--model", args.model])
+    if args.client:
+        command.extend(["--client", args.client])
+    if args.proxy_url:
+        command.extend(["--proxy-url", args.proxy_url])
+    if args.lint:
+        command.extend(["--lint", args.lint])
+    return command
+
+
+def build_analyze_command(jsonl_path: Path) -> list[str]:
+    return [
+        sys.executable,
+        str(ROOT / "scripts" / "analyze_results.py"),
+        str(jsonl_path),
+    ]
+
+
+def build_compare_command(
+    arms: list[dict[str, object]],
+    comparison_path: Path,
+) -> list[str]:
+    command = [
+        sys.executable,
+        str(ROOT / "scripts" / "compare_benchmark_arms.py"),
+    ]
+    for arm in arms:
+        command.extend(["--arm", f"{arm['name']}={arm['jsonl_path']}"])
+    command.extend(["--out", str(comparison_path)])
+    return command
+
+
+def analyze_jsonl(jsonl_path: Path, summary_path: Path) -> dict[str, object]:
+    command = build_analyze_command(jsonl_path)
+    started = time.monotonic()
+    proc = subprocess.run(
+        command,
+        cwd=ROOT,
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=False,
+    )
+    result: dict[str, object] = {
+        "argv": command,
+        "returncode": proc.returncode,
+        "elapsed_ms": int((time.monotonic() - started) * 1000),
+        "stdout_tail": proc.stdout[-4000:],
+        "stderr_tail": proc.stderr[-4000:],
+    }
+    if proc.returncode == 0:
+        try:
+            payload = json.loads(proc.stdout)
+        except json.JSONDecodeError:
+            payload = {}
+            result["returncode"] = 1
+            result["stderr_tail"] = (
+                str(result.get("stderr_tail", ""))
+                + "\nanalysis stdout was not valid JSON"
+            )
+        else:
+            write_json(summary_path, payload)
+    return result
+
+
+def run_arm(
+    args: argparse.Namespace,
+    arm: ArmDefinition,
+    out_dir: Path,
+    label: str,
+) -> dict[str, object]:
+    stem = f"live_{label}_{arm.name}"
+    jsonl_path = out_dir / f"{stem}.jsonl"
+    summary_path = out_dir / f"{stem}_summary.json"
+    run = run_command(build_run_command(args, arm, jsonl_path))
+    analysis: dict[str, object] | None = None
+    summary: dict[str, Any] = {}
+    if jsonl_path.exists():
+        analysis = analyze_jsonl(jsonl_path, summary_path)
+        if summary_path.exists():
+            summary = load_json(summary_path)
+    live_model = summary.get("live_model", {}) if isinstance(summary, dict) else {}
+    runner_failed_count = (
+        int(live_model.get("runner_failed_count", 0))
+        if isinstance(live_model, dict)
+        else 0
+    )
+    row_count = int(summary.get("total_tasks", 0)) if isinstance(summary, dict) else 0
+    command_ok = run["returncode"] == 0
+    analysis_ok = analysis is not None and analysis.get("returncode") == 0
+    artifact_ok = jsonl_path.exists() and summary_path.exists()
+    runner_ok = runner_failed_count == 0
+    return {
+        "name": arm.name,
+        "label": arm.label,
+        "target": arm.target,
+        "baseline": arm.baseline,
+        "ablation": arm.ablation,
+        "jsonl_path": relative(jsonl_path),
+        "summary_path": relative(summary_path),
+        "row_count": row_count,
+        "status_counts": summary.get("status_counts", {}) if isinstance(summary, dict) else {},
+        "check_pass_rate_pct": summary.get("check_pass_rate_pct")
+        if isinstance(summary, dict)
+        else None,
+        "live_model": live_model,
+        "acceptance": {
+            "command_succeeded": command_ok,
+            "analysis_succeeded": analysis_ok,
+            "jsonl_present": jsonl_path.exists(),
+            "summary_present": summary_path.exists(),
+            "runner_failed_count": runner_failed_count,
+            "runner_failed_count_zero": runner_ok,
+            "all_ok": command_ok and analysis_ok and artifact_ok and runner_ok,
+        },
+        "run_command": run,
+        "analysis_command": analysis,
+        "claim_boundary": arm.claim_boundary,
+    }
+
+
+def campaign_label(args: argparse.Namespace) -> str:
+    if args.label:
+        return safe_label(args.label)
+    model = safe_label(args.model or "configured_model")
+    today = datetime.now(timezone.utc).strftime("%Y%m%d")
+    size = f"{args.limit}rows" if args.limit > 0 else "allrows"
+    return safe_label(f"campaign_{model}_{size}_{today}")
+
+
+def campaign(args: argparse.Namespace) -> dict[str, Any]:
+    out_dir = args.out_dir if args.out_dir.is_absolute() else ROOT / args.out_dir
+    out_dir.mkdir(parents=True, exist_ok=True)
+    arms = selected_arms(args.arms)
+    label = campaign_label(args)
+    started = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+
+    arm_results = [run_arm(args, arm, out_dir, label) for arm in arms]
+
+    comparison_path = out_dir / f"live_{label}_comparison.json"
+    comparison_command: dict[str, object] | None = None
+    if len(arm_results) >= 2:
+        comparison_command = run_command(build_compare_command(arm_results, comparison_path))
+    comparison_present = comparison_path.exists()
+
+    acceptance = {
+        "arm_count": len(arm_results),
+        "completed_arm_count": sum(
+            1 for arm in arm_results if arm["acceptance"]["summary_present"]
+        ),
+        "all_arm_jsonl_present": all(
+            bool(arm["acceptance"]["jsonl_present"]) for arm in arm_results
+        ),
+        "all_arm_summaries_present": all(
+            bool(arm["acceptance"]["summary_present"]) for arm in arm_results
+        ),
+        "all_commands_succeeded": all(
+            bool(arm["acceptance"]["command_succeeded"]) for arm in arm_results
+        )
+        and (comparison_command is None or comparison_command["returncode"] == 0),
+        "runner_failed_count": sum(
+            int(arm["acceptance"]["runner_failed_count"]) for arm in arm_results
+        ),
+        "comparison_present": comparison_present if len(arm_results) >= 2 else None,
+    }
+    acceptance["all_ok"] = (
+        acceptance["all_arm_jsonl_present"]
+        and acceptance["all_arm_summaries_present"]
+        and acceptance["all_commands_succeeded"]
+        and acceptance["runner_failed_count"] == 0
+        and (len(arm_results) < 2 or comparison_present)
+    )
+
+    manifest_path = out_dir / f"live_{label}_manifest.json"
+    payload: dict[str, Any] = {
+        "schema": SCHEMA,
+        "status": "executed",
+        "generated_at_utc": started,
+        "git_commit": git_commit(),
+        "label": label,
+        "shared_controls": {
+            "suite": args.suite,
+            "tasks": relative(args.tasks) if args.tasks else None,
+            "limit": args.limit,
+            "schema": "v2",
+            "model": args.model or "config",
+            "client": args.client or "config",
+            "proxy_url": "<explicit>" if args.proxy_url and args.proxy_url != "direct" else args.proxy_url,
+            "repair_rounds": args.repair_rounds,
+            "seed": args.seed,
+            "token_budget": args.token_budget,
+            "temperature": args.temperature,
+            "lint": args.lint,
+        },
+        "arms": arm_results,
+        "comparison_path": relative(comparison_path) if comparison_present else None,
+        "comparison_command": comparison_command,
+        "manifest_path": relative(manifest_path),
+        "acceptance": acceptance,
+        "claim_boundary": (
+            "descriptive_live_campaign_pilot_not_completed_multi_model_benchmark"
+        ),
+    }
+    write_json(manifest_path, payload)
+    return payload
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Run controlled live benchmark arms and write JSONL/summary artifacts."
+    )
+    parser.add_argument(
+        "--arms",
+        default=",".join(DEFAULT_ARMS),
+        help=(
+            "Comma-separated arm names. Available: "
+            + ", ".join(sorted(ARM_DEFINITIONS))
+        ),
+    )
+    parser.add_argument("--suite", default="benchmark_v1")
+    parser.add_argument("--tasks", type=Path, default=None)
+    parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
+    parser.add_argument("--label", default="")
+    parser.add_argument("--config", type=Path, default=None)
+    parser.add_argument("--base-url", default=None)
+    parser.add_argument("--model", default=None)
+    parser.add_argument("--client", choices=["auto", "openai", "urllib"], default=None)
+    parser.add_argument("--proxy-url", default=None)
+    parser.add_argument("--limit", type=int, default=0)
+    parser.add_argument("--repair-rounds", type=int, default=0)
+    parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--token-budget", type=int, default=0)
+    parser.add_argument("--temperature", type=float, default=0.0)
+    parser.add_argument("--lint", choices=["verilator", "iverilog"], default=None)
+    return parser.parse_args()
+
+
+def main() -> int:
+    args = parse_args()
+    if args.tasks is not None and args.suite:
+        # Mirror run_benchmarks.py while keeping the default suite convenient.
+        args.suite = None
+    if args.temperature < 0.0 or args.temperature > 2.0:
+        print("Error: --temperature must be between 0.0 and 2.0", file=sys.stderr)
+        return 1
+    payload = campaign(args)
+    print(json.dumps(payload, indent=2, sort_keys=True))
+    return 0 if payload["acceptance"]["all_ok"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

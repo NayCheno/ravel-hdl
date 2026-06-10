@@ -290,6 +290,13 @@
       "validation": "tests.python.test_compare_benchmark_arms"
     },
     {
+      "name": "live benchmark campaign manifest",
+      "version": "ravel.live_benchmark_campaign.v1",
+      "owner": "scripts/live_benchmark_campaign.py",
+      "compatibility": "Campaign manifest fields are additive-only; shared controls, arm artifact paths, command status, acceptance, and claim-boundary keys remain stable for artifact review.",
+      "validation": "tests.python.test_live_benchmark_campaign"
+    },
+    {
       "name": "repair replay result",
       "version": "ravel.repair_replay.v2",
       "owner": "scripts/llm_repair_loop.py",

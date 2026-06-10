@@ -126,6 +126,59 @@ runner, or artifact harness failed. The summary reports `repair_attempts`,
 runner/provider failure; it does not mean every repair passed. Repair quality
 must be reported from `repair_pass_rate` and the per-row statuses.
 
+## Live Benchmark Campaign
+
+`scripts/live_benchmark_campaign.py` runs controlled live benchmark arms under
+one set of shared controls, then writes raw JSONL rows, per-arm summaries, an
+optional arm comparison, and a campaign manifest with schema
+`ravel.live_benchmark_campaign.v1`.
+
+Default arms:
+
+| Arm | Runner flags | Purpose |
+| --- | --- | --- |
+| `ravel_canonical` | `--target ravel --baseline ravel_canonical_profile` | Primary RavelHDL live prompt. |
+| `ravel_no_grammar` | `--target ravel --baseline ravel_canonical_profile --ablation no_grammar_constraints` | Prompt ablation for grammar guidance. |
+| `direct_systemverilog` | `--target systemverilog --baseline direct_systemverilog` | Direct RTL generation baseline. |
+
+Example:
+
+```bash
+uv run --extra live python scripts/live_benchmark_campaign.py \
+  --config config/llm_provider.toml \
+  --model deepseek-v4-flash \
+  --client openai \
+  --proxy-url system \
+  --suite benchmark_v1 \
+  --limit 5 \
+  --repair-rounds 1 \
+  --token-budget 4096 \
+  --label deepseek_v4_flash_5rows_20260611
+```
+
+The command writes artifacts under `build/benchmarks/` by default:
+
+```text
+live_<label>_<arm>.jsonl
+live_<label>_<arm>_summary.json
+live_<label>_comparison.json
+live_<label>_manifest.json
+```
+
+The manifest records `shared_controls`, per-arm JSONL/summary paths, command
+return codes, runner-failure counts, and `acceptance.all_ok`. In this manifest,
+`all_ok` means the campaign executed, produced JSONL/summary artifacts, and did
+not hit runner/provider failures. It does not mean every generated design
+passed. Quality is reported through `check_pass_rate_pct`, `pass_at_1_pct`,
+stage counts, and the descriptive comparison summary.
+
+Live campaign artifacts use `claim_boundary =
+"descriptive_live_campaign_pilot_not_completed_multi_model_benchmark"` until a
+larger multi-model, full-registry run is completed. Future Pi-assisted arms
+should plug into this same campaign layer so that `baseline-openai-sdk`,
+`pi-no-tools`, and `pi-check-tools` are compared with identical task subsets,
+temperature, repair/tool budget, proxy policy, and prompt hashes.
+
 ## Trace Localization
 
 Trace-localization study cases are listed in
