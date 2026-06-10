@@ -15,6 +15,14 @@ from pathlib import Path
 from typing import Any
 
 
+REQUIREMENT_FIELDS = (
+    "requires_protocol",
+    "requires_qor",
+    "requires_property",
+    "requires_trace",
+)
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Summarize RavelHDL benchmark JSONL results."
@@ -104,6 +112,31 @@ def failure_taxonomy(rows: list[dict[str, Any]]) -> dict[str, dict[str, int]]:
     }
 
 
+def requirement_summary(rows: list[dict[str, Any]]) -> dict[str, dict[str, int]]:
+    required: dict[str, int] = {}
+    passed: dict[str, int] = {}
+    trace_available = 0
+    trace_disabled = 0
+    for field in REQUIREMENT_FIELDS:
+        required[field] = sum(1 for row in rows if row.get(field) is True)
+        passed[field] = sum(
+            1 for row in rows if row.get(field) is True and row_passed(row)
+        )
+    for row in rows:
+        if row.get("trace_available") is True:
+            trace_available += 1
+        elif row.get("trace_available") is False:
+            trace_disabled += 1
+    return {
+        "required_counts": required,
+        "passed_counts": passed,
+        "artifact_counts": {
+            "trace_available_true": trace_available,
+            "trace_available_false": trace_disabled,
+        },
+    }
+
+
 def main(path: str | Path) -> None:
     rows: list[dict[str, Any]] = []
     for line in Path(path).read_text(encoding="utf-8-sig").splitlines():
@@ -163,6 +196,7 @@ def main(path: str | Path) -> None:
         "pass_at_1_pct": pass_at_k(rows, 1),
         "pass_at_5_pct": pass_at_k(rows, 5),
         "failure_taxonomy": failure_taxonomy(rows),
+        "requirements": requirement_summary(rows),
     }
     if pass_rate is not None:
         summary["check_pass_rate_pct"] = round(pass_rate, 1)

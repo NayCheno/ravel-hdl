@@ -453,6 +453,9 @@ class PaperArtifactTest(unittest.TestCase):
             replay_summary = json.loads(
                 (output / "benchmark_v1_replay_v2_summary.json").read_text()
             )
+            ablation_summary = json.loads(
+                (output / "benchmark_v1_check_no_trace_feedback_v2_summary.json").read_text()
+            )
 
         self.assertEqual(manifest["schema"], "ravel.benchmark_artifacts.v1")
         artifacts = {item["mode"]: item for item in manifest["artifacts"]}
@@ -468,11 +471,27 @@ class PaperArtifactTest(unittest.TestCase):
             Path(artifacts["replay"]["replay_input"]).name,
             "benchmark_v1_check_v2.jsonl",
         )
+        ablations = {
+            item["ablation"]: item
+            for item in manifest["artifacts"]
+            if item["mode"] == "check_ablation"
+        }
+        self.assertIn("no_trace_feedback", ablations)
+        self.assertEqual(ablations["no_trace_feedback"]["rows"], 1)
+        self.assertEqual(
+            Path(ablations["no_trace_feedback"]["jsonl"]).name,
+            "benchmark_v1_check_no_trace_feedback_v2.jsonl",
+        )
         self.assertEqual(todo_summary["total_tasks"], 80)
         self.assertEqual(check_summary["total_tasks"], 1)
         self.assertIn("stage_counts", check_summary)
         self.assertEqual(replay_summary["total_tasks"], 1)
         self.assertIn("stage_counts", replay_summary)
+        self.assertEqual(ablation_summary["total_tasks"], 1)
+        self.assertEqual(
+            ablation_summary["requirements"]["artifact_counts"]["trace_available_false"],
+            1,
+        )
         self.assertIn("failure_taxonomy", todo_summary)
 
 

@@ -57,6 +57,8 @@ class AnalyzeResultsTest(unittest.TestCase):
                     "protocol_ok": None,
                     "formal_ok": None,
                     "synth_ok": None,
+                    "requires_trace": True,
+                    "trace_available": False,
                     "diagnostic_codes": ["RVL0201"],
                 },
                 {
@@ -71,6 +73,9 @@ class AnalyzeResultsTest(unittest.TestCase):
                     "synth_ok": None,
                     "sim_ok": True,
                     "sim_status": "pass",
+                    "requires_trace": True,
+                    "requires_protocol": True,
+                    "trace_available": True,
                 },
                 {
                     "schema": "ravel.benchmark.result.v2",
@@ -137,6 +142,13 @@ class AnalyzeResultsTest(unittest.TestCase):
         self.assertEqual(taxonomy["stage_failure_counts"]["protocol_failed"], 1)
         self.assertEqual(taxonomy["diagnostic_code_counts"]["RVL0010"], 1)
         self.assertEqual(taxonomy["diagnostic_code_counts"]["RVL0201"], 1)
+        requirements = result["requirements"]
+        self.assertEqual(requirements["required_counts"]["requires_trace"], 2)
+        self.assertEqual(requirements["passed_counts"]["requires_trace"], 1)
+        self.assertEqual(requirements["required_counts"]["requires_protocol"], 1)
+        self.assertEqual(requirements["passed_counts"]["requires_protocol"], 1)
+        self.assertEqual(requirements["artifact_counts"]["trace_available_true"], 1)
+        self.assertEqual(requirements["artifact_counts"]["trace_available_false"], 1)
 
     def test_live_model_summary_reports_mean_repair_iterations(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:

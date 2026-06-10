@@ -76,9 +76,11 @@ def write_benchmark_check(
     *,
     sim_tool: str | None,
     limit: int,
+    ablation: str | None = None,
 ) -> dict[str, object]:
-    jsonl_path = out_dir / f"{suite}_check_v2.jsonl"
-    summary_path = out_dir / f"{suite}_check_v2_summary.json"
+    suffix = f"check_{ablation}_v2" if ablation else "check_v2"
+    jsonl_path = out_dir / f"{suite}_{suffix}.jsonl"
+    summary_path = out_dir / f"{suite}_{suffix}_summary.json"
     command = [
         sys.executable,
         "scripts/run_benchmarks.py",
@@ -89,6 +91,8 @@ def write_benchmark_check(
         "--schema",
         "v2",
     ]
+    if ablation is not None:
+        command.extend(["--ablation", ablation])
     if sim_tool is not None:
         command.extend(["--sim", sim_tool])
     if limit > 0:
@@ -100,13 +104,15 @@ def write_benchmark_check(
     payload = json.loads(summary)
     return {
         "suite": suite,
-        "mode": "check",
+        "mode": "check_ablation" if ablation else "check",
         "schema": "v2",
+        "ablation": ablation,
         "jsonl": relative(jsonl_path),
         "summary": relative(summary_path),
         "rows": payload.get("total_tasks"),
         "stage_counts": payload.get("stage_counts", {}),
         "sim_status_counts": payload.get("sim_status_counts", {}),
+        "requirements": payload.get("requirements", {}),
     }
 
 def write_benchmark_replay(
@@ -156,6 +162,7 @@ def generate(
     *,
     sim_tool: str | None,
     check_limit: int,
+    offline_ablations: list[str],
 ) -> dict[str, object]:
     out_dir.mkdir(parents=True, exist_ok=True)
     check_artifact = write_benchmark_check(out_dir, suite, sim_tool=sim_tool, limit=check_limit)
@@ -169,12 +176,22 @@ def generate(
             limit=check_limit,
         ),
     ]
+    for ablation in offline_ablations:
+        artifacts.append(
+            write_benchmark_check(
+                out_dir,
+                suite,
+                sim_tool=sim_tool,
+                limit=check_limit,
+                ablation=ablation,
+            )
+        )
     manifest = {
         "schema": "ravel.benchmark_artifacts.v1",
         "artifacts": artifacts,
         "note": (
-            "Deterministic registry-smoke, no-model check, and JSONL replay artifacts; "
-            "not completed live LLM results."
+            "Deterministic registry-smoke, no-model check, JSONL replay, and "
+            "offline ablation artifacts; not completed live LLM results."
         ),
     }
     manifest_path = out_dir / "benchmark_artifacts_summary.json"
@@ -199,7 +216,21 @@ def parse_args() -> argparse.Namespace:
         default=0,
         help="Limit check-mode rows only (0 = all); useful for tests",
     )
+    parser.add_argument(
+        "--offline-ablations",
+        default="no_trace_feedback",
+        help=(
+            "Comma-separated ablations to materialize through no-model check mode; "
+            "use 'none' to disable."
+        ),
+    )
     return parser.parse_args()
+
+
+def parse_offline_ablations(text: str) -> list[str]:
+    if text.strip().lower() == "none":
+        return []
+    return [part.strip() for part in text.split(",") if part.strip()]
 
 
 def main() -> None:
@@ -210,6 +241,7 @@ def main() -> None:
         args.suite,
         sim_tool=sim_tool,
         check_limit=args.check_limit,
+        offline_ablations=parse_offline_ablations(args.offline_ablations),
     )
     print(
         "Benchmark artifacts: "

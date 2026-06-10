@@ -42,6 +42,12 @@ DEFAULT_TASKS = ROOT / "benchmarks" / "seed_tasks.csv"
 SUITE_REGISTRY = ROOT / "benchmarks" / "suites.json"
 ABLATION_REGISTRY = ROOT / "benchmarks" / "ablations.json"
 BASELINE_REGISTRY = ROOT / "benchmarks" / "baselines.json"
+TASK_REQUIREMENT_FIELDS = (
+    "requires_protocol",
+    "requires_qor",
+    "requires_property",
+    "requires_trace",
+)
 
 
 # ── metadata ────────────────────────────────────────────────────────
@@ -283,6 +289,19 @@ def _line_count(text: str) -> int:
     return max(1, len(text.splitlines()))
 
 
+def _task_bool(task: dict[str, str], field: str) -> bool | None:
+    value = task.get(field, "").strip().lower()
+    if value == "true":
+        return True
+    if value == "false":
+        return False
+    return None
+
+
+def _trace_feedback_disabled(ablation: dict[str, Any] | None) -> bool:
+    return ablation is not None and ablation.get("name") == "no_trace_feedback"
+
+
 # ── compiler helpers ───────────────────────────────────────────────
 
 
@@ -463,7 +482,12 @@ def _base_row(
         "category": task.get("category", ""),
         "name": task.get("name", ""),
         "target": task.get("target", "ravel"),
+        "difficulty": task.get("difficulty", ""),
+        "oracle": task.get("oracle", ""),
+        "source_path": task.get("source_path", ""),
     }
+    for field in TASK_REQUIREMENT_FIELDS:
+        row[field] = _task_bool(task, field)
     row.update(_ablation_fields(ablation))
     row.update(_baseline_fields(baseline))
     return row
@@ -612,7 +636,11 @@ def _check_row(
         BUILD.mkdir(parents=True, exist_ok=True)
         sv_path = BUILD / f"{task['task_id']}.sv"
         emit_ok = _ravel_emit_sv(source_path, sv_path)
-        trace_available = _ravel_trace_available(source_path)
+        trace_available = (
+            False
+            if _trace_feedback_disabled(ablation)
+            else _ravel_trace_available(source_path)
+        )
         if lint_tool is not None:
             lint_name = lint_tool
             lint_ok = (

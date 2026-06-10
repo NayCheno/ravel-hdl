@@ -78,9 +78,9 @@ class RunBenchmarksTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp_dir:
             tasks = Path(temp_dir) / "tasks.csv"
             tasks.write_text(
-                "task_id,category,target,source_path\n"
-                "counter,cold_start,ravel,examples/counter.rvl\n"
-                "missing,cold_start,ravel,examples/invalid/missing_drive.rvl\n",
+                "task_id,category,target,source_path,requires_protocol,requires_qor,requires_property,requires_trace\n"
+                "counter,cold_start,ravel,examples/counter.rvl,false,false,false,true\n"
+                "missing,cold_start,ravel,examples/invalid/missing_drive.rvl,false,false,false,true\n",
                 encoding="utf-8",
             )
 
@@ -129,12 +129,51 @@ class RunBenchmarksTest(unittest.TestCase):
         self.assertIsInstance(counter["wall_time_ms"], int)
         self.assertEqual(counter["model"], None)
         self.assertEqual(counter["trace_available"], True)
+        self.assertEqual(counter["requires_trace"], True)
+        self.assertEqual(counter["requires_protocol"], False)
 
         missing = by_id["missing"]
         self.assertEqual(missing["parse_ok"], True)
         self.assertEqual(missing["check_ok"], False)
         self.assertEqual(missing["emit_ok"], False)
         self.assertEqual(missing["diagnostics_count"], 1)
+
+    def test_no_trace_feedback_ablation_disables_trace_artifact_field(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            tasks = Path(temp_dir) / "tasks.csv"
+            tasks.write_text(
+                "task_id,category,target,source_path,requires_trace\n"
+                "counter,cold_start,ravel,examples/counter.rvl,true\n",
+                encoding="utf-8",
+            )
+
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPT),
+                    "--tasks",
+                    str(tasks),
+                    "--mode",
+                    "check",
+                    "--schema",
+                    "v2",
+                    "--ablation",
+                    "no_trace_feedback",
+                ],
+                cwd=ROOT,
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=False,
+            )
+
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        rows = [json.loads(line) for line in proc.stdout.splitlines() if line.strip()]
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["ablation"], "no_trace_feedback")
+        self.assertEqual(rows[0]["check_ok"], True)
+        self.assertEqual(rows[0]["trace_available"], False)
+        self.assertEqual(rows[0]["requires_trace"], True)
 
     def test_check_mode_schema_v2_records_requested_sim_status(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
