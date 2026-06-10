@@ -143,6 +143,13 @@
       "validation": "tests.python.test_paper_artifacts"
     },
     {
+      "name": "benchmark experiment summary",
+      "version": "ravel.benchmark_experiment_summary.v1",
+      "owner": "scripts/generate_benchmark_artifacts.py",
+      "compatibility": "Benchmark experiment summary fields are additive-only; acceptance and claim-boundary keys must keep offline artifacts separate from live LLM results.",
+      "validation": "tests.python.test_paper_artifacts"
+    },
+    {
       "name": "evidence summary",
       "version": "ravel.evidence.summary.v2",
       "owner": "scripts/summarize_evidence.py",

@@ -495,10 +495,22 @@ class PaperArtifactTest(unittest.TestCase):
                 (output / "benchmark_v1_replay_v2_summary.json").read_text()
             )
             ablation_summary = json.loads(
-                (output / "benchmark_v1_check_no_trace_feedback_v2_summary.json").read_text()
+                (
+                    output / "benchmark_v1_check_ablation_no_trace_feedback_v2_summary.json"
+                ).read_text()
+            )
+            experiment_summary = json.loads(
+                (output / "benchmark_experiment_summary.json").read_text()
             )
 
         self.assertEqual(manifest["schema"], "ravel.benchmark_artifacts.v1")
+        self.assertIn("experiment_summary", manifest)
+        self.assertEqual(
+            manifest["experiment_summary"],
+            str((output / "benchmark_experiment_summary.json").as_posix()),
+        )
+        self.assertEqual(manifest["acceptance"]["has_raw_jsonl"], True)
+        self.assertEqual(manifest["acceptance"]["has_baseline_artifacts"], True)
         artifacts = {item["mode"]: item for item in manifest["artifacts"]}
         self.assertEqual(artifacts["todo"]["suite"], "benchmark_v1")
         self.assertEqual(artifacts["todo"]["rows"], 80)
@@ -521,8 +533,23 @@ class PaperArtifactTest(unittest.TestCase):
         self.assertEqual(ablations["no_trace_feedback"]["rows"], 1)
         self.assertEqual(
             Path(ablations["no_trace_feedback"]["jsonl"]).name,
-            "benchmark_v1_check_no_trace_feedback_v2.jsonl",
+            "benchmark_v1_check_ablation_no_trace_feedback_v2.jsonl",
         )
+        baselines = {
+            item["baseline"]: item
+            for item in manifest["artifacts"]
+            if item["mode"] == "check_baseline"
+        }
+        self.assertIn("ravel_canonical_profile", baselines)
+        self.assertIn("direct_systemverilog", baselines)
+        self.assertEqual(
+            Path(baselines["ravel_canonical_profile"]["jsonl"]).name,
+            "benchmark_v1_check_baseline_ravel_canonical_profile_v2.jsonl",
+        )
+        self.assertEqual(experiment_summary["schema"], "ravel.benchmark_experiment_summary.v1")
+        self.assertEqual(experiment_summary["live_artifact_count"], 0)
+        self.assertEqual(experiment_summary["acceptance"]["has_ablation_artifacts"], True)
+        self.assertEqual(experiment_summary["acceptance"]["has_baseline_artifacts"], True)
         self.assertEqual(todo_summary["total_tasks"], 80)
         self.assertEqual(check_summary["total_tasks"], 1)
         self.assertIn("stage_counts", check_summary)

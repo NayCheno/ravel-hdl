@@ -244,6 +244,18 @@ live rows) model statistics including total and mean repair iterations.
 `failure_taxonomy` contains primary failure counts, stage failure counts, and
 diagnostic-code counts for paper-facing failure breakdowns.
 
+`scripts/generate_benchmark_artifacts.py` materializes release-bundle benchmark
+artifacts under `build/benchmarks/`: registry todo JSONL, deterministic
+no-model check JSONL, replay JSONL, selected offline ablation JSONL, selected
+quantitative baseline JSONL, per-file analysis summaries, and
+`benchmark_experiment_summary.json` with schema
+`ravel.benchmark_experiment_summary.v1`. The experiment summary records
+machine-readable acceptance flags such as `has_raw_jsonl`,
+`has_baseline_artifacts`, `has_ablation_artifacts`, `has_replay_artifacts`, and
+`live_llm_results_present`. Unless `live_llm_results_present` is true, these
+artifacts are offline no-model evidence and must not be described as completed
+multi-model live LLM benchmark results.
+
 ## Suite Entry Points
 
 ```bash
@@ -256,6 +268,7 @@ uv run python scripts/run_benchmarks.py --list-ablations
 uv run python scripts/run_benchmarks.py --suite benchmark_v1 --mode todo --schema v2 --ablation no_trace_feedback
 uv run python scripts/run_benchmarks.py --list-baselines
 uv run python scripts/run_benchmarks.py --suite benchmark_v1 --mode todo --schema v2 --baseline ravel_canonical_profile
+uv run python scripts/generate_benchmark_artifacts.py --offline-ablations all --baselines quantitative
 uv run python scripts/paper_tables.py --out-dir build/paper/tables
 ```
 
