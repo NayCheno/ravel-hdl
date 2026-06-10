@@ -289,7 +289,30 @@ class LlmRepairLoopTest(unittest.TestCase):
         provider = payload["provider"]
 
         self.assertEqual(payload["mode"], "config")
-        self.assertEqual(provider["base_url"], "https://api.example.com/v1")
+        self.assertEqual(
+            provider["base_url"], "https://opencode.ai/zen/go/v1/chat/completions"
+        )
+        self.assertEqual(
+            provider["chat_completions_url"],
+            "https://opencode.ai/zen/go/v1/chat/completions",
+        )
+
+    def test_provider_url_normalization_accepts_roots_and_full_endpoints(self) -> None:
+        sys.path.insert(0, str(ROOT / "scripts"))
+        from llm_repair_loop import chat_completions_url
+
+        self.assertEqual(
+            chat_completions_url("https://api.example.com"),
+            "https://api.example.com/v1/chat/completions",
+        )
+        self.assertEqual(
+            chat_completions_url("https://api.example.com/v1"),
+            "https://api.example.com/v1/chat/completions",
+        )
+        self.assertEqual(
+            chat_completions_url("https://opencode.ai/zen/go/v1/chat/completions"),
+            "https://opencode.ai/zen/go/v1/chat/completions",
+        )
 
     def test_status_line_when_no_mode_selected(self) -> None:
         proc = subprocess.run(

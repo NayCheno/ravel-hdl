@@ -1,4 +1,4 @@
 [provider]
-base_url = "https://api.example.com/v1"
-model = "replace-with-model-name"
+base_url = "https://opencode.ai/zen/go/v1/chat/completions"
+model = "deepseek-v4-flash"
 api_key = ""

@@ -364,6 +364,19 @@ class RunBenchmarksTest(unittest.TestCase):
         self.assertNotEqual(proc.returncode, 0)
         self.assertIn("--temperature must be between 0.0 and 2.0", proc.stderr)
 
+    def test_provider_url_normalization_accepts_full_opencode_endpoint(self) -> None:
+        sys.path.insert(0, str(ROOT / "scripts"))
+        from run_benchmarks import chat_completions_url
+
+        self.assertEqual(
+            chat_completions_url("https://opencode.ai/zen/go/v1/chat/completions"),
+            "https://opencode.ai/zen/go/v1/chat/completions",
+        )
+        self.assertEqual(
+            chat_completions_url("https://api.example.com/v1"),
+            "https://api.example.com/v1/chat/completions",
+        )
+
     def test_help_includes_modes(self) -> None:
         proc = subprocess.run(
             [sys.executable, str(SCRIPT), "--help"],

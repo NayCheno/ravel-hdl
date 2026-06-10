@@ -107,6 +107,22 @@ The repair harness supports two modes:
 Copy `config/llm_provider.example.toml` to `config/llm_provider.toml` and fill
 `base_url`, `model`, and `api_key` for live repair. The real config file is
 gitignored and dockerignored; real API calls are not a CI gate.
+`base_url` may be either an OpenAI-compatible provider root, a versioned root
+ending in `/v1`, or a full chat-completions endpoint. For OpenCode Go, the
+documented chat-completions endpoint is:
+
+```toml
+[provider]
+base_url = "https://opencode.ai/zen/go/v1/chat/completions"
+model = "deepseek-v4-flash"
+api_key = ""
+```
+
+The current stdlib client only calls chat-completions-compatible OpenCode Go
+models such as `glm-5.1`, `glm-5`, `kimi-k2.5`, `kimi-k2.6`,
+`deepseek-v4-pro`, `deepseek-v4-flash`, `mimo-v2.5`, and `mimo-v2.5-pro`.
+Models exposed only through the Anthropic-style `/messages` endpoint need a
+separate client adapter before they can be used by these scripts.
 
 ```bash
 uv run python scripts/llm_repair_loop.py --config config/llm_provider.example.toml --print-config

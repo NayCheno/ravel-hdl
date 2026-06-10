@@ -216,6 +216,25 @@ class ProviderConfig:
     def configured(self) -> bool:
         return bool(self.base_url and self.model and self.api_key)
 
+    @property
+    def chat_completions_url(self) -> str:
+        return chat_completions_url(self.base_url)
+
+
+def chat_completions_url(base_url: str) -> str:
+    """Normalize OpenAI-compatible provider URLs.
+
+    Accept both provider roots (``https://host``), versioned roots
+    (``https://host/v1``), and full chat-completions endpoints such as
+    OpenCode Go's ``https://opencode.ai/zen/go/v1/chat/completions``.
+    """
+    url = base_url.rstrip("/")
+    if url.endswith("/chat/completions"):
+        return url
+    if url.endswith("/v1"):
+        return f"{url}/chat/completions"
+    return f"{url}/v1/chat/completions"
+
 
 # ── model caller ───────────────────────────────────────────────────
 
@@ -227,7 +246,7 @@ def _call_model(
     *,
     temperature: float = 0.0,
 ) -> str:
-    url = config.base_url.rstrip("/") + "/v1/chat/completions"
+    url = config.chat_completions_url
     body = json.dumps(
         {
             "model": config.model,

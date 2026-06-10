@@ -23,13 +23,32 @@ class ProviderConfig:
     model: str
     api_key: str
 
+    @property
+    def chat_completions_url(self) -> str:
+        return chat_completions_url(self.base_url)
+
     def public_payload(self) -> dict[str, object]:
         return {
             "base_url": self.base_url,
+            "chat_completions_url": self.chat_completions_url,
             "model": self.model,
             "api_key": "<redacted>" if self.api_key else "",
             "api_key_configured": bool(self.api_key),
         }
+
+
+def chat_completions_url(base_url: str) -> str:
+    """Normalize OpenAI-compatible provider URLs.
+
+    Accept provider roots, versioned roots, and full chat-completions endpoints.
+    This matches OpenCode Go, whose API docs publish the full endpoint.
+    """
+    url = base_url.rstrip("/")
+    if url.endswith("/chat/completions"):
+        return url
+    if url.endswith("/v1"):
+        return f"{url}/chat/completions"
+    return f"{url}/v1/chat/completions"
 
 
 @dataclass
@@ -112,7 +131,7 @@ def call_model(prompt: str, config: ProviderConfig | None = None) -> str:
     import urllib.request
     import urllib.error
 
-    url = base_url.rstrip("/") + "/v1/chat/completions"
+    url = chat_completions_url(base_url)
 
     body = _json.dumps(
         {
