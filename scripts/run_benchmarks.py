@@ -48,6 +48,7 @@ TASK_REQUIREMENT_FIELDS = (
     "requires_property",
     "requires_trace",
 )
+API_USER_AGENT = "ravel-hdl/0.1 python-urllib"
 
 
 # ── metadata ────────────────────────────────────────────────────────
@@ -286,7 +287,11 @@ def _call_model(
         }
     ).encode("utf-8")
 
-    headers = {"Content-Type": "application/json"}
+    headers = {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "User-Agent": API_USER_AGENT,
+    }
     if config.api_key:
         headers["Authorization"] = f"Bearer {config.api_key}"
 

@@ -277,7 +277,13 @@ class RunBenchmarksTest(unittest.TestCase):
             def do_POST(self) -> None:  # noqa: N802
                 length = int(self.headers.get("Content-Length", "0"))
                 body = json.loads(self.rfile.read(length).decode("utf-8"))
-                requests.append(body)
+                requests.append(
+                    {
+                        "body": body,
+                        "accept": self.headers.get("Accept"),
+                        "user_agent": self.headers.get("User-Agent"),
+                    }
+                )
                 response = {
                     "choices": [
                         {
@@ -352,7 +358,9 @@ class RunBenchmarksTest(unittest.TestCase):
         self.assertEqual(rows[0]["proxy_mode"], "direct")
         self.assertEqual(rows[0]["proxy_configured"], False)
         self.assertEqual(len(requests), 1)
-        self.assertEqual(requests[0]["temperature"], 0.7)
+        self.assertEqual(requests[0]["body"]["temperature"], 0.7)
+        self.assertEqual(requests[0]["accept"], "application/json")
+        self.assertTrue(requests[0]["user_agent"].startswith("ravel-hdl/"))
 
     def test_live_mode_runner_failure_keeps_v2_stage_fields(self) -> None:
         class Handler(BaseHTTPRequestHandler):

@@ -19,6 +19,9 @@ from pathlib import Path
 from typing import Callable
 
 
+API_USER_AGENT = "ravel-hdl/0.1 python-urllib"
+
+
 @dataclass
 class ProviderConfig:
     base_url: str
@@ -192,6 +195,8 @@ def call_model(prompt: str, config: ProviderConfig | None = None) -> str:
 
     headers: dict[str, str] = {
         "Content-Type": "application/json",
+        "Accept": "application/json",
+        "User-Agent": API_USER_AGENT,
     }
     if api_key:
         headers["Authorization"] = f"Bearer {api_key}"

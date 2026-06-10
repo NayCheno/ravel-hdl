@@ -2,8 +2,10 @@ import json
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 import os
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from pathlib import Path
 
@@ -271,6 +273,61 @@ class LlmRepairLoopTest(unittest.TestCase):
         self.assertEqual(provider["proxy_mode"], "explicit")
         self.assertEqual(provider["proxy_url"], "<configured>")
         self.assertEqual(provider["proxy_configured"], True)
+
+    def test_call_model_sends_api_headers(self) -> None:
+        requests: list[dict[str, str | dict]] = []
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self) -> None:  # noqa: N802
+                length = int(self.headers.get("Content-Length", "0"))
+                body = json.loads(self.rfile.read(length).decode("utf-8"))
+                requests.append(
+                    {
+                        "body": body,
+                        "accept": self.headers.get("Accept", ""),
+                        "user_agent": self.headers.get("User-Agent", ""),
+                    }
+                )
+                response = {
+                    "choices": [
+                        {"message": {"content": "module HeaderOk {\n}"}}
+                    ]
+                }
+                payload = json.dumps(response).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+
+            def log_message(self, format: str, *args: object) -> None:  # noqa: A003
+                return
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            sys.path.insert(0, str(ROOT / "scripts"))
+            from llm_repair_loop import ProviderConfig, call_model
+
+            result = call_model(
+                "Generate a header test module.",
+                ProviderConfig(
+                    base_url=f"http://127.0.0.1:{server.server_port}",
+                    model="mock-model",
+                    api_key="test-key",
+                    proxy_url="direct",
+                ),
+            )
+        finally:
+            server.shutdown()
+            thread.join(timeout=5)
+            server.server_close()
+
+        self.assertEqual(result, "module HeaderOk {\n}")
+        self.assertEqual(len(requests), 1)
+        self.assertEqual(requests[0]["accept"], "application/json")
+        self.assertTrue(str(requests[0]["user_agent"]).startswith("ravel-hdl/"))
 
     def test_example_provider_config_prints_without_secret(self) -> None:
         proc = subprocess.run(
