@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Callable
 
 
-API_USER_AGENT = "ravel-hdl/0.1 python-urllib"
+API_USER_AGENT = "ravel-hdl/0.1"
 
 
 @dataclass
@@ -28,6 +28,8 @@ class ProviderConfig:
     model: str
     api_key: str
     proxy_url: str = ""
+    client: str = "auto"
+    selected_client: str = ""
 
     @property
     def chat_completions_url(self) -> str:
@@ -46,11 +48,20 @@ class ProviderConfig:
     def proxy_configured(self) -> bool:
         return self.proxy_mode in {"explicit", "system"}
 
+    @property
+    def client_mode(self) -> str:
+        client = self.client.strip().lower() or "auto"
+        if client not in {"auto", "openai", "urllib"}:
+            raise ValueError("provider client must be one of: auto, openai, urllib")
+        return client
+
     def public_payload(self) -> dict[str, object]:
         return {
             "base_url": self.base_url,
             "chat_completions_url": self.chat_completions_url,
+            "sdk_base_url": sdk_base_url(self.base_url),
             "model": self.model,
+            "client": self.client_mode,
             "api_key": "<redacted>" if self.api_key else "",
             "api_key_configured": bool(self.api_key),
             "proxy_mode": self.proxy_mode,
@@ -75,6 +86,21 @@ def chat_completions_url(base_url: str) -> str:
     return f"{url}/v1/chat/completions"
 
 
+def sdk_base_url(base_url: str) -> str:
+    """Normalize a provider URL for OpenAI SDK clients.
+
+    SDK clients append endpoint paths themselves, so a full
+    ``/chat/completions`` endpoint must be reduced to its ``/v1`` prefix.
+    """
+    url = base_url.rstrip("/")
+    suffix = "/chat/completions"
+    if url.endswith(suffix):
+        return url[: -len(suffix)]
+    if url.endswith("/v1"):
+        return url
+    return f"{url}/v1"
+
+
 def provider_opener(config: ProviderConfig) -> urllib.request.OpenerDirector:
     proxy_url = config.proxy_url.strip()
     if proxy_url.lower() in {"direct", "none", "off"}:
@@ -84,6 +110,128 @@ def provider_opener(config: ProviderConfig) -> urllib.request.OpenerDirector:
             urllib.request.ProxyHandler({"http": proxy_url, "https": proxy_url})
         )
     return urllib.request.build_opener()
+
+
+def _openai_http_client(config: ProviderConfig) -> object | None:
+    if config.proxy_mode == "explicit":
+        import httpx
+
+        return httpx.Client(proxy=config.proxy_url.strip(), timeout=120.0)
+    if config.proxy_mode == "direct":
+        import httpx
+
+        return httpx.Client(trust_env=False, timeout=120.0)
+    return None
+
+
+def _call_openai_sdk(
+    messages: list[dict[str, str]],
+    config: ProviderConfig,
+    *,
+    temperature: float = 0.0,
+) -> str:
+    try:
+        from openai import OpenAI
+    except ModuleNotFoundError as exc:
+        raise RuntimeError(
+            "OpenAI SDK client requested but the `openai` package is not "
+            "installed. Run with `uv run --extra live ...` or set "
+            "`client = \"urllib\"`."
+        ) from exc
+
+    kwargs: dict[str, object] = {
+        "api_key": config.api_key,
+        "base_url": sdk_base_url(config.base_url),
+        "timeout": 120.0,
+        "default_headers": {"User-Agent": API_USER_AGENT},
+    }
+    http_client = _openai_http_client(config)
+    if http_client is not None:
+        kwargs["http_client"] = http_client
+    client = OpenAI(**kwargs)
+    completion = client.chat.completions.create(
+        model=config.model,
+        messages=messages,  # type: ignore[arg-type]
+        temperature=temperature,
+    )
+    content = completion.choices[0].message.content
+    if not isinstance(content, str):
+        raise RuntimeError("OpenAI SDK returned unexpected response format.")
+    return content
+
+
+def _call_urllib(
+    messages: list[dict[str, str]],
+    config: ProviderConfig,
+    *,
+    temperature: float = 0.0,
+) -> str:
+    import json as _json
+    import urllib.error
+
+    body = _json.dumps(
+        {
+            "model": config.model,
+            "messages": messages,
+            "temperature": temperature,
+        }
+    ).encode("utf-8")
+
+    headers: dict[str, str] = {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "User-Agent": API_USER_AGENT,
+    }
+    if config.api_key:
+        headers["Authorization"] = f"Bearer {config.api_key}"
+
+    req = urllib.request.Request(
+        config.chat_completions_url,
+        data=body,
+        headers=headers,
+        method="POST",
+    )
+
+    try:
+        with provider_opener(config).open(req, timeout=120) as resp:
+            raw = resp.read().decode("utf-8")
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")
+        raise RuntimeError(
+            f"LLM API returned HTTP {exc.code}: {detail[:500]}"
+        ) from exc
+    except OSError as exc:
+        raise RuntimeError(f"LLM API request failed: {exc}") from exc
+
+    payload = _json.loads(raw)
+    choices = payload.get("choices", [])
+    if not choices:
+        raise RuntimeError("LLM API returned no choices.")
+
+    content = choices[0].get("message", {}).get("content", "")
+    if not isinstance(content, str):
+        raise RuntimeError("LLM API returned unexpected response format.")
+
+    return content
+
+
+def call_chat_completion(
+    messages: list[dict[str, str]],
+    config: ProviderConfig,
+    *,
+    temperature: float = 0.0,
+) -> str:
+    client_mode = config.client_mode
+    if client_mode in {"auto", "openai"}:
+        try:
+            config.selected_client = "openai"
+            return _call_openai_sdk(messages, config, temperature=temperature)
+        except RuntimeError as exc:
+            if client_mode == "openai" or "not installed" not in str(exc):
+                raise
+            config.selected_client = ""
+    config.selected_client = "urllib"
+    return _call_urllib(messages, config, temperature=temperature)
 
 
 @dataclass
@@ -162,10 +310,6 @@ def call_model(prompt: str, config: ProviderConfig | None = None) -> str:
         model = config.model
         api_key = config.api_key
 
-    import json as _json
-    import urllib.error
-
-    url = chat_completions_url(base_url)
     if config is None:
         proxy_url = os.environ.get("RAVEL_LLM_PROXY_URL", "")
         config = ProviderConfig(
@@ -173,55 +317,20 @@ def call_model(prompt: str, config: ProviderConfig | None = None) -> str:
             model=model,
             api_key=api_key,
             proxy_url=proxy_url,
+            client=os.environ.get("RAVEL_LLM_CLIENT", "auto"),
         )
-
-    body = _json.dumps(
+    messages = [
         {
-            "model": model,
-            "messages": [
-                {
-                    "role": "system",
-                    "content": (
-                        "You are a RavelHDL code generator. "
-                        "Return only valid RavelHDL source code. "
-                        "Do not include explanations, markdown fences, or commentary."
-                    ),
-                },
-                {"role": "user", "content": prompt},
-            ],
-            "temperature": 0.0,
-        }
-    ).encode("utf-8")
-
-    headers: dict[str, str] = {
-        "Content-Type": "application/json",
-        "Accept": "application/json",
-        "User-Agent": API_USER_AGENT,
-    }
-    if api_key:
-        headers["Authorization"] = f"Bearer {api_key}"
-
-    req = urllib.request.Request(url, data=body, headers=headers, method="POST")
-
-    try:
-        with provider_opener(config).open(req, timeout=120) as resp:
-            raw = resp.read().decode("utf-8")
-    except urllib.error.HTTPError as exc:
-        detail = exc.read().decode("utf-8", errors="replace")
-        raise RuntimeError(
-            f"LLM API returned HTTP {exc.code}: {detail[:500]}"
-        ) from exc
-    except OSError as exc:
-        raise RuntimeError(f"LLM API request failed: {exc}") from exc
-
-    payload = _json.loads(raw)
-    choices = payload.get("choices", [])
-    if not choices:
-        raise RuntimeError("LLM API returned no choices.")
-
-    content = choices[0].get("message", {}).get("content", "")
-    if not isinstance(content, str):
-        raise RuntimeError("LLM API returned unexpected response format.")
+            "role": "system",
+            "content": (
+                "You are a RavelHDL code generator. "
+                "Return only valid RavelHDL source code. "
+                "Do not include explanations, markdown fences, or commentary."
+            ),
+        },
+        {"role": "user", "content": prompt},
+    ]
+    content = call_chat_completion(messages, config, temperature=0.0)
 
     return extract_code_from_response(content)
 
@@ -276,6 +385,9 @@ def load_provider_config(config_path: Path) -> ProviderConfig:
         proxy_url=config_string(provider, "proxy_url", allow_empty=True)
         if "proxy_url" in provider
         else os.environ.get("RAVEL_LLM_PROXY_URL", ""),
+        client=config_string(provider, "client", allow_empty=True)
+        if "client" in provider
+        else os.environ.get("RAVEL_LLM_CLIENT", "auto"),
     )
 
 

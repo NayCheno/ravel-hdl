@@ -238,7 +238,7 @@ uv run python scripts/analyze_results.py <results.jsonl>
 uv run python scripts/llm_repair_loop.py --repair --replay <jsonl> --rounds 3
 ```
 
-基于 stdlib OpenAI-compatible chat completions client，无第三方包依赖。支持 `--config` 解析脱敏 provider 配置。
+默认基于 stdlib OpenAI-compatible chat completions client；安装 `live` extra 后可使用官方 OpenAI Python SDK client。支持 `--config` 解析脱敏 provider 配置。
 
 ### 5.4 当前协议 v1 状态
 

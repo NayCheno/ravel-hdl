@@ -380,7 +380,7 @@ uv run python scripts/llm_repair_loop.py --replay tests/fixtures/repair
 uv run python scripts/llm_repair_loop.py --repair repair_task.json --max-iters 3
 ```
 
-基于 stdlib OpenAI-compatible chat completions client，无第三方包依赖。支持
+默认基于 stdlib OpenAI-compatible chat completions client；安装 `live` extra 后可使用官方 OpenAI Python SDK client。支持
 `--config` 解析脱敏 provider 配置。目录 replay 输出 schema
 `ravel.repair_eval.v2`，用于统计 protocol/FIFO diagnostic coverage，并记录与
 benchmark v2 对齐的 replay stage fields（`parse_ok`、`check_ok`、

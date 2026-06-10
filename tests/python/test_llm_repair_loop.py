@@ -240,6 +240,7 @@ class LlmRepairLoopTest(unittest.TestCase):
                         'base_url = "https://llm.example/v1"',
                         'model = "ravel-test-model"',
                         'api_key = "secret-token"',
+                        'client = "openai"',
                         'proxy_url = "http://127.0.0.1:3067"',
                     ]
                 ),
@@ -267,7 +268,9 @@ class LlmRepairLoopTest(unittest.TestCase):
 
         self.assertEqual(payload["mode"], "config")
         self.assertEqual(provider["base_url"], "https://llm.example/v1")
+        self.assertEqual(provider["sdk_base_url"], "https://llm.example/v1")
         self.assertEqual(provider["model"], "ravel-test-model")
+        self.assertEqual(provider["client"], "openai")
         self.assertEqual(provider["api_key"], "<redacted>")
         self.assertEqual(provider["api_key_configured"], True)
         self.assertEqual(provider["proxy_mode"], "explicit")
@@ -317,6 +320,7 @@ class LlmRepairLoopTest(unittest.TestCase):
                     model="mock-model",
                     api_key="test-key",
                     proxy_url="direct",
+                    client="urllib",
                 ),
             )
         finally:
@@ -357,12 +361,14 @@ class LlmRepairLoopTest(unittest.TestCase):
             provider["chat_completions_url"],
             "https://opencode.ai/zen/go/v1/chat/completions",
         )
+        self.assertEqual(provider["sdk_base_url"], "https://opencode.ai/zen/go/v1")
+        self.assertEqual(provider["client"], "auto")
         self.assertIn(provider["proxy_mode"], {"system", "none"})
         self.assertEqual(provider["proxy_url"], "system")
 
     def test_provider_url_normalization_accepts_roots_and_full_endpoints(self) -> None:
         sys.path.insert(0, str(ROOT / "scripts"))
-        from llm_repair_loop import chat_completions_url
+        from llm_repair_loop import chat_completions_url, sdk_base_url
 
         self.assertEqual(
             chat_completions_url("https://api.example.com"),
@@ -375,6 +381,14 @@ class LlmRepairLoopTest(unittest.TestCase):
         self.assertEqual(
             chat_completions_url("https://opencode.ai/zen/go/v1/chat/completions"),
             "https://opencode.ai/zen/go/v1/chat/completions",
+        )
+        self.assertEqual(
+            sdk_base_url("https://opencode.ai/zen/go/v1/chat/completions"),
+            "https://opencode.ai/zen/go/v1",
+        )
+        self.assertEqual(
+            sdk_base_url("https://api.example.com"),
+            "https://api.example.com/v1",
         )
 
     def test_status_line_when_no_mode_selected(self) -> None:

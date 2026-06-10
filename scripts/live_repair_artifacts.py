@@ -54,6 +54,7 @@ def provider_from_env() -> ProviderConfig | None:
         model=model,
         api_key=api_key,
         proxy_url=os.environ.get("RAVEL_LLM_PROXY_URL", ""),
+        client=os.environ.get("RAVEL_LLM_CLIENT", "auto"),
     )
 
 
@@ -111,6 +112,7 @@ def skipped_row(fixture: dict[str, Any], reason: str) -> dict[str, Any]:
         "diagnostic_codes": [],
         "diagnostics_count": 0,
         "model": None,
+        "client": None,
         "provider_configured": False,
         "proxy_mode": "none",
         "proxy_configured": False,
@@ -153,6 +155,8 @@ def live_row(
             "diagnostic_codes": diagnostic_codes(result.diagnostics),
             "diagnostics_count": len(result.diagnostics),
             "model": provider.model,
+            "client": provider.selected_client or provider.client_mode,
+            "requested_client": provider.client_mode,
             "provider_configured": True,
             "proxy_mode": provider.proxy_mode,
             "proxy_configured": provider.proxy_configured,
@@ -172,6 +176,8 @@ def live_row(
             "diagnostic_codes": [],
             "diagnostics_count": 0,
             "model": provider.model,
+            "client": provider.selected_client or provider.client_mode,
+            "requested_client": provider.client_mode,
             "provider_configured": True,
             "proxy_mode": provider.proxy_mode,
             "proxy_configured": provider.proxy_configured,
@@ -183,6 +189,20 @@ def live_row(
 def summarize(rows: list[dict[str, Any]], jsonl: Path) -> dict[str, Any]:
     statuses = Counter(str(row.get("status", "unknown")) for row in rows)
     provider_configured = any(row.get("provider_configured") is True for row in rows)
+    clients = sorted(
+        {
+            str(row.get("client"))
+            for row in rows
+            if isinstance(row.get("client"), str)
+        }
+    )
+    requested_clients = sorted(
+        {
+            str(row.get("requested_client"))
+            for row in rows
+            if isinstance(row.get("requested_client"), str)
+        }
+    )
     proxy_modes = sorted(
         {
             str(row.get("proxy_mode"))
@@ -204,6 +224,8 @@ def summarize(rows: list[dict[str, Any]], jsonl: Path) -> dict[str, Any]:
         "jsonl": relative(jsonl),
         "total_tasks": len(rows),
         "provider_configured": provider_configured,
+        "clients": clients,
+        "requested_clients": requested_clients,
         "proxy_configured": any(row.get("proxy_configured") is True for row in rows),
         "proxy_modes": proxy_modes,
         "status_counts": dict(sorted(statuses.items())),
@@ -252,6 +274,8 @@ def main() -> int:
                     "ok": False,
                     "provider_configured": True,
                     "model": provider.model,
+                    "client": provider.selected_client or provider.client_mode,
+                    "requested_client": provider.client_mode,
                     "proxy_mode": provider.proxy_mode,
                     "proxy_configured": provider.proxy_configured,
                     "error": str(exc)[:1000],

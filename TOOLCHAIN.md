@@ -94,8 +94,9 @@ uv run python scripts/llm_repair_loop.py --help
 ```
 
 The Python harness is tracked by `pyproject.toml` and `uv.lock`. It currently
-has no third-party package dependencies; future benchmark or model-client
-dependencies should be added through uv and committed with an updated lockfile.
+has no required third-party package dependencies for default validation. Live
+provider runs can opt into the locked `live` extra, which installs the official
+OpenAI Python SDK and its HTTP dependencies.
 
 The repair harness supports two modes:
 
@@ -116,14 +117,32 @@ documented chat-completions endpoint is:
 base_url = "https://opencode.ai/zen/go/v1/chat/completions"
 model = "deepseek-v4-flash"
 api_key = ""
+client = "auto"
 proxy_url = "system"
 ```
+
+`client` can be `auto`, `openai`, or `urllib`. `auto` uses the official
+OpenAI Python SDK when the optional live extra is installed and otherwise falls
+back to the stdlib `urllib` client. Use the SDK path for live provider runs:
+
+```bash
+uv run --extra live python scripts/live_repair_artifacts.py --config config/llm_provider.toml
+```
+
+OpenAI SDK clients append endpoint paths themselves, so the SDK adapter
+normalizes a full OpenCode endpoint such as
+`https://opencode.ai/zen/go/v1/chat/completions` to
+`https://opencode.ai/zen/go/v1` internally.
 
 `proxy_url` is optional. Leave it unset or set it to `system` to use
 OS/environment proxy discovery, set it to `direct` to force no proxy, or set it
 to a local proxy URL such as `http://127.0.0.1:3067`. The equivalent environment
 override is `RAVEL_LLM_PROXY_URL`. Public config dumps and evidence summaries
 only record proxy mode/configured status, not API keys.
+
+For TypeScript/Node harnesses, Vercel AI SDK's `@ai-sdk/openai-compatible`
+works with the same OpenCode `/v1` base URL, but it is not wired into the
+current Python benchmark scripts.
 
 The current stdlib client only calls chat-completions-compatible OpenCode Go
 models such as `glm-5.1`, `glm-5`, `kimi-k2.5`, `kimi-k2.6`,

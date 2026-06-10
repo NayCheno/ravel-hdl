@@ -321,6 +321,7 @@ class RunBenchmarksTest(unittest.TestCase):
                     f"base_url = \"http://127.0.0.1:{server.server_port}\"\n"
                     "model = \"mock-model\"\n"
                     "api_key = \"test-key\"\n"
+                    "client = \"urllib\"\n"
                     "proxy_url = \"direct\"\n",
                     encoding="utf-8",
                 )
@@ -355,6 +356,8 @@ class RunBenchmarksTest(unittest.TestCase):
         self.assertEqual(rows[0]["status"], "check_pass")
         self.assertEqual(rows[0]["temperature"], 0.7)
         self.assertEqual(rows[0]["model"], "mock-model")
+        self.assertEqual(rows[0]["client"], "urllib")
+        self.assertEqual(rows[0]["requested_client"], "urllib")
         self.assertEqual(rows[0]["proxy_mode"], "direct")
         self.assertEqual(rows[0]["proxy_configured"], False)
         self.assertEqual(len(requests), 1)
@@ -393,6 +396,7 @@ class RunBenchmarksTest(unittest.TestCase):
                     f"base_url = \"http://127.0.0.1:{server.server_port}/v1/chat/completions\"\n"
                     "model = \"mock-model\"\n"
                     "api_key = \"test-key\"\n"
+                    "client = \"urllib\"\n"
                     "proxy_url = \"direct\"\n",
                     encoding="utf-8",
                 )
@@ -432,6 +436,8 @@ class RunBenchmarksTest(unittest.TestCase):
         self.assertEqual(row["sim_status"], "not_run_runner_failed")
         self.assertEqual(row["diagnostics_count"], 0)
         self.assertEqual(row["model"], "mock-model")
+        self.assertEqual(row["client"], "urllib")
+        self.assertEqual(row["requested_client"], "urllib")
         self.assertEqual(row["proxy_mode"], "direct")
         self.assertEqual(row["proxy_configured"], False)
         self.assertIn("HTTP 403", row["error"])
@@ -452,7 +458,7 @@ class RunBenchmarksTest(unittest.TestCase):
 
     def test_provider_url_normalization_accepts_full_opencode_endpoint(self) -> None:
         sys.path.insert(0, str(ROOT / "scripts"))
-        from run_benchmarks import chat_completions_url
+        from run_benchmarks import chat_completions_url, sdk_base_url
 
         self.assertEqual(
             chat_completions_url("https://opencode.ai/zen/go/v1/chat/completions"),
@@ -461,6 +467,10 @@ class RunBenchmarksTest(unittest.TestCase):
         self.assertEqual(
             chat_completions_url("https://api.example.com/v1"),
             "https://api.example.com/v1/chat/completions",
+        )
+        self.assertEqual(
+            sdk_base_url("https://opencode.ai/zen/go/v1/chat/completions"),
+            "https://opencode.ai/zen/go/v1",
         )
 
     def test_help_includes_modes(self) -> None:

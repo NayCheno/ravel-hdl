@@ -22,7 +22,7 @@ RavelHDL 是一门面向 LLM 辅助 RTL 生成的人类可审查硬件意图语�
 - 对重复符号、未驱动输出、非法 `:=` 目标、重复 seq assignment、clock/reset 类型、single clock/reset domain policy、RHS 未声明标识符和当前表达式小切片做基础检查。
 - 输出简单 SystemVerilog，包括 port declaration、register declaration、`always_ff` reset branch 和 continuous assign。
 - `ravel` 与 `ravelc` 两个 binary 共享同一 CLI driver；`format` 子命令可预览 canonical source 到 stdout。
-- Python benchmark / analysis / repair-loop 脚本已从 harness skeleton 迭代为可用工具链：benchmark runner 支持 placeholder mode 和 no-model local check mode，repair-loop 支持 deterministic JSON replay（`--replay`）和 live LLM repair（`--repair`，通过 stdlib-based OpenAI-compatible chat completions client 实现，无第三方包依赖），并能解析脱敏的 provider config。
+- Python benchmark / analysis / repair-loop 脚本已从 harness skeleton 迭代为可用工具链：benchmark runner 支持 placeholder mode 和 no-model local check mode，repair-loop 支持 deterministic JSON replay（`--replay`）和 live LLM repair（`--repair`，默认可用 stdlib OpenAI-compatible chat completions client，安装 `live` extra 后可用官方 OpenAI Python SDK），并能解析脱敏的 provider config。
 
 已有但仅为有限骨架的能力：
 
@@ -110,7 +110,7 @@ Phase 3：SystemVerilog emitter hardening。
 - `benchmarks/human_review_study.json` 定义 G5 human-review pilot protocol，包含 SystemVerilog、RavelHDL、structured IR 三个 review arms、experience controls、metrics、seeded bug fixtures 和 ground-truth Ravel source locations；pilot target 是 8-12 participants，`completed_participants=0`，它不是已经完成的人类评审实验结果。
 - counter-class subset 和 `comb_002` limited expression slice 可作为当前 compiler validation gate。
 - 其他任务用于定义研究目标、baseline prompt 和后续 issue，不用于 Phase 0 pass/fail。
-- Python scripts 支持 suite selection（`--suite benchmark_v1`）、ablation 条件记录、baseline 条件记录与开源 prompt 加载、占位结果输出、no-model local compiler checks、benchmark JSONL replay（`--mode replay --replay-input <jsonl>`）、deterministic diagnostics repair fixture replay（`llm_repair_loop.py --replay`）、live LLM repair（`--repair`，基于 stdlib OpenAI-compatible chat completions client）、可选 `trace_feedback` / `verification_feedback` / `synthesis_feedback` 压缩进入 repair prompt，和已有 JSONL 分析（pass@k、stage counts、failure taxonomy）；benchmark harness 不调用 EDA 工具，EDA 工具只由独立 evidence/smoke 脚本调用。`benchmark_v1`、ablation registry、baseline registry、trace-localization registry 与 human-review protocol registry 是 task/condition/prompt/ground-truth/study-protocol registry 和 no-model/replay/live entrypoint，不等价于已经完成的多模型或人类参与者统计实验；trace/verification/QoR feedback plumbing 不等价于已完成 trace localization study、完整验证实验或 QoR 改善结论。Python harness 已由 `pyproject.toml` / `uv.lock` 锁定，当前无第三方依赖。
+- Python scripts 支持 suite selection（`--suite benchmark_v1`）、ablation 条件记录、baseline 条件记录与开源 prompt 加载、占位结果输出、no-model local compiler checks、benchmark JSONL replay（`--mode replay --replay-input <jsonl>`）、deterministic diagnostics repair fixture replay（`llm_repair_loop.py --replay`）、live LLM repair（`--repair`，默认 stdlib OpenAI-compatible client，安装 `live` extra 后可用官方 OpenAI Python SDK）、可选 `trace_feedback` / `verification_feedback` / `synthesis_feedback` 压缩进入 repair prompt，和已有 JSONL 分析（pass@k、stage counts、failure taxonomy）；benchmark harness 不调用 EDA 工具，EDA 工具只由独立 evidence/smoke 脚本调用。`benchmark_v1`、ablation registry、baseline registry、trace-localization registry 与 human-review protocol registry 是 task/condition/prompt/ground-truth/study-protocol registry 和 no-model/replay/live entrypoint，不等价于已经完成的多模型或人类参与者统计实验；trace/verification/QoR feedback plumbing 不等价于已完成 trace localization study、完整验证实验或 QoR 改善结论。Python harness 已由 `pyproject.toml` / `uv.lock` 锁定，默认 validation 没有必需第三方依赖，live provider 可选择锁定的 `live` extra。
 
 ## Docker Ubuntu 24.04 开发方式
 
@@ -157,7 +157,7 @@ make validate
 
 LLM provider 配置目前只是后续真实模型集成的占位 schema。真实配置文件
 `config/llm_provider.toml` 被 gitignore / dockerignore，示例文件是
-`config/llm_provider.example.toml`，字段为 `base_url`、`model`、`api_key`。
+`config/llm_provider.example.toml`，字段为 `base_url`、`model`、`api_key`、`client` 和可选 `proxy_url`。
 当前 harness 支持 `--replay` deterministic replay 和 `--repair` live LLM repair；`--config` 可解析并脱敏打印 provider config。repair task / replay fixture 可以携带可选 `trace_feedback`、`verification_feedback` 和 `synthesis_feedback`，脚本会压缩 trace-localized source location、trace artifacts、verification stage status、tool signals、synthesis status、QoR metrics、warnings 和有限 diagnostics excerpt，再加入 repair prompt。
 
 这些工具可以作为后续可选工具链加入，但不能成为 Phase 0 validation gate。
@@ -339,8 +339,8 @@ Current limited gate examples canonical renderer 已有 crate-local tests、CLI 
 - [x] CLI `format` preview command 已覆盖 counter 和 current limited gate stdout goldens，以及 invalid-input failure。
 - [x] Benchmark JSONL seed schema 已文档化，覆盖 placeholder `todo`、no-model check rows、ablation metadata fields、baseline metadata fields、trace-localization study registry 和 human-review study registry。
 - [x] Benchmark runner no-model check mode 已覆盖 check-pass 和 check-failed seed rows。
-- [x] Repair-loop 已覆盖 `--replay` deterministic diagnostics JSON replay、压缩 diagnostics / trace-localized / verification / synthesis feedback prompt schema 和 `--repair` live LLM repair（stdlib-based OpenAI-compatible client）。
-- [x] LLM provider config 示例已预留 `base_url` / `model` / `api_key`，支持 `--config` 解析脱敏验证和 `--repair` live repair 调用。
+- [x] Repair-loop 已覆盖 `--replay` deterministic diagnostics JSON replay、压缩 diagnostics / trace-localized / verification / synthesis feedback prompt schema 和 `--repair` live LLM repair（stdlib client；可选 OpenAI Python SDK client）。
+- [x] LLM provider config 示例已预留 `base_url` / `model` / `api_key` / `client` / `proxy_url`，支持 `--config` 解析脱敏验证和 `--repair` live repair 调用。
 - [x] Advanced design target examples 已作为 unsupported diagnostics 测试锁定，不作为当前 pass gate。
 - [x] Expression AST / width policy 边界已文档化；checker 已接入 parsed RHS references、helper shape/type/direction check、direct helper-call result compatibility、integer literal fit check、signed/based reset literal fit check、simple identifier assignment compatibility、arithmetic exact-match inference、shift lhs/amount checking、bitwise operand checking、comparison operand checking、comparison contextual literals、ternary type checking、enum-target ternary assignment typing、enum equality/inequality comparison typing 和 boolean operator checking；`parse_expr` 已有 field access 和 method-call AST foundation，assignment LHS 已有 target ref foundation，checker 已用 `RVL0603` / `RVL0604` / `RVL0605` / `RVL0606` 锁定 unsupported non-stream field access/field target/RHS method call/RHS call or cast，parser 已用 `RVL0010` 锁定 unsupported statement-level memory method-call syntax，并已支持 `.write` statement sugar desugar；emitter 已支持 direct helper-call、arithmetic / shift / bitwise、comparison、enum equality/inequality comparison、ternary、enum-target ternary assignment、boolean、ready/valid field lowering、RHS `.fire` helper、nested sync memory read/write 和 single-port sync memory read/write，当前仍未实现完整位宽检查、non-stream field access lowering、expression-level memory read、multi-line chained ternary 或复杂表达式 lowering。
 - [x] Ready/valid primitive 的第一垂直切片已实现为 minimal passthrough，RHS `.fire` helper、one-level seq `when` guard、single-entry register slice、two-slot explicit-register buffer 和 depth-4 explicit-register FIFO-like buffer 已作为独立小切片支持；one-level seq `when else` 作为独立 control-flow 小切片支持；当前仍未实现 pipeline/stage scheduling 或 memory-backed/full FIFO。

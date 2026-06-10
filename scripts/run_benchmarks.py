@@ -48,7 +48,7 @@ TASK_REQUIREMENT_FIELDS = (
     "requires_property",
     "requires_trace",
 )
-API_USER_AGENT = "ravel-hdl/0.1 python-urllib"
+API_USER_AGENT = "ravel-hdl/0.1"
 
 
 # ── metadata ────────────────────────────────────────────────────────
@@ -196,6 +196,8 @@ class ProviderConfig:
     model: str
     api_key: str
     proxy_url: str = ""
+    client: str = "auto"
+    selected_client: str = ""
 
     @classmethod
     def from_env_or_config(cls, config_path: str | None = None) -> "ProviderConfig":
@@ -209,12 +211,15 @@ class ProviderConfig:
                 api_key=provider.get("api_key", ""),
                 proxy_url=provider.get("proxy_url", "")
                 or os.environ.get("RAVEL_LLM_PROXY_URL", ""),
+                client=provider.get("client", "")
+                or os.environ.get("RAVEL_LLM_CLIENT", "auto"),
             )
         return cls(
             base_url=os.environ.get("RAVEL_LLM_BASE_URL", ""),
             model=os.environ.get("RAVEL_LLM_MODEL", ""),
             api_key=os.environ.get("RAVEL_LLM_API_KEY", ""),
             proxy_url=os.environ.get("RAVEL_LLM_PROXY_URL", ""),
+            client=os.environ.get("RAVEL_LLM_CLIENT", "auto"),
         )
 
     @property
@@ -238,6 +243,13 @@ class ProviderConfig:
     def proxy_configured(self) -> bool:
         return self.proxy_mode in {"explicit", "system"}
 
+    @property
+    def client_mode(self) -> str:
+        client = self.client.strip().lower() or "auto"
+        if client not in {"auto", "openai", "urllib"}:
+            raise ValueError("provider client must be one of: auto, openai, urllib")
+        return client
+
 
 def chat_completions_url(base_url: str) -> str:
     """Normalize OpenAI-compatible provider URLs.
@@ -254,6 +266,17 @@ def chat_completions_url(base_url: str) -> str:
     return f"{url}/v1/chat/completions"
 
 
+def sdk_base_url(base_url: str) -> str:
+    """Normalize a provider URL for OpenAI SDK clients."""
+    url = base_url.rstrip("/")
+    suffix = "/chat/completions"
+    if url.endswith(suffix):
+        return url[: -len(suffix)]
+    if url.endswith("/v1"):
+        return url
+    return f"{url}/v1"
+
+
 def provider_opener(config: ProviderConfig) -> urllib.request.OpenerDirector:
     proxy_url = config.proxy_url.strip()
     if proxy_url.lower() in {"direct", "none", "off"}:
@@ -265,12 +288,56 @@ def provider_opener(config: ProviderConfig) -> urllib.request.OpenerDirector:
     return urllib.request.build_opener()
 
 
-# ── model caller ───────────────────────────────────────────────────
+def _openai_http_client(config: ProviderConfig) -> object | None:
+    if config.proxy_mode == "explicit":
+        import httpx
+
+        return httpx.Client(proxy=config.proxy_url.strip(), timeout=120.0)
+    if config.proxy_mode == "direct":
+        import httpx
+
+        return httpx.Client(trust_env=False, timeout=120.0)
+    return None
 
 
-def _call_model(
-    system_prompt: str,
-    user_prompt: str,
+def _call_openai_sdk(
+    messages: list[dict[str, str]],
+    config: ProviderConfig,
+    *,
+    temperature: float = 0.0,
+) -> str:
+    try:
+        from openai import OpenAI
+    except ModuleNotFoundError as exc:
+        raise RuntimeError(
+            "OpenAI SDK client requested but the `openai` package is not "
+            "installed. Run with `uv run --extra live ...` or set "
+            "`client = \"urllib\"`."
+        ) from exc
+
+    kwargs: dict[str, object] = {
+        "api_key": config.api_key,
+        "base_url": sdk_base_url(config.base_url),
+        "timeout": 120.0,
+        "default_headers": {"User-Agent": API_USER_AGENT},
+    }
+    http_client = _openai_http_client(config)
+    if http_client is not None:
+        kwargs["http_client"] = http_client
+    client = OpenAI(**kwargs)
+    completion = client.chat.completions.create(
+        model=config.model,
+        messages=messages,  # type: ignore[arg-type]
+        temperature=temperature,
+    )
+    content = completion.choices[0].message.content
+    if not isinstance(content, str):
+        raise RuntimeError("OpenAI SDK returned unexpected response format.")
+    return content
+
+
+def _call_urllib(
+    messages: list[dict[str, str]],
     config: ProviderConfig,
     *,
     temperature: float = 0.0,
@@ -279,10 +346,7 @@ def _call_model(
     body = json.dumps(
         {
             "model": config.model,
-            "messages": [
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_prompt},
-            ],
+            "messages": messages,
             "temperature": temperature,
         }
     ).encode("utf-8")
@@ -305,6 +369,45 @@ def _call_model(
         raise RuntimeError(f"Model call failed: HTTP {exc.code}: {detail[:500]}") from exc
     except (urllib.error.URLError, KeyError, IndexError, json.JSONDecodeError) as exc:
         raise RuntimeError(f"Model call failed: {exc}") from exc
+
+
+def call_chat_completion(
+    messages: list[dict[str, str]],
+    config: ProviderConfig,
+    *,
+    temperature: float = 0.0,
+) -> str:
+    client_mode = config.client_mode
+    if client_mode in {"auto", "openai"}:
+        try:
+            config.selected_client = "openai"
+            return _call_openai_sdk(messages, config, temperature=temperature)
+        except RuntimeError as exc:
+            if client_mode == "openai" or "not installed" not in str(exc):
+                raise
+            config.selected_client = ""
+    config.selected_client = "urllib"
+    return _call_urllib(messages, config, temperature=temperature)
+
+
+# ── model caller ───────────────────────────────────────────────────
+
+
+def _call_model(
+    system_prompt: str,
+    user_prompt: str,
+    config: ProviderConfig,
+    *,
+    temperature: float = 0.0,
+) -> str:
+    return call_chat_completion(
+        [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+        ],
+        config,
+        temperature=temperature,
+    )
 
 
 def _load_prompt(name: str) -> str:
@@ -894,6 +997,8 @@ def _live_generate_and_check(
             "status": "check_pass" if (check_ok and parse_ok) else "check_failed",
             "target": target,
             "model": config.model,
+            "client": config.selected_client or config.client_mode,
+            "requested_client": config.client_mode,
             "proxy_mode": config.proxy_mode,
             "proxy_configured": config.proxy_configured,
             "temperature": temperature,
@@ -939,6 +1044,8 @@ def _live_generate_and_check(
             "status": "runner_failed",
             "target": target,
             "model": config.model,
+            "client": config.selected_client or config.client_mode,
+            "requested_client": config.client_mode,
             "proxy_mode": config.proxy_mode,
             "proxy_configured": config.proxy_configured,
             "temperature": temperature,

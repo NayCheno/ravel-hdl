@@ -2,6 +2,9 @@
 base_url = "https://opencode.ai/zen/go/v1/chat/completions"
 model = "deepseek-v4-flash"
 api_key = ""
+# auto: use the OpenAI Python SDK when the optional live extra is installed,
+# otherwise use the stdlib urllib client. Also supports "openai" or "urllib".
+client = "auto"
 # Optional:
 # - leave unset or use "system" to use OS/environment proxy discovery
 # - use "direct" to force no proxy

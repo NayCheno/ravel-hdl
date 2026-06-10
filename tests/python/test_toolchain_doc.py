@@ -106,7 +106,7 @@ class ToolchainDocTest(unittest.TestCase):
         ]:
             self.assertIn(command, doc)
 
-        for field in ["base_url", "model", "api_key", "proxy_url"]:
+        for field in ["base_url", "model", "api_key", "client", "proxy_url"]:
             self.assertIn(field, doc)
             self.assertIn(field, provider)
 
