@@ -315,6 +315,7 @@ make paper-tables
 make paper-figures
 make artifact
 make docker-artifact
+make docker-release-evidence
 ```
 
 `make paper-tables` writes `build/paper/tables/` with schema
@@ -325,7 +326,13 @@ paper output generators, and `scripts/build_release_artifact.py`, then writes
 `ravel.release_artifact_manifest.v1`, copied artifact inputs, open-source
 metadata, commit hash, tool versions, and the pinned Docker base digest from
 `Dockerfile`. `make docker-artifact` runs the same flow inside the Docker
-image.
+image. `make docker-release-evidence` runs the Docker release gate and Docker
+artifact gate as a host-side evidence capture, preserving stdout/stderr logs as
+`build/evidence/docker_release_check.*.log` and
+`build/evidence/docker_artifact.*.log` plus
+`build/evidence/docker_release_evidence_summary.json`. It is intentionally not
+part of `make release-check`, because hosts without a running Docker daemon must
+remain able to validate the non-container release profile.
 
 Latest evidence run (2026-06-06): current v2 baseline, 42 gates, Icarus 42/42, Verilator 42/42.
 Evidence is collected but not a CI gate; it is an optional protocol

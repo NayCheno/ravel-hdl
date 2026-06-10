@@ -539,7 +539,17 @@ make docker-sim-smoke           # Docker-based simulation smoke only
 make docker-synthesis-qor-smoke # Docker-based synthesis/QoR smoke summary
 make docker-release-check       # containerized release gate
 make docker-artifact            # containerized artifact bundle generation
+make docker-release-evidence    # host-side Docker gate log capture + JSON summary
 ```
+
+`make docker-release-evidence` 会先运行 `make docker-release-check`，成功后再运行
+`make docker-artifact`，并把 stdout/stderr 归档为
+`build/evidence/docker_release_check.*.log` 和
+`build/evidence/docker_artifact.*.log`，同时写出
+`build/evidence/docker_release_evidence_summary.json`（schema
+`ravel.docker_release_evidence.v1`）。该 summary 只说明 Docker 复现门控的
+pass/fail/skip 状态，不替代 live LLM、人类参与者、formal proof 或 QoR improvement
+证据。
 
 ### 8.7 可选 SV Lint
 

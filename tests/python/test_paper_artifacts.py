@@ -283,6 +283,31 @@ class PaperArtifactTest(unittest.TestCase):
                 json.dumps({"schema": "ravel.llm_trace_localization_pilot.summary.v1"}),
                 encoding="utf-8",
             )
+            (evidence / "docker_release_evidence_summary.json").write_text(
+                json.dumps(
+                    {
+                        "schema": "ravel.docker_release_evidence.v1",
+                        "all_ok": True,
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (evidence / "docker_release_check.stdout.log").write_text(
+                "release check stdout\n",
+                encoding="utf-8",
+            )
+            (evidence / "docker_release_check.stderr.log").write_text(
+                "",
+                encoding="utf-8",
+            )
+            (evidence / "docker_artifact.stdout.log").write_text(
+                "artifact stdout\n",
+                encoding="utf-8",
+            )
+            (evidence / "docker_artifact.stderr.log").write_text(
+                "",
+                encoding="utf-8",
+            )
             protocol_dir = evidence / "protocol"
             protocol_dir.mkdir()
             (protocol_dir / "ready_valid_hold_monitor.sv").write_text(
@@ -324,6 +349,10 @@ class PaperArtifactTest(unittest.TestCase):
 
         self.assertEqual(manifest["schema"], "ravel.release_artifact_manifest.v1")
         self.assertEqual(manifest["release"], "v0.4")
+        self.assertEqual(
+            manifest["docker_release_evidence"],
+            str((evidence / "docker_release_evidence_summary.json").as_posix()),
+        )
         copied_paths = {entry["path"] for entry in manifest["entries"]}
         self.assertIn(str((output / "examples" / "status.json").as_posix()), copied_paths)
         self.assertIn(str((output / "benchmarks" / "ablations.json").as_posix()), copied_paths)
@@ -421,6 +450,39 @@ class PaperArtifactTest(unittest.TestCase):
             copied_paths,
         )
         self.assertIn(
+            str(
+                (
+                    output
+                    / "build"
+                    / "evidence"
+                    / "docker_release_evidence_summary.json"
+                ).as_posix()
+            ),
+            copied_paths,
+        )
+        self.assertIn(
+            str(
+                (
+                    output
+                    / "build"
+                    / "evidence"
+                    / "docker_release_check.stdout.log"
+                ).as_posix()
+            ),
+            copied_paths,
+        )
+        self.assertIn(
+            str(
+                (
+                    output
+                    / "build"
+                    / "evidence"
+                    / "docker_artifact.stdout.log"
+                ).as_posix()
+            ),
+            copied_paths,
+        )
+        self.assertIn(
             str((output / "build" / "evidence" / "protocol").as_posix()),
             copied_paths,
         )
@@ -508,6 +570,7 @@ class PaperArtifactTest(unittest.TestCase):
             "paper-figures:",
             "benchmark-artifacts:",
             "live-repair-summary:",
+            "docker-release-evidence:",
         ):
             self.assertIn(target, makefile)
         self.assertIn("scripts/build_release_artifact.py", makefile)
@@ -515,6 +578,7 @@ class PaperArtifactTest(unittest.TestCase):
         self.assertIn("scripts/paper_figures.py", makefile)
         self.assertIn("scripts/generate_benchmark_artifacts.py", makefile)
         self.assertIn("scripts/live_repair_artifacts.py", makefile)
+        self.assertIn("scripts/docker_release_evidence.py", makefile)
 
     def test_makefile_artifact_target_chains_release_and_derived_outputs(self) -> None:
         makefile = (ROOT / "Makefile").read_text(encoding="utf-8")

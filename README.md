@@ -90,6 +90,7 @@ Artifact reviewers can reproduce the core release profile with:
 ```bash
 make docker-release-check
 make docker-artifact
+make docker-release-evidence
 make paper-tables
 ```
 
@@ -110,6 +111,7 @@ Artifact reviewers should use Docker as the primary reproduction environment:
 ```bash
 make docker-release-check
 make docker-artifact
+make docker-release-evidence
 ```
 
 `make docker-release-check` runs the release profile: compiler validation,
@@ -123,14 +125,21 @@ lint evidence, simulation smoke, and release consistency tests.
 truth files, docs, prompts, golden artifacts, evidence summaries, paper outputs,
 benchmark registry-smoke JSONL, tool versions, the current git commit, available
 git tags, and the pinned Docker base digest.
+
+`make docker-release-evidence` runs `make docker-release-check` and, if that
+passes, `make docker-artifact`, then archives stdout/stderr logs plus
+`build/evidence/docker_release_evidence_summary.json`. The summary distinguishes
+passed, failed, timed-out, and skipped Docker commands; it does not support live
+LLM, human participant, formal-proof, or QoR improvement claims.
 Public artifact schema versions are tracked in `SCHEMA_REGISTRY.json`, covering
 example status, grammar, diagnostics, and benchmark registry/result schemas.
 
 Raw release evidence is bundled, not just summarized: the artifact contains
 `build/evidence/iverilog.jsonl`, `build/evidence/verilator.jsonl`,
 `build/evidence/sim_smoke.jsonl`, protocol monitor skeleton files under
-`build/evidence/protocol/`, and deterministic benchmark JSONL under
-`build/benchmarks/`.
+`build/evidence/protocol/`, optional Docker release logs under
+`build/evidence/docker_release_*.log` / `build/evidence/docker_artifact.*.log`,
+and deterministic benchmark JSONL under `build/benchmarks/`.
 
 
 Paper-facing derived assets are generated separately with:

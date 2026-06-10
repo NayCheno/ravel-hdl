@@ -81,6 +81,9 @@ OPTIONAL_EVIDENCE_GLOBS = [
     "llm_review_pilot*_summary.json",
     "llm_trace_localization*.jsonl",
     "llm_trace_localization*_summary.json",
+    "docker_release_evidence_summary.json",
+    "docker_release_check.*.log",
+    "docker_artifact.*.log",
 ]
 
 
@@ -280,6 +283,10 @@ def build_artifact(
         "entries": entries,
         "missing_optional_inputs": missing,
     }
+    if "docker_release_evidence_summary.json" in copied_evidence_names:
+        manifest["docker_release_evidence"] = relative(
+            evidence_dir / "docker_release_evidence_summary.json"
+        )
     manifest_path = output_dir / "MANIFEST.json"
     manifest["manifest"] = relative(manifest_path)
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")

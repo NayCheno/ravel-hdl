@@ -122,6 +122,13 @@
       "validation": "tests.python.test_paper_artifacts"
     },
     {
+      "name": "docker release evidence summary",
+      "version": "ravel.docker_release_evidence.v1",
+      "owner": "scripts/docker_release_evidence.py",
+      "compatibility": "Docker release evidence fields are additive-only; command status, log path, manifest, acceptance, and claim-boundary keys remain stable for artifact review.",
+      "validation": "tests.python.test_docker_release_evidence"
+    },
+    {
       "name": "paper tables summary",
       "version": "ravel.paper_tables.v1",
       "owner": "scripts/paper_tables.py",
