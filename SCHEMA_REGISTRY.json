@@ -237,8 +237,15 @@
       "name": "trace localization result row",
       "version": "ravel.trace_localization.result.v1",
       "owner": "scripts/trace_localization_summary.py",
-      "compatibility": "Optional prediction rows are additive-only; case_id, condition, predicted_stage, predicted_locations, repair_ok, repair_iters, token_budget, and model remain stable when present.",
+      "compatibility": "Optional prediction rows are additive-only; case_id, condition, predicted_stage, predicted_locations, repair_ok, repair_iters, token_budget, model, status, client, and prompt metadata remain stable when present.",
       "validation": "tests.python.test_trace_localization_summary"
+    },
+    {
+      "name": "llm trace localization pilot summary",
+      "version": "ravel.llm_trace_localization_pilot.summary.v1",
+      "owner": "scripts/llm_trace_localization_pilot.py",
+      "compatibility": "LLM trace-localization pilot summary fields are additive-only; model, client, response_format, condition, row status counts, and claim-boundary fields remain stable for automation evidence review.",
+      "validation": "tests.python.test_llm_trace_localization_pilot"
     },
     {
       "name": "human review summary",

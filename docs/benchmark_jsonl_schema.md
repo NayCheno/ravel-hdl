@@ -138,6 +138,15 @@ Without `--results`, the summary reports `prediction_count=0` and null
 accuracy/MRR fields. With `--results`, it computes top-1/top-3 accuracy, MRR,
 repair pass rate, and median repair iterations from the raw rows.
 
+`scripts/llm_trace_localization_pilot.py` can generate bounded LLM prediction
+rows for the same schema from the registry, visible source artifacts, optional
+trace artifacts, and optional compiler check JSON. It uses OpenAI-compatible
+`response_format: {"type": "json_object"}` for structured output and writes an
+augmented summary with `row_status_counts` and
+`llm_trace_localization_pilot` metadata. These rows are automation evidence
+only and must not be described as a completed trace-localization or repair
+study without a larger controlled run.
+
 ## Human Review Study
 
 Pilot human-review protocol metadata is listed in

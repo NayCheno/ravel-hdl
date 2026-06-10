@@ -1,0 +1,129 @@
+import json
+import subprocess
+import sys
+import tempfile
+import threading
+import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[2]
+SCRIPT = ROOT / "scripts" / "llm_trace_localization_pilot.py"
+
+
+class LlmTraceLocalizationPilotTest(unittest.TestCase):
+    def test_llm_trace_localization_pilot_scores_prediction_rows(self) -> None:
+        requests: list[dict[str, object]] = []
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self) -> None:  # noqa: N802
+                length = int(self.headers.get("Content-Length", "0"))
+                requests.append(json.loads(self.rfile.read(length).decode("utf-8")))
+                response = {
+                    "choices": [
+                        {
+                            "message": {
+                                "content": json.dumps(
+                                    {
+                                        "predicted_stage": "checker",
+                                        "predicted_locations": [
+                                            {
+                                                "file": (
+                                                    "examples/invalid/"
+                                                    "undeclared_rhs_symbol.rvl"
+                                                ),
+                                                "line": 4,
+                                                "column": 1,
+                                                "reason": "undeclared RHS drive symbol",
+                                            }
+                                        ],
+                                    }
+                                )
+                            }
+                        }
+                    ]
+                }
+                payload = json.dumps(response).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+
+            def log_message(self, format: str, *args: object) -> None:  # noqa: A003
+                return
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with tempfile.TemporaryDirectory() as temp_dir:
+                temp = Path(temp_dir)
+                config = temp / "provider.toml"
+                out_jsonl = temp / "trace_predictions.jsonl"
+                summary = temp / "trace_summary.json"
+                config.write_text(
+                    "[provider]\n"
+                    f"base_url = \"http://127.0.0.1:{server.server_port}\"\n"
+                    "model = \"mock-localizer\"\n"
+                    "api_key = \"test-key\"\n"
+                    "client = \"auto\"\n"
+                    "proxy_url = \"direct\"\n",
+                    encoding="utf-8",
+                )
+                proc = subprocess.run(
+                    [
+                        sys.executable,
+                        str(SCRIPT),
+                        "--config",
+                        str(config),
+                        "--client",
+                        "urllib",
+                        "--model",
+                        "mock-localizer-cli",
+                        "--case-id",
+                        "checker_undeclared_rhs",
+                        "--out-jsonl",
+                        str(out_jsonl),
+                        "--summary",
+                        str(summary),
+                    ],
+                    cwd=ROOT,
+                    text=True,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    check=False,
+                )
+                rows = [
+                    json.loads(line)
+                    for line in out_jsonl.read_text(encoding="utf-8").splitlines()
+                    if line.strip()
+                ]
+                payload = json.loads(summary.read_text(encoding="utf-8"))
+        finally:
+            server.shutdown()
+            thread.join(timeout=5)
+            server.server_close()
+
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["schema"], "ravel.trace_localization.result.v1")
+        self.assertEqual(rows[0]["status"], "prediction_scored")
+        self.assertEqual(rows[0]["predicted_stage"], "checker")
+        self.assertEqual(rows[0]["client"], "urllib")
+        self.assertEqual(requests[0]["response_format"], {"type": "json_object"})
+        self.assertEqual(payload["status"], "results_available")
+        self.assertEqual(payload["prediction_count"], 1)
+        self.assertEqual(payload["top1_accuracy"], 1.0)
+        self.assertEqual(payload["mean_reciprocal_rank"], 1.0)
+        self.assertEqual(payload["row_status_counts"], {"prediction_scored": 1})
+        self.assertEqual(
+            payload["llm_trace_localization_pilot"]["response_format"],
+            "json_object",
+        )
+        self.assertEqual(payload["llm_trace_localization_pilot"]["model"], "mock-localizer-cli")
+
+
+if __name__ == "__main__":
+    unittest.main()
