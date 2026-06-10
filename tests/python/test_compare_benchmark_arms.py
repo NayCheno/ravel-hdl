@@ -57,6 +57,13 @@ class CompareBenchmarkArmsTest(unittest.TestCase):
         self.assertEqual(summary["diagnostic_code_counts"]["RVL0201"], 1)
         self.assertEqual(summary["live_model"]["total_model_calls"], 3)
         self.assertEqual(summary["live_model"]["median_repair_iterations"], 0.5)
+        self.assertEqual(summary["live_model"]["runner_failed_count"], 0)
+        self.assertEqual(summary["live_model"]["evaluated_live_row_count"], 2)
+        self.assertEqual(summary["live_model"]["all_ok"], True)
+        self.assertEqual(
+            summary["live_model"]["claim_boundary"],
+            "live_benchmark_pilot_not_completed_multi_model_benchmark",
+        )
 
     def test_script_compares_two_executed_arms(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:

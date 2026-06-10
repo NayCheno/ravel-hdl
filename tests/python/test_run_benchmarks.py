@@ -1,3 +1,4 @@
+import argparse
 import json
 import subprocess
 import sys
@@ -359,6 +360,7 @@ class RunBenchmarksTest(unittest.TestCase):
         self.assertEqual(rows[0]["model"], "mock-model")
         self.assertEqual(rows[0]["client"], "urllib")
         self.assertEqual(rows[0]["requested_client"], "urllib")
+        self.assertEqual(rows[0]["provider_configured"], True)
         self.assertEqual(rows[0]["proxy_mode"], "direct")
         self.assertEqual(rows[0]["proxy_configured"], False)
         self.assertEqual(len(requests), 1)
@@ -439,10 +441,87 @@ class RunBenchmarksTest(unittest.TestCase):
         self.assertEqual(row["model"], "mock-model")
         self.assertEqual(row["client"], "urllib")
         self.assertEqual(row["requested_client"], "urllib")
+        self.assertEqual(row["provider_configured"], True)
         self.assertEqual(row["proxy_mode"], "direct")
         self.assertEqual(row["proxy_configured"], False)
         self.assertIn("HTTP 403", row["error"])
         self.assertIn("provider rejected request", row["error"])
+
+    def test_provider_overrides_apply_live_model_client_and_proxy(self) -> None:
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import run_benchmarks
+
+        args = argparse.Namespace(
+            base_url="https://provider.example/root",
+            model="override-model",
+            client="urllib",
+            proxy_url="direct",
+        )
+        provider = run_benchmarks.apply_provider_overrides(
+            run_benchmarks.ProviderConfig(
+                base_url="https://provider.example/v1",
+                model="original-model",
+                api_key="secret",
+                proxy_url="system",
+                client="auto",
+            ),
+            args,
+        )
+
+        self.assertEqual(provider.base_url, "https://provider.example/root")
+        self.assertEqual(provider.model, "override-model")
+        self.assertEqual(provider.client_mode, "urllib")
+        self.assertEqual(provider.proxy_mode, "direct")
+
+    def test_no_grammar_ablation_uses_weakened_system_prompt(self) -> None:
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import run_benchmarks
+
+        prompt = run_benchmarks._ablation_system_prompt(
+            "ravel", {"name": "no_grammar_constraints"}
+        )
+
+        self.assertIsNotNone(prompt)
+        assert prompt is not None
+        self.assertIn("RavelHDL hardware intent", prompt)
+        self.assertIn("do not use the canonical grammar checklist", prompt)
+        self.assertNotIn("seq on rising", prompt)
+        self.assertNotIn("Use `:=`", prompt)
+
+    def test_output_file_is_overwritten_for_repeat_runs(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp = Path(temp_dir)
+            tasks = temp / "tasks.csv"
+            tasks.write_text(
+                "task_id,category,target\ncounter,cold_start,ravel\n",
+                encoding="utf-8",
+            )
+            output = temp / "results.jsonl"
+            output.write_text('{"status":"stale"}\n', encoding="utf-8")
+
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPT),
+                    "--tasks",
+                    str(tasks),
+                    "--mode",
+                    "todo",
+                    "--output",
+                    str(output),
+                ],
+                cwd=ROOT,
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=False,
+            )
+
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            rows = [json.loads(line) for line in output.read_text().splitlines()]
+
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["status"], "todo")
 
     def test_live_mode_marks_requested_lint_tool_missing(self) -> None:
         sys.path.insert(0, str(ROOT / "scripts"))
@@ -536,6 +615,10 @@ class RunBenchmarksTest(unittest.TestCase):
         self.assertIn("--temperature", proc.stdout)
         self.assertIn("--sim", proc.stdout)
         self.assertIn("Icarus", proc.stdout)
+        self.assertIn("--base-url", proc.stdout)
+        self.assertIn("--model", proc.stdout)
+        self.assertIn("--client", proc.stdout)
+        self.assertIn("--proxy-url", proc.stdout)
 
 
 if __name__ == "__main__":

@@ -181,6 +181,16 @@ class AnalyzeResultsTest(unittest.TestCase):
                     "source_chars": 200,
                     "lint_ok": False,
                 },
+                {
+                    "schema": "ravel.benchmark.result.v2",
+                    "task_id": "c",
+                    "status": "runner_failed",
+                    "model": "test-model",
+                    "model_calls": 1,
+                    "repair_iters": 0,
+                    "source_chars": 0,
+                    "lint_ok": None,
+                },
             ]
             results.write_text(
                 "\n".join(json.dumps(row) for row in rows) + "\n",
@@ -199,8 +209,16 @@ class AnalyzeResultsTest(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         live = json.loads(proc.stdout)["live_model"]
         self.assertEqual(live["total_repair_iterations"], 4)
-        self.assertEqual(live["mean_repair_iterations"], 2.0)
-        self.assertEqual(live["total_model_calls"], 5)
+        self.assertEqual(live["mean_repair_iterations"], 1.33)
+        self.assertEqual(live["total_model_calls"], 6)
+        self.assertEqual(live["live_row_count"], 3)
+        self.assertEqual(live["runner_failed_count"], 1)
+        self.assertEqual(live["evaluated_live_row_count"], 2)
+        self.assertEqual(live["all_ok"], False)
+        self.assertEqual(
+            live["claim_boundary"],
+            "live_benchmark_pilot_not_completed_multi_model_benchmark",
+        )
 
 
     def test_replay_rows_contribute_to_pass_rate_and_taxonomy(self) -> None:

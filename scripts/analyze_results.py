@@ -169,6 +169,7 @@ def main(path: str | Path) -> None:
     if live_rows:
         models = set(r.get("model", "") for r in live_rows)
         total_calls = sum(r.get("model_calls", 1) for r in live_rows)
+        runner_failed_count = sum(1 for r in live_rows if r.get("status") == "runner_failed")
         total_repairs = sum(
             r.get("repair_iters", r.get("repair_iterations", 0)) for r in live_rows
         )
@@ -204,12 +205,17 @@ def main(path: str | Path) -> None:
     if live_rows:
         summary["live_model"] = {
             "models": sorted(models),
+            "live_row_count": len(live_rows),
+            "runner_failed_count": runner_failed_count,
+            "evaluated_live_row_count": len(live_rows) - runner_failed_count,
             "total_model_calls": total_calls,
             "total_repair_iterations": total_repairs,
             "mean_repair_iterations": round(mean_repairs, 2),
             "avg_source_chars": round(avg_chars, 0),
             "sv_lint_ok_count": sv_lint_ok_count,
             "sv_lint_ok_of": len(live_rows),
+            "all_ok": runner_failed_count == 0,
+            "claim_boundary": "live_benchmark_pilot_not_completed_multi_model_benchmark",
         }
 
     v2_rows = [r for r in rows if r.get("schema") == "ravel.benchmark.result.v2"]

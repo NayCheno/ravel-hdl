@@ -141,6 +141,22 @@ def _ablation_prompt_note(ablation: dict[str, Any] | None) -> str:
     )
 
 
+def _ablation_system_prompt(target: str, ablation: dict[str, Any] | None) -> str | None:
+    if target != "ravel" or ablation is None:
+        return None
+    name = ablation.get("name")
+    if name == "no_grammar_constraints":
+        return (
+            "You generate RavelHDL hardware intent source.\n\n"
+            "Return only source code. Do not include Markdown fences or explanations.\n"
+            "Use readable hardware intent structure for the requested module, but do not "
+            "use the canonical grammar checklist or in-context grammar constraints."
+        )
+    if name == "no_canonical_profile":
+        return _load_prompt_path("prompts/baselines/ravel_surface_profile_system.md")
+    return None
+
+
 def _load_baseline_registry() -> dict[str, Any]:
     payload = json.loads(BASELINE_REGISTRY.read_text(encoding="utf-8"))
     if payload.get("schema") != "ravel.benchmark.baselines.v1":
@@ -202,6 +218,22 @@ def _provider_from_env_or_config(config_path: str | None = None) -> ProviderConf
         proxy_url=os.environ.get("RAVEL_LLM_PROXY_URL", ""),
         client=os.environ.get("RAVEL_LLM_CLIENT", "auto"),
     )
+
+
+def apply_provider_overrides(
+    provider: ProviderConfig, args: argparse.Namespace
+) -> ProviderConfig:
+    if args.base_url:
+        provider.base_url = args.base_url
+    if args.model:
+        provider.model = args.model
+    if args.client:
+        provider.client = args.client
+        # Validate before starting a live run so bad CLI values fail cheaply.
+        _ = provider.client_mode
+    if args.proxy_url is not None:
+        provider.proxy_url = args.proxy_url
+    return provider
 
 
 def _provider_configured(config: ProviderConfig) -> bool:
@@ -745,6 +777,7 @@ def _live_generate_and_check(
                 "Return only valid synthesizable SystemVerilog code. "
                 "Use 'module'/'endmodule'. Do not include explanations or markdown fences."
             )
+        system_prompt = _ablation_system_prompt(target, ablation) or system_prompt
 
         user_prompt = (
             f"Task: {description}\n\n"
@@ -760,7 +793,7 @@ def _live_generate_and_check(
         ext = ".rvl" if target == "ravel" else ".sv"
         temp_source = BUILD / f"{task['task_id']}{ext}"
         temp_source.write_text(source, encoding="utf-8")
-        source_path = str(temp_source.relative_to(ROOT))
+        source_path = temp_source.relative_to(ROOT).as_posix()
 
         parse_ok = False
         check_ok = False
@@ -829,6 +862,7 @@ def _live_generate_and_check(
             "model": config.model,
             "client": config.selected_client or config.client_mode,
             "requested_client": config.client_mode,
+            "provider_configured": _provider_configured(config),
             "proxy_mode": config.proxy_mode,
             "proxy_configured": config.proxy_configured,
             "temperature": temperature,
@@ -878,6 +912,7 @@ def _live_generate_and_check(
             "model": config.model,
             "client": config.selected_client or config.client_mode,
             "requested_client": config.client_mode,
+            "provider_configured": _provider_configured(config),
             "proxy_mode": config.proxy_mode,
             "proxy_configured": config.proxy_configured,
             "temperature": temperature,
@@ -932,6 +967,14 @@ def _parse_args() -> argparse.Namespace:
                    help="Path to custom tasks CSV (default: benchmarks/seed_tasks.csv)")
     p.add_argument("--config", type=str, default=None,
                    help="Path to TOML provider config (default: RAVEL_LLM_* env vars)")
+    p.add_argument("--base-url", default=None,
+                   help="Override provider base URL for live mode")
+    p.add_argument("--model", default=None,
+                   help="Override provider model for live mode")
+    p.add_argument("--client", choices=["auto", "openai", "urllib"], default=None,
+                   help="Override provider client for live mode")
+    p.add_argument("--proxy-url", default=None,
+                   help="Override proxy URL for live mode; use 'direct' to ignore system proxy settings")
     p.add_argument("--repair-rounds", type=int, default=0,
                    help="Max repair iterations in live ravel mode")
     p.add_argument("--seed", type=int, default=0,
@@ -972,6 +1015,9 @@ def main() -> None:
     if args.temperature < 0.0 or args.temperature > 2.0:
         print("Error: --temperature must be between 0.0 and 2.0", file=sys.stderr)
         sys.exit(1)
+    if args.output:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text("", encoding="utf-8")
     if args.list_ablations:
         for entry in _load_ablation_registry():
             print(entry["name"])
@@ -1042,7 +1088,7 @@ def main() -> None:
             token_budget=args.token_budget,
         )
     elif args.mode == "live":
-        config = _provider_from_env_or_config(args.config)
+        config = apply_provider_overrides(_provider_from_env_or_config(args.config), args)
         if not _provider_configured(config):
             print("Error: no valid provider config (set --config or RAVEL_LLM_* env vars)", file=sys.stderr)
             sys.exit(1)

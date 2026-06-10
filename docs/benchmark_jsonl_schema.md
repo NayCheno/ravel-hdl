@@ -43,7 +43,10 @@ Paper-facing ablation conditions are listed in `benchmarks/ablations.json`
 (schema `ravel.benchmark.ablations.v1`). The runner supports
 `--list-ablations` and `--ablation <name>` for all modes. An ablation records
 the controlled experiment condition and failure-trace fields in JSONL output;
-it does not silently mutate compiler internals.
+it does not silently mutate compiler internals. In live mode, prompt-facing
+ablations can also change the system prompt: `no_grammar_constraints` uses a
+weakened Ravel intent prompt without the canonical grammar checklist, and
+`no_canonical_profile` uses the broader Ravel surface-profile prompt.
 
 Current ablations:
 
@@ -293,6 +296,11 @@ compiler path as check mode. Replay never calls a model. Rows use
 
 Calls an LLM to generate code from `description`, then checks/lints.
 Repair rounds are supported in `ravel` target mode via `--repair-rounds N`.
+Provider settings come from `--config` or `RAVEL_LLM_*`; live mode also accepts
+`--base-url`, `--model`, `--client {auto,openai,urllib}`, and `--proxy-url` so
+SDK/client/proxy/model conditions can be recorded as controlled experiment
+arms. When `--output` is used, the output JSONL is overwritten at the start of
+the run to avoid stale rows being appended into a new artifact.
 
 Live rows add to the check-mode fields:
 
@@ -300,6 +308,11 @@ Live rows add to the check-mode fields:
 | --- | --- | --- | --- |
 | `schema` | string | yes | Always `"ravel.benchmark.result.v1"`. |
 | `model` | string | yes | Model identifier from provider config. |
+| `client` | string | yes | Resolved client used for the request, such as `openai` or `urllib`. |
+| `requested_client` | string | yes | Requested client mode from config or CLI override. |
+| `provider_configured` | boolean | yes | Whether base URL, model, and API key were configured for this row. |
+| `proxy_mode` | string | yes | `system`, `explicit`, `direct`, or `none`. |
+| `proxy_configured` | boolean | yes | Whether a system or explicit proxy was active. |
 | `temperature` | float | yes | Sampling temperature requested by `--temperature` (cold-start default `0.0`). |
 | `parse_ok` | boolean | yes | Did source parse to AST? |
 | `check_ok` | boolean | yes | Did checker return ok? |
@@ -343,7 +356,9 @@ Live rows add to the check-mode fields:
 `scripts/analyze_results.py` prints a JSON summary: status counts, target
 breakdown, `pass_at_1_pct`, `pass_at_5_pct`, failure taxonomy, v2 stage
 counts, `sim_status_counts` when v2 rows record simulation status, and (for
-live rows) model statistics including total and mean repair iterations.
+live rows) model statistics including total and mean repair iterations,
+`runner_failed_count`, `evaluated_live_row_count`, and a
+`live_benchmark_pilot_not_completed_multi_model_benchmark` claim boundary.
 `failure_taxonomy` contains primary failure counts, stage failure counts, and
 diagnostic-code counts for paper-facing failure breakdowns.
 
@@ -388,6 +403,7 @@ uv run python scripts/run_benchmarks.py --list-ablations
 uv run python scripts/run_benchmarks.py --suite benchmark_v1 --mode todo --schema v2 --ablation no_trace_feedback
 uv run python scripts/run_benchmarks.py --list-baselines
 uv run python scripts/run_benchmarks.py --suite benchmark_v1 --mode todo --schema v2 --baseline ravel_canonical_profile
+uv run --extra live python scripts/run_benchmarks.py --suite benchmark_v1 --mode live --schema v2 --target ravel --limit 3 --config config/llm_provider.toml --model deepseek-v4-flash --repair-rounds 1 --output build/benchmarks/live_pilot_ravel_canonical_3rows.jsonl
 uv run python scripts/generate_benchmark_artifacts.py --offline-ablations all --baselines quantitative
 uv run python scripts/compare_benchmark_arms.py --arm ravel=build/benchmarks/ravel.jsonl --arm direct=build/benchmarks/direct_sv.jsonl --out build/benchmarks/benchmark_arm_comparison_summary.json
 uv run python scripts/paper_tables.py --out-dir build/paper/tables

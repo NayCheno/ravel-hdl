@@ -106,20 +106,29 @@ def live_stats(rows: list[dict[str, Any]]) -> dict[str, object]:
         for row in live_rows
     ]
     calls = [int(row.get("model_calls", 0) or 0) for row in live_rows]
+    runner_failed_count = sum(1 for row in live_rows if row.get("status") == "runner_failed")
     if not live_rows:
         return {
             "models": [],
             "live_row_count": 0,
+            "runner_failed_count": 0,
+            "evaluated_live_row_count": 0,
+            "all_ok": True,
             "total_model_calls": 0,
             "mean_repair_iterations": None,
             "median_repair_iterations": None,
+            "claim_boundary": "no_live_rows",
         }
     return {
         "models": sorted({str(row.get("model")) for row in live_rows}),
         "live_row_count": len(live_rows),
+        "runner_failed_count": runner_failed_count,
+        "evaluated_live_row_count": len(live_rows) - runner_failed_count,
+        "all_ok": runner_failed_count == 0,
         "total_model_calls": sum(calls),
         "mean_repair_iterations": round(sum(repairs) / len(repairs), 2),
         "median_repair_iterations": statistics.median(repairs),
+        "claim_boundary": "live_benchmark_pilot_not_completed_multi_model_benchmark",
     }
 
 
