@@ -276,6 +276,13 @@
       "validation": "tests.python.test_benchmark_experiment_plan"
     },
     {
+      "name": "benchmark arm comparison summary",
+      "version": "ravel.benchmark_arm_comparison.v1",
+      "owner": "scripts/compare_benchmark_arms.py",
+      "compatibility": "Executed-arm comparison fields are additive-only; pass-rate CI, stage-rate, repair-stat, and pairwise-delta keys remain descriptive evidence and must not imply statistical significance by themselves.",
+      "validation": "tests.python.test_compare_benchmark_arms"
+    },
+    {
       "name": "repair replay result",
       "version": "ravel.repair_replay.v2",
       "owner": "scripts/llm_repair_loop.py",

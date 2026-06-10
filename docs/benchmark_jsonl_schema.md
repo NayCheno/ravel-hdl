@@ -315,6 +315,15 @@ live rows) model statistics including total and mean repair iterations.
 `failure_taxonomy` contains primary failure counts, stage failure counts, and
 diagnostic-code counts for paper-facing failure breakdowns.
 
+`scripts/compare_benchmark_arms.py` compares one or more already-executed
+JSONL arms and writes schema `ravel.benchmark_arm_comparison.v1`. It reports
+per-arm row/task counts, pass@1/pass@5 Wilson 95% confidence intervals, row
+pass-rate confidence intervals, v2 stage-rate confidence intervals,
+lint/simulation status counts, repair statistics, and pairwise descriptive
+deltas against the first arm. The pairwise deltas are claim-bounded as
+descriptive summaries only; a small smoke run or overlapping confidence
+intervals must not be described as a statistically significant benchmark win.
+
 `scripts/generate_benchmark_artifacts.py` materializes release-bundle benchmark
 artifacts under `build/benchmarks/`: registry todo JSONL, deterministic
 no-model check JSONL, replay JSONL, selected offline ablation JSONL, selected
@@ -340,6 +349,7 @@ uv run python scripts/run_benchmarks.py --suite benchmark_v1 --mode todo --schem
 uv run python scripts/run_benchmarks.py --list-baselines
 uv run python scripts/run_benchmarks.py --suite benchmark_v1 --mode todo --schema v2 --baseline ravel_canonical_profile
 uv run python scripts/generate_benchmark_artifacts.py --offline-ablations all --baselines quantitative
+uv run python scripts/compare_benchmark_arms.py --arm ravel=build/benchmarks/ravel.jsonl --arm direct=build/benchmarks/direct_sv.jsonl --out build/benchmarks/benchmark_arm_comparison_summary.json
 uv run python scripts/paper_tables.py --out-dir build/paper/tables
 ```
 
