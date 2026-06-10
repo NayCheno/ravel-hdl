@@ -66,6 +66,37 @@ OpenCode Go / OpenAI / Anthropic / local OpenAI-compatible providers
   incremental artifact flush 和 schema validation。
 - 不使用完整 coding-agent 自动改仓库，避免 benchmark 中出现不可控文件编辑。
 
+### 2.1 客户端边界：OpenAI SDK、OpenAI-compatible、AI SDK 与 Pi
+
+结论：**可以继续通过 OpenAI-compatible endpoint / OpenAI Python SDK 调用当前
+OpenCode Go provider；Pi 不应替代这条稳定基线，而应作为显式 opt-in 的工具化
+agent sidecar。**
+
+推荐分层：
+
+| 层 | 推荐实现 | 进入默认验证 | 作用 |
+| --- | --- | --- | --- |
+| Baseline provider | Python `urllib` / OpenAI Python SDK | 是 | 最小依赖、可复现 live baseline |
+| Pi provider | Node sidecar + Pi SDK/RPC | 否，显式 opt-in | tool calling、session、events、model routing |
+| AI SDK / OpenAI-compatible adapter | 仅限 `tools/pi_bridge` 内部 fallback | 否 | 当 Pi provider registry 缺模型或需要统一 OpenAI-compatible 调用时使用 |
+
+具体约束：
+
+1. `client="auto"` 保持现状：优先 OpenAI Python SDK（安装 live extra 时），否则
+   stdlib `urllib`。它继续用于 benchmark control arm。
+2. `client="pi"` 才启动 sidecar；sidecar 不可用时，row 写
+   `runner_failed_pi_unavailable`，不得自动降级成 baseline 成功。
+3. Vercel AI SDK / `@ai-sdk/openai-compatible` 不放进 Python 主路径；如果使用，只能
+   放在 `tools/pi_bridge` 内，作为 TypeScript sidecar 的 provider adapter。这样不会
+   让默认 Rust/Python validation 依赖 npm。
+4. OpenAI Python SDK 已足够覆盖当前 OpenCode Go 的 OpenAI-compatible
+   `/chat/completions` 路径；它解决的是“稳定调用 provider”，不是“让模型主动用
+   compiler tools”。Pi 的价值主要来自 session、tool events、custom tools、model
+   metadata 和 handoff。
+5. 代理问题必须显式传递：Python 端的 `proxy_url` 解析后，要注入 sidecar 的
+   `HTTP_PROXY` / `HTTPS_PROXY` / `NO_PROXY`，并把 `proxy_mode` 写入 JSONL row，避免
+   live run 因未继承本机代理而出现 403。
+
 ## 3. 新增组件
 
 建议新增：
