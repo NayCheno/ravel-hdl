@@ -219,6 +219,81 @@ def write_benchmark_replay(
     }
 
 
+def load_first_jsonl_row(path: Path) -> dict[str, Any]:
+    for line in path.read_text(encoding="utf-8-sig").splitlines():
+        text = line.strip()
+        if not text:
+            continue
+        payload = json.loads(text)
+        return payload if isinstance(payload, dict) else {}
+    return {}
+
+
+def live_summary_path(jsonl_path: Path) -> Path:
+    return jsonl_path.with_name(f"{jsonl_path.stem}_summary.json")
+
+
+def load_live_summary(jsonl_path: Path) -> dict[str, Any]:
+    summary_path = live_summary_path(jsonl_path)
+    if summary_path.is_file():
+        for encoding in ("utf-8-sig", "utf-16"):
+            try:
+                payload = json.loads(summary_path.read_text(encoding=encoding))
+                if encoding != "utf-8-sig":
+                    summary_path.write_text(
+                        json.dumps(payload, indent=2, sort_keys=True) + "\n",
+                        encoding="utf-8",
+                    )
+                return payload
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                continue
+    summary = run_capture([sys.executable, "scripts/analyze_results.py", str(jsonl_path)])
+    summary_path.write_text(summary, encoding="utf-8")
+    return json.loads(summary)
+
+
+def discover_live_artifacts(out_dir: Path) -> list[dict[str, object]]:
+    """Register pre-existing live benchmark JSONL files in the release summary.
+
+    Live runs are intentionally opt-in and are not executed by this script. When
+    a researcher has already produced live rows in the benchmark output
+    directory, this records them so the release manifest does not silently report
+    an offline-only benchmark bundle.
+    """
+    artifacts: list[dict[str, object]] = []
+    for jsonl_path in sorted(out_dir.glob("live_*.jsonl")):
+        summary_path = live_summary_path(jsonl_path)
+        payload = load_live_summary(jsonl_path)
+        first_row = load_first_jsonl_row(jsonl_path)
+        artifacts.append(
+            {
+                "suite": first_row.get("suite", "benchmark_v1"),
+                "mode": "live",
+                "schema": first_row.get("schema"),
+                "baseline": first_row.get("baseline"),
+                "ablation": first_row.get("ablation"),
+                "target": first_row.get("target"),
+                "jsonl": relative(jsonl_path),
+                "summary": relative(summary_path),
+                "rows": payload.get("total_tasks"),
+                "status_counts": payload.get("status_counts", {}),
+                "pass_at_1_pct": payload.get("pass_at_1_pct"),
+                "pass_at_5_pct": payload.get("pass_at_5_pct"),
+                "stage_counts": payload.get("stage_counts", {}),
+                "lint_status_counts": payload.get("lint_status_counts", {}),
+                "sim_status_counts": payload.get("sim_status_counts", {}),
+                "failure_taxonomy": payload.get("failure_taxonomy", {}),
+                "requirements": payload.get("requirements", {}),
+                "live_model": payload.get("live_model", {}),
+                "claim_boundary": (
+                    "Live rows are descriptive evidence for this executed setup; "
+                    "they are not a completed multi-model benchmark by themselves."
+                ),
+            }
+        )
+    return artifacts
+
+
 def write_baseline_artifacts(
     out_dir: Path,
     suite: str,
@@ -278,7 +353,11 @@ def write_experiment_summary(
     summary = {
         "schema": "ravel.benchmark_experiment_summary.v1",
         "suite": suite,
-        "status": "offline_no_model_results_available",
+        "status": (
+            "live_results_available_descriptive"
+            if live_artifacts
+            else "offline_no_model_results_available"
+        ),
         "artifact_count": len(artifacts),
         "check_artifact_count": len(check_artifacts),
         "baseline_artifact_count": len(baseline_artifacts),
@@ -287,9 +366,10 @@ def write_experiment_summary(
         "live_artifact_count": len(live_artifacts),
         "aggregated_status_counts": dict(sorted(status_counts.items())),
         "claim_boundary": (
-            "This summary contains deterministic no-model check/replay/baseline "
-            "metadata unless live_artifact_count is nonzero; it is not a completed "
-            "multi-model live LLM benchmark."
+            "This summary may include deterministic no-model artifacts and "
+            "pre-existing live LLM rows. Live rows are descriptive evidence for "
+            "their recorded setup; this is not a completed multi-model live LLM "
+            "benchmark unless the artifact list covers the paper protocol."
         ),
         "acceptance": {
             "has_raw_jsonl": all(isinstance(item.get("jsonl"), str) for item in artifacts),
@@ -348,6 +428,7 @@ def generate(
             baselines=baselines,
         )
     )
+    artifacts.extend(discover_live_artifacts(out_dir))
     experiment_summary = write_experiment_summary(out_dir, suite, artifacts)
     manifest = {
         "schema": "ravel.benchmark_artifacts.v1",

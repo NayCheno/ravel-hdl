@@ -562,6 +562,69 @@ class PaperArtifactTest(unittest.TestCase):
         )
         self.assertIn("failure_taxonomy", todo_summary)
 
+    def test_benchmark_artifact_script_discovers_existing_live_rows(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output = Path(temp_dir) / "benchmarks"
+            output.mkdir(parents=True)
+            live_jsonl = output / "live_smoke.jsonl"
+            live_jsonl.write_text(
+                json.dumps(
+                    {
+                        "schema": "ravel.benchmark.result.v2",
+                        "task_id": "comb_001",
+                        "target": "ravel",
+                        "status": "check_pass",
+                        "check_ok": True,
+                        "emit_ok": True,
+                        "model": "mock-live",
+                        "baseline": "ravel_canonical_profile",
+                    }
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            (output / "live_smoke_summary.json").write_text(
+                json.dumps({"total_tasks": 1, "status_counts": {"check_pass": 1}}),
+                encoding="utf-16",
+            )
+
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    "scripts/generate_benchmark_artifacts.py",
+                    "--out-dir",
+                    str(output),
+                    "--suite",
+                    "benchmark_v1",
+                    "--check-limit",
+                    "1",
+                ],
+                cwd=ROOT,
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=False,
+            )
+
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            live_summary = output / "live_smoke_summary.json"
+            self.assertTrue(live_summary.is_file())
+            self.assertFalse(live_summary.read_bytes().startswith(b"\xff\xfe"))
+            experiment_summary = json.loads(
+                (output / "benchmark_experiment_summary.json").read_text()
+            )
+
+        self.assertEqual(experiment_summary["status"], "live_results_available_descriptive")
+        self.assertEqual(experiment_summary["live_artifact_count"], 1)
+        self.assertTrue(experiment_summary["acceptance"]["live_llm_results_present"])
+        live_artifacts = [
+            item for item in experiment_summary["artifacts"] if item["mode"] == "live"
+        ]
+        self.assertEqual(len(live_artifacts), 1)
+        self.assertEqual(live_artifacts[0]["rows"], 1)
+        self.assertEqual(live_artifacts[0]["target"], "ravel")
+        self.assertIn("not a completed multi-model benchmark", live_artifacts[0]["claim_boundary"])
+
 
 if __name__ == "__main__":
     unittest.main()

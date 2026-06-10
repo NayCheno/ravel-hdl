@@ -336,6 +336,14 @@ machine-readable acceptance flags such as `has_raw_jsonl`,
 artifacts are offline no-model evidence and must not be described as completed
 multi-model live LLM benchmark results.
 
+If pre-existing `live_*.jsonl` files are present in the output directory,
+`generate_benchmark_artifacts.py` registers them as `mode: "live"` artifacts
+and creates the matching `<stem>_summary.json` if it is missing. These live rows
+are descriptive evidence for their recorded provider/model/seed/temperature
+setup only. They still do not satisfy the full P4 protocol unless the artifact
+list covers the required suite, baselines, model set, repetitions, and external
+tool gates.
+
 ## Suite Entry Points
 
 ```bash
