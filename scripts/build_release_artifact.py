@@ -74,6 +74,14 @@ EVIDENCE_FILES = [
     "live_repair_summary.json",
     "benchmark_experiment_plan.json",
 ]
+OPTIONAL_EVIDENCE_GLOBS = [
+    "live_repair_*.jsonl",
+    "live_repair_*_summary.json",
+    "llm_review_pilot*.jsonl",
+    "llm_review_pilot*_summary.json",
+    "llm_trace_localization*.jsonl",
+    "llm_trace_localization*_summary.json",
+]
 
 
 def relative(path: Path) -> str:
@@ -228,12 +236,20 @@ def build_artifact(
             missing.append(rel)
 
     evidence_out = output_dir / "build" / "evidence"
+    copied_evidence_names: set[str] = set()
     for name in EVIDENCE_FILES:
         src = evidence_dir / name
         if src.is_file():
             entries.append(copy_file(src, evidence_out / name))
+            copied_evidence_names.add(name)
         else:
             missing.append(relative(src))
+    for pattern in OPTIONAL_EVIDENCE_GLOBS:
+        for src in sorted(evidence_dir.glob(pattern)):
+            if not src.is_file() or src.name in copied_evidence_names:
+                continue
+            entries.append(copy_file(src, evidence_out / src.name))
+            copied_evidence_names.add(src.name)
 
     if paper_dir.is_dir():
         entries.append(copy_dir(paper_dir, output_dir / "build" / "paper"))

@@ -259,6 +259,30 @@ class PaperArtifactTest(unittest.TestCase):
                 ),
                 encoding="utf-8",
             )
+            (evidence / "live_repair_opencode_flash.jsonl").write_text(
+                '{"schema":"ravel.live_repair.result.v1","status":"repair_pass"}\n',
+                encoding="utf-8",
+            )
+            (evidence / "live_repair_opencode_flash_summary.json").write_text(
+                json.dumps({"schema": "ravel.live_repair.summary.v1", "all_ok": True}),
+                encoding="utf-8",
+            )
+            (evidence / "llm_review_pilot_opencode_3arms.jsonl").write_text(
+                '{"schema":"ravel.human_review.result.v1","reviewer_type":"llm"}\n',
+                encoding="utf-8",
+            )
+            (evidence / "llm_review_pilot_opencode_3arms_summary.json").write_text(
+                json.dumps({"schema": "ravel.llm_review_pilot.summary.v1"}),
+                encoding="utf-8",
+            )
+            (evidence / "llm_trace_localization_opencode_3cases.jsonl").write_text(
+                '{"schema":"ravel.trace_localization.result.v1","status":"prediction_scored"}\n',
+                encoding="utf-8",
+            )
+            (evidence / "llm_trace_localization_opencode_3cases_summary.json").write_text(
+                json.dumps({"schema": "ravel.llm_trace_localization_pilot.summary.v1"}),
+                encoding="utf-8",
+            )
             protocol_dir = evidence / "protocol"
             protocol_dir.mkdir()
             (protocol_dir / "ready_valid_hold_monitor.sv").write_text(
@@ -335,6 +359,65 @@ class PaperArtifactTest(unittest.TestCase):
         )
         self.assertIn(
             str((output / "build" / "evidence" / "live_repair_summary.json").as_posix()),
+            copied_paths,
+        )
+        self.assertIn(
+            str((output / "build" / "evidence" / "live_repair_opencode_flash.jsonl").as_posix()),
+            copied_paths,
+        )
+        self.assertIn(
+            str(
+                (
+                    output
+                    / "build"
+                    / "evidence"
+                    / "live_repair_opencode_flash_summary.json"
+                ).as_posix()
+            ),
+            copied_paths,
+        )
+        self.assertIn(
+            str(
+                (
+                    output
+                    / "build"
+                    / "evidence"
+                    / "llm_review_pilot_opencode_3arms.jsonl"
+                ).as_posix()
+            ),
+            copied_paths,
+        )
+        self.assertIn(
+            str(
+                (
+                    output
+                    / "build"
+                    / "evidence"
+                    / "llm_review_pilot_opencode_3arms_summary.json"
+                ).as_posix()
+            ),
+            copied_paths,
+        )
+        self.assertIn(
+            str(
+                (
+                    output
+                    / "build"
+                    / "evidence"
+                    / "llm_trace_localization_opencode_3cases.jsonl"
+                ).as_posix()
+            ),
+            copied_paths,
+        )
+        self.assertIn(
+            str(
+                (
+                    output
+                    / "build"
+                    / "evidence"
+                    / "llm_trace_localization_opencode_3cases_summary.json"
+                ).as_posix()
+            ),
             copied_paths,
         )
         self.assertIn(
