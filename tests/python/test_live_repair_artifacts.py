@@ -1,3 +1,4 @@
+import argparse
 import json
 import os
 import subprocess
@@ -59,6 +60,9 @@ class LiveRepairArtifactsTest(unittest.TestCase):
         self.assertEqual(payload["schema"], "ravel.live_repair.summary.v1")
         self.assertEqual(payload["total_tasks"], 1)
         self.assertEqual(payload["repair_attempts"], 0)
+        self.assertEqual(payload["repair_passes"], 0)
+        self.assertEqual(payload["repair_failures"], 0)
+        self.assertEqual(payload["repair_pass_rate"], None)
         self.assertEqual(payload["clients"], [])
         self.assertEqual(payload["requested_clients"], [])
         self.assertEqual(payload["proxy_configured"], False)
@@ -96,8 +100,76 @@ class LiveRepairArtifactsTest(unittest.TestCase):
         self.assertEqual(payload["proxy_configured"], True)
         self.assertEqual(payload["proxy_modes"], ["explicit"])
         self.assertEqual(payload["repair_attempts"], 0)
+        self.assertEqual(payload["repair_passes"], 0)
+        self.assertEqual(payload["repair_failures"], 0)
+        self.assertEqual(payload["repair_pass_rate"], None)
         self.assertEqual(payload["live_claim_status"], "provider_or_runner_failed")
         self.assertEqual(payload["all_ok"], False)
+
+    def test_summary_reports_repair_pass_rate_separately_from_runner_health(self) -> None:
+        sys.path.insert(0, str(ROOT / "scripts"))
+        from live_repair_artifacts import summarize
+
+        payload = summarize(
+            [
+                {
+                    "status": "repair_pass",
+                    "provider_configured": True,
+                    "client": "openai",
+                    "requested_client": "auto",
+                    "proxy_configured": True,
+                    "proxy_mode": "system",
+                    "ok": True,
+                    "repair_iters": 1,
+                },
+                {
+                    "status": "repair_failed",
+                    "provider_configured": True,
+                    "client": "openai",
+                    "requested_client": "auto",
+                    "proxy_configured": True,
+                    "proxy_mode": "system",
+                    "ok": False,
+                    "repair_iters": 3,
+                },
+            ],
+            ROOT / "build" / "evidence" / "live_repair.jsonl",
+        )
+
+        self.assertEqual(payload["repair_attempts"], 2)
+        self.assertEqual(payload["repair_passes"], 1)
+        self.assertEqual(payload["repair_failures"], 1)
+        self.assertEqual(payload["repair_pass_rate"], 0.5)
+        self.assertEqual(payload["mean_repair_iters"], 2.0)
+        self.assertEqual(payload["live_claim_status"], "live_results_available")
+        self.assertEqual(payload["all_ok"], True)
+
+    def test_provider_overrides_apply_model_client_and_proxy(self) -> None:
+        sys.path.insert(0, str(ROOT / "scripts"))
+        from live_repair_artifacts import apply_provider_overrides
+        from llm_repair_loop import ProviderConfig
+
+        args = argparse.Namespace(
+            base_url="https://provider.example/root",
+            model="override-model",
+            client="urllib",
+            proxy_url="direct",
+        )
+        provider = apply_provider_overrides(
+            ProviderConfig(
+                base_url="https://provider.example/v1",
+                model="original-model",
+                api_key="secret",
+                proxy_url="system",
+                client="auto",
+            ),
+            args,
+        )
+
+        self.assertEqual(provider.base_url, "https://provider.example/root")
+        self.assertEqual(provider.model, "override-model")
+        self.assertEqual(provider.client_mode, "urllib")
+        self.assertEqual(provider.proxy_mode, "direct")
 
 
 if __name__ == "__main__":

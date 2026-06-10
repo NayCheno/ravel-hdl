@@ -21,6 +21,14 @@ from typing import Any, Callable
 
 API_USER_AGENT = "ravel-hdl/0.1"
 
+RAVELHDL_SYNTAX_CONSTRAINTS = """RavelHDL syntax constraints:
+- Use `reg name: type reset literal;`, not `reg<type>` or Verilog declarations.
+- Use `when cond { ... }` inside `seq`, not Verilog `if`.
+- Use `:=` for sequential register assignment, not `<=`.
+- Use module-scope `drive target = expr;` for outputs/stream fields.
+- Use Ravel literals such as `1`, `0`, or typed expressions; do not use Verilog literals like `1'b1`.
+- Preserve the original module and ports unless the diagnostic requires a declaration change."""
+
 
 @dataclass
 class ProviderConfig:
@@ -748,6 +756,7 @@ def build_repair_prompt(
         f"{trace_text}"
         f"{verification_text}"
         f"{synthesis_text}"
+        f"{RAVELHDL_SYNTAX_CONSTRAINTS}\n\n"
         "Return corrected RavelHDL source only."
     )
 

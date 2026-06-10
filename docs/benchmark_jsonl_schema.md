@@ -105,6 +105,24 @@ Rows include these common fields. When no baseline is selected, all values are
 | `baseline_comparison_role` | string or null | Role in the paper comparison. |
 | `baseline_shared_controls` | object or null | Shared experiment controls: model, temperature, spec, prompt/example/repair budgets, and timeout. |
 
+## Live Repair
+
+`scripts/live_repair_artifacts.py` writes live repair-loop evidence with
+schema `ravel.live_repair.result.v1` and a companion
+`ravel.live_repair.summary.v1` summary. It accepts provider settings from
+`--config` or `RAVEL_LLM_*` environment variables, and can override
+`--base-url`, `--model`, `--client {auto,openai,urllib}`, and `--proxy-url` for
+controlled OpenAI-compatible client and proxy runs.
+
+Result rows use `status="repair_pass"` or `status="repair_failed"` for valid
+model attempts, and `status="runner_failed"` only when the provider, compiler
+runner, or artifact harness failed. The summary reports `repair_attempts`,
+`repair_passes`, `repair_failures`, `repair_pass_rate`,
+`mean_repair_iters`, `clients`, `requested_clients`, `proxy_modes`, and
+`live_claim_status`. In this schema, `all_ok` means that no row had a
+runner/provider failure; it does not mean every repair passed. Repair quality
+must be reported from `repair_pass_rate` and the per-row statuses.
+
 ## Trace Localization
 
 Trace-localization study cases are listed in

@@ -86,6 +86,13 @@ batch summary 使用 schema `ravel.repair_eval.v2`，包含：
   simulator/formal feedback plumbing，不代表已经完成完整验证实验。
 - replay 的 `model` 固定为 `null`；live repair 在提供 provider config 时记录
   config 中的模型名。
+- live repair 可通过 `scripts/live_repair_artifacts.py --config ...` 调用
+  OpenAI-compatible endpoint；同一 config 可用 `--base-url`、`--model`、
+  `--client {auto,openai,urllib}` 和 `--proxy-url` 覆盖 provider/client/proxy，
+  用于做 SDK、urllib、模型或代理条件的受控对照。
+- live repair summary 中 `all_ok=true` 只表示没有 runner/provider 级失败，不表示
+  所有样本都被修复；真实修复质量必须看 `repair_attempts`、`repair_passes`、
+  `repair_failures` 和 `repair_pass_rate`。
 - replay 不验证 `model_response` 是否真的修复源码。
 - `first_pass_success` 在 replay fixtures 中固定为 0，因为 fixtures 表示
   已失败并需要 repair 的样本。

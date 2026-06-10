@@ -55,6 +55,10 @@ class LlmRepairLoopTest(unittest.TestCase):
         self.assertEqual(payload["diagnostics_feedback"]["diagnostics_count"], 1)
         self.assertIn('"phase": "check"', prompt)
         self.assertIn('"code": "RVL0201"', prompt)
+        self.assertIn("RavelHDL syntax constraints:", prompt)
+        self.assertIn("when cond", prompt)
+        self.assertIn("not `<=`", prompt)
+        self.assertIn("do not use Verilog literals", prompt)
         self.assertNotIn("stderr", prompt.lower())
         self.assertIn("drive value = count;", payload["model_response"])
 

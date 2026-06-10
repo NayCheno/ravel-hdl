@@ -58,6 +58,22 @@ def provider_from_env() -> ProviderConfig | None:
     )
 
 
+def apply_provider_overrides(
+    provider: ProviderConfig, args: argparse.Namespace
+) -> ProviderConfig:
+    if args.base_url:
+        provider.base_url = args.base_url
+    if args.model:
+        provider.model = args.model
+    if args.client:
+        provider.client = args.client
+        # Validate eagerly so CLI errors happen before expensive repair runs.
+        _ = provider.client_mode
+    if args.proxy_url is not None:
+        provider.proxy_url = args.proxy_url
+    return provider
+
+
 def load_fixture(path: Path) -> dict[str, Any]:
     payload = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(payload, dict):
@@ -211,6 +227,8 @@ def summarize(rows: list[dict[str, Any]], jsonl: Path) -> dict[str, Any]:
         }
     )
     repair_rows = [row for row in rows if row.get("status") in {"repair_pass", "repair_failed"}]
+    repair_attempts = len(repair_rows)
+    repair_passes = sum(1 for row in repair_rows if row.get("ok") is True)
     runner_failed = any(row.get("status") == "runner_failed" for row in rows)
     if repair_rows:
         live_claim_status = "live_results_available"
@@ -229,12 +247,16 @@ def summarize(rows: list[dict[str, Any]], jsonl: Path) -> dict[str, Any]:
         "proxy_configured": any(row.get("proxy_configured") is True for row in rows),
         "proxy_modes": proxy_modes,
         "status_counts": dict(sorted(statuses.items())),
-        "repair_attempts": len(repair_rows),
-        "repair_passes": sum(1 for row in repair_rows if row.get("ok") is True),
+        "repair_attempts": repair_attempts,
+        "repair_passes": repair_passes,
+        "repair_failures": repair_attempts - repair_passes,
+        "repair_pass_rate": (
+            round(repair_passes / repair_attempts, 4) if repair_attempts else None
+        ),
         "mean_repair_iters": (
             round(
                 sum(int(row.get("repair_iters", 0)) for row in repair_rows)
-                / len(repair_rows),
+                / repair_attempts,
                 2,
             )
             if repair_rows
@@ -248,6 +270,17 @@ def summarize(rows: list[dict[str, Any]], jsonl: Path) -> dict[str, Any]:
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Generate live LLM repair artifacts")
     parser.add_argument("--config", type=Path, help="OpenAI-compatible provider config TOML")
+    parser.add_argument("--base-url", help="Override provider base URL")
+    parser.add_argument("--model", help="Override provider model")
+    parser.add_argument(
+        "--client",
+        choices=("auto", "openai", "urllib"),
+        help="Override provider client",
+    )
+    parser.add_argument(
+        "--proxy-url",
+        help="Override proxy URL; use 'direct' to ignore system proxy settings",
+    )
     parser.add_argument("--fixture", type=Path, action="append", help="Repair fixture JSON")
     parser.add_argument("--out-jsonl", type=Path, default=DEFAULT_JSONL)
     parser.add_argument("--summary", type=Path, default=DEFAULT_SUMMARY)
@@ -260,6 +293,8 @@ def main() -> int:
     args = parse_args()
     fixtures = [load_fixture(path) for path in (args.fixture or DEFAULT_FIXTURES)]
     provider = load_provider_config(args.config) if args.config else provider_from_env()
+    if provider is not None:
+        provider = apply_provider_overrides(provider, args)
 
     rows: list[dict[str, Any]]
     if provider is None:
