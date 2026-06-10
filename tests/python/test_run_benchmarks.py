@@ -351,6 +351,78 @@ class RunBenchmarksTest(unittest.TestCase):
         self.assertEqual(len(requests), 1)
         self.assertEqual(requests[0]["temperature"], 0.7)
 
+    def test_live_mode_runner_failure_keeps_v2_stage_fields(self) -> None:
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self) -> None:  # noqa: N802
+                payload = b"provider rejected request"
+                self.send_response(403)
+                self.send_header("Content-Type", "text/plain")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+
+            def log_message(self, format: str, *args: object) -> None:  # noqa: A003
+                return
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with tempfile.TemporaryDirectory() as temp_dir:
+                temp = Path(temp_dir)
+                tasks = temp / "tasks.csv"
+                tasks.write_text(
+                    "task_id,category,target,name,description\n"
+                    "ravel_fail,cold_start,ravel,ravel_fail,Pass through input.\n",
+                    encoding="utf-8",
+                )
+                config = temp / "provider.toml"
+                config.write_text(
+                    "[provider]\n"
+                    f"base_url = \"http://127.0.0.1:{server.server_port}/v1/chat/completions\"\n"
+                    "model = \"mock-model\"\n"
+                    "api_key = \"test-key\"\n",
+                    encoding="utf-8",
+                )
+
+                proc = subprocess.run(
+                    [
+                        sys.executable,
+                        str(SCRIPT),
+                        "--tasks",
+                        str(tasks),
+                        "--mode",
+                        "live",
+                        "--schema",
+                        "v2",
+                        "--config",
+                        str(config),
+                    ],
+                    cwd=ROOT,
+                    text=True,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    check=False,
+                )
+        finally:
+            server.shutdown()
+            thread.join(timeout=5)
+            server.server_close()
+
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        rows = [json.loads(line) for line in proc.stdout.splitlines() if line.strip()]
+        self.assertEqual(len(rows), 1)
+        row = rows[0]
+        self.assertEqual(row["status"], "runner_failed")
+        self.assertEqual(row["parse_ok"], False)
+        self.assertEqual(row["check_ok"], False)
+        self.assertEqual(row["emit_ok"], False)
+        self.assertEqual(row["sim_status"], "not_run_runner_failed")
+        self.assertEqual(row["diagnostics_count"], 0)
+        self.assertEqual(row["model"], "mock-model")
+        self.assertIn("HTTP 403", row["error"])
+        self.assertIn("provider rejected request", row["error"])
+
     def test_rejects_temperature_outside_openai_range(self) -> None:
         proc = subprocess.run(
             [sys.executable, str(SCRIPT), "--temperature", "2.5"],

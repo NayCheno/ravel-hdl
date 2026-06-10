@@ -63,6 +63,27 @@ class LiveRepairArtifactsTest(unittest.TestCase):
         )
         self.assertEqual(payload["all_ok"], True)
 
+    def test_summary_distinguishes_provider_failures_from_skips(self) -> None:
+        sys.path.insert(0, str(ROOT / "scripts"))
+        from live_repair_artifacts import summarize
+
+        payload = summarize(
+            [
+                {
+                    "status": "runner_failed",
+                    "provider_configured": True,
+                    "ok": False,
+                    "repair_iters": 0,
+                }
+            ],
+            ROOT / "build" / "evidence" / "live_repair.jsonl",
+        )
+
+        self.assertEqual(payload["provider_configured"], True)
+        self.assertEqual(payload["repair_attempts"], 0)
+        self.assertEqual(payload["live_claim_status"], "provider_or_runner_failed")
+        self.assertEqual(payload["all_ok"], False)
+
 
 if __name__ == "__main__":
     unittest.main()

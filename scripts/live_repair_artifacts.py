@@ -173,6 +173,13 @@ def summarize(rows: list[dict[str, Any]], jsonl: Path) -> dict[str, Any]:
     statuses = Counter(str(row.get("status", "unknown")) for row in rows)
     provider_configured = any(row.get("provider_configured") is True for row in rows)
     repair_rows = [row for row in rows if row.get("status") in {"repair_pass", "repair_failed"}]
+    runner_failed = any(row.get("status") == "runner_failed" for row in rows)
+    if repair_rows:
+        live_claim_status = "live_results_available"
+    elif provider_configured and runner_failed:
+        live_claim_status = "provider_or_runner_failed"
+    else:
+        live_claim_status = "skipped_no_provider_config"
     return {
         "schema": "ravel.live_repair.summary.v1",
         "mode": "live_repair",
@@ -191,11 +198,7 @@ def summarize(rows: list[dict[str, Any]], jsonl: Path) -> dict[str, Any]:
             if repair_rows
             else None
         ),
-        "live_claim_status": (
-            "live_results_available"
-            if repair_rows
-            else "skipped_no_provider_config"
-        ),
+        "live_claim_status": live_claim_status,
         "all_ok": not any(row.get("status") == "runner_failed" for row in rows),
     }
 

@@ -267,6 +267,9 @@ def _call_model(
         with urllib.request.urlopen(req, timeout=120) as resp:
             payload = json.loads(resp.read().decode("utf-8"))
             return payload["choices"][0]["message"]["content"]
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")
+        raise RuntimeError(f"Model call failed: HTTP {exc.code}: {detail[:500]}") from exc
     except (urllib.error.URLError, KeyError, IndexError, json.JSONDecodeError) as exc:
         raise RuntimeError(f"Model call failed: {exc}") from exc
 
@@ -905,6 +908,26 @@ def _live_generate_and_check(
             "error": str(exc),
             "elapsed_ms": elapsed_ms,
         })
+        if schema == "v2":
+            row.update(
+                _v2_stage_fields(
+                    parse_ok=False,
+                    check_ok=False,
+                    emit_ok=False,
+                    lint_ok=None,
+                    lint_tool=lint_tool if lint_sv else None,
+                    sim_ok=None,
+                    sim_tool=None,
+                    sim_status="not_run_runner_failed",
+                    diagnostics_count=0,
+                    repair_rounds=0,
+                    seed=seed,
+                    token_budget=token_budget,
+                    wall_time_ms=elapsed_ms,
+                    model=config.model,
+                    trace_available=None,
+                )
+            )
         row.update(_metadata_fields())
 
     return row
