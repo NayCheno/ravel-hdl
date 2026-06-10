@@ -10,6 +10,7 @@ pilot evidence unless the caller runs a larger controlled campaign.
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import re
 import subprocess
@@ -25,6 +26,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUT_DIR = ROOT / "build" / "benchmarks"
 SCHEMA = "ravel.live_benchmark_campaign.v1"
 DEFAULT_ARMS = ("ravel_canonical", "ravel_no_grammar", "direct_systemverilog")
+SUITE_REGISTRY = ROOT / "benchmarks" / "suites.json"
 
 
 @dataclass(frozen=True)
@@ -100,6 +102,108 @@ def selected_arms(raw: str) -> list[ArmDefinition]:
     return [ARM_DEFINITIONS[name] for name in names]
 
 
+def suite_tasks_path(suite_name: str) -> Path:
+    payload = load_json(SUITE_REGISTRY)
+    for suite in payload.get("suites", []):
+        if suite.get("name") == suite_name:
+            return ROOT / str(suite["tasks"])
+    available = ", ".join(sorted(str(s.get("name")) for s in payload.get("suites", [])))
+    raise SystemExit(f"unknown benchmark suite {suite_name!r}; available suites: {available}")
+
+
+def read_tasks_csv(path: Path) -> tuple[list[str], list[dict[str, str]]]:
+    with path.open(encoding="utf-8-sig", newline="") as handle:
+        reader = csv.DictReader(handle)
+        fieldnames = list(reader.fieldnames or [])
+        return fieldnames, list(reader)
+
+
+def source_tasks_path(args: argparse.Namespace) -> Path:
+    if args.tasks:
+        return args.tasks if args.tasks.is_absolute() else ROOT / args.tasks
+    if args.suite:
+        return suite_tasks_path(args.suite)
+    raise SystemExit("internal error: campaign has neither --tasks nor --suite")
+
+
+def write_tasks_csv(path: Path, fieldnames: list[str], rows: list[dict[str, str]]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fieldnames, lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def build_paired_task_views(
+    args: argparse.Namespace,
+    arms: list[ArmDefinition],
+    out_dir: Path,
+    label: str,
+) -> dict[str, Any]:
+    source_path = source_tasks_path(args)
+    fieldnames, rows = read_tasks_csv(source_path)
+    if "target" not in fieldnames:
+        raise SystemExit(f"paired_ravel task view requires a target column: {source_path}")
+    for column in ("source_path", "oracle", "check_command"):
+        if column not in fieldnames:
+            fieldnames.append(column)
+    source_rows = [row for row in rows if row.get("target", "ravel") == "ravel"]
+    if args.limit > 0:
+        source_rows = source_rows[: args.limit]
+    if not source_rows:
+        raise SystemExit("paired_ravel task view selected zero Ravel-target tasks")
+
+    task_paths: dict[str, str] = {}
+    for arm in arms:
+        arm_rows: list[dict[str, str]] = []
+        for row in source_rows:
+            updated = dict(row)
+            updated["target"] = arm.target
+            if arm.target == "systemverilog":
+                updated["source_path"] = ""
+                updated["oracle"] = "paired_direct_sv_from_ravel_spec"
+                updated["check_command"] = "external SV lint/sim after generation"
+            arm_rows.append(updated)
+        task_path = out_dir / f"live_{label}_{arm.name}_tasks.csv"
+        write_tasks_csv(task_path, fieldnames, arm_rows)
+        task_paths[arm.name] = relative(task_path)
+
+    return {
+        "mode": "paired_ravel",
+        "source_tasks": relative(source_path),
+        "source_target": "ravel",
+        "task_count": len(source_rows),
+        "limit_applied_once": args.limit,
+        "task_paths": task_paths,
+        "claim_boundary": (
+            "paired task view rewrites the same Ravel task specifications for each "
+            "arm target; it is descriptive pilot evidence until scaled to the full "
+            "benchmark protocol."
+        ),
+    }
+
+
+def task_view_for_campaign(
+    args: argparse.Namespace,
+    arms: list[ArmDefinition],
+    out_dir: Path,
+    label: str,
+) -> dict[str, Any]:
+    if args.task_view == "native":
+        return {
+            "mode": "native",
+            "source_tasks": relative(source_tasks_path(args)),
+            "task_count": None,
+            "task_paths": {},
+            "claim_boundary": (
+                "native task view uses each arm target's rows from the selected suite or CSV"
+            ),
+        }
+    if args.task_view == "paired_ravel":
+        return build_paired_task_views(args, arms, out_dir, label)
+    raise SystemExit(f"unsupported task view: {args.task_view}")
+
+
 def run_command(argv: list[str]) -> dict[str, object]:
     started = time.monotonic()
     proc = subprocess.run(
@@ -148,6 +252,7 @@ def build_run_command(
     args: argparse.Namespace,
     arm: ArmDefinition,
     jsonl_path: Path,
+    task_path: Path | None = None,
 ) -> list[str]:
     command = [
         sys.executable,
@@ -173,11 +278,13 @@ def build_run_command(
     ]
     if arm.ablation:
         command.extend(["--ablation", arm.ablation])
-    if args.suite:
+    if task_path is not None:
+        command.extend(["--tasks", str(task_path)])
+    elif args.suite:
         command.extend(["--suite", args.suite])
-    if args.tasks:
+    if task_path is None and args.tasks:
         command.extend(["--tasks", str(args.tasks)])
-    if args.limit > 0:
+    if task_path is None and args.limit > 0:
         command.extend(["--limit", str(args.limit)])
     if args.config:
         command.extend(["--config", str(args.config)])
@@ -254,11 +361,12 @@ def run_arm(
     arm: ArmDefinition,
     out_dir: Path,
     label: str,
+    task_path: Path | None = None,
 ) -> dict[str, object]:
     stem = f"live_{label}_{arm.name}"
     jsonl_path = out_dir / f"{stem}.jsonl"
     summary_path = out_dir / f"{stem}_summary.json"
-    run = run_command(build_run_command(args, arm, jsonl_path))
+    run = run_command(build_run_command(args, arm, jsonl_path, task_path))
     analysis: dict[str, object] | None = None
     summary: dict[str, Any] = {}
     if jsonl_path.exists():
@@ -284,6 +392,7 @@ def run_arm(
         "ablation": arm.ablation,
         "jsonl_path": relative(jsonl_path),
         "summary_path": relative(summary_path),
+        "task_view_path": relative(task_path) if task_path else None,
         "row_count": row_count,
         "status_counts": summary.get("status_counts", {}) if isinstance(summary, dict) else {},
         "check_pass_rate_pct": summary.get("check_pass_rate_pct")
@@ -320,8 +429,13 @@ def campaign(args: argparse.Namespace) -> dict[str, Any]:
     arms = selected_arms(args.arms)
     label = campaign_label(args)
     started = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+    task_view = task_view_for_campaign(args, arms, out_dir, label)
 
-    arm_results = [run_arm(args, arm, out_dir, label) for arm in arms]
+    arm_results = []
+    for arm in arms:
+        task_path_value = task_view.get("task_paths", {}).get(arm.name)
+        task_path = ROOT / str(task_path_value) if task_path_value else None
+        arm_results.append(run_arm(args, arm, out_dir, label, task_path))
 
     comparison_path = out_dir / f"live_{label}_comparison.json"
     comparison_command: dict[str, object] | None = None
@@ -367,6 +481,8 @@ def campaign(args: argparse.Namespace) -> dict[str, Any]:
         "shared_controls": {
             "suite": args.suite,
             "tasks": relative(args.tasks) if args.tasks else None,
+            "task_view": task_view["mode"],
+            "task_count": task_view.get("task_count"),
             "limit": args.limit,
             "schema": "v2",
             "model": args.model or "config",
@@ -378,6 +494,7 @@ def campaign(args: argparse.Namespace) -> dict[str, Any]:
             "temperature": args.temperature,
             "lint": args.lint,
         },
+        "task_view": task_view,
         "arms": arm_results,
         "comparison_path": relative(comparison_path) if comparison_present else None,
         "comparison_command": comparison_command,
@@ -405,6 +522,15 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--suite", default="benchmark_v1")
     parser.add_argument("--tasks", type=Path, default=None)
+    parser.add_argument(
+        "--task-view",
+        choices=["native", "paired_ravel"],
+        default="native",
+        help=(
+            "native uses each target's own suite rows; paired_ravel rewrites the "
+            "same Ravel-target task subset for every selected arm target"
+        ),
+    )
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
     parser.add_argument("--label", default="")
     parser.add_argument("--config", type=Path, default=None)

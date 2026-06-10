@@ -24,6 +24,132 @@ def load_campaign_module():
 
 
 class LiveBenchmarkCampaignTest(unittest.TestCase):
+    def test_paired_ravel_view_runs_same_task_ids_across_targets(self) -> None:
+        requests: list[dict] = []
+        ravel_source = (ROOT / "examples" / "simple_adder.rvl").read_text(
+            encoding="utf-8"
+        )
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self) -> None:  # noqa: N802
+                length = int(self.headers.get("Content-Length", "0"))
+                body = json.loads(self.rfile.read(length).decode("utf-8"))
+                requests.append(body)
+                prompt_text = json.dumps(body.get("messages", []))
+                if "RavelHDL" in prompt_text:
+                    content = ravel_source
+                else:
+                    content = (
+                        "module PairedSv(input logic a, input logic b, "
+                        "output logic [7:0] sum); assign sum = {7'b0, a} + {7'b0, b}; "
+                        "endmodule"
+                    )
+                payload = json.dumps(
+                    {"choices": [{"message": {"content": content}}]}
+                ).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+
+            def log_message(self, format: str, *args: object) -> None:  # noqa: A003
+                return
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with tempfile.TemporaryDirectory() as temp_dir:
+                temp = Path(temp_dir)
+                out_dir = temp / "benchmarks"
+                tasks = temp / "tasks.csv"
+                tasks.write_text(
+                    "task_id,category,target,name,description\n"
+                    "paired_001,comb_arithmetic,ravel,paired_adder,"
+                    "Build an 8-bit adder.\n",
+                    encoding="utf-8",
+                )
+                config = temp / "provider.toml"
+                config.write_text(
+                    "[provider]\n"
+                    f"base_url = \"http://127.0.0.1:{server.server_port}\"\n"
+                    "model = \"mock-paired-model\"\n"
+                    "api_key = \"test-key\"\n"
+                    "client = \"urllib\"\n"
+                    "proxy_url = \"direct\"\n",
+                    encoding="utf-8",
+                )
+
+                proc = subprocess.run(
+                    [
+                        sys.executable,
+                        str(SCRIPT),
+                        "--tasks",
+                        str(tasks),
+                        "--task-view",
+                        "paired_ravel",
+                        "--arms",
+                        "ravel_canonical,direct_systemverilog",
+                        "--out-dir",
+                        str(out_dir),
+                        "--label",
+                        "unit_paired",
+                        "--config",
+                        str(config),
+                        "--client",
+                        "urllib",
+                    ],
+                    cwd=ROOT,
+                    text=True,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    check=False,
+                )
+
+                manifest = json.loads(
+                    (out_dir / "live_unit_paired_manifest.json").read_text(
+                        encoding="utf-8"
+                    )
+                )
+                ravel_rows = [
+                    json.loads(line)
+                    for line in (
+                        out_dir / "live_unit_paired_ravel_canonical.jsonl"
+                    ).read_text(encoding="utf-8").splitlines()
+                    if line.strip()
+                ]
+                sv_rows = [
+                    json.loads(line)
+                    for line in (
+                        out_dir / "live_unit_paired_direct_systemverilog.jsonl"
+                    ).read_text(encoding="utf-8").splitlines()
+                    if line.strip()
+                ]
+        finally:
+            server.shutdown()
+            thread.join(timeout=5)
+            server.server_close()
+
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(len(requests), 2)
+        self.assertEqual(manifest["shared_controls"]["task_view"], "paired_ravel")
+        self.assertEqual(manifest["shared_controls"]["task_count"], 1)
+        self.assertEqual(manifest["task_view"]["mode"], "paired_ravel")
+        self.assertEqual(manifest["task_view"]["task_count"], 1)
+        self.assertEqual(set(manifest["task_view"]["task_paths"]), {
+            "ravel_canonical",
+            "direct_systemverilog",
+        })
+        self.assertTrue(manifest["acceptance"]["all_ok"])
+
+        self.assertEqual(ravel_rows[0]["task_id"], "paired_001")
+        self.assertEqual(sv_rows[0]["task_id"], "paired_001")
+        self.assertEqual(ravel_rows[0]["target"], "ravel")
+        self.assertEqual(sv_rows[0]["target"], "systemverilog")
+        self.assertEqual(ravel_rows[0]["status"], "check_pass")
+        self.assertEqual(sv_rows[0]["status"], "check_pass")
+
     def test_direct_sv_campaign_writes_jsonl_summary_and_manifest(self) -> None:
         requests: list[dict] = []
 

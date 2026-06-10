@@ -165,6 +165,15 @@ live_<label>_comparison.json
 live_<label>_manifest.json
 ```
 
+By default, `--task-view native` keeps the benchmark registry's target rows for
+each arm. This is useful for smoke runs but does not guarantee that Ravel and
+direct-SV arms see the same natural-language task subset. Use
+`--task-view paired_ravel` for direct comparison pilots: the campaign selects
+the Ravel-target rows once, applies `--limit` once, writes per-arm task-view
+CSVs, and rewrites only the `target` field for direct-SV arms. The resulting
+rows keep the same `task_id` values across arms, so the raw JSONL and comparison
+summary are auditable as a paired task subset.
+
 The manifest records `shared_controls`, per-arm JSONL/summary paths, command
 return codes, runner-failure counts, and `acceptance.all_ok`. In this manifest,
 `all_ok` means the campaign executed, produced JSONL/summary artifacts, and did
