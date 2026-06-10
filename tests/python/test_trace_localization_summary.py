@@ -90,6 +90,97 @@ class TraceLocalizationSummaryTest(unittest.TestCase):
         self.assertEqual(payload["median_repair_iters"], 1.0)
         self.assertEqual(payload["confusion_matrix"]["checker"]["checker"], 1)
 
+    def test_summary_skips_runner_failed_rows_for_prediction_metrics(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp = Path(temp_dir)
+            results = temp / "trace_results.jsonl"
+            out = temp / "trace_localization_summary.json"
+            results.write_text(
+                json.dumps(
+                    {
+                        "schema": "ravel.trace_localization.result.v1",
+                        "case_id": "checker_undeclared_rhs",
+                        "status": "runner_failed",
+                        "condition": "trace_feedback",
+                        "predicted_stage": "unknown",
+                        "predicted_locations": [],
+                        "error": "provider timed out",
+                    }
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    "scripts/trace_localization_summary.py",
+                    "--results",
+                    str(results),
+                    "--out",
+                    str(out),
+                ],
+                cwd=ROOT,
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            payload = json.loads(out.read_text(encoding="utf-8"))
+
+        self.assertEqual(payload["attempt_count"], 1)
+        self.assertEqual(payload["prediction_count"], 0)
+        self.assertEqual(payload["status"], "registry_smoke_no_repair_experiment")
+        self.assertIsNone(payload["top1_accuracy"])
+        self.assertEqual(payload["confusion_matrix"]["checker"]["checker"], 0)
+
+    def test_summary_normalizes_known_stage_aliases(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp = Path(temp_dir)
+            results = temp / "trace_results.jsonl"
+            out = temp / "trace_localization_summary.json"
+            results.write_text(
+                json.dumps(
+                    {
+                        "schema": "ravel.trace_localization.result.v1",
+                        "case_id": "checker_undeclared_rhs",
+                        "status": "prediction_scored",
+                        "predicted_stage": "check",
+                        "predicted_locations": [
+                            {
+                                "file": "examples/invalid/undeclared_rhs_symbol.rvl",
+                                "line": 4,
+                                "column": 1,
+                            }
+                        ],
+                    }
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    "scripts/trace_localization_summary.py",
+                    "--results",
+                    str(results),
+                    "--out",
+                    str(out),
+                ],
+                cwd=ROOT,
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            payload = json.loads(out.read_text(encoding="utf-8"))
+
+        self.assertEqual(payload["confusion_matrix"]["checker"]["checker"], 1)
+        self.assertNotIn("check", payload["confusion_matrix"]["checker"])
+        row = next(row for row in payload["rows"] if row["case_id"] == "checker_undeclared_rhs")
+        self.assertEqual(row["predicted_stage"], "checker")
+
     def test_validate_case_rejects_missing_ground_truth_location(self) -> None:
         errors = trace_localization_summary.validate_case(
             {

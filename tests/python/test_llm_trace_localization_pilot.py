@@ -10,6 +10,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts" / "llm_trace_localization_pilot.py"
+sys.path.insert(0, str(ROOT / "scripts"))
+import llm_trace_localization_pilot  # noqa: E402
+from llm_repair_loop import ProviderConfig  # noqa: E402
 
 
 class LlmTraceLocalizationPilotTest(unittest.TestCase):
@@ -26,7 +29,7 @@ class LlmTraceLocalizationPilotTest(unittest.TestCase):
                             "message": {
                                 "content": json.dumps(
                                     {
-                                        "predicted_stage": "checker",
+                                        "predicted_stage": "check",
                                         "predicted_locations": [
                                             {
                                                 "file": (
@@ -123,6 +126,46 @@ class LlmTraceLocalizationPilotTest(unittest.TestCase):
             "json_object",
         )
         self.assertEqual(payload["llm_trace_localization_pilot"]["model"], "mock-localizer-cli")
+
+    def test_pilot_summary_marks_runner_failures_not_all_ok(self) -> None:
+        registry = json.loads((ROOT / "benchmarks" / "trace_localization.json").read_text())
+        args = type(
+            "Args",
+            (),
+            {
+                "condition": "llm_json_mode",
+                "limit_rows": 1,
+                "artifact_char_limit": 4000,
+                "trace_char_limit": 2000,
+                "include_check_json": True,
+                "temperature": 0.0,
+                "max_tokens": 1024,
+            },
+        )()
+        provider = ProviderConfig(
+            base_url="http://127.0.0.1:1",
+            model="mock-localizer",
+            api_key="test-key",
+            proxy_url="direct",
+            client="urllib",
+        )
+        rows = [
+            {
+                "schema": "ravel.trace_localization.result.v1",
+                "case_id": "checker_undeclared_rhs",
+                "status": "runner_failed",
+                "predicted_stage": "unknown",
+                "predicted_locations": [],
+            }
+        ]
+
+        payload = llm_trace_localization_pilot.build_summary(args, provider, registry, rows)
+
+        self.assertFalse(payload["all_ok"])
+        self.assertEqual(payload["prediction_attempt_count"], 1)
+        self.assertEqual(payload["prediction_count"], 0)
+        self.assertEqual(payload["runner_failed_count"], 1)
+        self.assertEqual(payload["row_status_counts"], {"runner_failed": 1})
 
 
 if __name__ == "__main__":

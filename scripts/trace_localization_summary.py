@@ -17,6 +17,9 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_REGISTRY = ROOT / "benchmarks" / "trace_localization.json"
 DEFAULT_OUT = ROOT / "build" / "evidence" / "trace_localization_summary.json"
+STAGE_ALIASES = {
+    "check": "checker",
+}
 
 
 def relative(path: Path) -> str:
@@ -88,6 +91,26 @@ def ranked_locations(row: dict[str, Any]) -> list[dict[str, Any]]:
     return [item for item in value if isinstance(item, dict)]
 
 
+def is_scored_prediction(row: dict[str, Any]) -> bool:
+    """Return whether a result row should contribute to localization metrics.
+
+    Older hand-written result fixtures did not record a status field. Treat
+    those as scored predictions for backwards compatibility, but keep explicit
+    runner/provider failures out of accuracy and MRR denominators.
+    """
+    status = row.get("status")
+    return status is None or status == "prediction_scored"
+
+
+def normalize_predicted_stage(value: object, known_stages: set[str]) -> str:
+    if not isinstance(value, str):
+        return "unknown"
+    stage = STAGE_ALIASES.get(value.strip().lower(), value.strip().lower())
+    if stage in known_stages:
+        return stage
+    return "unknown"
+
+
 def reciprocal_rank(
     locations: list[dict[str, Any]],
     ground_truth: dict[str, Any],
@@ -107,9 +130,11 @@ def summarize(
         raise ValueError("trace localization cases must be a list")
     result_rows = result_rows or []
     result_by_case = {str(row.get("case_id")): row for row in result_rows}
+    attempt_count = len(result_rows)
 
     errors: list[str] = []
     stages = sorted({str(case.get("error_stage", "unknown")) for case in cases if isinstance(case, dict)})
+    known_stages = set(stages)
     confusion = {stage: {other: 0 for other in stages} for stage in stages}
     rows: list[dict[str, Any]] = []
     evaluated_rows: list[dict[str, Any]] = []
@@ -125,8 +150,14 @@ def summarize(
         top1 = False
         top3 = False
         mrr = 0.0
+        result_status = None
         if result is not None:
-            predicted_stage = str(result.get("predicted_stage", "unknown"))
+            result_status = result.get("status")
+        if result is not None and is_scored_prediction(result):
+            predicted_stage = normalize_predicted_stage(
+                result.get("predicted_stage", "unknown"),
+                known_stages,
+            )
             locations = ranked_locations(result)
             ground_truth = case.get("ground_truth_source_location", {})
             if isinstance(ground_truth, dict):
@@ -164,6 +195,7 @@ def summarize(
                 "expected_signal": case.get("expected_signal"),
                 "ground_truth_source_location": case.get("ground_truth_source_location"),
                 "trace_artifacts": case.get("trace_artifacts", []),
+                "result_status": result_status,
             }
         )
     prediction_count = len(evaluated_rows)
@@ -177,6 +209,7 @@ def summarize(
             else "registry_smoke_no_repair_experiment"
         ),
         "case_count": len(rows),
+        "attempt_count": attempt_count,
         "prediction_count": prediction_count,
         "stages": stages,
         "confusion_matrix": confusion,

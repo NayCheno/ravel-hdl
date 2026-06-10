@@ -15,13 +15,19 @@ from pathlib import Path
 from typing import Any
 
 from llm_repair_loop import ProviderConfig, call_chat_completion, load_provider_config
-from trace_localization_summary import load_registry, relative, summarize
+from trace_localization_summary import (
+    load_registry,
+    normalize_predicted_stage,
+    relative,
+    summarize,
+)
 
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_REGISTRY = ROOT / "benchmarks" / "trace_localization.json"
 DEFAULT_JSONL = ROOT / "build" / "evidence" / "llm_trace_localization_pilot.jsonl"
 DEFAULT_SUMMARY = ROOT / "build" / "evidence" / "llm_trace_localization_pilot_summary.json"
+KNOWN_STAGES = {"checker", "parser", "protocol", "simulation", "synthesis"}
 
 
 def provider_from_env() -> ProviderConfig | None:
@@ -228,14 +234,14 @@ def predict_one(
             response_format_json=True,
         )
         parsed = extract_json_object(content)
-        stage = parsed.get("predicted_stage", "unknown")
+        stage = normalize_predicted_stage(parsed.get("predicted_stage", "unknown"), KNOWN_STAGES)
         locations = normalize_locations(parsed.get("predicted_locations"))
         return {
             **base_row,
             "status": "prediction_scored",
             "client": provider.selected_client or provider.client_mode,
             "prediction_time_seconds": round(time.monotonic() - started, 3),
-            "predicted_stage": stage if isinstance(stage, str) else "unknown",
+            "predicted_stage": stage,
             "predicted_locations": locations,
         }
     except Exception as exc:
@@ -300,7 +306,14 @@ def build_summary(
         status = row.get("status", "unknown")
         key = status if isinstance(status, str) and status else "unknown"
         status_counts[key] = status_counts.get(key, 0) + 1
+    non_scored_count = sum(
+        count for status, count in status_counts.items() if status != "prediction_scored"
+    )
     summary["row_status_counts"] = dict(sorted(status_counts.items()))
+    summary["prediction_attempt_count"] = len(rows)
+    summary["scored_prediction_count"] = summary.get("prediction_count")
+    summary["runner_failed_count"] = status_counts.get("runner_failed", 0)
+    summary["all_ok"] = bool(summary.get("all_ok")) and non_scored_count == 0
     summary["llm_trace_localization_pilot"] = {
         "schema": "ravel.llm_trace_localization_pilot.summary.v1",
         "model": provider.model,

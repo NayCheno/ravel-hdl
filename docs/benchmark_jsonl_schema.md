@@ -134,18 +134,25 @@ JSONL rows with schema `ravel.trace_localization.result.v1`:
 }
 ```
 
-Without `--results`, the summary reports `prediction_count=0` and null
-accuracy/MRR fields. With `--results`, it computes top-1/top-3 accuracy, MRR,
-repair pass rate, and median repair iterations from the raw rows.
+Without `--results`, the summary reports `attempt_count=0`,
+`prediction_count=0`, and null accuracy/MRR fields. With `--results`, it
+records `attempt_count` for all raw rows, but computes top-1/top-3 accuracy,
+MRR, repair pass rate, and median repair iterations only from scored prediction
+rows. Rows with explicit `status="runner_failed"` or other non-scored statuses
+must stay in the JSONL for auditability, but they are not prediction evidence
+and must not enter the localization denominator.
 
 `scripts/llm_trace_localization_pilot.py` can generate bounded LLM prediction
 rows for the same schema from the registry, visible source artifacts, optional
 trace artifacts, and optional compiler check JSON. It uses OpenAI-compatible
 `response_format: {"type": "json_object"}` for structured output and writes an
 augmented summary with `row_status_counts` and
-`llm_trace_localization_pilot` metadata. These rows are automation evidence
-only and must not be described as a completed trace-localization or repair
-study without a larger controlled run.
+`llm_trace_localization_pilot` metadata. The pilot summary also records
+`prediction_attempt_count`, `scored_prediction_count`, and
+`runner_failed_count`; `all_ok=false` when any attempted row is not
+`prediction_scored`. These rows are automation evidence only and must not be
+described as a completed trace-localization or repair study without a larger
+controlled run.
 
 ## Human Review Study
 
