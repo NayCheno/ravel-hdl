@@ -10,8 +10,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import tomllib
+import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
@@ -22,10 +24,24 @@ class ProviderConfig:
     base_url: str
     model: str
     api_key: str
+    proxy_url: str = ""
 
     @property
     def chat_completions_url(self) -> str:
         return chat_completions_url(self.base_url)
+
+    @property
+    def proxy_mode(self) -> str:
+        proxy_url = self.proxy_url.strip()
+        if proxy_url.lower() in {"direct", "none", "off"}:
+            return "direct"
+        if proxy_url and proxy_url.lower() != "system":
+            return "explicit"
+        return "system" if urllib.request.getproxies() else "none"
+
+    @property
+    def proxy_configured(self) -> bool:
+        return self.proxy_mode in {"explicit", "system"}
 
     def public_payload(self) -> dict[str, object]:
         return {
@@ -34,6 +50,11 @@ class ProviderConfig:
             "model": self.model,
             "api_key": "<redacted>" if self.api_key else "",
             "api_key_configured": bool(self.api_key),
+            "proxy_mode": self.proxy_mode,
+            "proxy_configured": self.proxy_configured,
+            "proxy_url": "<configured>"
+            if self.proxy_mode == "explicit"
+            else self.proxy_url.strip().lower(),
         }
 
 
@@ -49,6 +70,17 @@ def chat_completions_url(base_url: str) -> str:
     if url.endswith("/v1"):
         return f"{url}/chat/completions"
     return f"{url}/v1/chat/completions"
+
+
+def provider_opener(config: ProviderConfig) -> urllib.request.OpenerDirector:
+    proxy_url = config.proxy_url.strip()
+    if proxy_url.lower() in {"direct", "none", "off"}:
+        return urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    if proxy_url and proxy_url.lower() != "system":
+        return urllib.request.build_opener(
+            urllib.request.ProxyHandler({"http": proxy_url, "https": proxy_url})
+        )
+    return urllib.request.build_opener()
 
 
 @dataclass
@@ -128,10 +160,17 @@ def call_model(prompt: str, config: ProviderConfig | None = None) -> str:
         api_key = config.api_key
 
     import json as _json
-    import urllib.request
     import urllib.error
 
     url = chat_completions_url(base_url)
+    if config is None:
+        proxy_url = os.environ.get("RAVEL_LLM_PROXY_URL", "")
+        config = ProviderConfig(
+            base_url=base_url,
+            model=model,
+            api_key=api_key,
+            proxy_url=proxy_url,
+        )
 
     body = _json.dumps(
         {
@@ -160,7 +199,7 @@ def call_model(prompt: str, config: ProviderConfig | None = None) -> str:
     req = urllib.request.Request(url, data=body, headers=headers, method="POST")
 
     try:
-        with urllib.request.urlopen(req, timeout=120) as resp:
+        with provider_opener(config).open(req, timeout=120) as resp:
             raw = resp.read().decode("utf-8")
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode("utf-8", errors="replace")
@@ -229,6 +268,9 @@ def load_provider_config(config_path: Path) -> ProviderConfig:
         base_url=config_string(provider, "base_url"),
         model=config_string(provider, "model"),
         api_key=config_string(provider, "api_key", allow_empty=True),
+        proxy_url=config_string(provider, "proxy_url", allow_empty=True)
+        if "proxy_url" in provider
+        else os.environ.get("RAVEL_LLM_PROXY_URL", ""),
     )
 
 

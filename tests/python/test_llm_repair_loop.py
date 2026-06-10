@@ -238,6 +238,7 @@ class LlmRepairLoopTest(unittest.TestCase):
                         'base_url = "https://llm.example/v1"',
                         'model = "ravel-test-model"',
                         'api_key = "secret-token"',
+                        'proxy_url = "http://127.0.0.1:3067"',
                     ]
                 ),
                 encoding="utf-8",
@@ -267,6 +268,9 @@ class LlmRepairLoopTest(unittest.TestCase):
         self.assertEqual(provider["model"], "ravel-test-model")
         self.assertEqual(provider["api_key"], "<redacted>")
         self.assertEqual(provider["api_key_configured"], True)
+        self.assertEqual(provider["proxy_mode"], "explicit")
+        self.assertEqual(provider["proxy_url"], "<configured>")
+        self.assertEqual(provider["proxy_configured"], True)
 
     def test_example_provider_config_prints_without_secret(self) -> None:
         proc = subprocess.run(
@@ -296,6 +300,8 @@ class LlmRepairLoopTest(unittest.TestCase):
             provider["chat_completions_url"],
             "https://opencode.ai/zen/go/v1/chat/completions",
         )
+        self.assertIn(provider["proxy_mode"], {"system", "none"})
+        self.assertEqual(provider["proxy_url"], "system")
 
     def test_provider_url_normalization_accepts_roots_and_full_endpoints(self) -> None:
         sys.path.insert(0, str(ROOT / "scripts"))

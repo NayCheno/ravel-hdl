@@ -314,7 +314,8 @@ class RunBenchmarksTest(unittest.TestCase):
                     "[provider]\n"
                     f"base_url = \"http://127.0.0.1:{server.server_port}\"\n"
                     "model = \"mock-model\"\n"
-                    "api_key = \"test-key\"\n",
+                    "api_key = \"test-key\"\n"
+                    "proxy_url = \"direct\"\n",
                     encoding="utf-8",
                 )
 
@@ -348,6 +349,8 @@ class RunBenchmarksTest(unittest.TestCase):
         self.assertEqual(rows[0]["status"], "check_pass")
         self.assertEqual(rows[0]["temperature"], 0.7)
         self.assertEqual(rows[0]["model"], "mock-model")
+        self.assertEqual(rows[0]["proxy_mode"], "direct")
+        self.assertEqual(rows[0]["proxy_configured"], False)
         self.assertEqual(len(requests), 1)
         self.assertEqual(requests[0]["temperature"], 0.7)
 
@@ -381,7 +384,8 @@ class RunBenchmarksTest(unittest.TestCase):
                     "[provider]\n"
                     f"base_url = \"http://127.0.0.1:{server.server_port}/v1/chat/completions\"\n"
                     "model = \"mock-model\"\n"
-                    "api_key = \"test-key\"\n",
+                    "api_key = \"test-key\"\n"
+                    "proxy_url = \"direct\"\n",
                     encoding="utf-8",
                 )
 
@@ -420,6 +424,8 @@ class RunBenchmarksTest(unittest.TestCase):
         self.assertEqual(row["sim_status"], "not_run_runner_failed")
         self.assertEqual(row["diagnostics_count"], 0)
         self.assertEqual(row["model"], "mock-model")
+        self.assertEqual(row["proxy_mode"], "direct")
+        self.assertEqual(row["proxy_configured"], False)
         self.assertIn("HTTP 403", row["error"])
         self.assertIn("provider rejected request", row["error"])
 

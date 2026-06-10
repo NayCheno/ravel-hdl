@@ -52,10 +52,14 @@ class LiveRepairArtifactsTest(unittest.TestCase):
         self.assertEqual(rows[0]["task_id"], "missing_drive_replay")
         self.assertEqual(rows[0]["status"], "skipped_no_provider_config")
         self.assertEqual(rows[0]["provider_configured"], False)
+        self.assertEqual(rows[0]["proxy_mode"], "none")
+        self.assertEqual(rows[0]["proxy_configured"], False)
         self.assertEqual(rows[0]["ok"], None)
         self.assertEqual(payload["schema"], "ravel.live_repair.summary.v1")
         self.assertEqual(payload["total_tasks"], 1)
         self.assertEqual(payload["repair_attempts"], 0)
+        self.assertEqual(payload["proxy_configured"], False)
+        self.assertEqual(payload["proxy_modes"], ["none"])
         self.assertEqual(payload["live_claim_status"], "skipped_no_provider_config")
         self.assertEqual(
             payload["status_counts"],
@@ -72,6 +76,8 @@ class LiveRepairArtifactsTest(unittest.TestCase):
                 {
                     "status": "runner_failed",
                     "provider_configured": True,
+                    "proxy_configured": True,
+                    "proxy_mode": "explicit",
                     "ok": False,
                     "repair_iters": 0,
                 }
@@ -80,6 +86,8 @@ class LiveRepairArtifactsTest(unittest.TestCase):
         )
 
         self.assertEqual(payload["provider_configured"], True)
+        self.assertEqual(payload["proxy_configured"], True)
+        self.assertEqual(payload["proxy_modes"], ["explicit"])
         self.assertEqual(payload["repair_attempts"], 0)
         self.assertEqual(payload["live_claim_status"], "provider_or_runner_failed")
         self.assertEqual(payload["all_ok"], False)

@@ -2,3 +2,8 @@
 base_url = "https://opencode.ai/zen/go/v1/chat/completions"
 model = "deepseek-v4-flash"
 api_key = ""
+# Optional:
+# - leave unset or use "system" to use OS/environment proxy discovery
+# - use "direct" to force no proxy
+# - use "http://127.0.0.1:3067" or similar to force a local proxy
+proxy_url = "system"

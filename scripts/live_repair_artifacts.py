@@ -49,7 +49,12 @@ def provider_from_env() -> ProviderConfig | None:
     api_key = os.environ.get("RAVEL_LLM_API_KEY", "")
     if not base_url or not model:
         return None
-    return ProviderConfig(base_url=base_url, model=model, api_key=api_key)
+    return ProviderConfig(
+        base_url=base_url,
+        model=model,
+        api_key=api_key,
+        proxy_url=os.environ.get("RAVEL_LLM_PROXY_URL", ""),
+    )
 
 
 def load_fixture(path: Path) -> dict[str, Any]:
@@ -107,6 +112,8 @@ def skipped_row(fixture: dict[str, Any], reason: str) -> dict[str, Any]:
         "diagnostics_count": 0,
         "model": None,
         "provider_configured": False,
+        "proxy_mode": "none",
+        "proxy_configured": False,
         "source_path": None,
         "error": None,
     }
@@ -147,6 +154,8 @@ def live_row(
             "diagnostics_count": len(result.diagnostics),
             "model": provider.model,
             "provider_configured": True,
+            "proxy_mode": provider.proxy_mode,
+            "proxy_configured": provider.proxy_configured,
             "source_path": relative(task_workdir / f"{fixture['task_id']}.rvl"),
             "error": None,
         }
@@ -164,6 +173,8 @@ def live_row(
             "diagnostics_count": 0,
             "model": provider.model,
             "provider_configured": True,
+            "proxy_mode": provider.proxy_mode,
+            "proxy_configured": provider.proxy_configured,
             "source_path": None,
             "error": str(exc)[:1000],
         }
@@ -172,6 +183,13 @@ def live_row(
 def summarize(rows: list[dict[str, Any]], jsonl: Path) -> dict[str, Any]:
     statuses = Counter(str(row.get("status", "unknown")) for row in rows)
     provider_configured = any(row.get("provider_configured") is True for row in rows)
+    proxy_modes = sorted(
+        {
+            str(row.get("proxy_mode"))
+            for row in rows
+            if isinstance(row.get("proxy_mode"), str)
+        }
+    )
     repair_rows = [row for row in rows if row.get("status") in {"repair_pass", "repair_failed"}]
     runner_failed = any(row.get("status") == "runner_failed" for row in rows)
     if repair_rows:
@@ -186,6 +204,8 @@ def summarize(rows: list[dict[str, Any]], jsonl: Path) -> dict[str, Any]:
         "jsonl": relative(jsonl),
         "total_tasks": len(rows),
         "provider_configured": provider_configured,
+        "proxy_configured": any(row.get("proxy_configured") is True for row in rows),
+        "proxy_modes": proxy_modes,
         "status_counts": dict(sorted(statuses.items())),
         "repair_attempts": len(repair_rows),
         "repair_passes": sum(1 for row in repair_rows if row.get("ok") is True),
@@ -232,6 +252,8 @@ def main() -> int:
                     "ok": False,
                     "provider_configured": True,
                     "model": provider.model,
+                    "proxy_mode": provider.proxy_mode,
+                    "proxy_configured": provider.proxy_configured,
                     "error": str(exc)[:1000],
                 }
                 for fixture in fixtures

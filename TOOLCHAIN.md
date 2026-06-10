@@ -116,7 +116,14 @@ documented chat-completions endpoint is:
 base_url = "https://opencode.ai/zen/go/v1/chat/completions"
 model = "deepseek-v4-flash"
 api_key = ""
+proxy_url = "system"
 ```
+
+`proxy_url` is optional. Leave it unset or set it to `system` to use
+OS/environment proxy discovery, set it to `direct` to force no proxy, or set it
+to a local proxy URL such as `http://127.0.0.1:3067`. The equivalent environment
+override is `RAVEL_LLM_PROXY_URL`. Public config dumps and evidence summaries
+only record proxy mode/configured status, not API keys.
 
 The current stdlib client only calls chat-completions-compatible OpenCode Go
 models such as `glm-5.1`, `glm-5`, `kimi-k2.5`, `kimi-k2.6`,
