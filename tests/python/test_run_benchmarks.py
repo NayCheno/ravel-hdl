@@ -6,6 +6,7 @@ import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from unittest import mock
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -442,6 +443,46 @@ class RunBenchmarksTest(unittest.TestCase):
         self.assertEqual(row["proxy_configured"], False)
         self.assertIn("HTTP 403", row["error"])
         self.assertIn("provider rejected request", row["error"])
+
+    def test_live_mode_marks_requested_lint_tool_missing(self) -> None:
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import run_benchmarks
+
+        config = run_benchmarks.ProviderConfig(
+            base_url="http://127.0.0.1:9",
+            model="mock-model",
+            api_key="test-key",
+            proxy_url="direct",
+            client="urllib",
+        )
+        task = {
+            "task_id": "sv_lint_missing",
+            "category": "cold_start",
+            "target": "systemverilog",
+            "name": "sv_lint_missing",
+            "description": "Pass through input to output.",
+        }
+        source = "module SvLintMissing(input logic a, output logic y); assign y = a; endmodule"
+
+        with (
+            mock.patch.object(run_benchmarks, "_call_model", return_value=source),
+            mock.patch.object(run_benchmarks, "_find_linter", return_value=False),
+        ):
+            row = run_benchmarks._live_generate_and_check(
+                task,
+                config,
+                lint_sv=True,
+                lint_tool="verilator",
+                schema="v2",
+            )
+
+        self.assertEqual(row["status"], "check_pass")
+        self.assertEqual(row["sv_lint_tool"], "verilator")
+        self.assertIsNone(row["sv_lint_ok"])
+        self.assertEqual(row["sv_lint_status"], "tool_missing")
+        self.assertEqual(row["lint_tool"], "verilator")
+        self.assertIsNone(row["lint_ok"])
+        self.assertEqual(row["lint_status"], "tool_missing")
 
     def test_rejects_temperature_outside_openai_range(self) -> None:
         proc = subprocess.run(

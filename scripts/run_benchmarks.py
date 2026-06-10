@@ -604,6 +604,7 @@ def _check_row(
     emit_ok = False
     lint_ok: bool | None = None
     lint_name: str | None = None
+    lint_status: str | None = None
     sim_ok: bool | None = None
     sim_status: str | None = "not_run_check_failed" if sim_tool else None
     trace_available = False
@@ -619,11 +620,13 @@ def _check_row(
         )
         if lint_tool is not None:
             lint_name = lint_tool
-            lint_ok = (
-                _sv_lint(sv_path, lint_tool)[0]
-                if emit_ok and _find_linter(lint_tool)
-                else None
-            )
+            if not emit_ok:
+                lint_status = "not_run_emit_failed"
+            elif _find_linter(lint_tool):
+                lint_ok = _sv_lint(sv_path, lint_tool)[0]
+                lint_status = "pass" if lint_ok else "fail"
+            else:
+                lint_status = "tool_missing"
         if sim_tool is not None:
             if sim_tool == "icarus" and emit_ok:
                 sim_ok, sim_status = _ravel_sim_icarus(source_path)
@@ -646,6 +649,7 @@ def _check_row(
                 emit_ok=emit_ok,
                 lint_ok=lint_ok,
                 lint_tool=lint_name,
+                lint_status=lint_status,
                 sim_ok=sim_ok,
                 sim_tool=sim_tool,
                 sim_status=sim_status,
@@ -667,6 +671,7 @@ def _v2_stage_fields(
     emit_ok: bool | None = None,
     lint_ok: bool | None = None,
     lint_tool: str | None = None,
+    lint_status: str | None = None,
     sim_ok: bool | None = None,
     sim_tool: str | None = None,
     sim_status: str | None = None,
@@ -687,6 +692,7 @@ def _v2_stage_fields(
         "emit_ok": emit_ok,
         "lint_ok": lint_ok,
         "lint_tool": lint_tool,
+        "lint_status": lint_status,
         "sim_ok": sim_ok,
         "sim_tool": sim_tool,
         "sim_status": sim_status,
@@ -802,12 +808,18 @@ def _live_generate_and_check(
             check_ok = True
             emit_ok = True
 
-        sv_lint_ok = True
-        if lint_sv and emit_ok and _find_linter(lint_tool):
+        sv_lint_ok: bool | None = None
+        sv_lint_status: str | None = None
+        if lint_sv and not emit_ok:
+            sv_lint_status = "not_run_emit_failed"
+        elif lint_sv and _find_linter(lint_tool):
             sv_path = BUILD / f"{task['task_id']}.sv"
             if not sv_path.exists() and target == "systemverilog":
                 sv_path = temp_source
             sv_lint_ok, _ = _sv_lint(sv_path, lint_tool)
+            sv_lint_status = "pass" if sv_lint_ok else "fail"
+        elif lint_sv:
+            sv_lint_status = "tool_missing"
 
         elapsed_ms = int((time.monotonic() - t0) * 1000)
 
@@ -825,6 +837,7 @@ def _live_generate_and_check(
             "emit_ok": emit_ok,
             "sv_lint_ok": sv_lint_ok if lint_sv else None,
             "sv_lint_tool": lint_tool if lint_sv else None,
+            "sv_lint_status": sv_lint_status if lint_sv else None,
             "repair_iterations": repair_iterations,
             "diagnostic_codes": diagnostic_codes,
             "source_chars": generated_chars,
@@ -842,6 +855,7 @@ def _live_generate_and_check(
                     emit_ok=emit_ok,
                     lint_ok=sv_lint_ok if lint_sv else None,
                     lint_tool=lint_tool if lint_sv else None,
+                    lint_status=sv_lint_status if lint_sv else None,
                     sim_ok=None,
                     sim_tool=None,
                     diagnostics_count=len(diagnostic_codes),

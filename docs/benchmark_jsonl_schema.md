@@ -233,8 +233,9 @@ paper-table scripts:
 | `parse_ok` | boolean or null | v2 | Did the source parse into a checkable module. |
 | `check_ok` | boolean or null | v2 | Did `ravel check --json` return ok. |
 | `emit_ok` | boolean or null | v2 | Did `ravel emit-sv` produce SystemVerilog. |
-| `lint_ok` | boolean or null | `--lint` | Did the requested external linter accept emitted SV, if available. |
+| `lint_ok` | boolean or null | `--lint` | Did the requested external linter accept emitted SV. `null` means the stage was not run, for example because the linter was unavailable. |
 | `lint_tool` | string or null | `--lint` | `verilator` or `iverilog`. |
+| `lint_status` | string or null | `--lint` | `pass`, `fail`, `tool_missing`, `not_run_emit_failed`, or null when lint was not requested. |
 | `sim_ok` | boolean or null | `--sim` | Did the requested simulation smoke pass. `null` means not run because the row lacked a source, the checker failed, the tool was unavailable, or no matching testbench exists. |
 | `sim_tool` | string or null | `--sim` | Currently `icarus`. |
 | `sim_status` | string or null | `--sim` | `pass`, `no_testbench`, `tool_missing`, `vvp_missing`, `emit_failed`, `compile_failed`, `assertion_failed`, `run_failed`, `timeout`, or a `not_run_*` reason. |
@@ -271,8 +272,9 @@ Live rows add to the check-mode fields:
 | `parse_ok` | boolean | yes | Did source parse to AST? |
 | `check_ok` | boolean | yes | Did checker return ok? |
 | `emit_ok` | boolean | yes | Did emitter produce SV? (ravel target only) |
-| `sv_lint_ok` | boolean or null | if --lint | Did external SV linter accept the output? |
+| `sv_lint_ok` | boolean or null | if --lint | Did external SV linter accept the output? `null` means the requested lint stage was not run. |
 | `sv_lint_tool` | string or null | if --lint | verilator / iverilog. |
+| `sv_lint_status` | string or null | if --lint | `pass`, `fail`, `tool_missing`, `not_run_emit_failed`, or null when lint was not requested. |
 | `repair_iterations` | integer | yes | Number of repair rounds used. |
 | `repair_iters` | integer | v2 | Alias used by paper-table scripts for repair rounds used. |
 | `protocol_ok` | boolean or null | v2 | Did protocol monitor/evidence checks pass for this row, if run. |

@@ -231,6 +231,14 @@ def main(path: str | Path) -> None:
         )
         if sim_status_counts:
             summary["sim_status_counts"] = dict(sorted(sim_status_counts.items()))
+        lint_status_counts = Counter(
+            str(r.get("lint_status") or r.get("sv_lint_status"))
+            for r in v2_rows
+            if r.get("lint_status") is not None
+            or r.get("sv_lint_status") is not None
+        )
+        if lint_status_counts:
+            summary["lint_status_counts"] = dict(sorted(lint_status_counts.items()))
 
     print(json.dumps(summary, indent=2, sort_keys=True))
 

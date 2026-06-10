@@ -71,6 +71,8 @@ class AnalyzeResultsTest(unittest.TestCase):
                     "protocol_ok": True,
                     "formal_ok": True,
                     "synth_ok": None,
+                    "lint_ok": True,
+                    "lint_status": "pass",
                     "sim_ok": True,
                     "sim_status": "pass",
                     "requires_trace": True,
@@ -100,6 +102,8 @@ class AnalyzeResultsTest(unittest.TestCase):
                     "protocol_ok": False,
                     "formal_ok": None,
                     "synth_ok": None,
+                    "lint_ok": None,
+                    "lint_status": "tool_missing",
                     "sim_ok": None,
                     "sim_status": "tool_missing",
                     "diagnostic_codes": ["RVL0010"],
@@ -129,6 +133,9 @@ class AnalyzeResultsTest(unittest.TestCase):
         self.assertEqual(result["stage_counts"]["protocol_ok"], 1)
         self.assertEqual(result["stage_counts"]["formal_ok"], 1)
         self.assertEqual(result["stage_counts"]["synth_ok"], 0)
+        self.assertEqual(result["stage_counts"]["lint_ok"], 1)
+        self.assertEqual(result["lint_status_counts"]["pass"], 1)
+        self.assertEqual(result["lint_status_counts"]["tool_missing"], 1)
         self.assertEqual(result["stage_counts"]["sim_ok"], 1)
         self.assertEqual(result["sim_status_counts"]["pass"], 1)
         self.assertEqual(result["sim_status_counts"]["no_testbench"], 1)

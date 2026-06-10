@@ -182,8 +182,9 @@ uv run python scripts/llm_repair_loop.py --repair tasks/counter_fix.json --confi
 | `parse_ok` | boolean | 是 | 生成的源码是否能解析为 AST |
 | `check_ok` | boolean | 是 | checker 是否返回 ok |
 | `emit_ok` | boolean | ravel 目标 | 发射器是否成功产生 SV（systemverilog 目标为 null） |
-| `sv_lint_ok` | boolean 或 null | `--lint` 时 | 外部 SV linter 是否接受输出 |
+| `sv_lint_ok` | boolean 或 null | `--lint` 时 | 外部 SV linter 是否接受输出；`null` 表示请求的 lint 阶段未实际运行 |
 | `sv_lint_tool` | string 或 null | `--lint` 时 | `verilator` / `iverilog` |
+| `sv_lint_status` | string 或 null | `--lint` 时 | `pass`、`fail`、`tool_missing`、`not_run_emit_failed` 或 null |
 | `repair_iterations` | integer | 是 | 实际使用的修复轮数 |
 | `diagnostic_codes` | array[string] | 是 | 最终检查的诊断 code 列表 |
 | `source_chars` | integer | 是 | 生成源码的字符数 |
