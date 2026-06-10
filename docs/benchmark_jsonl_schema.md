@@ -189,6 +189,10 @@ acceptance flag for `completed_participants >= 8`. If fewer than 8 participants
 are present, the summary keeps `claim_status` at
 `insufficient_participants_for_superiority_claim`. Result summaries also expose
 `row_status_counts` so failed runner rows are visible in the top-level artifact.
+`result_row_count` records every raw row and `scored_result_row_count` records
+rows that can enter review metrics. Rows with explicit `status="runner_failed"`
+or other non-scored statuses stay in the raw JSONL and `row_status_counts`, but
+do not enter arm-level review time or bug-finding accuracy denominators.
 
 `scripts/llm_review_pilot.py` can produce the same result-row schema with
 `reviewer_type: "llm"` plus additive fields such as `model`, `client`,
@@ -200,7 +204,10 @@ rows are automation evidence only: they are summarized as
 `llm_review_results_available`, increment `completed_llm_reviewers`, keep
 `completed_participants` at 0 unless real human rows are also present, and record
 `llm_review_pilot_not_human_participant_evidence` as the claim boundary. They
-must not be reported as human-review superiority evidence.
+must not be reported as human-review superiority evidence. The pilot summary
+also records `review_attempt_count`, `scored_review_count`, and
+`runner_failed_count`; it sets `all_ok=false` when any attempted row is not
+`review_scored`.
 
 ## Current Runner Modes
 

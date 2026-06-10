@@ -169,6 +169,17 @@ def validate_result_rows(
     return errors
 
 
+def is_scored_review(row: dict[str, Any]) -> bool:
+    """Return whether a review row should contribute to review metrics.
+
+    Older hand-written fixtures did not always record a status field. Treat
+    those as scored rows for compatibility, but keep explicit runner/provider
+    failures out of review-time and bug-finding accuracy denominators.
+    """
+    status = row.get("status")
+    return status is None or status == "review_scored"
+
+
 def summarize_results(
     rows: list[dict[str, Any]],
     arm_names: set[str],
@@ -255,10 +266,12 @@ def summarize(
 
     human_rows = [row for row in result_rows if reviewer_type(row) != "llm"]
     llm_rows = [row for row in result_rows if reviewer_type(row) == "llm"]
+    scored_rows = [row for row in result_rows if is_scored_review(row)]
     completed_participants = len(
         {
             row.get("participant_id")
             for row in human_rows
+            if is_scored_review(row)
             if isinstance(row.get("participant_id"), str)
         }
     )
@@ -292,11 +305,12 @@ def summarize(
         "task_count": len(tasks),
         "tasks_by_arm": tasks_by_arm,
         "result_row_count": len(result_rows),
+        "scored_result_row_count": len(scored_rows),
         "completed_participants": completed_participants,
         "completed_llm_reviewers": completed_llm_reviewers,
         "reviewer_type_counts": dict(sorted(reviewer_type_counts.items())),
         "row_status_counts": dict(sorted(row_status_counts.items())),
-        "analysis_by_arm": summarize_results(result_rows, arm_names) if result_rows else {},
+        "analysis_by_arm": summarize_results(scored_rows, arm_names) if scored_rows else {},
         "acceptance": {
             "completed_participants_ge_8": completed_participants >= 8,
             "has_anonymous_raw_results": bool(result_rows),

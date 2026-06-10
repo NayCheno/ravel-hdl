@@ -145,6 +145,8 @@ def review_one(
             '{"bug_found": boolean, "bug_summary": string, '
             '"suspected_location": string, "confidence_likert_1_5": integer, '
             '"evidence": string}',
+            "Keep bug_summary, suspected_location, and evidence each under 160 characters.",
+            "Do not include reasoning outside the JSON object.",
             "Artifact:",
             "```",
             artifact,
@@ -283,6 +285,18 @@ def build_summary(
     rows: list[dict[str, Any]],
 ) -> dict[str, Any]:
     summary = summarize(payload, rows)
+    row_status_counts = summary.get("row_status_counts", {})
+    if not isinstance(row_status_counts, dict):
+        row_status_counts = {}
+    non_scored_count = sum(
+        count
+        for status, count in row_status_counts.items()
+        if status != "review_scored" and isinstance(count, int)
+    )
+    summary["review_attempt_count"] = len(rows)
+    summary["scored_review_count"] = summary.get("scored_result_row_count")
+    summary["runner_failed_count"] = row_status_counts.get("runner_failed", 0)
+    summary["all_ok"] = bool(summary.get("all_ok")) and non_scored_count == 0
     summary["llm_review_pilot"] = {
         "schema": "ravel.llm_review_pilot.summary.v1",
         "model": provider.model,

@@ -92,6 +92,7 @@ class HumanReviewSummaryTest(unittest.TestCase):
 
         self.assertEqual(payload["status"], "pilot_results_available")
         self.assertEqual(payload["result_row_count"], 2)
+        self.assertEqual(payload["scored_result_row_count"], 2)
         self.assertEqual(payload["completed_participants"], 2)
         self.assertEqual(payload["row_status_counts"], {"review_scored": 2})
         self.assertEqual(payload["pilot_target"]["completed_participants"], 2)
@@ -148,6 +149,8 @@ class HumanReviewSummaryTest(unittest.TestCase):
         self.assertEqual(payload["status"], "llm_review_results_available")
         self.assertEqual(payload["completed_participants"], 0)
         self.assertEqual(payload["completed_llm_reviewers"], 1)
+        self.assertEqual(payload["result_row_count"], 2)
+        self.assertEqual(payload["scored_result_row_count"], 1)
         self.assertEqual(payload["reviewer_type_counts"], {"llm": 2})
         self.assertEqual(
             payload["row_status_counts"],
@@ -156,6 +159,11 @@ class HumanReviewSummaryTest(unittest.TestCase):
         self.assertEqual(
             payload["acceptance"]["claim_status"],
             "llm_review_pilot_not_human_participant_evidence",
+        )
+        self.assertEqual(payload["analysis_by_arm"]["ravelhdl"]["row_count"], 1)
+        self.assertEqual(payload["analysis_by_arm"]["systemverilog"]["row_count"], 0)
+        self.assertIsNone(
+            payload["analysis_by_arm"]["systemverilog"]["bug_finding_accuracy"]
         )
 
     def test_validate_registry_rejects_missing_task_source(self) -> None:
