@@ -1,4 +1,5 @@
 import json
+import importlib.util
 import subprocess
 import sys
 import tempfile
@@ -10,6 +11,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts" / "live_benchmark_campaign.py"
+
+
+def load_campaign_module():
+    spec = importlib.util.spec_from_file_location("live_benchmark_campaign", SCRIPT)
+    assert spec is not None
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
 
 
 class LiveBenchmarkCampaignTest(unittest.TestCase):
@@ -158,6 +169,18 @@ class LiveBenchmarkCampaignTest(unittest.TestCase):
 
         self.assertNotEqual(proc.returncode, 0)
         self.assertIn("unknown live benchmark arm", proc.stderr)
+
+    def test_manifest_proxy_value_preserves_system_and_redacts_urls(self) -> None:
+        campaign = load_campaign_module()
+
+        self.assertIsNone(campaign.manifest_proxy_value(None))
+        self.assertEqual(campaign.manifest_proxy_value("system"), "system")
+        self.assertEqual(campaign.manifest_proxy_value("direct"), "direct")
+        self.assertEqual(campaign.manifest_proxy_value("none"), "none")
+        self.assertEqual(
+            campaign.manifest_proxy_value("http://127.0.0.1:3067"),
+            "<explicit>",
+        )
 
 
 if __name__ == "__main__":

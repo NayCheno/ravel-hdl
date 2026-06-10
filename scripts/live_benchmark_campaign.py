@@ -134,6 +134,16 @@ def git_commit() -> str | None:
     return proc.stdout.strip()
 
 
+def manifest_proxy_value(proxy_url: str | None) -> str | None:
+    if proxy_url is None:
+        return None
+    value = proxy_url.strip()
+    lowered = value.lower()
+    if lowered in {"", "system", "direct", "none", "off"}:
+        return lowered or None
+    return "<explicit>"
+
+
 def build_run_command(
     args: argparse.Namespace,
     arm: ArmDefinition,
@@ -361,7 +371,7 @@ def campaign(args: argparse.Namespace) -> dict[str, Any]:
             "schema": "v2",
             "model": args.model or "config",
             "client": args.client or "config",
-            "proxy_url": "<explicit>" if args.proxy_url and args.proxy_url != "direct" else args.proxy_url,
+            "proxy_url": manifest_proxy_value(args.proxy_url),
             "repair_rounds": args.repair_rounds,
             "seed": args.seed,
             "token_budget": args.token_budget,
