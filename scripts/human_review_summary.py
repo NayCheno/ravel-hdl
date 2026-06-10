@@ -202,6 +202,11 @@ def summarize_results(
     return by_arm
 
 
+def reviewer_type(row: dict[str, Any]) -> str:
+    value = row.get("reviewer_type", "human")
+    return value if isinstance(value, str) and value else "human"
+
+
 def summarize(
     payload: dict[str, Any],
     result_rows: list[dict[str, Any]] | None = None,
@@ -239,38 +244,63 @@ def summarize(
                 and isinstance(task.get("representations"), dict)
                 and name in task["representations"]
             )
+    reviewer_type_counts: dict[str, int] = {}
+    row_status_counts: dict[str, int] = {}
+    for row in result_rows:
+        kind = reviewer_type(row)
+        reviewer_type_counts[kind] = reviewer_type_counts.get(kind, 0) + 1
+        status_value = row.get("status", "unknown")
+        status = status_value if isinstance(status_value, str) and status_value else "unknown"
+        row_status_counts[status] = row_status_counts.get(status, 0) + 1
+
+    human_rows = [row for row in result_rows if reviewer_type(row) != "llm"]
+    llm_rows = [row for row in result_rows if reviewer_type(row) == "llm"]
     completed_participants = len(
         {
             row.get("participant_id")
-            for row in result_rows
+            for row in human_rows
+            if isinstance(row.get("participant_id"), str)
+        }
+    )
+    completed_llm_reviewers = len(
+        {
+            row.get("participant_id")
+            for row in llm_rows
             if isinstance(row.get("participant_id"), str)
         }
     )
     pilot_with_results = dict(pilot)
-    if result_rows:
+    if human_rows:
         pilot_with_results["completed_participants"] = completed_participants
+    if llm_rows and not human_rows:
+        claim_status = "llm_review_pilot_not_human_participant_evidence"
+        status = "llm_review_results_available"
+    elif completed_participants >= 8:
+        claim_status = "pilot_results_available"
+        status = "pilot_results_available"
+    elif result_rows:
+        claim_status = "insufficient_participants_for_superiority_claim"
+        status = "pilot_results_available"
+    else:
+        claim_status = "insufficient_participants_for_superiority_claim"
+        status = payload.get("status", "unknown")
     return {
         "schema": "ravel.human_review_summary.v1",
-        "status": (
-            "pilot_results_available"
-            if result_rows
-            else payload.get("status", "unknown")
-        ),
+        "status": status,
         "pilot_target": pilot_with_results,
         "arm_count": len(tasks_by_arm),
         "task_count": len(tasks),
         "tasks_by_arm": tasks_by_arm,
         "result_row_count": len(result_rows),
         "completed_participants": completed_participants,
+        "completed_llm_reviewers": completed_llm_reviewers,
+        "reviewer_type_counts": dict(sorted(reviewer_type_counts.items())),
+        "row_status_counts": dict(sorted(row_status_counts.items())),
         "analysis_by_arm": summarize_results(result_rows, arm_names) if result_rows else {},
         "acceptance": {
             "completed_participants_ge_8": completed_participants >= 8,
             "has_anonymous_raw_results": bool(result_rows),
-            "claim_status": (
-                "pilot_results_available"
-                if completed_participants >= 8
-                else "insufficient_participants_for_superiority_claim"
-            ),
+            "claim_status": claim_status,
         },
         "metrics": payload.get("metrics", []),
         "experience_controls": payload.get("experience_controls", []),

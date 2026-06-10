@@ -244,15 +244,22 @@
       "name": "human review summary",
       "version": "ravel.human_review_summary.v1",
       "owner": "scripts/human_review_summary.py",
-      "compatibility": "Human-review summary fields are additive-only; pilot target and task/arm aggregates remain stable for protocol review.",
+      "compatibility": "Human-review summary fields are additive-only; pilot target, row status counts, and task/arm aggregates remain stable for protocol review.",
       "validation": "tests.python.test_human_review_summary"
     },
     {
       "name": "human review result row",
       "version": "ravel.human_review.result.v1",
       "owner": "scripts/human_review_summary.py",
-      "compatibility": "Optional anonymous result rows are additive-only; participant_id, task_id, arm, timing, bug_found, and confidence fields remain stable when present.",
+      "compatibility": "Optional anonymous result rows are additive-only; participant_id, task_id, arm, timing, bug_found, confidence, and reviewer_type fields remain stable when present. LLM reviewer rows must not count as human participants.",
       "validation": "tests.python.test_human_review_summary"
+    },
+    {
+      "name": "llm review pilot summary",
+      "version": "ravel.llm_review_pilot.summary.v1",
+      "owner": "scripts/llm_review_pilot.py",
+      "compatibility": "LLM reviewer pilot summary fields are additive-only; model, client, proxy, response_format, replicate, and claim-boundary fields remain stable for automation evidence review.",
+      "validation": "tests.python.test_llm_review_pilot"
     },
     {
       "name": "benchmark experiment plan",

@@ -333,6 +333,63 @@ class LlmRepairLoopTest(unittest.TestCase):
         self.assertEqual(requests[0]["accept"], "application/json")
         self.assertTrue(str(requests[0]["user_agent"]).startswith("ravel-hdl/"))
 
+    def test_call_chat_completion_reports_empty_provider_content(self) -> None:
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self) -> None:  # noqa: N802
+                response = {
+                    "choices": [
+                        {
+                            "finish_reason": "length",
+                            "message": {
+                                "content": None,
+                                "reasoning_content": "reasoning-only response",
+                            },
+                        }
+                    ],
+                    "usage": {
+                        "prompt_tokens": 28,
+                        "completion_tokens": 128,
+                        "total_tokens": 156,
+                        "completion_tokens_details": {"reasoning_tokens": 127},
+                    },
+                }
+                payload = json.dumps(response).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+
+            def log_message(self, format: str, *args: object) -> None:  # noqa: A003
+                return
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            sys.path.insert(0, str(ROOT / "scripts"))
+            from llm_repair_loop import ProviderConfig, call_chat_completion
+
+            with self.assertRaisesRegex(
+                RuntimeError,
+                r"content_type=NoneType.*finish_reason=length.*reasoning_tokens=127",
+            ):
+                call_chat_completion(
+                    [{"role": "user", "content": "Return JSON."}],
+                    ProviderConfig(
+                        base_url=f"http://127.0.0.1:{server.server_port}",
+                        model="mock-model",
+                        api_key="test-key",
+                        proxy_url="direct",
+                        client="urllib",
+                    ),
+                    max_tokens=128,
+                )
+        finally:
+            server.shutdown()
+            thread.join(timeout=5)
+            server.server_close()
+
     def test_example_provider_config_prints_without_secret(self) -> None:
         proc = subprocess.run(
             [

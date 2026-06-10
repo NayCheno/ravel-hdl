@@ -1,6 +1,6 @@
 {
   "schema": "ravel.file_list.v1",
-  "count": 898,
+  "count": 901,
   "files": [
     ".codex/skills/git-commit/SKILL.md",
     ".codex/skills/git-commit/agents/openai.yaml",
@@ -107,6 +107,7 @@
     "docs/phase6_entry_criteria_zh.md",
     "docs/phase7_control_flow_backlog_zh.md",
     "docs/phase8_protocol_memory_backlog_zh.md",
+    "docs/pi_llm_optimization_design_zh.md",
     "docs/project_status_zh.md",
     "docs/ready_valid_fifo_graduation_policy_zh.md",
     "docs/ready_valid_fifo_slice_plan_zh.md",
@@ -337,6 +338,7 @@
     "scripts/human_review_summary.py",
     "scripts/live_repair_artifacts.py",
     "scripts/llm_repair_loop.py",
+    "scripts/llm_review_pilot.py",
     "scripts/paper_figures.py",
     "scripts/paper_tables.py",
     "scripts/protocol_evidence.py",
@@ -836,6 +838,7 @@
     "tests/python/test_issue_templates.py",
     "tests/python/test_live_repair_artifacts.py",
     "tests/python/test_llm_repair_loop.py",
+    "tests/python/test_llm_review_pilot.py",
     "tests/python/test_open_source_metadata.py",
     "tests/python/test_paper_artifacts.py",
     "tests/python/test_parser_v1_current_gates.py",

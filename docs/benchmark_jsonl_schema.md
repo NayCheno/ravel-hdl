@@ -155,9 +155,11 @@ JSONL rows with schema `ravel.human_review.result.v1`:
 ```json
 {
   "schema": "ravel.human_review.result.v1",
+  "reviewer_type": "human",
   "participant_id": "p01",
   "task_id": "review_ready_valid_backpressure",
   "arm": "ravelhdl",
+  "status": "review_scored",
   "review_time_seconds": 120,
   "bug_found": true,
   "confidence_likert_1_5": 4,
@@ -169,7 +171,20 @@ The summary reports distinct completed participants, arm-level bug-finding
 accuracy, median review time, median time-to-first-bug, mean confidence, and an
 acceptance flag for `completed_participants >= 8`. If fewer than 8 participants
 are present, the summary keeps `claim_status` at
-`insufficient_participants_for_superiority_claim`.
+`insufficient_participants_for_superiority_claim`. Result summaries also expose
+`row_status_counts` so failed runner rows are visible in the top-level artifact.
+
+`scripts/llm_review_pilot.py` can produce the same result-row schema with
+`reviewer_type: "llm"` plus additive fields such as `model`, `client`,
+`requested_client`, `score_method`, `reviewer_reported_bug`, `bug_summary`, and
+`matched_keywords`. The pilot asks OpenAI-compatible chat-completions providers
+for `response_format: {"type": "json_object"}` and records
+`response_format: "json_object"` in its summary when that path is used. These
+rows are automation evidence only: they are summarized as
+`llm_review_results_available`, increment `completed_llm_reviewers`, keep
+`completed_participants` at 0 unless real human rows are also present, and record
+`llm_review_pilot_not_human_participant_evidence` as the claim boundary. They
+must not be reported as human-review superiority evidence.
 
 ## Current Runner Modes
 

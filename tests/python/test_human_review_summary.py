@@ -36,6 +36,7 @@ class HumanReviewSummaryTest(unittest.TestCase):
         self.assertTrue(payload["all_ok"])
         self.assertGreaterEqual(payload["task_count"], 5)
         self.assertGreaterEqual(payload["arm_count"], 3)
+        self.assertEqual(payload["row_status_counts"], {})
         self.assertIn("review_time_seconds", payload["metrics"])
 
     def test_summary_script_scores_anonymous_result_rows(self) -> None:
@@ -49,6 +50,7 @@ class HumanReviewSummaryTest(unittest.TestCase):
                     "participant_id": "p01",
                     "task_id": "review_ready_valid_backpressure",
                     "arm": "ravelhdl",
+                    "status": "review_scored",
                     "review_time_seconds": 120,
                     "bug_found": True,
                     "confidence_likert_1_5": 4,
@@ -59,6 +61,7 @@ class HumanReviewSummaryTest(unittest.TestCase):
                     "participant_id": "p02",
                     "task_id": "review_ready_valid_backpressure",
                     "arm": "systemverilog",
+                    "status": "review_scored",
                     "review_time_seconds": 180,
                     "bug_found": False,
                     "confidence_likert_1_5": 3,
@@ -90,6 +93,7 @@ class HumanReviewSummaryTest(unittest.TestCase):
         self.assertEqual(payload["status"], "pilot_results_available")
         self.assertEqual(payload["result_row_count"], 2)
         self.assertEqual(payload["completed_participants"], 2)
+        self.assertEqual(payload["row_status_counts"], {"review_scored": 2})
         self.assertEqual(payload["pilot_target"]["completed_participants"], 2)
         self.assertEqual(
             payload["analysis_by_arm"]["ravelhdl"]["bug_finding_accuracy"],
@@ -107,6 +111,51 @@ class HumanReviewSummaryTest(unittest.TestCase):
         self.assertEqual(
             payload["acceptance"]["claim_status"],
             "insufficient_participants_for_superiority_claim",
+        )
+
+    def test_summary_keeps_llm_reviewers_out_of_human_participant_count(self) -> None:
+        registry = human_review_summary.load_registry(ROOT / "benchmarks" / "human_review_study.json")
+        payload = human_review_summary.summarize(
+            registry,
+            [
+                {
+                    "schema": "ravel.human_review.result.v1",
+                    "reviewer_type": "llm",
+                    "participant_id": "llm:mock:rep0",
+                    "task_id": "review_ready_valid_backpressure",
+                    "arm": "ravelhdl",
+                    "status": "review_scored",
+                    "review_time_seconds": 12.5,
+                    "bug_found": True,
+                    "confidence_likert_1_5": 4,
+                    "time_to_first_bug_seconds": 12.5,
+                },
+                {
+                    "schema": "ravel.human_review.result.v1",
+                    "reviewer_type": "llm",
+                    "participant_id": "llm:mock:rep0",
+                    "task_id": "review_ready_valid_backpressure",
+                    "arm": "systemverilog",
+                    "status": "runner_failed",
+                    "review_time_seconds": 10.0,
+                    "bug_found": False,
+                    "confidence_likert_1_5": 1,
+                    "time_to_first_bug_seconds": None,
+                }
+            ],
+        )
+
+        self.assertEqual(payload["status"], "llm_review_results_available")
+        self.assertEqual(payload["completed_participants"], 0)
+        self.assertEqual(payload["completed_llm_reviewers"], 1)
+        self.assertEqual(payload["reviewer_type_counts"], {"llm": 2})
+        self.assertEqual(
+            payload["row_status_counts"],
+            {"review_scored": 1, "runner_failed": 1},
+        )
+        self.assertEqual(
+            payload["acceptance"]["claim_status"],
+            "llm_review_pilot_not_human_participant_evidence",
         )
 
     def test_validate_registry_rejects_missing_task_source(self) -> None:

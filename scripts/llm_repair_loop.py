@@ -16,7 +16,7 @@ import tomllib
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable
+from typing import Any, Callable
 
 
 API_USER_AGENT = "ravel-hdl/0.1"
@@ -124,11 +124,79 @@ def _openai_http_client(config: ProviderConfig) -> object | None:
     return None
 
 
+def _message_content_text(content: object) -> str | None:
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        parts: list[str] = []
+        for item in content:
+            if isinstance(item, str):
+                parts.append(item)
+            elif isinstance(item, dict) and isinstance(item.get("text"), str):
+                parts.append(item["text"])
+        if parts:
+            return "".join(parts)
+    return None
+
+
+def _usage_summary(usage: object) -> str:
+    if usage is None:
+        return ""
+    payload: dict[str, Any]
+    if isinstance(usage, dict):
+        payload = usage
+    elif hasattr(usage, "model_dump"):
+        payload = usage.model_dump()  # type: ignore[assignment,union-attr]
+    else:
+        return ""
+    fields: list[str] = []
+    for key in ("prompt_tokens", "completion_tokens", "total_tokens"):
+        value = payload.get(key)
+        if value is not None:
+            fields.append(f"{key}={value}")
+    details = payload.get("completion_tokens_details")
+    if isinstance(details, dict) and details.get("reasoning_tokens") is not None:
+        fields.append(f"reasoning_tokens={details['reasoning_tokens']}")
+    return ", ".join(fields)
+
+
+def _response_format_error(
+    source: str,
+    content: object,
+    *,
+    finish_reason: object = None,
+    usage: object = None,
+) -> RuntimeError:
+    details = [
+        f"content_type={type(content).__name__}",
+        f"finish_reason={finish_reason}",
+    ]
+    usage_text = _usage_summary(usage)
+    if usage_text:
+        details.append(usage_text)
+    return RuntimeError(f"{source} returned unexpected response format ({'; '.join(details)}).")
+
+
+def _empty_content_error(
+    source: str,
+    *,
+    finish_reason: object = None,
+    usage: object = None,
+) -> RuntimeError:
+    details = [f"finish_reason={finish_reason}"]
+    usage_text = _usage_summary(usage)
+    if usage_text:
+        details.append(usage_text)
+    return RuntimeError(f"{source} returned empty message content ({'; '.join(details)}).")
+
+
 def _call_openai_sdk(
     messages: list[dict[str, str]],
     config: ProviderConfig,
     *,
     temperature: float = 0.0,
+    max_tokens: int | None = None,
+    response_format_json: bool = False,
 ) -> str:
     try:
         from openai import OpenAI
@@ -149,14 +217,32 @@ def _call_openai_sdk(
     if http_client is not None:
         kwargs["http_client"] = http_client
     client = OpenAI(**kwargs)
-    completion = client.chat.completions.create(
-        model=config.model,
-        messages=messages,  # type: ignore[arg-type]
-        temperature=temperature,
-    )
-    content = completion.choices[0].message.content
-    if not isinstance(content, str):
-        raise RuntimeError("OpenAI SDK returned unexpected response format.")
+    request: dict[str, object] = {
+        "model": config.model,
+        "messages": messages,
+        "temperature": temperature,
+    }
+    if max_tokens is not None:
+        request["max_tokens"] = max_tokens
+    if response_format_json:
+        request["response_format"] = {"type": "json_object"}
+    completion = client.chat.completions.create(**request)  # type: ignore[arg-type]
+    choice = completion.choices[0]
+    raw_content = choice.message.content
+    content = _message_content_text(raw_content)
+    if content is None:
+        raise _response_format_error(
+            "OpenAI SDK",
+            raw_content,
+            finish_reason=getattr(choice, "finish_reason", None),
+            usage=getattr(completion, "usage", None),
+        )
+    if content == "":
+        raise _empty_content_error(
+            "OpenAI SDK",
+            finish_reason=getattr(choice, "finish_reason", None),
+            usage=getattr(completion, "usage", None),
+        )
     return content
 
 
@@ -165,16 +251,23 @@ def _call_urllib(
     config: ProviderConfig,
     *,
     temperature: float = 0.0,
+    max_tokens: int | None = None,
+    response_format_json: bool = False,
 ) -> str:
     import json as _json
     import urllib.error
 
+    request_body: dict[str, object] = {
+        "model": config.model,
+        "messages": messages,
+        "temperature": temperature,
+    }
+    if max_tokens is not None:
+        request_body["max_tokens"] = max_tokens
+    if response_format_json:
+        request_body["response_format"] = {"type": "json_object"}
     body = _json.dumps(
-        {
-            "model": config.model,
-            "messages": messages,
-            "temperature": temperature,
-        }
+        request_body
     ).encode("utf-8")
 
     headers: dict[str, str] = {
@@ -208,9 +301,22 @@ def _call_urllib(
     if not choices:
         raise RuntimeError("LLM API returned no choices.")
 
-    content = choices[0].get("message", {}).get("content", "")
-    if not isinstance(content, str):
-        raise RuntimeError("LLM API returned unexpected response format.")
+    choice = choices[0]
+    raw_content = choice.get("message", {}).get("content", "")
+    content = _message_content_text(raw_content)
+    if content is None:
+        raise _response_format_error(
+            "LLM API",
+            raw_content,
+            finish_reason=choice.get("finish_reason"),
+            usage=payload.get("usage"),
+        )
+    if content == "":
+        raise _empty_content_error(
+            "LLM API",
+            finish_reason=choice.get("finish_reason"),
+            usage=payload.get("usage"),
+        )
 
     return content
 
@@ -220,18 +326,32 @@ def call_chat_completion(
     config: ProviderConfig,
     *,
     temperature: float = 0.0,
+    max_tokens: int | None = None,
+    response_format_json: bool = False,
 ) -> str:
     client_mode = config.client_mode
     if client_mode in {"auto", "openai"}:
         try:
             config.selected_client = "openai"
-            return _call_openai_sdk(messages, config, temperature=temperature)
+            return _call_openai_sdk(
+                messages,
+                config,
+                temperature=temperature,
+                max_tokens=max_tokens,
+                response_format_json=response_format_json,
+            )
         except RuntimeError as exc:
             if client_mode == "openai" or "not installed" not in str(exc):
                 raise
             config.selected_client = ""
     config.selected_client = "urllib"
-    return _call_urllib(messages, config, temperature=temperature)
+    return _call_urllib(
+        messages,
+        config,
+        temperature=temperature,
+        max_tokens=max_tokens,
+        response_format_json=response_format_json,
+    )
 
 
 @dataclass
