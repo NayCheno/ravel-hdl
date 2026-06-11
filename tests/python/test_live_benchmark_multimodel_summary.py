@@ -43,6 +43,7 @@ def paired_summary(
     model: str,
     task_count: int,
     replicates: int = 1,
+    all_ok: bool = True,
 ) -> Path:
     ravel = path.with_name(f"{model}_ravel.jsonl")
     direct = path.with_name(f"{model}_direct.jsonl")
@@ -83,7 +84,7 @@ def paired_summary(
         "schema": "ravel.paired_live_benchmark_summary.v1",
         "matched_task_count": task_count,
         "task_ids_identical": True,
-        "acceptance": {"all_ok": True, "replicate_counts_balanced": True},
+        "acceptance": {"all_ok": all_ok, "replicate_counts_balanced": True},
         "pass_at_k": replicates,
         "manifest_path": str(manifest),
         "arms": [
@@ -384,6 +385,69 @@ class LiveBenchmarkMultimodelSummaryTest(unittest.TestCase):
         self.assertTrue(
             rows[0]["acceptance"]["replicated_fixed_seed_campaign"]
         )
+
+    def test_incomplete_replicated_paired_campaign_is_not_counted_complete(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp = Path(temp_dir)
+            out_jsonl = temp / "summary.jsonl"
+            out_summary = temp / "summary.json"
+            complete = paired_summary(
+                temp / "complete_paired.json",
+                model="model-a",
+                task_count=20,
+                replicates=2,
+            )
+            incomplete = paired_summary(
+                temp / "incomplete_paired.json",
+                model="model-b",
+                task_count=20,
+                replicates=2,
+                all_ok=False,
+            )
+
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPT),
+                    "--paired",
+                    f"complete={complete}",
+                    "--paired",
+                    f"incomplete={incomplete}",
+                    "--min-models",
+                    "1",
+                    "--min-matched-tasks",
+                    "20",
+                    "--out-jsonl",
+                    str(out_jsonl),
+                    "--summary",
+                    str(out_summary),
+                ],
+                cwd=ROOT,
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            rows = [json.loads(line) for line in out_jsonl.read_text().splitlines()]
+            payload = json.loads(out_summary.read_text(encoding="utf-8"))
+
+        self.assertEqual(payload["complete_paired_models"], ["model-a"])
+        self.assertEqual(payload["incomplete_paired_models"], ["model-b"])
+        self.assertEqual(payload["replicated_paired_models"], ["model-a"])
+        self.assertEqual(
+            payload["incomplete_replicated_paired_models"],
+            ["model-b"],
+        )
+        self.assertEqual(
+            payload["acceptance"]["incomplete_paired_campaign_count"],
+            1,
+        )
+        self.assertEqual(
+            payload["acceptance"]["incomplete_replicated_paired_campaign_count"],
+            1,
+        )
+        self.assertFalse(rows[1]["acceptance"]["complete_paired_campaign"])
 
 
 if __name__ == "__main__":

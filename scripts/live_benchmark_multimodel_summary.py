@@ -41,6 +41,20 @@ DEFAULT_PAIRED = (
         / "live_live_deepseek_v4_flash_prompt_guard_pair_20rows_20260611_paired_summary.json",
     ),
     (
+        "deepseek_v4_flash_prompt_guard_pair20_2rep_timeout",
+        ROOT
+        / "build"
+        / "benchmarks"
+        / "live_live_deepseek_v4_flash_prompt_guard_pair_20rows_2rep_20260611_paired_summary.json",
+    ),
+    (
+        "deepseek_v4_flash_prompt_guard_pair20_2rep_retry1_timeout",
+        ROOT
+        / "build"
+        / "benchmarks"
+        / "live_live_deepseek_v4_flash_prompt_guard_pair_20rows_2rep_retry1_20260611_paired_summary.json",
+    ),
+    (
         "kimi_k2_5_prompt_guard_pair20_2rep",
         ROOT
         / "build"
@@ -314,6 +328,15 @@ def build_summary(
     complete_models = sorted(
         {model for row in complete_paired for model in row.get("models", [])}
     )
+    incomplete_paired = [
+        row
+        for row in rows
+        if row.get("entry_kind") == "paired_campaign"
+        and (row.get("acceptance") or {}).get("complete_paired_campaign") is not True
+    ]
+    incomplete_paired_models = sorted(
+        {model for row in incomplete_paired for model in row.get("models", [])}
+    )
     replicated_paired = [
         row
         for row in complete_paired
@@ -322,6 +345,19 @@ def build_summary(
     ]
     replicated_models = sorted(
         {model for row in replicated_paired for model in row.get("models", [])}
+    )
+    incomplete_replicated_paired = [
+        row
+        for row in incomplete_paired
+        if int(row.get("replicates", 1) or 1) > 1
+        and (row.get("acceptance") or {}).get("replicate_counts_balanced") is True
+    ]
+    incomplete_replicated_models = sorted(
+        {
+            model
+            for row in incomplete_replicated_paired
+            for model in row.get("models", [])
+        }
     )
     native_models = sorted(
         {
@@ -360,7 +396,9 @@ def build_summary(
             for kind in sorted({str(row.get("entry_kind")) for row in rows})
         },
         "complete_paired_models": complete_models,
+        "incomplete_paired_models": incomplete_paired_models,
         "replicated_paired_models": replicated_models,
+        "incomplete_replicated_paired_models": incomplete_replicated_models,
         "native_or_unpaired_models": native_models,
         "partial_attempt_models": partial_models,
         "acceptance": {
@@ -368,8 +406,12 @@ def build_summary(
             "min_matched_tasks_per_model": min_matched_tasks,
             "complete_paired_model_count": len(complete_models),
             "complete_paired_campaign_count": len(complete_paired),
+            "incomplete_paired_campaign_count": len(incomplete_paired),
             "replicated_paired_model_count": len(replicated_models),
             "replicated_paired_campaign_count": len(replicated_paired),
+            "incomplete_replicated_paired_campaign_count": len(
+                incomplete_replicated_paired
+            ),
             "p4_multimodel_paired_acceptance_satisfied": p4_satisfied,
         },
         "claim_status": claim_status,
