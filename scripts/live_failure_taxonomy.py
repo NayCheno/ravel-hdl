@@ -48,7 +48,16 @@ SV_MARKERS = {
     "output [": "sv_packed_port",
     "<=": "sv_nonblocking_assignment",
 }
-STRONG_SV_MARKERS = frozenset(SV_MARKERS.values())
+STRONG_SV_MARKERS = frozenset(
+    {
+        "sv_assign_keyword",
+        "sv_always_block",
+        "sv_parameter",
+        "sv_logic_decl",
+        "sv_endmodule",
+        "sv_packed_port",
+    }
+)
 
 
 def relative(path: Path) -> str:

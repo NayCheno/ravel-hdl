@@ -373,13 +373,84 @@ claim boundary：
 `live_failure_taxonomy_is_descriptive_debug_evidence_not_a_benchmark_result`。
 该 taxonomy 是 prompt/repair triage 证据，不替代 paired summary、raw JSONL 或统计实验。
 
+### Prompt Guardrail Follow-up Pilot
+
+基于 failure taxonomy，将 canonical Ravel prompt 和 live repair prompt 加入硬性
+Ravel syntax guardrails：禁止 SV port surface / `endmodule` / `assign` /
+`always_*` / `logic` / `parameter` 等 SystemVerilog-only token，明确 Ravel
+`wire` / `comb` 是合法 surface，强化 interface contract 和 `RVL06xx` width
+helper 修复规则。随后只重跑受该 prompt 改动影响的 `ravel_canonical` arm，
+并与上面的旧 `ravel_canonical` raw JSONL 做描述性 comparison。
+
+运行命令：
+
+```powershell
+uv run --extra live python scripts/live_benchmark_campaign.py `
+  --config config\llm_provider.toml `
+  --model mimo-v2.5 `
+  --client openai `
+  --proxy-url system `
+  --suite benchmark_v1 `
+  --task-view paired_ravel `
+  --arms ravel_canonical `
+  --limit 5 `
+  --repair-rounds 1 `
+  --seed 70 `
+  --token-budget 4096 `
+  --temperature 0.0 `
+  --sim icarus `
+  --label mimo_v2_5_prompt_guard_ravel_5rows_20260611
+```
+
+结果：
+
+- `acceptance.all_ok=true`，`runner_failed_count=0`。
+- 5 行 `comb_arithmetic` Ravel canonical prompt-guard pilot。
+- check/pass：4/5 = 80.0%；旧 canonical 为 1/5 = 20.0%。
+- 描述性 delta：+60.0 pp check/pass；这是同一 5-task subset 的 pilot delta，
+  不是统计显著性结论。
+- sim：2/5 pass，2/5 compile_failed，1/5 not_run_emit_failed；check pass
+  仍不等价于 functional correctness。
+- model calls：7；repair iterations：2；mean repair iterations：0.4。
+
+新 failure taxonomy：
+
+| Bucket | Count |
+| --- | ---: |
+| `passed` | 2 |
+| `simulation_behavior_failure` | 2 |
+| `ravel_parse_failure` | 1 |
+
+与旧 canonical taxonomy 相比，prompt-guard run 中未再出现
+`ravel_syntax_drift_systemverilog_surface`、`RVL0202` interface direction 或
+`RVL06xx` width/helper bucket；但仍存在 1 个 parse failure 和 2 个 simulation
+behavior failure。
+
+产物：
+
+```text
+build/benchmarks/live_mimo_v2_5_prompt_guard_ravel_5rows_20260611_manifest.json
+build/benchmarks/live_mimo_v2_5_prompt_guard_ravel_5rows_20260611_paired_summary.json
+build/benchmarks/live_mimo_v2_5_prompt_guard_ravel_5rows_20260611_ravel_canonical.jsonl
+build/benchmarks/live_mimo_v2_5_prompt_guard_ravel_5rows_20260611_ravel_canonical_summary.json
+build/benchmarks/live_mimo_v2_5_prompt_guard_ravel_5rows_20260611_old_vs_prompt_guard_comparison.json
+build/evidence/live_failure_taxonomy_mimo_v2_5_prompt_guard_ravel_5rows_20260611.jsonl
+build/evidence/live_failure_taxonomy_mimo_v2_5_prompt_guard_ravel_5rows_20260611_summary.json
+```
+
+claim boundary：本节只是 5-task、单模型、单 seed、单 repair round 的
+prompt-guard follow-up pilot。它支持“taxonomy-informed prompt guardrails
+在该小样本上减少了 check-stage failure”这一有限工程结论；不支持 full
+benchmark、multi-model、Ravel-vs-direct-SV superiority 或 functional
+correctness claim。
+
 ## 与 CCF-A 下一步验收标准的关系
 
 | 项 | 本次进展 | 是否满足完整验收 |
 | --- | --- | --- |
 | P1 clean/release evidence | 本机 `make release-check`、`make artifact` 通过；release bundle 含 live sim artifact | 部分满足；未运行 clean Docker |
-| P2 behavior evidence | 1-row live paired sim `sim_ok=true`；3-arm 5-row pilot 中 direct SV 2/5 sim pass、Ravel canonical 1/5 sim pass | 不满足；不是 42 gate category-level functional smoke |
-| P4 real LLM benchmark | 已有 1-row paired live sim pilot、3-fixture live repair pilot 和 3-arm 5-row paired campaign | 不满足；不是 full benchmark_v1、多模型、pass@5 |
+| P2 behavior evidence | 1-row live paired sim `sim_ok=true`；3-arm 5-row pilot 中 direct SV 2/5 sim pass、旧 Ravel canonical 1/5 sim pass；prompt-guard Ravel canonical follow-up 为 2/5 sim pass | 不满足；不是 42 gate category-level functional smoke |
+| P4 real LLM benchmark | 已有 1-row paired live sim pilot、3-fixture live repair pilot、3-arm 5-row paired campaign 和 5-row prompt-guard follow-up | 不满足；不是 full benchmark_v1、多模型、pass@5 |
 | P5 trace localization | 7-case trace/no-trace LLM localization pilot 有 top1/top3/MRR | 部分满足；未做 repair ablation/token-cost/多模型对照 |
 | P6 human review | 15-row LLM-as-reviewer pilot | 不满足；LLM reviewer 不计入 human participants |
 | P8 QoR/formal | 本次未新增 QoR/formal 运行 | 不满足 |

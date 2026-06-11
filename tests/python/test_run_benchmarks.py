@@ -488,6 +488,41 @@ class RunBenchmarksTest(unittest.TestCase):
         self.assertNotIn("seq on rising", prompt)
         self.assertNotIn("Use `:=`", prompt)
 
+    def test_canonical_ravel_prompt_has_live_failure_guardrails(self) -> None:
+        prompt = (ROOT / "prompts" / "ravel_generator_system_prompt.md").read_text(
+            encoding="utf-8"
+        )
+
+        self.assertIn("input name: type", prompt)
+        self.assertIn("output name: type", prompt)
+        self.assertIn("Never use SystemVerilog port forms", prompt)
+        self.assertIn("input [7:0] a", prompt)
+        self.assertIn("endmodule", prompt)
+        self.assertIn("assign", prompt)
+        self.assertIn("wire tmp: type", prompt)
+        self.assertIn("comb { ... }", prompt)
+        self.assertIn("Input ports are read-only", prompt)
+        self.assertIn("When an interface contract is provided", prompt)
+        self.assertIn("zext(expr, width)", prompt)
+        self.assertIn("trunc(expr, width)", prompt)
+        self.assertIn("Do not invent C/SystemVerilog casts", prompt)
+
+    def test_live_repair_prompt_has_ravel_syntax_and_width_rules(self) -> None:
+        prompt = (ROOT / "prompts" / "ravel_repair_prompt_template.md").read_text(
+            encoding="utf-8"
+        )
+
+        self.assertIn("RavelHDL syntax constraints for repair", prompt)
+        self.assertIn("not SystemVerilog", prompt)
+        self.assertIn("input name: type", prompt)
+        self.assertIn("Never use `endmodule`", prompt)
+        self.assertIn("Ravel wires are valid", prompt)
+        self.assertIn("wire tmp: type", prompt)
+        self.assertIn("Do not assign to input", prompt)
+        self.assertIn("For RVL06xx width diagnostics", prompt)
+        self.assertIn("zext(expr, width)", prompt)
+        self.assertIn("Do not use Verilog casts", prompt)
+
     def test_interface_contract_formats_reference_ports_for_direct_sv(self) -> None:
         sys.path.insert(0, str(ROOT / "scripts"))
         import run_benchmarks

@@ -118,6 +118,44 @@ class LiveFailureTaxonomyTest(unittest.TestCase):
         self.assertIn("semicolon_header_or_port", taxonomy[0]["source_markers"])
         self.assertNotIn("sv_assign_keyword", taxonomy[0]["source_markers"])
 
+    def test_ravel_wire_and_comparison_do_not_imply_sv_drift(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp = Path(temp_dir)
+            malformed = temp / "wire_cmp.rvl"
+            malformed.write_text(
+                "module WireCmp {\n"
+                "  input a: u8;\n"
+                "  input b: u8;\n"
+                "  output le: bit;\n"
+                "  wire tmp: bit;\n"
+                "  comb { tmp = a <= b; }\n",
+                encoding="utf-8",
+            )
+            results = temp / "arm.jsonl"
+            results.write_text(
+                json.dumps(
+                    {
+                        "schema": "ravel.benchmark.result.v2",
+                        "task_id": "wire_cmp_parse_error",
+                        "status": "check_failed",
+                        "target": "ravel",
+                        "parse_ok": False,
+                        "check_ok": False,
+                        "emit_ok": False,
+                        "diagnostic_codes": ["RVL0002"],
+                        "source_path": str(malformed),
+                    }
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+
+            taxonomy = live_failure_taxonomy.taxonomy_rows([("ravel", results)])
+
+        self.assertEqual(taxonomy[0]["failure_bucket"], "ravel_parse_failure")
+        self.assertIn("sv_net_decl", taxonomy[0]["source_markers"])
+        self.assertIn("sv_nonblocking_assignment", taxonomy[0]["source_markers"])
+
     def test_cli_writes_jsonl_and_summary_for_multiple_arms(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
             temp = Path(temp_dir)

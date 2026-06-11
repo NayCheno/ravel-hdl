@@ -19,6 +19,24 @@
 11. 优先使用协议原语表达 ready/valid、memory、pipeline 和 FIFO intent；不要手写低层协议展开，除非当前 compiler gate 明确只支持该小切片。
 12. 如果 spec 包含 safety、latency、protocol、area、Fmax、throughput、resource 或 traceability 要求，在输出中保留可审查 intent；当前 compiler 未支持的 block 必须按任务目标和验证 gate 区分为 design target。
 
+## Live prompt guardrails
+
+2026-06-11 的 live taxonomy pilot 显示，Ravel canonical prompt 的主要失败来自
+SystemVerilog surface drift、表达式/位宽不匹配和接口方向错误。因此 live prompt
+必须额外强调以下硬约束：
+
+- 端口必须写成 `input name: type;` / `output name: type;`，不能写
+  `input [7:0] a`、`input logic`、`output reg` 或 ANSI-style SV module header。
+- 不输出 `endmodule`、`assign`、`always @`、`always_ff`、`always_comb`、
+  `logic`、`parameter`、`localparam`、`begin`、`end` 等 SystemVerilog-only
+  surface token。
+- Ravel 的 `wire name: type;` 和 `comb { ... }` 是合法 canonical surface；
+  不应把它们当成 SystemVerilog drift。
+- 如果 prompt 中有 interface contract，必须精确保留 module 名、端口名、方向和
+  Ravel 类型；输入端口只读，输出端口用 `drive out = expr;`。
+- `RVL06xx` 类位宽错误优先用 `zext(expr, width)`、`sext(expr, width)` 或
+  `trunc(expr, width)` 修复，不引入 SystemVerilog cast/slice/concat。
+
 ## 推荐 prompt 输出格式
 
 ```text

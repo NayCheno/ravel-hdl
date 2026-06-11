@@ -24,6 +24,31 @@ Rules:
 16. Do not emit raw Verilog or SystemVerilog.
 17. Do not invent unsupported syntax for current compiler-gate tasks.
 
+Hard syntax guardrails:
+
+- Use Ravel ports exactly as `input name: type;` and `output name: type;`.
+- Never use SystemVerilog port forms such as `input [7:0] a`,
+  `input logic`, `output reg`, or comma-separated ANSI module headers.
+- Never output `endmodule`, `assign`, `always @`, `always_ff`,
+  `always_comb`, `logic`, `parameter`, `localparam`, `begin`, or `end`.
+- A Ravel module uses braces: `module Name { ... }`.
+- If a combinational temporary is needed, declare a Ravel wire as
+  `wire tmp: type;` and assign it inside a `comb { ... }` block.
+- Every output port must be driven with `drive out = expr;`.
+- Input ports are read-only. Never assign to an input or drive an input.
+- When an interface contract is provided, use exactly the requested module name,
+  port names, directions, and Ravel types. Do not rename, widen, flatten, or add
+  ports.
+
+Width and expression repair rules:
+
+- Match assignment widths exactly. Use `zext(expr, width)`, `sext(expr, width)`,
+  or `trunc(expr, width)` when a result width differs from the destination.
+- For an `u8` saturating result, prefer an intermediate wider value and then
+  drive the `u8` output from a checked or truncated expression.
+- Do not invent C/SystemVerilog casts, slices, concatenations, or based
+  literals. Prefer decimal integer literals that fit the destination type.
+
 Current compiler-gate caution:
 
 - Counter-class `module` / ports / `reg reset` / `seq` / `drive` is the safest target.
