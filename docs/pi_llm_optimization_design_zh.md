@@ -6,6 +6,25 @@
 repair、trace localization 和 LLM-as-reviewer pilot 的稳定性、成本可观测性与
 工具反馈效率。它不替代 Rust compiler core，也不进入默认 `make validate`。
 
+本轮决策摘要：
+
+- 可以使用 `earendil-works/pi`，但只作为 **显式 opt-in 的 LLM efficiency
+  sidecar**。它的价值在 provider/model registry、streaming event、session state、
+  tool calling、usage/cost accounting 和可定制 context/compaction；不能把 Pi
+  本身写成“RavelHDL 语言优势”证据。
+- 当前 OpenCode Go / OpenAI-compatible provider 仍由 Python `urllib` 或 OpenAI
+  Python SDK 作为默认稳定基线。`client="auto"`、`client="openai"` 和
+  `client="urllib"` 的行为不改；只有显式 `client="pi"` 才进入 sidecar。
+- `@ai-sdk/openai-compatible` 可以用于 Node sidecar 的内部 fallback 或 provider
+  adapter，但不进入 Python 主路径，也不进入默认 validation。当前 OpenCode Go
+  `/chat/completions` 已可由 OpenAI Python SDK 覆盖，AI SDK 的主要价值是与
+  Pi/Node 生态内的 model registry 和工具循环集成。
+- Phase A 只证明 JSONL contract、proxy metadata、usage 字段和结构化失败处理；
+  Phase B 才允许 live completion smoke；Phase C 才允许 typed tool loop benchmark。
+- 所有 Pi 结果必须与 `baseline-openai-sdk` 和 `pi-no-tools` 成对报告。只有
+  `pi-check-tools` / `pi-trace-tools` 相对 `pi-no-tools` 的提升，才能归因于
+  RavelHDL compiler/trace tool feedback。
+
 参考项目与已核对事实：
 
 - `earendil-works/pi` mono repo：包含 coding-agent CLI、agent runtime 和
