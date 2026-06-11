@@ -289,6 +289,15 @@ class PaperArtifactTest(unittest.TestCase):
                 json.dumps({"schema": "ravel.llm_review_pilot.summary.v1"}),
                 encoding="utf-8",
             )
+            (evidence / "human_review_summary_llm_3reviewers_20260611.json").write_text(
+                json.dumps(
+                    {
+                        "schema": "ravel.human_review_summary.v1",
+                        "status": "llm_review_results_available",
+                    }
+                ),
+                encoding="utf-8",
+            )
             (evidence / "llm_trace_localization_opencode_3cases.jsonl").write_text(
                 '{"schema":"ravel.trace_localization.result.v1","status":"prediction_scored"}\n',
                 encoding="utf-8",
@@ -467,6 +476,17 @@ class PaperArtifactTest(unittest.TestCase):
                     / "build"
                     / "evidence"
                     / "llm_review_pilot_opencode_3arms_summary.json"
+                ).as_posix()
+            ),
+            copied_paths,
+        )
+        self.assertIn(
+            str(
+                (
+                    output
+                    / "build"
+                    / "evidence"
+                    / "human_review_summary_llm_3reviewers_20260611.json"
                 ).as_posix()
             ),
             copied_paths,

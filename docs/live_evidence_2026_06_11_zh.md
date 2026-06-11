@@ -265,6 +265,78 @@ claim boundary：两模型 reviewer agreement 是 automation evidence，不计�
 `completed_participants`，不满足 P6 的 `completed participants >= 8`，也不能替代
 真实 RTL 背景参与者研究。
 
+随后按 OpenCode Go `chat/completions` endpoint 可用模型列表继续扩展第三个 LLM
+reviewer。`glm-5` 先做 1-row probe，但仍出现 `finish_reason=length` 且空
+content，因此只保留为 provider/model failure evidence，不纳入 agreement：
+
+```powershell
+uv run --extra live python scripts/llm_review_pilot.py `
+  --config config/llm_provider.toml `
+  --model glm-5 `
+  --client openai `
+  --proxy-url system `
+  --limit-rows 1 `
+  --max-tokens 1024 `
+  --artifact-char-limit 6000 `
+  --temperature 0.0 `
+  --out-jsonl build/evidence/llm_review_pilot_glm_5_probe_20260611.jsonl `
+  --summary build/evidence/llm_review_pilot_glm_5_probe_20260611_summary.json
+```
+
+`mimo-v2.5-pro` 1-row probe 通过后，运行完整 5 task x 3 arm reviewer pilot：
+
+```powershell
+uv run --extra live python scripts/llm_review_pilot.py `
+  --config config/llm_provider.toml `
+  --model mimo-v2.5-pro `
+  --client openai `
+  --proxy-url system `
+  --max-tokens 1024 `
+  --artifact-char-limit 6000 `
+  --temperature 0.0 `
+  --out-jsonl build/evidence/llm_review_pilot_mimo_v2_5_pro_20260611.jsonl `
+  --summary build/evidence/llm_review_pilot_mimo_v2_5_pro_20260611_summary.json
+```
+
+结果：
+
+- 15 行 reviewer result，`row_status_counts={"review_scored": 15}`。
+- `runner_failed_count=0`，`all_ok=true`。
+- `completed_participants=0`，`completed_llm_reviewers=1`；单个 summary
+  仍只代表一个 LLM reviewer。
+
+三模型 agreement：
+
+```powershell
+uv run python scripts/llm_review_agreement.py `
+  --input mimo=build/evidence/llm_review_pilot_mimo_v2_5_20260611_1024.jsonl `
+  --input kimi=build/evidence/llm_review_pilot_kimi_k2_5_20260611.jsonl `
+  --input mimo_pro=build/evidence/llm_review_pilot_mimo_v2_5_pro_20260611.jsonl `
+  --out-jsonl build/evidence/llm_review_agreement_mimo_v2_5_kimi_k2_5_mimo_v2_5_pro_20260611.jsonl `
+  --summary build/evidence/llm_review_agreement_mimo_v2_5_kimi_k2_5_mimo_v2_5_pro_20260611_summary.json
+```
+
+Agreement summary：
+
+| Pair | Matched items | `bug_found` agreement | `reviewer_reported_bug` agreement | Mean confidence abs delta |
+| --- | ---: | ---: | ---: | ---: |
+| `kimi-k2.5` / `mimo-v2.5-pro` | 15 | 0.8000 | 0.8667 | 0.4000 |
+| `kimi-k2.5` / `mimo-v2.5` | 15 | 0.8000 | 0.8667 | 0.8667 |
+| `mimo-v2.5-pro` / `mimo-v2.5` | 15 | 0.7333 | 0.7333 | 1.0000 |
+
+派生 human-review summary：
+
+```powershell
+uv run python scripts/human_review_summary.py `
+  --results build/evidence/llm_review_agreement_mimo_v2_5_kimi_k2_5_mimo_v2_5_pro_20260611.jsonl `
+  --out build/evidence/human_review_summary_llm_3reviewers_20260611.json
+```
+
+该 summary 记录 `result_row_count=45`、`scored_result_row_count=45`、
+`completed_llm_reviewers=3`、`completed_participants=0`、
+`claim_status=llm_review_pilot_not_human_participant_evidence`。它提升了自动 reviewer
+pilot 的一致性证据规模，但仍不满足 P6 的人类参与者验收标准。
+
 ## Trace Localization Pilot
 
 运行 7-case trace localization pilot，包含 compiler check JSON：
@@ -945,7 +1017,7 @@ full `benchmark_v1` / multi-model / pass@5 benchmark。
 | P2 behavior evidence | Docker release-check 记录 Icarus lint 42/42、Verilator lint 42/42、sim 42/42；`behavior_evidence_summary.json` 聚合 protocol monitor 正例 5/5、expected-failing mutants 6/6 detected、FIFO depth variants 3/3 和 bounded formal-smoke 33 properties；live paired sim 和 20-task paired pilot 仍是小规模 LLM evidence | 部分满足；已有 category-level limited-gate summary，但仍缺 full corner-case coverage、coverage metrics 和 full benchmark_v1 behavior comparison |
 | P4 real LLM benchmark | 已有 1-row paired live sim pilot、3-fixture live repair pilot、3-arm 5-row paired campaign、5-row prompt-guard follow-up、20-task paired pilot 和 8-task focused syntax repair pilot | 不满足；不是 full benchmark_v1、多模型、pass@5 |
 | P5 trace localization | 7-case trace/no-trace LLM localization pilot 有 top1/top3/MRR；3-case paired trace/no-trace live repair pilot 两个 arm 均 3/3 repair pass、median iters=1；新增 2-case verification/synthesis feedback live arms，各 2/2 repair pass、median iters=1；`trace_repair_ablation_summary.jsonl/.json` 将定位 metrics、generated-artifact localization、live repair pass rate/iters 和 P5 acceptance flags 聚合到同一证据表 | 部分满足；condition coverage 已有 pilot rows，但完整 P5 scale 未完成，仍缺至少 20 matched repair tasks、至少 2 个模型、真实 sim/synth repair validation 和实际 token usage |
-| P6 human review | `mimo-v2.5` 与 `kimi-k2.5` 两个 15-row LLM-as-reviewer pilot，并有 30-row merged agreement artifact | 不满足；LLM reviewer 不计入 human participants |
+| P6 human review | `mimo-v2.5`、`kimi-k2.5` 与 `mimo-v2.5-pro` 三个 15-row LLM-as-reviewer pilot，并有 45-row merged agreement artifact；另有 `glm-5` 1-row provider failure probe | 不满足；LLM reviewer 不计入 human participants，`completed_participants=0` |
 | P8 QoR/formal | Docker Yosys formal read 5/5 passed via formal-read view；新增 Yosys depth-6 bounded SAT 5/5 passed；Docker Yosys synthesis/QoR smoke 5/5 passed with non-null cell/wire metrics | 部分满足 formal-readiness、bounded assertion evidence 和 QoR smoke；完整 formal proof 不满足，缺 mutant-fail rows/SBY/induction/cover，QoR 仍无 area/Fmax 或 improvement claim |
 
 下一轮优先级：
@@ -957,8 +1029,9 @@ full `benchmark_v1` / multi-model / pass@5 benchmark。
 3. 将 verification/synthesis feedback arms 从“compiler-check repair prompt plumbing”
    升级到真实 sim/synth failure repair validation，记录实际 token usage、repair
    pass rate 和 repair iterations，并至少增加一个模型复现。
-4. 若继续使用 LLM reviewer 作为人工对照替代项，增加第三 reviewer 或改进
-   structured-IR scoring prompt，并明确它仍不计入 human participants。
+4. 若继续使用 LLM reviewer 作为人工对照替代项，优先改进 structured-IR scoring
+   prompt 或增加真实 RTL 背景参与者；三模型 LLM agreement 仍不计入 human
+   participants。
 5. 在 Docker image 中加入可复现 SymbiYosys 或 `yosys-smtbmc` solver flow，
    用当前 `.formal.sv` view 运行 proof/cover，并加入 mutant-fail rows；当前
    Yosys 内置 SAT 仅覆盖 depth-6 bounded assertion evidence。
