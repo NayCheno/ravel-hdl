@@ -1,0 +1,1 @@
+{"schema":"ravel.pi.request.v1","session_id":"pi-smoke-fixture","provider":"mock-pi","model":"mock-model","messages":[{"role":"system","content":"Return concise text."},{"role":"user","content":"generate a RavelHDL counter"}],"tools":["ravel_check"],"temperature":0,"max_tool_rounds":1,"timeout_seconds":30}

@@ -1,6 +1,6 @@
 {
   "schema": "ravel.file_list.v1",
-  "count": 924,
+  "count": 932,
   "files": [
     ".codex/skills/git-commit/SKILL.md",
     ".codex/skills/git-commit/agents/openai.yaml",
@@ -351,6 +351,7 @@
     "scripts/paired_live_summary.py",
     "scripts/paper_figures.py",
     "scripts/paper_tables.py",
+    "scripts/pi_provider_client.py",
     "scripts/protocol_evidence.py",
     "scripts/protocol_fsm_bounded_formal.py",
     "scripts/render_example_status_tables.py",
@@ -864,6 +865,7 @@
     "tests/python/test_paper_artifacts.py",
     "tests/python/test_parser_v1_current_gates.py",
     "tests/python/test_parser_v1_design.py",
+    "tests/python/test_pi_provider_client.py",
     "tests/python/test_project_manifest.py",
     "tests/python/test_project_status.py",
     "tests/python/test_protocol_evidence.py",
@@ -925,6 +927,12 @@
     "tests/sim/single_port_read_tb.sv",
     "tests/sim/sync_fifo_tb.sv",
     "tests/sim/two_module_counter_top_tb.sv",
+    "tools/pi_bridge/package-lock.json",
+    "tools/pi_bridge/package.json",
+    "tools/pi_bridge/src/provider_bridge.js",
+    "tools/pi_bridge/src/ravel_tools.js",
+    "tools/pi_bridge/src/schemas.js",
+    "tools/pi_bridge/test/fixtures/smoke_request.jsonl",
     "uv.lock"
   ]
 }

@@ -343,9 +343,18 @@ content；Python wrapper 应把 partial content 写入 row：
 
 ## 5. 配置设计
 
-等 `scripts/pi_provider_client.py` 和 sidecar 离线测试完成后，再扩展
-`config/llm_provider.example.toml`；在实现前不要把 `client = "pi"` 写成当前
-支持项。目标配置形态如下：
+Phase A 已实现 mock/faux sidecar contract：
+
+- `tools/pi_bridge/src/provider_bridge.js` 从 stdin 读取 `ravel.pi.request.v1`
+  JSONL，并写出 `ravel.pi.response.v1` JSONL；
+- `scripts/pi_provider_client.py` 包装 sidecar 调用，写
+  `build/evidence/pi_provider_client_smoke.jsonl` 和
+  `build/evidence/pi_provider_client_smoke_summary.json`；
+- `make pi-provider-smoke` 运行 mock contract smoke 和 Python unit tests。
+
+但 `llm_repair_loop.py`、`run_benchmarks.py` 和 `config/llm_provider.example.toml`
+尚未支持 `client="pi"`。在 Phase B 以前，不要把 `client = "pi"` 写成当前可运行
+provider 配置。目标配置形态如下：
 
 ```toml
 [provider]
@@ -358,7 +367,7 @@ proxy_url = "system"
 [pi]
 provider = "opencode-go"
 model = "deepseek-v4-flash"
-bridge = "tools/pi_bridge/dist/provider_bridge.js"
+bridge = "tools/pi_bridge/src/provider_bridge.js"
 session_dir = "build/pi_sessions"
 max_tool_rounds = 3
 record_usage = true
@@ -417,9 +426,14 @@ Phase A：可运行 sidecar
 - `uv run python -m unittest tests.python.test_pi_provider_client -v` 通过。
 - faux provider / mock bridge 可以离线测试，不需要真实 API key。
 - `config/llm_provider.example.toml` 仍能被当前 `llm_repair_loop.py --print-config`
-  解析；`client="pi"` 只有新增测试通过后才加入 allowed clients。
+  解析；`client="pi"` 尚未加入 allowed clients。
 - 产物：`build/evidence/pi_provider_client_smoke.jsonl` 和
   `build/evidence/pi_provider_client_smoke_summary.json`。
+
+当前 Phase A status：已实现 mock sidecar、Python wrapper、Make target、schema
+registry 和 release artifact optional glob。它只证明 JSONL contract、usage 字段、
+proxy metadata 和 structured runner failure，不证明 live LLM 或 tool-feedback
+效果。
 
 Phase B：live smoke
 
@@ -489,6 +503,11 @@ Phase D：主会证据门槛
 
 这五步应拆成 1-2 个小提交；在没有 Phase A 测试通过前，不运行真实 provider，也不把
 `client="pi"` 写入默认示例配置。
+
+实现注记：当前 Phase A 为零依赖 Node mock bridge，因此文件名为
+`tools/pi_bridge/src/*.js`，没有引入 TypeBox 或 `@earendil-works/pi-*` 依赖。Phase B
+接入真实 Pi SDK 时再把 schema 提升为 TypeBox/TypeScript，并保留现有 JSONL 字段
+兼容性。
 
 ## 9. 最小验收产物路径
 

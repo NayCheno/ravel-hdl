@@ -129,6 +129,31 @@ summary reports `repair_attempts`,
 runner/provider failure; it does not mean every repair passed. Repair quality
 must be reported from `repair_pass_rate` and the per-row statuses.
 
+## Pi Provider Sidecar Smoke
+
+`scripts/pi_provider_client.py` writes Phase A Pi sidecar contract evidence
+without calling a live LLM. It launches `tools/pi_bridge/src/provider_bridge.js`,
+sends one `ravel.pi.request.v1` JSONL request, and records `ravel.pi.response.v1`
+rows plus a `ravel.pi_provider_client.summary.v1` summary:
+
+```bash
+uv run python scripts/pi_provider_client.py
+uv run python -m unittest tests.python.test_pi_provider_client -v
+```
+
+Default artifacts:
+
+```text
+build/evidence/pi_provider_client_smoke.jsonl
+build/evidence/pi_provider_client_smoke_summary.json
+```
+
+The summary's `claim_status=pi_phase_a_mock_contract_available` means only that
+the mock JSONL sidecar contract, usage fields, proxy metadata, and structured
+runner-failure rows are working. It is not live LLM benchmark evidence, and it
+must not be compared against OpenAI SDK live rows until a later paired
+`pi-no-tools` arm exists.
+
 ## Live Benchmark Campaign
 
 `scripts/live_benchmark_campaign.py` runs controlled live benchmark arms under

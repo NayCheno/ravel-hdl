@@ -58,6 +58,8 @@ class SchemaRegistryTest(unittest.TestCase):
         self.assertIn("paired live benchmark summary", names)
         self.assertIn("live failure taxonomy result row", names)
         self.assertIn("live failure taxonomy summary", names)
+        self.assertIn("pi provider client response row", names)
+        self.assertIn("pi provider client summary", names)
         self.assertIn("repair replay result", names)
         self.assertIn("repair evaluation summary", names)
         self.assertIn("repair live result", names)

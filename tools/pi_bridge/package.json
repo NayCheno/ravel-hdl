@@ -1,0 +1,11 @@
+{
+  "name": "@ravel-hdl/pi-bridge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Optional mock Pi sidecar contract for RavelHDL LLM provider experiments.",
+  "scripts": {
+    "smoke": "node src/provider_bridge.js < test/fixtures/smoke_request.jsonl"
+  },
+  "license": "MIT"
+}

@@ -386,6 +386,20 @@
       "owner": "scripts/live_repair_artifacts.py",
       "compatibility": "Summary fields are additive-only; live_claim_status must distinguish skipped provider runs from real live repair attempts.",
       "validation": "tests.python.test_live_repair_artifacts"
+    },
+    {
+      "name": "pi provider client response row",
+      "version": "ravel.pi.response.v1",
+      "owner": "scripts/pi_provider_client.py",
+      "compatibility": "Pi sidecar response rows are additive-only; schema, session_id, status, provider, model, stop_reason, content, tool_calls, usage, latency_ms, bridge, and claim_boundary remain stable for Phase A and later live Pi evidence.",
+      "validation": "tests.python.test_pi_provider_client"
+    },
+    {
+      "name": "pi provider client summary",
+      "version": "ravel.pi_provider_client.summary.v1",
+      "owner": "scripts/pi_provider_client.py",
+      "compatibility": "Pi provider smoke summaries are additive-only; acceptance fields must keep mock contract evidence separate from live LLM benchmark evidence.",
+      "validation": "tests.python.test_pi_provider_client"
     }
   ]
 }

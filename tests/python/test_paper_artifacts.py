@@ -297,6 +297,14 @@ class PaperArtifactTest(unittest.TestCase):
                 json.dumps({"schema": "ravel.llm_trace_localization_pilot.summary.v1"}),
                 encoding="utf-8",
             )
+            (evidence / "pi_provider_client_smoke.jsonl").write_text(
+                '{"schema":"ravel.pi.response.v1","status":"ok"}\n',
+                encoding="utf-8",
+            )
+            (evidence / "pi_provider_client_smoke_summary.json").write_text(
+                json.dumps({"schema": "ravel.pi_provider_client.summary.v1"}),
+                encoding="utf-8",
+            )
             (evidence / "docker_release_evidence_summary.json").write_text(
                 json.dumps(
                     {
@@ -486,6 +494,21 @@ class PaperArtifactTest(unittest.TestCase):
             copied_paths,
         )
         self.assertIn(
+            str((output / "build" / "evidence" / "pi_provider_client_smoke.jsonl").as_posix()),
+            copied_paths,
+        )
+        self.assertIn(
+            str(
+                (
+                    output
+                    / "build"
+                    / "evidence"
+                    / "pi_provider_client_smoke_summary.json"
+                ).as_posix()
+            ),
+            copied_paths,
+        )
+        self.assertIn(
             str(
                 (
                     output
@@ -615,6 +638,7 @@ class PaperArtifactTest(unittest.TestCase):
             "paper-figures:",
             "benchmark-artifacts:",
             "live-repair-summary:",
+            "pi-provider-smoke:",
             "trace-repair-ablation-pilot:",
             "trace-repair-ablation-summary:",
             "docker-release-evidence:",
@@ -625,6 +649,7 @@ class PaperArtifactTest(unittest.TestCase):
         self.assertIn("scripts/paper_figures.py", makefile)
         self.assertIn("scripts/generate_benchmark_artifacts.py", makefile)
         self.assertIn("scripts/live_repair_artifacts.py", makefile)
+        self.assertIn("scripts/pi_provider_client.py", makefile)
         self.assertIn("scripts/trace_repair_ablation_pilot.py", makefile)
         self.assertIn("scripts/trace_repair_ablation_summary.py", makefile)
         self.assertIn("scripts/docker_release_evidence.py", makefile)
