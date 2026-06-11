@@ -39,8 +39,16 @@ make docker-artifact
 - Docker 中 `make docker-artifact`：2026-06-11T11:23:20Z 至
   2026-06-11T11:48:21Z 在同一 commit 上运行，容器退出码 0；release
   artifact builder 报告 copied items=167。
+- Docker release evidence refresh：2026-06-11T22:09:59Z 至
+  2026-06-11T22:41:30Z 在 commit
+  `30442a71fe680c2d592571dc1bda0010726b71f1` 上运行
+  `uv run python scripts/docker_release_evidence.py --timeout-seconds 3600`，
+  `docker-release-check` 与 `docker-artifact` 均退出码 0；Docker 内
+  `iverilog` lint 42/42、`verilator` lint 42/42、sim 42/42，0 skipped。
+  该 refresh 的 release manifest 包含 169 个 entries，并包含
+  `build/evidence/docker_release_evidence_summary.json`。
 - `build/evidence/docker_release_evidence_summary.json`：
-  `git_commit=10e552790c03676f67a074de6b16046c15b1eb6e`、
+  latest refresh `git_commit=30442a71fe680c2d592571dc1bda0010726b71f1`、
   `acceptance.docker_release_check_passed=true`、
   `acceptance.docker_artifact_passed=true`、
   `acceptance.manifest_contains_docker_release_evidence=true`、`all_ok=true`。
@@ -1601,7 +1609,7 @@ timeout 风险已经消失。
 
 | 项 | 本次进展 | 是否满足完整验收 |
 | --- | --- | --- |
-| P1 clean/release evidence | 本机 `make release-check`、`make artifact` 通过；Docker `make docker-release-check`、`make docker-artifact` 通过；Docker release evidence summary 已同步进 release artifact manifest | 大部分满足；还不是独立 clean clone，CI main green 未在本轮验证 |
+| P1 clean/release evidence | 本机 `make release-check`、`make artifact` 通过；Docker `make docker-release-check`、`make docker-artifact` 在 2026-06-11 初始 run 与 2026-06-12 refresh commit `30442a71fe680c2d592571dc1bda0010726b71f1` 均通过；Docker release evidence summary 已同步进 release artifact manifest | 大部分满足；仍是 mounted-worktree Docker evidence，不是独立 clean clone，CI main green 未在本轮验证 |
 | P2 behavior evidence | Docker release-check 记录 Icarus lint 42/42、Verilator lint 42/42、sim 42/42；`behavior_evidence_summary.json` 聚合 protocol monitor 正例 5/5、expected-failing mutants 6/6 detected、FIFO depth variants 3/3 和 bounded formal-smoke 33 properties；live paired sim 和 20-task paired pilot 仍是小规模 LLM evidence | 部分满足；已有 category-level limited-gate summary，但仍缺 full corner-case coverage、coverage metrics 和 full benchmark_v1 behavior comparison |
 | P4 real LLM benchmark | 已有 1-row paired live sim pilot、3-fixture live repair pilot、3-arm 5-row paired campaign、5-row prompt-guard follow-up、`mimo-v2.5` 20-task paired pilot、`deepseek-v4-flash` 20-task paired pilot、两次 `deepseek-v4-flash` 20-task 2-replicate timeout attempts、一次 retry-controlled `deepseek-v4-flash` completed 20-task 2-replicate paired campaign、`kimi-k2.5` 20-task 2-replicate paired pilot、`deepseek-v4-flash` 20-row native/unpaired historical comparison、`mimo-v2.5-pro` 15-row partial attempt 和 8-task focused syntax repair pilot；`live_benchmark_multimodel_summary_20260612_summary.json` 明确 `complete_paired_model_count=3`、`complete_paired_campaign_count=4`、`replicated_paired_model_count=2`、`incomplete_replicated_paired_campaign_count=2`、`p4_multimodel_paired_acceptance_satisfied=true` | 部分满足；达到当前 3-model / 20-task pilot threshold，并有 DeepSeek/Kimi 两个 completed fixed-seed repeated models；DeepSeek run 仍暴露 provider long-tail latency；仍缺 full benchmark_v1、第三模型 completed multi-seed/pass@5、统计检验和完整 release-grade raw log policy |
 | P5 trace localization | 7-case trace/no-trace LLM localization pilot 有 top1/top3/MRR；3-case paired trace/no-trace live repair pilot 两个 arm 均 3/3 repair pass、median iters=1；新增 2-case verification/synthesis feedback live arms，各 2/2 repair pass、median iters=1；`trace_repair_ablation_summary.jsonl/.json` 将定位 metrics、generated-artifact localization、live repair pass rate/iters 和 P5 acceptance flags 聚合到同一证据表 | 部分满足；condition coverage 已有 pilot rows，但完整 P5 scale 未完成，仍缺至少 20 matched repair tasks、至少 2 个模型、真实 sim/synth repair validation 和实际 token usage |
