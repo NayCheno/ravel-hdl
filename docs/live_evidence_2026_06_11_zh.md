@@ -103,6 +103,100 @@ Summary 中的 pilot 指标：
 这些指标只说明一个 LLM reviewer、一个模型、一个固定 prompt 下的自动评审
 pilot；不能替代 `benchmarks/human_review_study.json` 中要求的 8-12 名人类参与者。
 
+随后按同一 registry、同一 OpenCode Go OpenAI-compatible endpoint、同一
+temperature / token budget / artifact limit，增加第二个 LLM reviewer
+`kimi-k2.5`。该模型属于 OpenCode Go `chat/completions` endpoint 支持的
+model ID。
+
+先运行 1 行探测：
+
+```powershell
+uv run --extra live python scripts\llm_review_pilot.py `
+  --config config\llm_provider.toml `
+  --model kimi-k2.5 `
+  --client openai `
+  --proxy-url system `
+  --temperature 0.0 `
+  --max-tokens 1024 `
+  --artifact-char-limit 6000 `
+  --limit-rows 1 `
+  --out-jsonl build\evidence\llm_review_pilot_kimi_k2_5_probe_20260611.jsonl `
+  --summary build\evidence\llm_review_pilot_kimi_k2_5_probe_20260611_summary.json
+```
+
+探测结果：1/1 `review_scored`，`runner_failed_count=0`。
+
+完整 5 task x 3 arm reviewer pilot：
+
+```powershell
+uv run --extra live python scripts\llm_review_pilot.py `
+  --config config\llm_provider.toml `
+  --model kimi-k2.5 `
+  --client openai `
+  --proxy-url system `
+  --temperature 0.0 `
+  --max-tokens 1024 `
+  --artifact-char-limit 6000 `
+  --out-jsonl build\evidence\llm_review_pilot_kimi_k2_5_20260611.jsonl `
+  --summary build\evidence\llm_review_pilot_kimi_k2_5_20260611_summary.json
+```
+
+结果：
+
+- 15 行 reviewer result，`row_status_counts={"review_scored": 15}`。
+- `runner_failed_count=0`，`all_ok=true`。
+- `completed_participants=0`，`completed_llm_reviewers=1`；单个 summary
+  仍只代表一个 LLM reviewer。
+
+为报告两个 LLM reviewer 的一致性，新增并运行：
+
+```powershell
+uv run python scripts\llm_review_agreement.py `
+  --input mimo=build\evidence\llm_review_pilot_mimo_v2_5_20260611_1024.jsonl `
+  --input kimi=build\evidence\llm_review_pilot_kimi_k2_5_20260611.jsonl `
+  --out-jsonl build\evidence\llm_review_agreement_mimo_v2_5_kimi_k2_5_20260611.jsonl `
+  --summary build\evidence\llm_review_agreement_mimo_v2_5_kimi_k2_5_20260611_summary.json
+```
+
+Agreement summary：
+
+| Metric | Value |
+| --- | ---: |
+| reviewer_count | 2 |
+| matched task/arm items | 15 |
+| runner_failed_count | 0 |
+| `bug_found` agreement | 12/15 = 0.8000 |
+| `reviewer_reported_bug` agreement | 13/15 = 0.8667 |
+| mean confidence absolute delta | 0.8667 |
+
+Per-arm `bug_found` agreement：
+
+| Arm | Matched items | Agreement |
+| --- | ---: | ---: |
+| `systemverilog` | 5 | 1.0000 |
+| `ravelhdl` | 5 | 1.0000 |
+| `structured_ir` | 5 | 0.4000 |
+
+分歧集中在 `structured_ir` arm，包括 `review_arbiter_fairness`、
+`review_memory_latency` 和 `review_pipeline_latency`。这说明当前 LLM reviewer
+pilot 对 SV/Ravel artifact 的二元 bug score 一致，但 structured-IR prompt/评分
+稳定性不足，不能把 LLM reviewer 结果写成人类评审优势。
+
+新增产物：
+
+```text
+build/evidence/llm_review_pilot_kimi_k2_5_probe_20260611.jsonl
+build/evidence/llm_review_pilot_kimi_k2_5_probe_20260611_summary.json
+build/evidence/llm_review_pilot_kimi_k2_5_20260611.jsonl
+build/evidence/llm_review_pilot_kimi_k2_5_20260611_summary.json
+build/evidence/llm_review_agreement_mimo_v2_5_kimi_k2_5_20260611.jsonl
+build/evidence/llm_review_agreement_mimo_v2_5_kimi_k2_5_20260611_summary.json
+```
+
+claim boundary：两模型 reviewer agreement 是 automation evidence，不计入
+`completed_participants`，不满足 P6 的 `completed participants >= 8`，也不能替代
+真实 RTL 背景参与者研究。
+
 ## Trace Localization Pilot
 
 运行 7-case trace localization pilot，包含 compiler check JSON：
@@ -618,7 +712,7 @@ full `benchmark_v1` / multi-model / pass@5 benchmark。
 | P2 behavior evidence | 1-row live paired sim `sim_ok=true`；3-arm 5-row pilot 中 direct SV 2/5 sim pass、旧 Ravel canonical 1/5 sim pass；prompt-guard Ravel canonical follow-up 为 2/5 sim pass；20-task paired pilot 中 Ravel 4/20 sim pass、direct SV 11/20 sim pass | 不满足；不是 42 gate category-level functional smoke |
 | P4 real LLM benchmark | 已有 1-row paired live sim pilot、3-fixture live repair pilot、3-arm 5-row paired campaign、5-row prompt-guard follow-up、20-task paired pilot 和 8-task focused syntax repair pilot | 不满足；不是 full benchmark_v1、多模型、pass@5 |
 | P5 trace localization | 7-case trace/no-trace LLM localization pilot 有 top1/top3/MRR | 部分满足；未做 repair ablation/token-cost/多模型对照 |
-| P6 human review | 15-row LLM-as-reviewer pilot | 不满足；LLM reviewer 不计入 human participants |
+| P6 human review | `mimo-v2.5` 与 `kimi-k2.5` 两个 15-row LLM-as-reviewer pilot，并有 30-row merged agreement artifact | 不满足；LLM reviewer 不计入 human participants |
 | P8 QoR/formal | 本次未新增 QoR/formal 运行 | 不满足 |
 
 下一轮优先级：
@@ -627,8 +721,9 @@ full `benchmark_v1` / multi-model / pass@5 benchmark。
    `benchmark_v1` paired live campaign，并扩展到至少 20 tasks / 多 task category。
 2. 针对 Ravel canonical 的 focused failures 继续做 prompt/repair-error taxonomy，
    优先解决 `RVL0501`、`RVL0602`、`RVL0630` 和 `RVL0002`。
-3. 在 reviewer pilot 中增加第二个 LLM reviewer 模型，并报告模型间一致性。
-4. 把 trace/no-trace localization pilot 接到 repair loop，记录 repair pass rate、
+3. 把 trace/no-trace localization pilot 接到 repair loop，记录 repair pass rate、
    token cost 和 repair iterations。
+4. 若继续使用 LLM reviewer 作为人工对照替代项，增加第三 reviewer 或改进
+   structured-IR scoring prompt，并明确它仍不计入 human participants。
 5. 在有 Docker 环境时运行 `make docker-release-check` 和 `make docker-artifact`，
    归档 stdout/stderr。

@@ -322,6 +322,16 @@ also records `review_attempt_count`, `scored_review_count`, and
 `runner_failed_count`; it sets `all_ok=false` when any attempted row is not
 `review_scored`.
 
+`scripts/llm_review_agreement.py` consumes two or more LLM reviewer JSONL files
+and writes merged raw rows plus summary schema `ravel.llm_review_agreement.v1`.
+It pairs rows by `(task_id, arm)` across distinct reviewer IDs and reports
+`bug_found_agreement_rate`, `reported_bug_agreement_rate`,
+`mean_confidence_abs_delta`, per-arm agreement, disagreements, reviewer count,
+and runner-failure count. Its claim boundary is
+`llm_review_agreement_not_human_participant_evidence`: agreement between LLM
+reviewers is useful automation evidence for prompt/model stability, but it does
+not satisfy the human-review participant threshold.
+
 ## Current Runner Modes
 
 ### `--mode todo`
@@ -519,6 +529,7 @@ uv run --extra live python scripts/run_benchmarks.py --suite benchmark_v1 --mode
 uv run python scripts/generate_benchmark_artifacts.py --offline-ablations all --baselines quantitative
 uv run python scripts/compare_benchmark_arms.py --arm ravel=build/benchmarks/ravel.jsonl --arm direct=build/benchmarks/direct_sv.jsonl --out build/benchmarks/benchmark_arm_comparison_summary.json
 uv run python scripts/live_failure_taxonomy.py --arm ravel=build/benchmarks/live_ravel.jsonl --arm direct=build/benchmarks/live_direct.jsonl --out-jsonl build/evidence/live_failure_taxonomy.jsonl --summary build/evidence/live_failure_taxonomy_summary.json
+uv run python scripts/llm_review_agreement.py --input a=build/evidence/llm_review_a.jsonl --input b=build/evidence/llm_review_b.jsonl --out-jsonl build/evidence/llm_review_agreement.jsonl --summary build/evidence/llm_review_agreement_summary.json
 uv run python scripts/paper_tables.py --out-dir build/paper/tables
 ```
 

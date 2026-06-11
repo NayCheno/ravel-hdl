@@ -80,6 +80,8 @@ OPTIONAL_EVIDENCE_GLOBS = [
     "live_repair_*_summary.json",
     "llm_review_pilot*.jsonl",
     "llm_review_pilot*_summary.json",
+    "llm_review_agreement*.jsonl",
+    "llm_review_agreement*_summary.json",
     "llm_trace_localization*.jsonl",
     "llm_trace_localization*_summary.json",
     "live_failure_taxonomy*.jsonl",
