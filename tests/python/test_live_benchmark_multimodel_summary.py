@@ -37,7 +37,13 @@ def benchmark_row(
     }
 
 
-def paired_summary(path: Path, *, model: str, task_count: int) -> Path:
+def paired_summary(
+    path: Path,
+    *,
+    model: str,
+    task_count: int,
+    replicates: int = 1,
+) -> Path:
     ravel = path.with_name(f"{model}_ravel.jsonl")
     direct = path.with_name(f"{model}_direct.jsonl")
     write_jsonl(
@@ -45,6 +51,7 @@ def paired_summary(path: Path, *, model: str, task_count: int) -> Path:
         [
             benchmark_row(task_id=f"task_{index}", model=model, target="ravel")
             for index in range(task_count)
+            for _ in range(replicates)
         ],
     )
     write_jsonl(
@@ -56,25 +63,45 @@ def paired_summary(path: Path, *, model: str, task_count: int) -> Path:
                 target="systemverilog",
             )
             for index in range(task_count)
+            for _ in range(replicates)
         ],
+    )
+    manifest = path.with_name(f"{model}_manifest.json")
+    manifest.write_text(
+        json.dumps(
+            {
+                "schema": "ravel.live_benchmark_campaign.v1",
+                "shared_controls": {
+                    "replicates": replicates,
+                    "seed_schedule": list(range(7, 7 + replicates)),
+                },
+            }
+        ),
+        encoding="utf-8",
     )
     payload = {
         "schema": "ravel.paired_live_benchmark_summary.v1",
         "matched_task_count": task_count,
         "task_ids_identical": True,
-        "acceptance": {"all_ok": True},
+        "acceptance": {"all_ok": True, "replicate_counts_balanced": True},
+        "pass_at_k": replicates,
+        "manifest_path": str(manifest),
         "arms": [
             {
                 "name": "ravel_canonical",
                 "jsonl_path": str(ravel),
-                "row_count": task_count,
+                "row_count": task_count * replicates,
                 "task_count": task_count,
+                "min_attempts_per_task": replicates,
+                "max_attempts_per_task": replicates,
             },
             {
                 "name": "direct_systemverilog",
                 "jsonl_path": str(direct),
-                "row_count": task_count,
+                "row_count": task_count * replicates,
                 "task_count": task_count,
+                "min_attempts_per_task": replicates,
+                "max_attempts_per_task": replicates,
             },
         ],
         "pairwise": [],
@@ -309,6 +336,53 @@ class LiveBenchmarkMultimodelSummaryTest(unittest.TestCase):
         )
         self.assertTrue(
             payload["acceptance"]["p4_multimodel_paired_acceptance_satisfied"]
+        )
+
+    def test_replicated_paired_campaign_reports_seed_coverage(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp = Path(temp_dir)
+            out_jsonl = temp / "summary.jsonl"
+            out_summary = temp / "summary.json"
+            paired = paired_summary(
+                temp / "replicated_paired.json",
+                model="model-a",
+                task_count=20,
+                replicates=2,
+            )
+
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPT),
+                    "--paired",
+                    f"rep={paired}",
+                    "--min-models",
+                    "1",
+                    "--min-matched-tasks",
+                    "20",
+                    "--out-jsonl",
+                    str(out_jsonl),
+                    "--summary",
+                    str(out_summary),
+                ],
+                cwd=ROOT,
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            rows = [json.loads(line) for line in out_jsonl.read_text().splitlines()]
+            payload = json.loads(out_summary.read_text(encoding="utf-8"))
+
+        self.assertEqual(payload["replicated_paired_models"], ["model-a"])
+        self.assertEqual(payload["acceptance"]["replicated_paired_model_count"], 1)
+        self.assertEqual(payload["acceptance"]["replicated_paired_campaign_count"], 1)
+        self.assertEqual(rows[0]["replicates"], 2)
+        self.assertEqual(rows[0]["seed_schedule"], [7, 8])
+        self.assertEqual(rows[0]["pass_at_k"], 2)
+        self.assertTrue(
+            rows[0]["acceptance"]["replicated_fixed_seed_campaign"]
         )
 
 

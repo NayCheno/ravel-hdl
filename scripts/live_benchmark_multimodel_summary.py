@@ -41,11 +41,11 @@ DEFAULT_PAIRED = (
         / "live_live_deepseek_v4_flash_prompt_guard_pair_20rows_20260611_paired_summary.json",
     ),
     (
-        "kimi_k2_5_prompt_guard_pair20",
+        "kimi_k2_5_prompt_guard_pair20_2rep",
         ROOT
         / "build"
         / "benchmarks"
-        / "live_live_kimi_k2_5_prompt_guard_pair_20rows_20260611_paired_summary.json",
+        / "live_live_kimi_k2_5_prompt_guard_pair_20rows_2rep_20260611_paired_summary.json",
     ),
 )
 DEFAULT_COMPARISONS = (
@@ -175,11 +175,28 @@ def paired_row(
             arm_summary = summarize_jsonl_arm(str(arm.get("name", label)), resolve(Path(jsonl_path_value)))
         else:
             arm_summary = arm
-        arm_details.append(compact_arm(arm_summary))
+        compacted = compact_arm(arm_summary)
+        compacted["min_attempts_per_task"] = arm.get("min_attempts_per_task")
+        compacted["max_attempts_per_task"] = arm.get("max_attempts_per_task")
+        arm_details.append(compacted)
         models.update(arm_models(arm_summary))
     arm_names = {str(arm.get("name")) for arm in arms}
     acceptance = payload.get("acceptance", {})
     matched = int(payload.get("matched_task_count", 0) or 0)
+    manifest: dict[str, Any] = {}
+    manifest_path_value = payload.get("manifest_path")
+    if isinstance(manifest_path_value, str):
+        manifest_path = resolve(Path(manifest_path_value))
+        if manifest_path.is_file():
+            manifest = load_json(manifest_path)
+    shared_controls = manifest.get("shared_controls") if isinstance(manifest, dict) else {}
+    if not isinstance(shared_controls, dict):
+        shared_controls = {}
+    pass_at_k = int(payload.get("pass_at_k", 1) or 1)
+    replicates = int(shared_controls.get("replicates", pass_at_k) or pass_at_k)
+    seed_schedule = shared_controls.get("seed_schedule")
+    if not isinstance(seed_schedule, list):
+        seed_schedule = []
     complete = (
         isinstance(acceptance, dict)
         and acceptance.get("all_ok") is True
@@ -194,12 +211,18 @@ def paired_row(
         "source_path": relative(path),
         "models": sorted(models),
         "matched_task_count": matched,
+        "pass_at_k": pass_at_k,
+        "replicates": replicates,
+        "seed_schedule": seed_schedule,
         "arm_count": len(arms),
         "arms": arm_details,
         "pairwise": payload.get("pairwise", []),
         "acceptance": {
             "paired_summary_all_ok": isinstance(acceptance, dict)
             and acceptance.get("all_ok") is True,
+            "replicate_counts_balanced": isinstance(acceptance, dict)
+            and acceptance.get("replicate_counts_balanced") is True,
+            "replicated_fixed_seed_campaign": replicates > 1,
             "matched_task_threshold_met": matched >= min_matched_tasks,
             "has_required_arms": {"ravel_canonical", "direct_systemverilog"}.issubset(
                 arm_names
@@ -291,6 +314,15 @@ def build_summary(
     complete_models = sorted(
         {model for row in complete_paired for model in row.get("models", [])}
     )
+    replicated_paired = [
+        row
+        for row in complete_paired
+        if int(row.get("replicates", 1) or 1) > 1
+        and (row.get("acceptance") or {}).get("replicate_counts_balanced") is True
+    ]
+    replicated_models = sorted(
+        {model for row in replicated_paired for model in row.get("models", [])}
+    )
     native_models = sorted(
         {
             model
@@ -328,6 +360,7 @@ def build_summary(
             for kind in sorted({str(row.get("entry_kind")) for row in rows})
         },
         "complete_paired_models": complete_models,
+        "replicated_paired_models": replicated_models,
         "native_or_unpaired_models": native_models,
         "partial_attempt_models": partial_models,
         "acceptance": {
@@ -335,6 +368,8 @@ def build_summary(
             "min_matched_tasks_per_model": min_matched_tasks,
             "complete_paired_model_count": len(complete_models),
             "complete_paired_campaign_count": len(complete_paired),
+            "replicated_paired_model_count": len(replicated_models),
+            "replicated_paired_campaign_count": len(replicated_paired),
             "p4_multimodel_paired_acceptance_satisfied": p4_satisfied,
         },
         "claim_status": claim_status,
