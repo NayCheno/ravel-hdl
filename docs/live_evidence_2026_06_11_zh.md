@@ -444,13 +444,95 @@ prompt-guard follow-up pilot。它支持“taxonomy-informed prompt guardrails
 benchmark、multi-model、Ravel-vs-direct-SV superiority 或 functional
 correctness claim。
 
+### 20-Task Prompt-Guard Paired Pilot
+
+为检验 5-task prompt-guard 改善是否能扩展到更多类别，继续在
+`benchmark_v1` 的前 20 个 Ravel-target tasks 上运行 paired view，比较
+prompt-guard 后的 `ravel_canonical` 与 `direct_systemverilog`。覆盖类别为：
+`comb_arithmetic=6`、`sequential_control=6`、`ready_valid_protocol=6`、
+`fifo_buffer=2`。本次仍是单模型、单 seed、单 repair round。
+
+运行命令：
+
+```powershell
+uv run --extra live python scripts/live_benchmark_campaign.py `
+  --config config\llm_provider.toml `
+  --model mimo-v2.5 `
+  --client openai `
+  --proxy-url system `
+  --suite benchmark_v1 `
+  --task-view paired_ravel `
+  --arms ravel_canonical,direct_systemverilog `
+  --limit 20 `
+  --repair-rounds 1 `
+  --seed 70 `
+  --token-budget 4096 `
+  --temperature 0.0 `
+  --sim icarus `
+  --label mimo_v2_5_prompt_guard_pair_20rows_20260611
+```
+
+Campaign acceptance：
+
+- `acceptance.all_ok=true`。
+- `all_commands_succeeded=true`。
+- `runner_failed_count=0`。
+- `paired_summary_acceptance.all_ok=true`。
+- `task_ids_identical=true`，`matched_task_count=20`。
+
+Per-arm result：
+
+| Arm | Rows | Check/pass@1 | Sim status | Runner failures | Model calls | Repair iters |
+| --- | ---: | ---: | --- | ---: | ---: | ---: |
+| `ravel_canonical` | 20 | 30.0% | `pass=4`, `assertion_failed=1`, `compile_failed=1`, `not_run_emit_failed=14` | 0 | 37 | 17 |
+| `direct_systemverilog` | 20 | 100.0% check pass | `pass=11`, `assertion_failed=9` | 0 | 20 | 0 |
+
+Paired descriptive delta：
+
+| Baseline | Candidate | Matched tasks | Delta check/pass | Interpretation |
+| --- | --- | ---: | ---: | --- |
+| `ravel_canonical` | `direct_systemverilog` | 20 | +70.0 pp | Direct SV check/pass remains much stronger on this 20-task pilot. |
+
+Failure taxonomy：
+
+| Arm | Passed rows | Main failure buckets |
+| --- | ---: | --- |
+| `ravel_canonical` | 4 | `ravel_parse_failure=12`, `simulation_behavior_failure=2`, `ravel_seq_assignment_ownership=1`, `ravel_check_failure_other=1` |
+| `direct_systemverilog` | 11 | `simulation_behavior_failure=9` |
+
+Important boundary：
+
+- 这是 20-task、单模型、单 seed、单 repair round 的 expanded pilot，不是 full
+  `benchmark_v1`、不是多模型结果，也没有 pass@5 sampling。
+- 该结果是 Ravel 负面证据：prompt guardrails 没有在跨类别 20-task pilot 中
+  带来 Ravel-vs-direct-SV 优势。
+- Direct SV 的 100% check/pass 不等于 functional correctness；其 sim 只有
+  11/20 pass。
+- Ravel canonical 的主要失败已从 5-task pilot 的 SV surface drift 转为 Ravel
+  parse/check failure，下一轮应优先修 prompt examples、repair loop 和 parser
+  feedback，而不是继续扩大主张。
+
+产物：
+
+```text
+build/benchmarks/live_mimo_v2_5_prompt_guard_pair_20rows_20260611_manifest.json
+build/benchmarks/live_mimo_v2_5_prompt_guard_pair_20rows_20260611_paired_summary.json
+build/benchmarks/live_mimo_v2_5_prompt_guard_pair_20rows_20260611_comparison.json
+build/benchmarks/live_mimo_v2_5_prompt_guard_pair_20rows_20260611_ravel_canonical.jsonl
+build/benchmarks/live_mimo_v2_5_prompt_guard_pair_20rows_20260611_ravel_canonical_summary.json
+build/benchmarks/live_mimo_v2_5_prompt_guard_pair_20rows_20260611_direct_systemverilog.jsonl
+build/benchmarks/live_mimo_v2_5_prompt_guard_pair_20rows_20260611_direct_systemverilog_summary.json
+build/evidence/live_failure_taxonomy_mimo_v2_5_prompt_guard_pair_20rows_20260611.jsonl
+build/evidence/live_failure_taxonomy_mimo_v2_5_prompt_guard_pair_20rows_20260611_summary.json
+```
+
 ## 与 CCF-A 下一步验收标准的关系
 
 | 项 | 本次进展 | 是否满足完整验收 |
 | --- | --- | --- |
 | P1 clean/release evidence | 本机 `make release-check`、`make artifact` 通过；release bundle 含 live sim artifact | 部分满足；未运行 clean Docker |
-| P2 behavior evidence | 1-row live paired sim `sim_ok=true`；3-arm 5-row pilot 中 direct SV 2/5 sim pass、旧 Ravel canonical 1/5 sim pass；prompt-guard Ravel canonical follow-up 为 2/5 sim pass | 不满足；不是 42 gate category-level functional smoke |
-| P4 real LLM benchmark | 已有 1-row paired live sim pilot、3-fixture live repair pilot、3-arm 5-row paired campaign 和 5-row prompt-guard follow-up | 不满足；不是 full benchmark_v1、多模型、pass@5 |
+| P2 behavior evidence | 1-row live paired sim `sim_ok=true`；3-arm 5-row pilot 中 direct SV 2/5 sim pass、旧 Ravel canonical 1/5 sim pass；prompt-guard Ravel canonical follow-up 为 2/5 sim pass；20-task paired pilot 中 Ravel 4/20 sim pass、direct SV 11/20 sim pass | 不满足；不是 42 gate category-level functional smoke |
+| P4 real LLM benchmark | 已有 1-row paired live sim pilot、3-fixture live repair pilot、3-arm 5-row paired campaign、5-row prompt-guard follow-up 和 20-task paired pilot | 不满足；不是 full benchmark_v1、多模型、pass@5 |
 | P5 trace localization | 7-case trace/no-trace LLM localization pilot 有 top1/top3/MRR | 部分满足；未做 repair ablation/token-cost/多模型对照 |
 | P6 human review | 15-row LLM-as-reviewer pilot | 不满足；LLM reviewer 不计入 human participants |
 | P8 QoR/formal | 本次未新增 QoR/formal 运行 | 不满足 |
