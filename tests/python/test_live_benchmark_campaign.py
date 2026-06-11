@@ -285,6 +285,123 @@ class LiveBenchmarkCampaignTest(unittest.TestCase):
         self.assertEqual(summary["live_model"]["all_ok"], True)
         self.assertEqual(summary["live_model"]["runner_failed_count"], 0)
 
+    def test_replicated_campaign_merges_rows_and_records_seed_schedule(self) -> None:
+        requests: list[dict] = []
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self) -> None:  # noqa: N802
+                length = int(self.headers.get("Content-Length", "0"))
+                body = json.loads(self.rfile.read(length).decode("utf-8"))
+                requests.append(body)
+                response = {
+                    "choices": [
+                        {
+                            "message": {
+                                "content": (
+                                    "module ReplicatedSv(input logic a, output logic y); "
+                                    "assign y = a; endmodule"
+                                )
+                            }
+                        }
+                    ]
+                }
+                payload = json.dumps(response).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+
+            def log_message(self, format: str, *args: object) -> None:  # noqa: A003
+                return
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with tempfile.TemporaryDirectory() as temp_dir:
+                temp = Path(temp_dir)
+                out_dir = temp / "benchmarks"
+                tasks = temp / "tasks.csv"
+                tasks.write_text(
+                    "task_id,category,target,name,description\n"
+                    "sv_repeated,cold_start,systemverilog,sv_repeated,"
+                    "Pass input a to output y.\n",
+                    encoding="utf-8",
+                )
+                config = temp / "provider.toml"
+                config.write_text(
+                    "[provider]\n"
+                    f"base_url = \"http://127.0.0.1:{server.server_port}\"\n"
+                    "model = \"mock-repeated-model\"\n"
+                    "api_key = \"test-key\"\n"
+                    "client = \"urllib\"\n"
+                    "proxy_url = \"direct\"\n",
+                    encoding="utf-8",
+                )
+
+                proc = subprocess.run(
+                    [
+                        sys.executable,
+                        str(SCRIPT),
+                        "--tasks",
+                        str(tasks),
+                        "--arms",
+                        "direct_systemverilog",
+                        "--out-dir",
+                        str(out_dir),
+                        "--label",
+                        "unit_repeated",
+                        "--config",
+                        str(config),
+                        "--client",
+                        "urllib",
+                        "--seed",
+                        "7",
+                        "--replicates",
+                        "2",
+                    ],
+                    cwd=ROOT,
+                    text=True,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    check=False,
+                )
+
+                manifest_path = out_dir / "live_unit_repeated_manifest.json"
+                jsonl_path = out_dir / "live_unit_repeated_direct_systemverilog.jsonl"
+                summary_path = (
+                    out_dir / "live_unit_repeated_direct_systemverilog_summary.json"
+                )
+                manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+                rows = [
+                    json.loads(line)
+                    for line in jsonl_path.read_text(encoding="utf-8").splitlines()
+                    if line.strip()
+                ]
+                summary = json.loads(summary_path.read_text(encoding="utf-8"))
+        finally:
+            server.shutdown()
+            thread.join(timeout=5)
+            server.server_close()
+
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(len(requests), 2)
+        self.assertEqual(manifest["shared_controls"]["replicates"], 2)
+        self.assertEqual(manifest["shared_controls"]["seed_schedule"], [7, 8])
+        self.assertEqual(manifest["arms"][0]["replicates"], 2)
+        self.assertEqual(manifest["arms"][0]["seed_schedule"], [7, 8])
+        self.assertEqual(len(manifest["arms"][0]["replicate_jsonl_paths"]), 2)
+        self.assertTrue(manifest["arms"][0]["acceptance"]["replicate_jsonl_present"])
+        self.assertEqual(len(manifest["arms"][0]["run_commands"]), 2)
+        self.assertEqual(len(rows), 2)
+        self.assertEqual([row["seed"] for row in rows], [7, 8])
+        self.assertEqual([row["campaign_replicate_index"] for row in rows], [1, 2])
+        self.assertEqual([row["campaign_seed"] for row in rows], [7, 8])
+        self.assertEqual(summary["total_tasks"], 2)
+        self.assertEqual(summary["pass_at_1_pct"], 100.0)
+        self.assertEqual(summary["pass_at_5_pct"], 100.0)
+
     def test_rejects_unknown_arm_before_running_provider(self) -> None:
         proc = subprocess.run(
             [

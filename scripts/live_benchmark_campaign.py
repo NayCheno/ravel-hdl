@@ -94,6 +94,30 @@ def write_json(path: Path, payload: dict[str, Any]) -> None:
     )
 
 
+def load_jsonl(path: Path) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for line_no, line in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), 1):
+        text = line.strip()
+        if not text:
+            continue
+        try:
+            payload = json.loads(text)
+        except json.JSONDecodeError as exc:
+            raise SystemExit(f"{relative(path)}:{line_no}: invalid JSONL row: {exc}") from exc
+        if not isinstance(payload, dict):
+            raise SystemExit(f"{relative(path)}:{line_no}: expected JSON object row")
+        rows.append(payload)
+    return rows
+
+
+def write_jsonl(path: Path, rows: list[dict[str, Any]]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        "".join(json.dumps(row, sort_keys=True) + "\n" for row in rows),
+        encoding="utf-8",
+    )
+
+
 def selected_arms(raw: str) -> list[ArmDefinition]:
     names = [part.strip() for part in raw.split(",") if part.strip()]
     if not names:
@@ -258,6 +282,7 @@ def build_run_command(
     arm: ArmDefinition,
     jsonl_path: Path,
     task_path: Path | None = None,
+    seed: int | None = None,
 ) -> list[str]:
     command = [
         sys.executable,
@@ -273,7 +298,7 @@ def build_run_command(
         "--repair-rounds",
         str(args.repair_rounds),
         "--seed",
-        str(args.seed),
+        str(args.seed if seed is None else seed),
         "--token-budget",
         str(args.token_budget),
         "--temperature",
@@ -304,6 +329,34 @@ def build_run_command(
     if args.lint:
         command.extend(["--lint", args.lint])
     return command
+
+
+def replicate_seed(args: argparse.Namespace, replicate_index: int) -> int:
+    return args.seed + replicate_index
+
+
+def manifest_path_exists(path_value: str) -> bool:
+    path = Path(path_value)
+    return path.exists() if path.is_absolute() else (ROOT / path).exists()
+
+
+def annotate_replicate_rows(
+    rows: list[dict[str, Any]],
+    *,
+    replicate_index: int,
+    replicate_count: int,
+    seed: int,
+    replicate_jsonl_path: Path,
+) -> list[dict[str, Any]]:
+    annotated: list[dict[str, Any]] = []
+    for row in rows:
+        updated = dict(row)
+        updated["campaign_replicate_index"] = replicate_index + 1
+        updated["campaign_replicate_count"] = replicate_count
+        updated["campaign_seed"] = seed
+        updated["campaign_replicate_jsonl_path"] = relative(replicate_jsonl_path)
+        annotated.append(updated)
+    return annotated
 
 
 def build_analyze_command(jsonl_path: Path) -> list[str]:
@@ -371,7 +424,39 @@ def run_arm(
     stem = f"live_{label}_{arm.name}"
     jsonl_path = out_dir / f"{stem}.jsonl"
     summary_path = out_dir / f"{stem}_summary.json"
-    run = run_command(build_run_command(args, arm, jsonl_path, task_path))
+    run_commands: list[dict[str, object]] = []
+    replicate_jsonl_paths: list[str] = []
+    merged_rows: list[dict[str, Any]] = []
+
+    for replicate_index in range(args.replicates):
+        seed = replicate_seed(args, replicate_index)
+        if args.replicates == 1:
+            replicate_jsonl_path = jsonl_path
+        else:
+            replicate_jsonl_path = out_dir / f"{stem}_rep{replicate_index + 1:02d}.jsonl"
+        replicate_jsonl_paths.append(relative(replicate_jsonl_path))
+        run = run_command(
+            build_run_command(args, arm, replicate_jsonl_path, task_path, seed=seed)
+        )
+        run["replicate_index"] = replicate_index + 1
+        run["seed"] = seed
+        run["jsonl_path"] = relative(replicate_jsonl_path)
+        run_commands.append(run)
+        if replicate_jsonl_path.exists():
+            rows = load_jsonl(replicate_jsonl_path)
+            merged_rows.extend(
+                annotate_replicate_rows(
+                    rows,
+                    replicate_index=replicate_index,
+                    replicate_count=args.replicates,
+                    seed=seed,
+                    replicate_jsonl_path=replicate_jsonl_path,
+                )
+            )
+
+    if args.replicates > 1 and merged_rows:
+        write_jsonl(jsonl_path, merged_rows)
+
     analysis: dict[str, object] | None = None
     summary: dict[str, Any] = {}
     if jsonl_path.exists():
@@ -385,10 +470,11 @@ def run_arm(
         else 0
     )
     row_count = int(summary.get("total_tasks", 0)) if isinstance(summary, dict) else 0
-    command_ok = run["returncode"] == 0
     analysis_ok = analysis is not None and analysis.get("returncode") == 0
     artifact_ok = jsonl_path.exists() and summary_path.exists()
     runner_ok = runner_failed_count == 0
+    command_ok = all(command["returncode"] == 0 for command in run_commands)
+    replicate_artifacts_ok = all(manifest_path_exists(path) for path in replicate_jsonl_paths)
     return {
         "name": arm.name,
         "label": arm.label,
@@ -396,6 +482,7 @@ def run_arm(
         "baseline": arm.baseline,
         "ablation": arm.ablation,
         "jsonl_path": relative(jsonl_path),
+        "replicate_jsonl_paths": replicate_jsonl_paths,
         "summary_path": relative(summary_path),
         "task_view_path": relative(task_path) if task_path else None,
         "row_count": row_count,
@@ -404,16 +491,26 @@ def run_arm(
         if isinstance(summary, dict)
         else None,
         "live_model": live_model,
+        "replicates": args.replicates,
+        "seed_schedule": [replicate_seed(args, index) for index in range(args.replicates)],
         "acceptance": {
             "command_succeeded": command_ok,
             "analysis_succeeded": analysis_ok,
             "jsonl_present": jsonl_path.exists(),
+            "replicate_jsonl_present": replicate_artifacts_ok,
             "summary_present": summary_path.exists(),
             "runner_failed_count": runner_failed_count,
             "runner_failed_count_zero": runner_ok,
-            "all_ok": command_ok and analysis_ok and artifact_ok and runner_ok,
+            "all_ok": (
+                command_ok
+                and analysis_ok
+                and artifact_ok
+                and runner_ok
+                and replicate_artifacts_ok
+            ),
         },
-        "run_command": run,
+        "run_command": run_commands[0] if run_commands else None,
+        "run_commands": run_commands,
         "analysis_command": analysis,
         "claim_boundary": arm.claim_boundary,
     }
@@ -425,6 +522,8 @@ def campaign_label(args: argparse.Namespace) -> str:
     model = safe_label(args.model or "configured_model")
     today = datetime.now(timezone.utc).strftime("%Y%m%d")
     size = f"{args.limit}rows" if args.limit > 0 else "allrows"
+    if args.replicates > 1:
+        size = f"{size}_x{args.replicates}rep"
     return safe_label(f"campaign_{model}_{size}_{today}")
 
 
@@ -495,6 +594,10 @@ def campaign(args: argparse.Namespace) -> dict[str, Any]:
             "proxy_url": manifest_proxy_value(args.proxy_url),
             "repair_rounds": args.repair_rounds,
             "seed": args.seed,
+            "replicates": args.replicates,
+            "seed_schedule": [
+                replicate_seed(args, index) for index in range(args.replicates)
+            ],
             "token_budget": args.token_budget,
             "temperature": args.temperature,
             "lint": args.lint,
@@ -551,6 +654,15 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--repair-rounds", type=int, default=0)
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument(
+        "--replicates",
+        type=int,
+        default=1,
+        help=(
+            "Number of repeated live runs per arm. Replicate seeds are "
+            "--seed, --seed+1, ... and rows are merged into the arm JSONL."
+        ),
+    )
     parser.add_argument("--token-budget", type=int, default=0)
     parser.add_argument("--temperature", type=float, default=0.0)
     parser.add_argument("--lint", choices=["verilator", "iverilog"], default=None)
@@ -564,6 +676,9 @@ def main() -> int:
         args.suite = None
     if args.temperature < 0.0 or args.temperature > 2.0:
         print("Error: --temperature must be between 0.0 and 2.0", file=sys.stderr)
+        return 1
+    if args.replicates < 1:
+        print("Error: --replicates must be >= 1", file=sys.stderr)
         return 1
     payload = campaign(args)
     print(json.dumps(payload, indent=2, sort_keys=True))

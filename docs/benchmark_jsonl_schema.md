@@ -151,6 +151,7 @@ uv run --extra live python scripts/live_benchmark_campaign.py \
   --proxy-url system \
   --suite benchmark_v1 \
   --limit 5 \
+  --replicates 1 \
   --repair-rounds 1 \
   --token-budget 4096 \
   --label deepseek_v4_flash_5rows_20260611
@@ -160,6 +161,7 @@ The command writes artifacts under `build/benchmarks/` by default:
 
 ```text
 live_<label>_<arm>.jsonl
+live_<label>_<arm>_repXX.jsonl       # only when --replicates > 1
 live_<label>_<arm>_summary.json
 live_<label>_comparison.json
 live_<label>_manifest.json
@@ -177,6 +179,16 @@ summary are auditable as a paired task subset. In paired mode the campaign also
 writes `ravel.paired_live_benchmark_summary.v1`, which reports matched task
 counts, per-arm pass counts, per-task compact outcomes, and pairwise descriptive
 deltas such as `candidate_only_pass_count`.
+
+Use `--replicates N` to run the same arm/task view multiple times under fixed
+seed control. Replicate `i` uses seed `--seed + i`, writes a raw
+`live_<label>_<arm>_repXX.jsonl` file, and is merged into
+`live_<label>_<arm>.jsonl` with additive fields:
+`campaign_replicate_index`, `campaign_replicate_count`, `campaign_seed`, and
+`campaign_replicate_jsonl_path`. The merged arm summary is the source for
+`pass_at_1_pct` / `pass_at_5_pct`; the manifest records `replicates` and
+`seed_schedule`. This is fixed-seed repetition evidence, not statistical
+significance by itself.
 
 The manifest records `shared_controls`, per-arm JSONL/summary paths, command
 return codes, runner-failure counts, and `acceptance.all_ok`. In this manifest,

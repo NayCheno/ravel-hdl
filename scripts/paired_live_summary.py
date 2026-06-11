@@ -90,27 +90,39 @@ def compact_outcome(row: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def arm_rows_by_task(rows: list[dict[str, Any]], arm_name: str) -> dict[str, dict[str, Any]]:
-    by_task: dict[str, dict[str, Any]] = {}
+def arm_rows_by_task(
+    rows: list[dict[str, Any]], arm_name: str
+) -> dict[str, list[dict[str, Any]]]:
+    by_task: dict[str, list[dict[str, Any]]] = {}
     for row in rows:
         task_id = str(row.get("task_id", ""))
         if not task_id:
             raise SystemExit(f"{arm_name}: row missing task_id")
-        if task_id in by_task:
-            raise SystemExit(f"{arm_name}: duplicate task_id {task_id!r}")
-        by_task[task_id] = row
+        by_task.setdefault(task_id, []).append(row)
     return by_task
 
 
 def summarize_arm(name: str, path: Path, rows: list[dict[str, Any]]) -> dict[str, Any]:
     pass_count = sum(1 for row in rows if row_passed(row))
     runner_failed_count = sum(1 for row in rows if row.get("status") == "runner_failed")
+    rows_by_task = arm_rows_by_task(rows, name)
+    task_pass_count = sum(
+        1
+        for attempts in rows_by_task.values()
+        if any(row_passed(row) for row in attempts)
+    )
+    attempt_counts = [len(attempts) for attempts in rows_by_task.values()]
     return {
         "name": name,
         "jsonl_path": relative(path),
         "row_count": len(rows),
+        "task_count": len(rows_by_task),
         "pass_count": pass_count,
         "pass_rate_pct": pct(pass_count, len(rows)),
+        "task_pass_count": task_pass_count,
+        "task_pass_rate_pct": pct(task_pass_count, len(rows_by_task)),
+        "min_attempts_per_task": min(attempt_counts) if attempt_counts else 0,
+        "max_attempts_per_task": max(attempt_counts) if attempt_counts else 0,
         "runner_failed_count": runner_failed_count,
         "status_counts": dict(sorted(Counter(str(row.get("status")) for row in rows).items())),
         "target_counts": dict(
@@ -125,7 +137,8 @@ def compare_pair(
     baseline_name: str,
     candidate_name: str,
     task_ids: list[str],
-    rows_by_arm: dict[str, dict[str, dict[str, Any]]],
+    rows_by_arm: dict[str, dict[str, list[dict[str, Any]]]],
+    pass_at_k: int,
 ) -> dict[str, Any]:
     both_pass = 0
     both_fail = 0
@@ -133,8 +146,12 @@ def compare_pair(
     candidate_only_pass = 0
     changed_tasks: list[dict[str, Any]] = []
     for task_id in task_ids:
-        baseline_pass = row_passed(rows_by_arm[baseline_name][task_id])
-        candidate_pass = row_passed(rows_by_arm[candidate_name][task_id])
+        baseline_pass = any(
+            row_passed(row) for row in rows_by_arm[baseline_name][task_id][:pass_at_k]
+        )
+        candidate_pass = any(
+            row_passed(row) for row in rows_by_arm[candidate_name][task_id][:pass_at_k]
+        )
         if baseline_pass and candidate_pass:
             both_pass += 1
         elif not baseline_pass and not candidate_pass:
@@ -158,6 +175,7 @@ def compare_pair(
         "baseline": baseline_name,
         "candidate": candidate_name,
         "matched_task_count": total,
+        "pass_at_k": pass_at_k,
         "baseline_pass_count": baseline_pass_count,
         "candidate_pass_count": candidate_pass_count,
         "baseline_pass_rate_pct": pct(baseline_pass_count, total),
@@ -184,7 +202,7 @@ def summarize_manifest(manifest_path: Path) -> dict[str, Any]:
     if not isinstance(arms, list) or not arms:
         raise SystemExit(f"{relative(manifest_path)}: manifest has no arms")
 
-    rows_by_arm: dict[str, dict[str, dict[str, Any]]] = {}
+    rows_by_arm: dict[str, dict[str, list[dict[str, Any]]]] = {}
     arm_summaries: list[dict[str, Any]] = []
     task_ids_by_arm: dict[str, list[str]] = {}
     for arm in arms:
@@ -208,17 +226,38 @@ def summarize_manifest(manifest_path: Path) -> dict[str, Any]:
         for task_id in first_task_ids
         if all(task_id in rows_by_arm[name] for name in rows_by_arm)
     ]
+    shared_controls = manifest.get("shared_controls", {})
+    pass_at_k = 1
+    if isinstance(shared_controls, dict):
+        try:
+            pass_at_k = max(1, int(shared_controls.get("replicates", 1) or 1))
+        except (TypeError, ValueError):
+            pass_at_k = 1
+    replicate_counts_balanced = all(
+        len({len(rows_by_arm[name][task_id]) for name in rows_by_arm}) == 1
+        for task_id in matched_task_ids
+    )
     per_task = [
         {
             "task_id": task_id,
             "outcomes": {
-                name: compact_outcome(rows_by_arm[name][task_id]) for name in rows_by_arm
+                name: compact_outcome(rows_by_arm[name][task_id][0]) for name in rows_by_arm
+            },
+            "attempts_by_arm": {
+                name: [compact_outcome(row) for row in rows_by_arm[name][task_id]]
+                for name in rows_by_arm
             },
         }
         for task_id in matched_task_ids
     ]
     pairwise = [
-        compare_pair(str(first_arm), str(arm["name"]), matched_task_ids, rows_by_arm)
+        compare_pair(
+            str(first_arm),
+            str(arm["name"]),
+            matched_task_ids,
+            rows_by_arm,
+            pass_at_k,
+        )
         for arm in arm_summaries[1:]
     ]
     task_view = manifest.get("task_view", {})
@@ -229,6 +268,7 @@ def summarize_manifest(manifest_path: Path) -> dict[str, Any]:
         "manifest_schema_ok": True,
         "paired_task_view": paired_task_view,
         "task_ids_identical": task_ids_identical,
+        "replicate_counts_balanced": replicate_counts_balanced,
         "matched_task_count_positive": len(matched_task_ids) > 0,
         "all_campaign_runner_failures_zero": (
             int((manifest.get("acceptance") or {}).get("runner_failed_count", 0) or 0) == 0
@@ -237,6 +277,7 @@ def summarize_manifest(manifest_path: Path) -> dict[str, Any]:
     acceptance["all_ok"] = (
         acceptance["paired_task_view"]
         and acceptance["task_ids_identical"]
+        and acceptance["replicate_counts_balanced"]
         and acceptance["matched_task_count_positive"]
         and acceptance["all_campaign_runner_failures_zero"]
     )
@@ -248,6 +289,7 @@ def summarize_manifest(manifest_path: Path) -> dict[str, Any]:
         "task_view": task_view,
         "arm_count": len(arm_summaries),
         "matched_task_count": len(matched_task_ids),
+        "pass_at_k": pass_at_k,
         "task_ids_identical": task_ids_identical,
         "task_ids_by_arm_count": {
             name: len(ids) for name, ids in sorted(task_ids_by_arm.items())

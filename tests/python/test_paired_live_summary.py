@@ -151,6 +151,65 @@ class PairedLiveSummaryTest(unittest.TestCase):
         self.assertEqual(payload["task_ids_identical"], False)
         self.assertEqual(payload["acceptance"]["all_ok"], False)
 
+    def test_repeated_attempts_are_grouped_by_task_for_pass_at_k(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp = Path(temp_dir)
+            ravel = temp / "ravel.jsonl"
+            direct = temp / "direct.jsonl"
+            manifest = temp / "manifest.json"
+            write_jsonl(
+                ravel,
+                [
+                    {"task_id": "a", "target": "ravel", "status": "check_failed", "check_ok": False},
+                    {"task_id": "a", "target": "ravel", "status": "check_pass", "check_ok": True},
+                ],
+            )
+            write_jsonl(
+                direct,
+                [
+                    {
+                        "task_id": "a",
+                        "target": "systemverilog",
+                        "status": "check_pass",
+                        "check_ok": True,
+                    },
+                    {
+                        "task_id": "a",
+                        "target": "systemverilog",
+                        "status": "check_pass",
+                        "check_ok": True,
+                    },
+                ],
+            )
+            manifest.write_text(
+                json.dumps(
+                    {
+                        "schema": "ravel.live_benchmark_campaign.v1",
+                        "label": "unit_repeated",
+                        "acceptance": {"runner_failed_count": 0},
+                        "shared_controls": {"replicates": 2},
+                        "task_view": {"mode": "paired_ravel"},
+                        "arms": [
+                            {"name": "ravel", "jsonl_path": str(ravel)},
+                            {"name": "direct", "jsonl_path": str(direct)},
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            payload = paired_live_summary.write_summary_for_manifest(manifest)
+
+        self.assertEqual(payload["matched_task_count"], 1)
+        self.assertEqual(payload["pass_at_k"], 2)
+        self.assertEqual(payload["acceptance"]["all_ok"], True)
+        self.assertEqual(payload["acceptance"]["replicate_counts_balanced"], True)
+        self.assertEqual(payload["arms"][0]["row_count"], 2)
+        self.assertEqual(payload["arms"][0]["task_count"], 1)
+        self.assertEqual(payload["arms"][0]["task_pass_count"], 1)
+        self.assertEqual(payload["pairwise"][0]["both_pass_count"], 1)
+        self.assertEqual(len(payload["per_task"][0]["attempts_by_arm"]["ravel"]), 2)
+
 
 if __name__ == "__main__":
     unittest.main()
