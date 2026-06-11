@@ -49,6 +49,8 @@ class SchemaRegistryTest(unittest.TestCase):
         self.assertIn("synthesis QoR smoke summary", names)
         self.assertIn("circt mlir smoke summary", names)
         self.assertIn("trace localization summary", names)
+        self.assertIn("trace repair ablation result row", names)
+        self.assertIn("trace repair ablation summary", names)
         self.assertIn("human review summary", names)
         self.assertIn("benchmark experiment plan", names)
         self.assertIn("live benchmark campaign manifest", names)

@@ -259,6 +259,20 @@ class PaperArtifactTest(unittest.TestCase):
                 ),
                 encoding="utf-8",
             )
+            (evidence / "trace_repair_ablation_summary.jsonl").write_text(
+                '{"schema":"ravel.trace_repair_ablation.result.v1","evidence_kind":"trace_localization"}\n',
+                encoding="utf-8",
+            )
+            (evidence / "trace_repair_ablation_summary.json").write_text(
+                json.dumps(
+                    {
+                        "schema": "ravel.trace_repair_ablation.summary.v1",
+                        "all_ok": True,
+                        "result_row_count": 1,
+                    }
+                ),
+                encoding="utf-8",
+            )
             (evidence / "live_repair_opencode_flash.jsonl").write_text(
                 '{"schema":"ravel.live_repair.result.v1","status":"repair_pass"}\n',
                 encoding="utf-8",
@@ -388,6 +402,28 @@ class PaperArtifactTest(unittest.TestCase):
         )
         self.assertIn(
             str((output / "build" / "evidence" / "live_repair_summary.json").as_posix()),
+            copied_paths,
+        )
+        self.assertIn(
+            str(
+                (
+                    output
+                    / "build"
+                    / "evidence"
+                    / "trace_repair_ablation_summary.jsonl"
+                ).as_posix()
+            ),
+            copied_paths,
+        )
+        self.assertIn(
+            str(
+                (
+                    output
+                    / "build"
+                    / "evidence"
+                    / "trace_repair_ablation_summary.json"
+                ).as_posix()
+            ),
             copied_paths,
         )
         self.assertIn(
@@ -524,6 +560,15 @@ class PaperArtifactTest(unittest.TestCase):
                 },
             )
             self.assertEqual(prep.returncode, 0, prep.stderr)
+            trace_repair = subprocess.run(
+                [sys.executable, "scripts/trace_repair_ablation_summary.py"],
+                cwd=ROOT,
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=False,
+            )
+            self.assertEqual(trace_repair.returncode, 0, trace_repair.stderr)
             proc = subprocess.run(
                 [
                     sys.executable,
@@ -570,6 +615,7 @@ class PaperArtifactTest(unittest.TestCase):
             "paper-figures:",
             "benchmark-artifacts:",
             "live-repair-summary:",
+            "trace-repair-ablation-summary:",
             "docker-release-evidence:",
         ):
             self.assertIn(target, makefile)
@@ -578,6 +624,7 @@ class PaperArtifactTest(unittest.TestCase):
         self.assertIn("scripts/paper_figures.py", makefile)
         self.assertIn("scripts/generate_benchmark_artifacts.py", makefile)
         self.assertIn("scripts/live_repair_artifacts.py", makefile)
+        self.assertIn("scripts/trace_repair_ablation_summary.py", makefile)
         self.assertIn("scripts/docker_release_evidence.py", makefile)
 
     def test_makefile_artifact_target_chains_release_and_derived_outputs(self) -> None:
@@ -599,6 +646,7 @@ class PaperArtifactTest(unittest.TestCase):
             "trace-localization-summary",
             "human-review-summary",
             "live-repair-summary",
+            "trace-repair-ablation-summary",
             "benchmark-experiment-plan",
             "behavior-evidence-summary",
             "claim-check",

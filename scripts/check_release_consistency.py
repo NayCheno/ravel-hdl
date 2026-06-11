@@ -60,6 +60,8 @@ REQUIRED_BUNDLE_ITEMS = {
     "build/evidence/formal_summary.json",
     "build/evidence/synthesis_qor_summary.json",
     "build/evidence/live_repair_summary.json",
+    "build/evidence/trace_repair_ablation_summary.jsonl",
+    "build/evidence/trace_repair_ablation_summary.json",
     "build/paper/tables/",
     "build/paper/figures/",
     "build/benchmarks/",
@@ -248,6 +250,7 @@ def check_record_metadata(record: dict[str, Any], errors: list[str]) -> None:
             "protocol_evidence",
             "formal_smoke",
             "synthesis_qor",
+            "trace_repair_ablation",
             "claim_check",
             "paper_tables",
             "artifact_bundle",
@@ -319,12 +322,15 @@ def check_makefile_hook(errors: list[str]) -> None:
         fail("release-check target must depend on protocol-evidence", errors)
     if "live-repair-summary" not in release_block:
         fail("release-check target must depend on live-repair-summary", errors)
+    if "trace-repair-ablation-summary" not in release_block:
+        fail("release-check target must depend on trace-repair-ablation-summary", errors)
     for target in (
         "artifact:",
         "paper-tables:",
         "paper-figures:",
         "benchmark-artifacts:",
         "live-repair-summary:",
+        "trace-repair-ablation-summary:",
         "synthesis-qor-smoke:",
         "docker-synthesis-qor-smoke:",
         "claim-check:",

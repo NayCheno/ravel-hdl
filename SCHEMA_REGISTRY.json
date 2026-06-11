@@ -269,6 +269,20 @@
       "validation": "tests.python.test_llm_trace_localization_pilot"
     },
     {
+      "name": "trace repair ablation result row",
+      "version": "ravel.trace_repair_ablation.result.v1",
+      "owner": "scripts/trace_repair_ablation_summary.py",
+      "compatibility": "Derived trace/repair ablation rows are additive-only; evidence_kind, condition, case_id/task_id, source/generated localization scores, repair_ok, repair_iters, token_budget, and failure-stage fields remain stable for P5 evidence review.",
+      "validation": "tests.python.test_trace_repair_ablation_summary"
+    },
+    {
+      "name": "trace repair ablation summary",
+      "version": "ravel.trace_repair_ablation.summary.v1",
+      "owner": "scripts/trace_repair_ablation_summary.py",
+      "compatibility": "Summary fields are additive-only; acceptance flags must distinguish localization-only pilots from completed paired trace/no-trace repair ablations.",
+      "validation": "tests.python.test_trace_repair_ablation_summary"
+    },
+    {
       "name": "human review summary",
       "version": "ravel.human_review_summary.v1",
       "owner": "scripts/human_review_summary.py",

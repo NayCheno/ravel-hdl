@@ -37,6 +37,7 @@ EVIDENCE_FILES = [
     "formal_summary.json",
     "synthesis_qor_summary.json",
     "trace_localization_summary.json",
+    "trace_repair_ablation_summary.json",
     "human_review_summary.json",
     "live_repair_summary.json",
     "benchmark_experiment_plan.json",
@@ -155,8 +156,11 @@ def summarize_evidence_file(evidence_dir: Path, name: str) -> dict[str, object]:
         "top1_accuracy",
         "top3_accuracy",
         "mean_reciprocal_rank",
-        "completed_participants",
         "result_row_count",
+        "localization_result_rows",
+        "repair_result_rows",
+        "claim_status",
+        "completed_participants",
     ):
         value = payload.get(key)
         if isinstance(value, (int, float, str)):
