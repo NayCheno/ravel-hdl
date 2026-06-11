@@ -55,6 +55,13 @@ DEFAULT_PAIRED = (
         / "live_live_deepseek_v4_flash_prompt_guard_pair_20rows_2rep_retry1_20260611_paired_summary.json",
     ),
     (
+        "deepseek_v4_flash_prompt_guard_pair20_2rep_retry2_provider_retry",
+        ROOT
+        / "build"
+        / "benchmarks"
+        / "live_live_deepseek_v4_flash_prompt_guard_pair_20rows_2rep_retry2_provider_retry_20260612_paired_summary.json",
+    ),
+    (
         "kimi_k2_5_prompt_guard_pair20_2rep",
         ROOT
         / "build"
