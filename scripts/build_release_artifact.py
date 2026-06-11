@@ -61,6 +61,7 @@ EVIDENCE_FILES = [
     "live_repair.jsonl",
     "summary.json",
     "sim_summary.json",
+    "behavior_evidence_summary.json",
     "parser_v1_current_gates.json",
     "protocol_summary.json",
     "fifo_depth_summary.json",

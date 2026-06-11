@@ -651,6 +651,7 @@ v0.4 新增覆盖：`sync_fifo.rvl`、`param_fifo_depth.rvl`、`param_instance_o
 | 产物 | Schema | 说明 |
 |---|---|---|
 | `build/evidence/summary.json` | `ravel.evidence.summary.v2` | Lint + sim 证据摘要 |
+| `build/evidence/behavior_evidence_summary.json` | `ravel.behavior_evidence.summary.v1` | current-gate behavior evidence 聚合摘要：lint/sim、protocol monitor 正例、mutant detection、FIFO depth、bounded formal-smoke |
 | `build/evidence/protocol_summary.json` | `ravel.protocol_evidence.v1` | ready/valid monitor skeleton、bind skeleton、checker invalid fixture、FIFO property skeleton 和 mutant fixture 摘要 |
 | `build/evidence/formal_yosys_summary.json` | `ravel.formal_yosys_smoke.v1` | Yosys/SymbiYosys readiness / skip 摘要；无 successful SBY rows 时不构成 formal proof |
 | `build/evidence/synthesis_qor_summary.json` | `ravel.synthesis_qor_smoke.v1` | representative synthesis/QoR smoke 状态；Yosys 不可用时记录 `skipped_no_yosys` |

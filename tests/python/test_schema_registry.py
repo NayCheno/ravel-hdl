@@ -37,6 +37,7 @@ class SchemaRegistryTest(unittest.TestCase):
         self.assertIn("benchmark artifacts manifest", names)
         self.assertIn("evidence summary", names)
         self.assertIn("simulation smoke summary", names)
+        self.assertIn("behavior evidence summary", names)
         self.assertIn("protocol evidence summary", names)
         self.assertIn("protocol mutant fixture", names)
         self.assertIn("protocol monitor case", names)
@@ -112,6 +113,15 @@ class SchemaRegistryTest(unittest.TestCase):
         )
         self.assertEqual(
             protocol_summary["schema"], by_name["protocol evidence summary"]["version"]
+        )
+
+        behavior_summary = json.loads(
+            (ROOT / "build" / "evidence" / "behavior_evidence_summary.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        self.assertEqual(
+            behavior_summary["schema"], by_name["behavior evidence summary"]["version"]
         )
 
         formal_summary = json.loads(

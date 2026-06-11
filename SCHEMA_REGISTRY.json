@@ -171,6 +171,13 @@
       "validation": "tests.python.test_evidence_gate"
     },
     {
+      "name": "behavior evidence summary",
+      "version": "ravel.behavior_evidence.summary.v1",
+      "owner": "scripts/behavior_evidence_summary.py",
+      "compatibility": "Behavior evidence summary fields are additive-only; category rows, raw artifact links, acceptance keys, and claim-boundary text remain stable for release review.",
+      "validation": "tests.python.test_behavior_evidence_summary"
+    },
+    {
       "name": "protocol evidence summary",
       "version": "ravel.protocol_evidence.v1",
       "owner": "scripts/protocol_evidence.py",

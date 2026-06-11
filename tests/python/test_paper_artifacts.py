@@ -600,6 +600,7 @@ class PaperArtifactTest(unittest.TestCase):
             "human-review-summary",
             "live-repair-summary",
             "benchmark-experiment-plan",
+            "behavior-evidence-summary",
             "claim-check",
             "evidence",
             "sim-smoke",
