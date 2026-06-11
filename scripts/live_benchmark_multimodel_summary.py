@@ -33,6 +33,13 @@ DEFAULT_PAIRED = (
         / "benchmarks"
         / "live_mimo_v2_5_prompt_guard_pair_20rows_20260611_paired_summary.json",
     ),
+    (
+        "deepseek_v4_flash_prompt_guard_pair20",
+        ROOT
+        / "build"
+        / "benchmarks"
+        / "live_live_deepseek_v4_flash_prompt_guard_pair_20rows_20260611_paired_summary.json",
+    ),
 )
 DEFAULT_COMPARISONS = (
     (
@@ -296,6 +303,8 @@ def build_summary(
     p4_satisfied = len(complete_models) >= min_models
     if p4_satisfied:
         claim_status = "p4_multimodel_paired_benchmark_results_available"
+    elif len(complete_models) > 1:
+        claim_status = "p4_paired_model_count_below_threshold"
     elif complete_models and (native_models or partial_models):
         claim_status = "p4_single_paired_model_with_native_or_partial_attempts"
     elif complete_models:

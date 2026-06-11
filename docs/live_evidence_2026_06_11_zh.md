@@ -929,14 +929,87 @@ build/evidence/live_failure_taxonomy_mimo_v2_5_prompt_guard_pair_20rows_20260611
 build/evidence/live_failure_taxonomy_mimo_v2_5_prompt_guard_pair_20rows_20260611_summary.json
 ```
 
+### DeepSeek 20-Task Paired Campaign
+
+为补齐 P4 multi-model paired evidence，本轮用 `deepseek-v4-flash` 重新运行同一
+20-task paired view，而不是复用此前 native/unpaired 20-row comparison。该 run
+比较 `ravel_canonical` 与 `direct_systemverilog`，使用同一 Ravel-target task
+subset、同一 seed、同一 token budget、同一 repair budget 和同一 proxy policy。
+
+运行命令：
+
+```powershell
+uv run --extra live python scripts/live_benchmark_campaign.py `
+  --config config/llm_provider.toml `
+  --model deepseek-v4-flash `
+  --client openai `
+  --proxy-url system `
+  --suite benchmark_v1 `
+  --task-view paired_ravel `
+  --arms ravel_canonical,direct_systemverilog `
+  --limit 20 `
+  --repair-rounds 1 `
+  --seed 90 `
+  --token-budget 4096 `
+  --temperature 0.0 `
+  --sim icarus `
+  --label live_deepseek_v4_flash_prompt_guard_pair_20rows_20260611
+```
+
+Campaign acceptance：
+
+- `acceptance.all_ok=true`。
+- `all_commands_succeeded=true`。
+- `runner_failed_count=0`。
+- `paired_summary_acceptance.all_ok=true`。
+- `task_ids_identical=true`，`matched_task_count=20`。
+
+Per-arm result：
+
+| Arm | Rows | Check/pass@1 | Sim status | Runner failures | Model calls | Repair iters |
+| --- | ---: | ---: | --- | ---: | ---: | ---: |
+| `ravel_canonical` | 20 | 80.0% | `pass=8`, `assertion_failed=5`, `compile_failed=3`, `not_run_emit_failed=4` | 0 | 33 | 13 |
+| `direct_systemverilog` | 20 | 100.0% check pass | `pass=8`, `assertion_failed=11`, `compile_failed=1` | 0 | 20 | 0 |
+
+Paired descriptive delta：
+
+| Baseline | Candidate | Matched tasks | Delta check/pass | Interpretation |
+| --- | --- | ---: | ---: | --- |
+| `ravel_canonical` | `direct_systemverilog` | 20 | +20.0 pp | Direct SV check/pass is stronger on this DeepSeek paired pilot. |
+
+Important boundary：
+
+- 这是 20-task、单模型、单 seed、单 repair round paired pilot，不是 full
+  `benchmark_v1`、不是 pass@5、多 seed 或统计显著性结果。
+- 该结果不能支持 RavelHDL 优于 direct SV；它是第二个完整 paired 模型证据，
+  同时也是 Ravel canonical 在当前 prompt/repair budget 下弱于 direct SV 的负向证据。
+- 两个 arm 的 sim pass 都只有 8 rows；direct SV 100% check/pass 不等于
+  functional correctness。
+
+产物：
+
+```text
+build/benchmarks/live_live_deepseek_v4_flash_prompt_guard_pair_20rows_20260611_manifest.json
+build/benchmarks/live_live_deepseek_v4_flash_prompt_guard_pair_20rows_20260611_paired_summary.json
+build/benchmarks/live_live_deepseek_v4_flash_prompt_guard_pair_20rows_20260611_comparison.json
+build/benchmarks/live_live_deepseek_v4_flash_prompt_guard_pair_20rows_20260611_ravel_canonical.jsonl
+build/benchmarks/live_live_deepseek_v4_flash_prompt_guard_pair_20rows_20260611_ravel_canonical_summary.json
+build/benchmarks/live_live_deepseek_v4_flash_prompt_guard_pair_20rows_20260611_direct_systemverilog.jsonl
+build/benchmarks/live_live_deepseek_v4_flash_prompt_guard_pair_20rows_20260611_direct_systemverilog_summary.json
+build/evidence/live_benchmark_multimodel_summary_20260611.jsonl
+build/evidence/live_benchmark_multimodel_summary_20260611_summary.json
+```
+
 ### P4 Multi-Model Benchmark Audit
 
 为避免把 native/unpaired run 或 partial provider attempt 误写成完整 P4 证据，
 新增 multi-model audit summary。该 summary 聚合：
 
 - `mimo-v2.5` 的完整 20-task paired Ravel/direct-SV campaign。
-- `deepseek-v4-flash` 的 20-row native/unpaired comparison summary；它不是同一
-  Ravel task subset 的 paired view，因此不计入 P4 paired acceptance。
+- `deepseek-v4-flash` 的完整 20-task paired Ravel/direct-SV campaign。
+- `deepseek-v4-flash` 的早期 20-row native/unpaired comparison summary；它不是同一
+  Ravel task subset 的 paired view，因此只作为历史调试 evidence，不重复计入 P4
+  paired acceptance。
 - `mimo-v2.5-pro` 的第三模型尝试；该 20-task paired campaign 在本轮 20 分钟
   工具超时后只写出 Ravel arm 15/20 rows，未产生 direct-SV arm、manifest 或
   paired summary，因此只记为 partial single-arm provider/runtime evidence。
@@ -992,11 +1065,11 @@ Audit summary：
 
 | Field | Value |
 | --- | --- |
-| `claim_status` | `p4_single_paired_model_with_native_or_partial_attempts` |
-| `complete_paired_models` | `["mimo-v2.5"]` |
+| `claim_status` | `p4_paired_model_count_below_threshold` |
+| `complete_paired_models` | `["deepseek-v4-flash", "mimo-v2.5"]` |
 | `native_or_unpaired_models` | `["deepseek-v4-flash"]` |
 | `partial_attempt_models` | `["mimo-v2.5-pro"]` |
-| `complete_paired_model_count` | 1 |
+| `complete_paired_model_count` | 2 |
 | `min_complete_paired_models` | 3 |
 | `min_matched_tasks_per_model` | 20 |
 | `p4_multimodel_paired_acceptance_satisfied` | false |
@@ -1010,9 +1083,10 @@ build/evidence/live_benchmark_multimodel_summary_20260611.jsonl
 build/evidence/live_benchmark_multimodel_summary_20260611_summary.json
 ```
 
-claim boundary：该 audit 只说明目前 P4 已有一个完整 paired 20-task 模型、一个
-native/unpaired 20-row comparison 和一个 partial third-model attempt。它不满足
-P4 的 multi-model paired benchmark 验收，不支持 RavelHDL 优于 direct SV 的结论。
+claim boundary：该 audit 只说明目前 P4 已有两个完整 paired 20-task 模型、一个
+native/unpaired historical comparison 和一个 partial third-model attempt。它仍低于
+3 个完整 paired 模型的验收门槛，不满足 P4 的 multi-model paired benchmark 验收，
+也不支持 RavelHDL 优于 direct SV 的结论。
 
 ### Focused Ravel Syntax Repair Pilot
 
@@ -1104,16 +1178,15 @@ full `benchmark_v1` / multi-model / pass@5 benchmark。
 | --- | --- | --- |
 | P1 clean/release evidence | 本机 `make release-check`、`make artifact` 通过；Docker `make docker-release-check`、`make docker-artifact` 通过；Docker release evidence summary 已同步进 release artifact manifest | 大部分满足；还不是独立 clean clone，CI main green 未在本轮验证 |
 | P2 behavior evidence | Docker release-check 记录 Icarus lint 42/42、Verilator lint 42/42、sim 42/42；`behavior_evidence_summary.json` 聚合 protocol monitor 正例 5/5、expected-failing mutants 6/6 detected、FIFO depth variants 3/3 和 bounded formal-smoke 33 properties；live paired sim 和 20-task paired pilot 仍是小规模 LLM evidence | 部分满足；已有 category-level limited-gate summary，但仍缺 full corner-case coverage、coverage metrics 和 full benchmark_v1 behavior comparison |
-| P4 real LLM benchmark | 已有 1-row paired live sim pilot、3-fixture live repair pilot、3-arm 5-row paired campaign、5-row prompt-guard follow-up、`mimo-v2.5` 20-task paired pilot、`deepseek-v4-flash` 20-row native/unpaired comparison、`mimo-v2.5-pro` 15-row partial attempt 和 8-task focused syntax repair pilot；`live_benchmark_multimodel_summary_20260611_summary.json` 明确 `complete_paired_model_count=1`、`p4_multimodel_paired_acceptance_satisfied=false` | 不满足；仍缺至少 3 个完整 paired 20-task 模型或 full benchmark_v1、多 seed/pass@5 |
+| P4 real LLM benchmark | 已有 1-row paired live sim pilot、3-fixture live repair pilot、3-arm 5-row paired campaign、5-row prompt-guard follow-up、`mimo-v2.5` 20-task paired pilot、`deepseek-v4-flash` 20-task paired pilot、`deepseek-v4-flash` 20-row native/unpaired historical comparison、`mimo-v2.5-pro` 15-row partial attempt 和 8-task focused syntax repair pilot；`live_benchmark_multimodel_summary_20260611_summary.json` 明确 `complete_paired_model_count=2`、`p4_multimodel_paired_acceptance_satisfied=false` | 不满足；仍缺至少 1 个完整 paired 20-task 模型才能达到 3-model pilot threshold，且仍缺 full benchmark_v1、多 seed/pass@5 |
 | P5 trace localization | 7-case trace/no-trace LLM localization pilot 有 top1/top3/MRR；3-case paired trace/no-trace live repair pilot 两个 arm 均 3/3 repair pass、median iters=1；新增 2-case verification/synthesis feedback live arms，各 2/2 repair pass、median iters=1；`trace_repair_ablation_summary.jsonl/.json` 将定位 metrics、generated-artifact localization、live repair pass rate/iters 和 P5 acceptance flags 聚合到同一证据表 | 部分满足；condition coverage 已有 pilot rows，但完整 P5 scale 未完成，仍缺至少 20 matched repair tasks、至少 2 个模型、真实 sim/synth repair validation 和实际 token usage |
 | P6 human review | `mimo-v2.5`、`kimi-k2.5` 与 `mimo-v2.5-pro` 三个 15-row LLM-as-reviewer pilot，并有 45-row merged agreement artifact；另有 `glm-5` 1-row provider failure probe | 不满足；LLM reviewer 不计入 human participants，`completed_participants=0` |
 | P8 QoR/formal | Docker Yosys formal read 5/5 passed via formal-read view；新增 Yosys depth-6 bounded SAT 5/5 passed；Docker Yosys synthesis/QoR smoke 5/5 passed with non-null cell/wire metrics | 部分满足 formal-readiness、bounded assertion evidence 和 QoR smoke；完整 formal proof 不满足，缺 mutant-fail rows/SBY/induction/cover，QoR 仍无 area/Fmax 或 improvement claim |
 
 下一轮优先级：
 
-1. 将 `deepseek-v4-flash` 和至少一个第三模型纳入完整 controlled `benchmark_v1`
-   paired live campaign；当前 `mimo-v2.5-pro` 仅完成 15-row partial arm，不能计入
-   P4 paired model count。
+1. 将至少一个第三模型纳入完整 controlled `benchmark_v1` paired live campaign；
+   当前 `mimo-v2.5-pro` 仅完成 15-row partial arm，不能计入 P4 paired model count。
 2. 针对 Ravel canonical 的 focused failures 继续做 prompt/repair-error taxonomy，
    优先解决 `RVL0501`、`RVL0602`、`RVL0630` 和 `RVL0002`。
 3. 将 verification/synthesis feedback arms 从“compiler-check repair prompt plumbing”
