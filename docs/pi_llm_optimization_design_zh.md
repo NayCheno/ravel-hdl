@@ -52,6 +52,21 @@ repair、trace localization 和 LLM-as-reviewer pilot 的稳定性、成本可�
   repair pass。Pi 设计应优先解决 provider capability、max-token、usage/cost、
   partial-output 和 retry policy 的可观测性，而不是把 Pi 写成生成质量提升来源。
 
+本轮设计结论：
+
+- 可以使用 Pi，但定位是 **LLM efficiency sidecar**，不是新的 trusted compiler
+  component，也不是替代当前 OpenAI-compatible baseline。
+- Pi 最值得接入的位置是 live repair / benchmark 的 tool-feedback loop：把
+  `ravel_check`、`trace_json`、`emit_sv`、optional QoR smoke 暴露为 typed tools，
+  让模型在有限轮次内得到短反馈，而不是把长 diagnostics / simulator log 反复塞进
+  prompt。
+- 当前 provider 403 / proxy 问题仍应先由 Python/OpenAI-compatible baseline 保持可跑；
+  Pi sidecar 必须显式继承 `HTTP_PROXY`、`HTTPS_PROXY`、`NO_PROXY`，并把
+  `proxy_mode` 写入每个 JSONL row。
+- 论文 claim 必须分三类：provider-runtime 稳定性、tool-feedback repair 效率、
+  RavelHDL 语言/trace/protocol 带来的质量差异。Pi 只能直接支持前两类，不能单独证明
+  RavelHDL 语言优势。
+
 ## 1. 目标
 
 当前 RavelHDL 的 LLM 路径已经能通过 OpenAI-compatible endpoint 和可选
@@ -179,6 +194,53 @@ agent sidecar。**
 6. `@ai-sdk/openai-compatible` 可以作为 TypeScript sidecar 内部 adapter，但不作为
    Python 主路径依赖；当前 OpenCode Go 的 `/chat/completions` 已可由 OpenAI
    Python SDK 调用，AI SDK 的价值主要在 Node/Pi 生态内统一 fallback。
+
+### 2.2 Phase B/C 具体执行设计
+
+Phase B 只做 live completion bridge，不做 agent tool loop。目标是证明 Pi runtime
+不会破坏当前 benchmark 可复现性：
+
+```text
+Python harness
+  -> ravel.pi.request.v1 JSONL
+  -> tools/pi_bridge/src/provider_bridge.js --mode live-completion
+  -> Pi provider/model API or OpenAI-compatible adapter
+  -> ravel.pi.response.v1 JSONL
+```
+
+Phase B request/response 必须保持 Phase A 字段兼容，并新增以下字段：
+
+- request：`prompt_hash`、`token_budget`、`timeout_seconds`、`proxy_mode`、
+  `allowed_tools=[]`、`live_mode=true`。
+- response：`selected_client`、`provider_request_id`、`finish_reason`、
+  `partial_content_available`、`retry_count`、`usage.accounting`、`raw_error_class`。
+- summary：`runner_failed_count`、`provider_failed_count`、`length_stop_count`、
+  `empty_content_count`、`cost_total_usd`、`latency_ms_mean`。
+
+Phase C 才启用 typed tools。工具 loop 不允许模型改源码或任意运行 shell，只能消费
+request row 中的 transient source text，并把输出写到 `build/pi_sessions/**`：
+
+```text
+generate candidate
+  -> tool:ravel_check
+  -> if check failed: compact diagnostic feedback
+  -> if check passed: tool:emit_sv
+  -> if requested: tool:trace_json / sim_smoke / synthesis_qor_smoke
+  -> final answer must be source-only or structured JSON
+```
+
+Phase C 的最小 arms：
+
+| Arm | Client | Tools | 解释力 |
+| --- | --- | --- | --- |
+| baseline-openai-sdk | Python OpenAI SDK | none | 当前稳定 provider control |
+| pi-no-tools | Pi bridge | none | Pi runtime / provider routing overhead |
+| pi-check-tools | Pi bridge | `ravel_check` | compiler feedback 是否减少 repair 轮数 |
+| pi-trace-tools | Pi bridge | `ravel_check`, `trace_json` | trace localization 是否改善定位/修复 |
+
+只有 `pi-check-tools` 或 `pi-trace-tools` 相对 `pi-no-tools` 提升，才能归因到 RavelHDL
+tool feedback；相对 `baseline-openai-sdk` 的差异只能说明“Pi runtime + tool policy”的
+整体效果。
 
 ## 3. 新增组件
 
