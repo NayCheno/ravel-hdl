@@ -190,13 +190,59 @@ uv run --extra live python scripts/llm_trace_localization_pilot.py `
 pilot；它支持“已有可复现 trace/no-trace 自动定位证据”的工程进展，但仍不足以满足
 P5 的完整验收，因为本轮没有执行 repair loop，也没有统计 token cost 或多模型置信区间。
 
+## Live LLM Repair Pilot
+
+运行默认 3 个 repair fixtures，模型使用同一 OpenCode Go endpoint 的 `mimo-v2.5`，
+repair budget 为 `--max-iters 3`。该命令在 `scripts/live_repair_artifacts.py`
+已记录 row-level `max_iters` 后重跑，以下结果以最终 JSONL/summary 为准。
+
+```powershell
+uv run --extra live python scripts/live_repair_artifacts.py `
+  --config config/llm_provider.toml `
+  --model mimo-v2.5 `
+  --client openai `
+  --proxy-url system `
+  --max-iters 3 `
+  --out-jsonl build/evidence/live_repair_mimo_v2_5_20260611.jsonl `
+  --summary build/evidence/live_repair_mimo_v2_5_20260611_summary.json `
+  --workdir build/repair/live_mimo_v2_5_20260611
+```
+
+结果：
+
+- 3 个 repair attempts，`status_counts={"repair_failed": 2, "repair_pass": 1}`。
+- `runner_failed_count=0`，`all_ok=true`；这里 `all_ok` 只表示 provider/runner
+  没失败，不表示修复全通过。
+- `repair_pass_rate=0.3333`。
+- `mean_repair_iters=2.33`。
+- `clients=["openai"]`，`requested_clients=["openai"]`，`proxy_modes=["system"]`。
+
+逐项结果：
+
+| Task | Status | Repair iters | Max iters | Final diagnostics |
+| --- | --- | ---: | ---: | --- |
+| `missing_drive_replay` | `repair_pass` | 1 | 3 | `[]` |
+| `repair-pipeline-missing-ready-drive` | `repair_failed` | 3 | 3 | `["RVL0620", "RVL0620"]` |
+| `repair-fifo-read-target-not-reg` | `repair_failed` | 3 | 3 | `["RVL0305", "RVL0305", "RVL0305"]` |
+
+产物：
+
+```text
+build/evidence/live_repair_mimo_v2_5_20260611.jsonl
+build/evidence/live_repair_mimo_v2_5_20260611_summary.json
+build/repair/live_mimo_v2_5_20260611/
+```
+
+这是 live repair pilot evidence；它说明真实 provider 路径和 repair artifact
+记录可运行，但当前模型/fixture 组合只修复 1/3，不能作为 repair superiority claim。
+
 ## 与 CCF-A 下一步验收标准的关系
 
 | 项 | 本次进展 | 是否满足完整验收 |
 | --- | --- | --- |
 | P1 clean/release evidence | 本机 `make release-check`、`make artifact` 通过；release bundle 含 live sim artifact | 部分满足；未运行 clean Docker |
 | P2 behavior evidence | 1-row live paired sim `sim_ok=true` | 不满足；不是 42 gate category-level functional smoke |
-| P4 real LLM benchmark | 已有 1-row paired live sim pilot | 不满足；不是 full benchmark_v1、多模型、pass@k |
+| P4 real LLM benchmark | 已有 1-row paired live sim pilot 和 3-fixture live repair pilot | 不满足；不是 full benchmark_v1、多模型、pass@k |
 | P5 trace localization | 7-case trace/no-trace LLM localization pilot 有 top1/top3/MRR | 部分满足；未做 repair ablation/token-cost/多模型对照 |
 | P6 human review | 15-row LLM-as-reviewer pilot | 不满足；LLM reviewer 不计入 human participants |
 | P8 QoR/formal | 本次未新增 QoR/formal 运行 | 不满足 |
