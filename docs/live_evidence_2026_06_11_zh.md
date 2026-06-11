@@ -236,13 +236,107 @@ build/repair/live_mimo_v2_5_20260611/
 这是 live repair pilot evidence；它说明真实 provider 路径和 repair artifact
 记录可运行，但当前模型/fixture 组合只修复 1/3，不能作为 repair superiority claim。
 
+## 3-Arm Paired Live Benchmark/Ablation Pilot
+
+在 `benchmark_v1` 上运行 5 个 paired Ravel-target tasks，使用同一 task subset
+生成三个 arm：Ravel canonical prompt、Ravel canonical prompt without grammar
+constraints，以及 direct SystemVerilog baseline。模型为 `mimo-v2.5`，provider
+仍为 OpenCode Go OpenAI-compatible endpoint；本次使用 `--sim icarus`，`--repair-rounds 1`。
+
+```powershell
+uv run --extra live python scripts/live_benchmark_campaign.py `
+  --config config/llm_provider.toml `
+  --model mimo-v2.5 `
+  --client openai `
+  --proxy-url system `
+  --suite benchmark_v1 `
+  --task-view paired_ravel `
+  --arms ravel_canonical,ravel_no_grammar,direct_systemverilog `
+  --limit 5 `
+  --repair-rounds 1 `
+  --seed 70 `
+  --token-budget 4096 `
+  --temperature 0.0 `
+  --sim icarus `
+  --label mimo_v2_5_3arm_5rows_20260611
+```
+
+Manifest acceptance：
+
+- `acceptance.all_ok=true`。
+- `all_commands_succeeded=true`。
+- `runner_failed_count=0`。
+- `arm_count=3`，`completed_arm_count=3`。
+- paired summary acceptance：`all_ok=true`、`task_ids_identical=true`、
+  `paired_task_view=true`。
+
+这里的 `all_ok=true` 只表示 campaign runner、raw JSONL、summary、comparison 和
+paired summary 产物完整且没有 runner/provider failure；它不表示生成结果全部正确，
+也不表示 RavelHDL 优于 direct SystemVerilog。
+
+Shared controls：
+
+| Field | Value |
+| --- | --- |
+| suite | `benchmark_v1` |
+| task view | `paired_ravel` |
+| task count | 5 |
+| model | `mimo-v2.5` |
+| client | `openai` |
+| proxy | `system` |
+| seed | 70 |
+| temperature | 0.0 |
+| token budget | 4096 |
+| repair rounds | 1 |
+| sim | `icarus` |
+
+Per-arm result：
+
+| Arm | Rows | Check/pass@1 | Sim status | Runner failures | Model calls | Repair iters |
+| --- | ---: | ---: | --- | ---: | ---: | ---: |
+| `ravel_canonical` | 5 | 20.0% | `pass=1`, `not_run_emit_failed=4` | 0 | 9 | 4 |
+| `ravel_no_grammar` | 5 | 0.0% | `not_run_emit_failed=5` | 0 | 10 | 5 |
+| `direct_systemverilog` | 5 | 100.0% check pass | `pass=2`, `assertion_failed=2`, `compile_failed=1` | 0 | 5 | 0 |
+
+Paired descriptive deltas：
+
+| Baseline | Candidate | Matched tasks | Delta pass rate | Interpretation |
+| --- | --- | ---: | ---: | --- |
+| `ravel_canonical` | `ravel_no_grammar` | 5 | -20.0 pp | Removing grammar constraints hurt this small Ravel prompt pilot. |
+| `ravel_canonical` | `direct_systemverilog` | 5 | +80.0 pp | Direct SV check-pass outperformed Ravel canonical on this 5-task subset. |
+
+Important boundary：
+
+- 这只是 5 个 `comb_arithmetic` tasks、1 个模型、1 个 seed、1 个 repair round 的
+  descriptive pilot。
+- Direct SV 的 `check_pass=5/5` 不等于 functional correctness：sim 只有 2/5 pass。
+- Ravel canonical 只有 1/5 check+emit+sim pass；当前 evidence 不能支持
+  “RavelHDL 已优于 direct SV baseline”。
+- `ravel_no_grammar` 的 0/5 支持一个有限结论：grammar/canonical prompt
+  guidance 对该小样本有正面作用；这仍不是统计显著性结论。
+- 没有 multi-model、full-registry、pass@5、QoR/formal 或 protocol monitor 结果。
+
+产物：
+
+```text
+build/benchmarks/live_mimo_v2_5_3arm_5rows_20260611_manifest.json
+build/benchmarks/live_mimo_v2_5_3arm_5rows_20260611_paired_summary.json
+build/benchmarks/live_mimo_v2_5_3arm_5rows_20260611_comparison.json
+build/benchmarks/live_mimo_v2_5_3arm_5rows_20260611_ravel_canonical.jsonl
+build/benchmarks/live_mimo_v2_5_3arm_5rows_20260611_ravel_canonical_summary.json
+build/benchmarks/live_mimo_v2_5_3arm_5rows_20260611_ravel_no_grammar.jsonl
+build/benchmarks/live_mimo_v2_5_3arm_5rows_20260611_ravel_no_grammar_summary.json
+build/benchmarks/live_mimo_v2_5_3arm_5rows_20260611_direct_systemverilog.jsonl
+build/benchmarks/live_mimo_v2_5_3arm_5rows_20260611_direct_systemverilog_summary.json
+```
+
 ## 与 CCF-A 下一步验收标准的关系
 
 | 项 | 本次进展 | 是否满足完整验收 |
 | --- | --- | --- |
 | P1 clean/release evidence | 本机 `make release-check`、`make artifact` 通过；release bundle 含 live sim artifact | 部分满足；未运行 clean Docker |
-| P2 behavior evidence | 1-row live paired sim `sim_ok=true` | 不满足；不是 42 gate category-level functional smoke |
-| P4 real LLM benchmark | 已有 1-row paired live sim pilot 和 3-fixture live repair pilot | 不满足；不是 full benchmark_v1、多模型、pass@k |
+| P2 behavior evidence | 1-row live paired sim `sim_ok=true`；3-arm 5-row pilot 中 direct SV 2/5 sim pass、Ravel canonical 1/5 sim pass | 不满足；不是 42 gate category-level functional smoke |
+| P4 real LLM benchmark | 已有 1-row paired live sim pilot、3-fixture live repair pilot 和 3-arm 5-row paired campaign | 不满足；不是 full benchmark_v1、多模型、pass@5 |
 | P5 trace localization | 7-case trace/no-trace LLM localization pilot 有 top1/top3/MRR | 部分满足；未做 repair ablation/token-cost/多模型对照 |
 | P6 human review | 15-row LLM-as-reviewer pilot | 不满足；LLM reviewer 不计入 human participants |
 | P8 QoR/formal | 本次未新增 QoR/formal 运行 | 不满足 |
@@ -250,9 +344,11 @@ build/repair/live_mimo_v2_5_20260611/
 下一轮优先级：
 
 1. 将 `mimo-v2.5`、`deepseek-v4-flash` 和至少一个第三模型纳入 controlled
-   `benchmark_v1` paired live campaign，小批量扩展到 5-10 tasks。
-2. 对 trace localization 增加 `no_trace_feedback` 条件，形成 trace/no-trace
-   ablation summary。
+   `benchmark_v1` paired live campaign，并扩展到至少 20 tasks / 多 task category。
+2. 针对 Ravel canonical 的 failures 做 prompt/repair-error taxonomy，优先解决
+   `RVL0601`、`RVL0614`、`RVL0202` 和 parse failure 的 prompt/grammar mismatch。
 3. 在 reviewer pilot 中增加第二个 LLM reviewer 模型，并报告模型间一致性。
-4. 在有 Docker 环境时运行 `make docker-release-check` 和 `make docker-artifact`，
+4. 把 trace/no-trace localization pilot 接到 repair loop，记录 repair pass rate、
+   token cost 和 repair iterations。
+5. 在有 Docker 环境时运行 `make docker-release-check` 和 `make docker-artifact`，
    归档 stdout/stderr。
