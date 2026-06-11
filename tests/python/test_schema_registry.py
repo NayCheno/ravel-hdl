@@ -56,6 +56,8 @@ class SchemaRegistryTest(unittest.TestCase):
         self.assertIn("benchmark experiment plan", names)
         self.assertIn("live benchmark campaign manifest", names)
         self.assertIn("paired live benchmark summary", names)
+        self.assertIn("live benchmark multimodel result row", names)
+        self.assertIn("live benchmark multimodel summary", names)
         self.assertIn("live failure taxonomy result row", names)
         self.assertIn("live failure taxonomy summary", names)
         self.assertIn("pi provider client response row", names)

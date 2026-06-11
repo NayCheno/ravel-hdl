@@ -281,6 +281,14 @@ class PaperArtifactTest(unittest.TestCase):
                 json.dumps({"schema": "ravel.live_repair.summary.v1", "all_ok": True}),
                 encoding="utf-8",
             )
+            (evidence / "live_benchmark_multimodel_summary.jsonl").write_text(
+                '{"schema":"ravel.live_benchmark_multimodel.result.v1","entry_kind":"paired_campaign"}\n',
+                encoding="utf-8",
+            )
+            (evidence / "live_benchmark_multimodel_summary.json").write_text(
+                json.dumps({"schema": "ravel.live_benchmark_multimodel.summary.v1"}),
+                encoding="utf-8",
+            )
             (evidence / "llm_review_pilot_opencode_3arms.jsonl").write_text(
                 '{"schema":"ravel.human_review.result.v1","reviewer_type":"llm"}\n',
                 encoding="utf-8",
@@ -454,6 +462,28 @@ class PaperArtifactTest(unittest.TestCase):
                     / "build"
                     / "evidence"
                     / "live_repair_opencode_flash_summary.json"
+                ).as_posix()
+            ),
+            copied_paths,
+        )
+        self.assertIn(
+            str(
+                (
+                    output
+                    / "build"
+                    / "evidence"
+                    / "live_benchmark_multimodel_summary.jsonl"
+                ).as_posix()
+            ),
+            copied_paths,
+        )
+        self.assertIn(
+            str(
+                (
+                    output
+                    / "build"
+                    / "evidence"
+                    / "live_benchmark_multimodel_summary.json"
                 ).as_posix()
             ),
             copied_paths,

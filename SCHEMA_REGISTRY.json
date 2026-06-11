@@ -353,6 +353,20 @@
       "validation": "tests.python.test_paired_live_summary"
     },
     {
+      "name": "live benchmark multimodel result row",
+      "version": "ravel.live_benchmark_multimodel.result.v1",
+      "owner": "scripts/live_benchmark_multimodel_summary.py",
+      "compatibility": "Multi-model benchmark audit rows are additive-only; entry_kind, label, models, arm summaries, acceptance flags, and claim-boundary fields remain stable for P4 evidence review.",
+      "validation": "tests.python.test_live_benchmark_multimodel_summary"
+    },
+    {
+      "name": "live benchmark multimodel summary",
+      "version": "ravel.live_benchmark_multimodel.summary.v1",
+      "owner": "scripts/live_benchmark_multimodel_summary.py",
+      "compatibility": "Summary fields are additive-only; acceptance must distinguish completed paired multi-model campaigns from native, unpaired, or partial live attempts.",
+      "validation": "tests.python.test_live_benchmark_multimodel_summary"
+    },
+    {
       "name": "repair replay result",
       "version": "ravel.repair_replay.v2",
       "owner": "scripts/llm_repair_loop.py",

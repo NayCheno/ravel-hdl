@@ -1,6 +1,6 @@
 {
   "schema": "ravel.file_list.v1",
-  "count": 932,
+  "count": 934,
   "files": [
     ".codex/skills/git-commit/SKILL.md",
     ".codex/skills/git-commit/agents/openai.yaml",
@@ -342,6 +342,7 @@
     "scripts/generate_benchmark_artifacts.py",
     "scripts/human_review_summary.py",
     "scripts/live_benchmark_campaign.py",
+    "scripts/live_benchmark_multimodel_summary.py",
     "scripts/live_failure_taxonomy.py",
     "scripts/live_repair_artifacts.py",
     "scripts/llm_repair_loop.py",
@@ -854,6 +855,7 @@
     "tests/python/test_issue_backlog.py",
     "tests/python/test_issue_templates.py",
     "tests/python/test_live_benchmark_campaign.py",
+    "tests/python/test_live_benchmark_multimodel_summary.py",
     "tests/python/test_live_failure_taxonomy.py",
     "tests/python/test_live_repair_artifacts.py",
     "tests/python/test_llm_repair_loop.py",

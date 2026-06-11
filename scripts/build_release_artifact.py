@@ -81,6 +81,8 @@ EVIDENCE_FILES = [
 OPTIONAL_EVIDENCE_GLOBS = [
     "live_repair_*.jsonl",
     "live_repair_*_summary.json",
+    "live_benchmark_multimodel*.jsonl",
+    "live_benchmark_multimodel*_summary.json",
     "human_review_summary*.json",
     "llm_review_pilot*.jsonl",
     "llm_review_pilot*_summary.json",

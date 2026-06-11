@@ -925,6 +925,91 @@ build/evidence/live_failure_taxonomy_mimo_v2_5_prompt_guard_pair_20rows_20260611
 build/evidence/live_failure_taxonomy_mimo_v2_5_prompt_guard_pair_20rows_20260611_summary.json
 ```
 
+### P4 Multi-Model Benchmark Audit
+
+为避免把 native/unpaired run 或 partial provider attempt 误写成完整 P4 证据，
+新增 multi-model audit summary。该 summary 聚合：
+
+- `mimo-v2.5` 的完整 20-task paired Ravel/direct-SV campaign。
+- `deepseek-v4-flash` 的 20-row native/unpaired comparison summary；它不是同一
+  Ravel task subset 的 paired view，因此不计入 P4 paired acceptance。
+- `mimo-v2.5-pro` 的第三模型尝试；该 20-task paired campaign 在本轮 20 分钟
+  工具超时后只写出 Ravel arm 15/20 rows，未产生 direct-SV arm、manifest 或
+  paired summary，因此只记为 partial single-arm provider/runtime evidence。
+
+第三模型尝试命令：
+
+```powershell
+uv run --extra live python scripts/live_benchmark_campaign.py `
+  --config config/llm_provider.toml `
+  --model mimo-v2.5-pro `
+  --client openai `
+  --proxy-url system `
+  --suite benchmark_v1 `
+  --task-view paired_ravel `
+  --arms ravel_canonical,direct_systemverilog `
+  --limit 20 `
+  --repair-rounds 1 `
+  --seed 70 `
+  --token-budget 4096 `
+  --temperature 0.0 `
+  --sim icarus `
+  --label mimo_v2_5_pro_prompt_guard_pair_20rows_20260611
+```
+
+结果：该命令未完成；运行到 `ravel_canonical` arm 的 15/20 rows 后卡在 provider
+调用，本轮停止了相关后台进程。为该 partial arm 单独生成 analyze summary：
+
+```powershell
+uv run python scripts/analyze_results.py `
+  build/benchmarks/live_mimo_v2_5_pro_prompt_guard_pair_20rows_20260611_ravel_canonical.jsonl
+```
+
+Partial arm summary：
+
+| Metric | Value |
+| --- | ---: |
+| rows | 15 |
+| check pass | 11/15 = 73.3% |
+| sim status | `pass=6`, `assertion_failed=3`, `compile_failed=2`, `not_run_emit_failed=4` |
+| model calls | 21 |
+| repair iterations | 6 |
+| runner failures | 0 |
+
+Multi-model audit command：
+
+```powershell
+uv run python scripts/live_benchmark_multimodel_summary.py `
+  --out-jsonl build/evidence/live_benchmark_multimodel_summary_20260611.jsonl `
+  --summary build/evidence/live_benchmark_multimodel_summary_20260611_summary.json
+```
+
+Audit summary：
+
+| Field | Value |
+| --- | --- |
+| `claim_status` | `p4_single_paired_model_with_native_or_partial_attempts` |
+| `complete_paired_models` | `["mimo-v2.5"]` |
+| `native_or_unpaired_models` | `["deepseek-v4-flash"]` |
+| `partial_attempt_models` | `["mimo-v2.5-pro"]` |
+| `complete_paired_model_count` | 1 |
+| `min_complete_paired_models` | 3 |
+| `min_matched_tasks_per_model` | 20 |
+| `p4_multimodel_paired_acceptance_satisfied` | false |
+
+新增产物：
+
+```text
+build/benchmarks/live_mimo_v2_5_pro_prompt_guard_pair_20rows_20260611_ravel_canonical.jsonl
+build/benchmarks/live_mimo_v2_5_pro_prompt_guard_pair_20rows_20260611_ravel_canonical_partial_summary.json
+build/evidence/live_benchmark_multimodel_summary_20260611.jsonl
+build/evidence/live_benchmark_multimodel_summary_20260611_summary.json
+```
+
+claim boundary：该 audit 只说明目前 P4 已有一个完整 paired 20-task 模型、一个
+native/unpaired 20-row comparison 和一个 partial third-model attempt。它不满足
+P4 的 multi-model paired benchmark 验收，不支持 RavelHDL 优于 direct SV 的结论。
+
 ### Focused Ravel Syntax Repair Pilot
 
 基于 20-task prompt-guard paired pilot 的 Ravel failure rows，本轮只针对高频且
@@ -1015,15 +1100,16 @@ full `benchmark_v1` / multi-model / pass@5 benchmark。
 | --- | --- | --- |
 | P1 clean/release evidence | 本机 `make release-check`、`make artifact` 通过；Docker `make docker-release-check`、`make docker-artifact` 通过；Docker release evidence summary 已同步进 release artifact manifest | 大部分满足；还不是独立 clean clone，CI main green 未在本轮验证 |
 | P2 behavior evidence | Docker release-check 记录 Icarus lint 42/42、Verilator lint 42/42、sim 42/42；`behavior_evidence_summary.json` 聚合 protocol monitor 正例 5/5、expected-failing mutants 6/6 detected、FIFO depth variants 3/3 和 bounded formal-smoke 33 properties；live paired sim 和 20-task paired pilot 仍是小规模 LLM evidence | 部分满足；已有 category-level limited-gate summary，但仍缺 full corner-case coverage、coverage metrics 和 full benchmark_v1 behavior comparison |
-| P4 real LLM benchmark | 已有 1-row paired live sim pilot、3-fixture live repair pilot、3-arm 5-row paired campaign、5-row prompt-guard follow-up、20-task paired pilot 和 8-task focused syntax repair pilot | 不满足；不是 full benchmark_v1、多模型、pass@5 |
+| P4 real LLM benchmark | 已有 1-row paired live sim pilot、3-fixture live repair pilot、3-arm 5-row paired campaign、5-row prompt-guard follow-up、`mimo-v2.5` 20-task paired pilot、`deepseek-v4-flash` 20-row native/unpaired comparison、`mimo-v2.5-pro` 15-row partial attempt 和 8-task focused syntax repair pilot；`live_benchmark_multimodel_summary_20260611_summary.json` 明确 `complete_paired_model_count=1`、`p4_multimodel_paired_acceptance_satisfied=false` | 不满足；仍缺至少 3 个完整 paired 20-task 模型或 full benchmark_v1、多 seed/pass@5 |
 | P5 trace localization | 7-case trace/no-trace LLM localization pilot 有 top1/top3/MRR；3-case paired trace/no-trace live repair pilot 两个 arm 均 3/3 repair pass、median iters=1；新增 2-case verification/synthesis feedback live arms，各 2/2 repair pass、median iters=1；`trace_repair_ablation_summary.jsonl/.json` 将定位 metrics、generated-artifact localization、live repair pass rate/iters 和 P5 acceptance flags 聚合到同一证据表 | 部分满足；condition coverage 已有 pilot rows，但完整 P5 scale 未完成，仍缺至少 20 matched repair tasks、至少 2 个模型、真实 sim/synth repair validation 和实际 token usage |
 | P6 human review | `mimo-v2.5`、`kimi-k2.5` 与 `mimo-v2.5-pro` 三个 15-row LLM-as-reviewer pilot，并有 45-row merged agreement artifact；另有 `glm-5` 1-row provider failure probe | 不满足；LLM reviewer 不计入 human participants，`completed_participants=0` |
 | P8 QoR/formal | Docker Yosys formal read 5/5 passed via formal-read view；新增 Yosys depth-6 bounded SAT 5/5 passed；Docker Yosys synthesis/QoR smoke 5/5 passed with non-null cell/wire metrics | 部分满足 formal-readiness、bounded assertion evidence 和 QoR smoke；完整 formal proof 不满足，缺 mutant-fail rows/SBY/induction/cover，QoR 仍无 area/Fmax 或 improvement claim |
 
 下一轮优先级：
 
-1. 将 `mimo-v2.5`、`deepseek-v4-flash` 和至少一个第三模型纳入 controlled
-   `benchmark_v1` paired live campaign，并扩展到至少 20 tasks / 多 task category。
+1. 将 `deepseek-v4-flash` 和至少一个第三模型纳入完整 controlled `benchmark_v1`
+   paired live campaign；当前 `mimo-v2.5-pro` 仅完成 15-row partial arm，不能计入
+   P4 paired model count。
 2. 针对 Ravel canonical 的 focused failures 继续做 prompt/repair-error taxonomy，
    优先解决 `RVL0501`、`RVL0602`、`RVL0630` 和 `RVL0002`。
 3. 将 verification/synthesis feedback arms 从“compiler-check repair prompt plumbing”
