@@ -297,6 +297,20 @@
       "validation": "tests.python.test_compare_benchmark_arms"
     },
     {
+      "name": "live failure taxonomy result row",
+      "version": "ravel.live_failure_taxonomy.result.v1",
+      "owner": "scripts/live_failure_taxonomy.py",
+      "compatibility": "Failure taxonomy rows are additive-only; arm, task_id, failure_bucket, primary_failure, diagnostic codes, source markers, and claim-boundary fields remain stable for prompt/repair triage evidence.",
+      "validation": "tests.python.test_live_failure_taxonomy"
+    },
+    {
+      "name": "live failure taxonomy summary",
+      "version": "ravel.live_failure_taxonomy.summary.v1",
+      "owner": "scripts/live_failure_taxonomy.py",
+      "compatibility": "Failure taxonomy summary fields are additive-only; bucket counts, diagnostic-code counts, per-arm aggregates, acceptance, and claim-boundary fields remain stable for artifact review.",
+      "validation": "tests.python.test_live_failure_taxonomy"
+    },
+    {
       "name": "live benchmark campaign manifest",
       "version": "ravel.live_benchmark_campaign.v1",
       "owner": "scripts/live_benchmark_campaign.py",

@@ -468,6 +468,21 @@ deltas against the first arm. The pairwise deltas are claim-bounded as
 descriptive summaries only; a small smoke run or overlapping confidence
 intervals must not be described as a statistically significant benchmark win.
 
+`scripts/live_failure_taxonomy.py` consumes one or more already-executed live
+benchmark arms and writes row-level schema
+`ravel.live_failure_taxonomy.result.v1` plus summary schema
+`ravel.live_failure_taxonomy.summary.v1`. It classifies failures into
+actionable debug buckets such as
+`ravel_syntax_drift_systemverilog_surface`, `ravel_parse_failure`,
+`ravel_expression_width_or_helper_mismatch`,
+`ravel_interface_direction_violation`, `simulation_behavior_failure`, or
+`runner_or_provider_failure`. The summary reports per-arm bucket counts,
+diagnostic-code counts, source-marker counts, repair iterations, and a
+`live_failure_taxonomy_is_descriptive_debug_evidence_not_a_benchmark_result`
+claim boundary. It is failure-analysis evidence for prompt/repair triage; it
+does not replace raw benchmark JSONL, paired summaries, or statistical
+evaluation.
+
 `scripts/generate_benchmark_artifacts.py` materializes release-bundle benchmark
 artifacts under `build/benchmarks/`: registry todo JSONL, deterministic
 no-model check JSONL, replay JSONL, selected offline ablation JSONL, selected
@@ -503,6 +518,7 @@ uv run python scripts/run_benchmarks.py --suite benchmark_v1 --mode todo --schem
 uv run --extra live python scripts/run_benchmarks.py --suite benchmark_v1 --mode live --schema v2 --target ravel --limit 3 --config config/llm_provider.toml --model deepseek-v4-flash --repair-rounds 1 --output build/benchmarks/live_pilot_ravel_canonical_3rows.jsonl
 uv run python scripts/generate_benchmark_artifacts.py --offline-ablations all --baselines quantitative
 uv run python scripts/compare_benchmark_arms.py --arm ravel=build/benchmarks/ravel.jsonl --arm direct=build/benchmarks/direct_sv.jsonl --out build/benchmarks/benchmark_arm_comparison_summary.json
+uv run python scripts/live_failure_taxonomy.py --arm ravel=build/benchmarks/live_ravel.jsonl --arm direct=build/benchmarks/live_direct.jsonl --out-jsonl build/evidence/live_failure_taxonomy.jsonl --summary build/evidence/live_failure_taxonomy_summary.json
 uv run python scripts/paper_tables.py --out-dir build/paper/tables
 ```
 

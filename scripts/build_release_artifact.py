@@ -82,6 +82,8 @@ OPTIONAL_EVIDENCE_GLOBS = [
     "llm_review_pilot*_summary.json",
     "llm_trace_localization*.jsonl",
     "llm_trace_localization*_summary.json",
+    "live_failure_taxonomy*.jsonl",
+    "live_failure_taxonomy*_summary.json",
     "docker_release_evidence_summary.json",
     "docker_release_check.*.log",
     "docker_artifact.*.log",

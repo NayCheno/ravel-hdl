@@ -330,6 +330,49 @@ build/benchmarks/live_mimo_v2_5_3arm_5rows_20260611_direct_systemverilog.jsonl
 build/benchmarks/live_mimo_v2_5_3arm_5rows_20260611_direct_systemverilog_summary.json
 ```
 
+### Live Failure Taxonomy
+
+为避免只报告 pass rate 而缺少可执行定位，基于同一 3-arm raw JSONL 生成了
+row-level failure taxonomy：
+
+```powershell
+uv run python scripts/live_failure_taxonomy.py `
+  --arm ravel_canonical=build\benchmarks\live_mimo_v2_5_3arm_5rows_20260611_ravel_canonical.jsonl `
+  --arm ravel_no_grammar=build\benchmarks\live_mimo_v2_5_3arm_5rows_20260611_ravel_no_grammar.jsonl `
+  --arm direct_systemverilog=build\benchmarks\live_mimo_v2_5_3arm_5rows_20260611_direct_systemverilog.jsonl `
+  --out-jsonl build\evidence\live_failure_taxonomy_mimo_v2_5_3arm_5rows_20260611.jsonl `
+  --summary build\evidence\live_failure_taxonomy_mimo_v2_5_3arm_5rows_20260611_summary.json
+```
+
+结果：
+
+- 15 行 taxonomy row，12 行 failure row，3 行 passed row。
+- `runner_failed_count=0`，`acceptance.all_rows_classified=true`。
+- bucket counts：`ravel_syntax_drift_systemverilog_surface=5`，
+  `ravel_parse_failure=1`，
+  `simulation_behavior_failure=3`，
+  `ravel_expression_width_or_helper_mismatch=2`，
+  `ravel_interface_direction_violation=1`，`passed=3`。
+- Ravel canonical 的 failure 主要是 1 个 SystemVerilog surface syntax drift、
+  2 个 expression/helper mismatch、1 个 interface direction violation。
+- Ravel no-grammar 的 5 个 failure 中，4 个是 SystemVerilog surface syntax
+  drift，1 个是 Ravel parse failure；这仍支持“grammar/canonical constraints
+  是下一轮 prompt 必须保留并强化的控制变量”，但不能把所有 parse failure 都归因为
+  SystemVerilog drift。
+- Direct SystemVerilog 的 3 个 failure 均是 simulation behavior failure；
+  它们 check pass，但不能算 functional pass。
+
+产物：
+
+```text
+build/evidence/live_failure_taxonomy_mimo_v2_5_3arm_5rows_20260611.jsonl
+build/evidence/live_failure_taxonomy_mimo_v2_5_3arm_5rows_20260611_summary.json
+```
+
+claim boundary：
+`live_failure_taxonomy_is_descriptive_debug_evidence_not_a_benchmark_result`。
+该 taxonomy 是 prompt/repair triage 证据，不替代 paired summary、raw JSONL 或统计实验。
+
 ## 与 CCF-A 下一步验收标准的关系
 
 | 项 | 本次进展 | 是否满足完整验收 |
