@@ -9,16 +9,29 @@ repair、trace localization 和 LLM-as-reviewer pilot 的稳定性、成本可�
 参考项目与已核对事实：
 
 - `earendil-works/pi` mono repo：包含 coding-agent CLI、agent runtime 和
-  `pi-ai` unified multi-provider LLM API。
+  `pi-ai` unified multi-provider LLM API。核对来源：
+  <https://github.com/earendil-works/pi>。
 - Pi 官方文档把 SDK、RPC mode、JSON event stream mode 列为 programmatic
-  integration 入口；SDK 支持自定义 tool，RPC 通过 stdin/stdout JSON 消息发送
-  `prompt`、`steer`、`follow_up`、`get_state` 和 `set_model`。
+  integration 入口；coding-agent README 同时列出 interactive、print/JSON、
+  RPC 和 SDK 四种模式。核对来源：
+  <https://github.com/earendil-works/pi/tree/main/packages/coding-agent>。
 - Pi provider/model registry 覆盖 subscription providers、API-key providers 和
   custom providers；模型目录包含 provider、context window 与 input/output/cache
-  cost metadata，provider 文档列出 `opencode` / `opencode-go` auth key。
+  cost metadata，`pi-ai` README 列出 OpenCode Zen / OpenCode Go、OpenAI-compatible
+  API 和多 provider support。核对来源：
+  <https://github.com/earendil-works/pi/tree/main/packages/ai>。
 - Custom model 配置支持 `openai-completions`、`openai-responses`、
   `anthropic-messages` 和 `google-generative-ai` API 类型，并支持
-  OpenAI-compatible compatibility flags。
+  OpenAI-compatible compatibility flags。核对来源：
+  <https://raw.githubusercontent.com/earendil-works/pi/main/packages/coding-agent/docs/models.md>。
+- Custom provider extension 可以通过 `pi.registerProvider()` 注册代理、自定义 endpoint、
+  OAuth/SSO 和非标准 streaming API；`openai-completions` 是 OpenAI-compatible
+  provider 的推荐 API type。核对来源：
+  <https://raw.githubusercontent.com/earendil-works/pi/main/packages/coding-agent/docs/custom-provider.md>。
+- `pi-agent-core` 支持 stateful agent、tool execution、event streaming、
+  `transformContext`、`beforeToolCall` / `afterToolCall`、parallel/sequential tool
+  execution 和 thinking budgets。核对来源：
+  <https://raw.githubusercontent.com/earendil-works/pi/main/packages/agent/README.md>。
 - Pi 文档明确说明它不是 sandbox：project trust 只控制是否加载本地资源，
   不能限制模型后续通过工具读写文件或运行命令。因此 RavelHDL 只能把 Pi 放进
   受限 sidecar，而不能把完整 coding-agent CLI 当作 benchmark runner。
@@ -33,6 +46,11 @@ repair、trace localization 和 LLM-as-reviewer pilot 的稳定性、成本可�
   `scripts/llm_trace_localization_pilot.py` 复用这条 OpenAI-compatible 路径。
 - 因此 `client = "pi"` 只能作为下一步实现目标，不能写进当前可运行示例配置；
   当前 live baseline 仍应通过 Python OpenAI SDK / urllib 产生。
+- 2026-06-11 的 paired trace/no-trace repair pilot 暴露了一个直接优化点：
+  `token_budget=1024` 时部分 OpenCode Go response 以 `finish_reason=length` 和空
+  content 失败；同一 runner 在 3-case、`token_budget=2048` 下两个 arm 均 3/3
+  repair pass。Pi 设计应优先解决 provider capability、max-token、usage/cost、
+  partial-output 和 retry policy 的可观测性，而不是把 Pi 写成生成质量提升来源。
 
 ## 1. 目标
 
@@ -55,6 +73,8 @@ OpenAI Python SDK 调用 OpenCode Go。但它仍有几个限制：
 4. 所有 pi 运行产出 JSONL/summary artifact，记录 model、provider、token、cost、
    tool-call trace、session id 和 fallback 状态。
 5. 不让 Node/npm 依赖进入默认 CI；只进入 `make pi-live-smoke` 或显式实验命令。
+6. 把 provider failure 作为一等结果写入 artifact，包括 `finish_reason=length`、
+   empty content、proxy mode、retry count、partial content 和 request token budget。
 
 ### 1.1 “更有效”的可验收定义
 
@@ -76,6 +96,8 @@ Pi 不能被写成“让 LLM 自然更强”的黑箱优化。本文只承认可
   `pi-no-tools`，才可以写成 “tool feedback improved this measured setup”。
 - 如果 pass rate 没提升但 token/cost、latency 或 failure recovery 更好，也可以作为
   工程优化结果；但不能写成生成质量提升。
+- 如果 Pi 只减少 `finish_reason=length`、empty content 或 proxy/auth 失败，它属于
+  provider-runtime 稳定性提升；不能归因于 RavelHDL 语言或 trace feedback。
 - 所有结果必须有 raw JSONL 和 summary；没有 artifact 的观察只能写进设计风险。
 
 ## 2. 推荐架构
