@@ -40,6 +40,13 @@ DEFAULT_PAIRED = (
         / "benchmarks"
         / "live_live_deepseek_v4_flash_prompt_guard_pair_20rows_20260611_paired_summary.json",
     ),
+    (
+        "kimi_k2_5_prompt_guard_pair20",
+        ROOT
+        / "build"
+        / "benchmarks"
+        / "live_live_kimi_k2_5_prompt_guard_pair_20rows_20260611_paired_summary.json",
+    ),
 )
 DEFAULT_COMPARISONS = (
     (

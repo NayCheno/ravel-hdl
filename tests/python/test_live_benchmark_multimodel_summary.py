@@ -250,6 +250,67 @@ class LiveBenchmarkMultimodelSummaryTest(unittest.TestCase):
             payload["acceptance"]["p4_multimodel_paired_acceptance_satisfied"]
         )
 
+    def test_three_complete_paired_models_meet_default_threshold(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp = Path(temp_dir)
+            out_jsonl = temp / "summary.jsonl"
+            out_summary = temp / "summary.json"
+            first = paired_summary(
+                temp / "first_paired.json",
+                model="model-a",
+                task_count=20,
+            )
+            second = paired_summary(
+                temp / "second_paired.json",
+                model="model-b",
+                task_count=20,
+            )
+            third = paired_summary(
+                temp / "third_paired.json",
+                model="model-c",
+                task_count=20,
+            )
+
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPT),
+                    "--paired",
+                    f"a={first}",
+                    "--paired",
+                    f"b={second}",
+                    "--paired",
+                    f"c={third}",
+                    "--min-models",
+                    "3",
+                    "--min-matched-tasks",
+                    "20",
+                    "--out-jsonl",
+                    str(out_jsonl),
+                    "--summary",
+                    str(out_summary),
+                ],
+                cwd=ROOT,
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            payload = json.loads(out_summary.read_text(encoding="utf-8"))
+
+        self.assertEqual(
+            payload["complete_paired_models"],
+            ["model-a", "model-b", "model-c"],
+        )
+        self.assertEqual(
+            payload["claim_status"],
+            "p4_multimodel_paired_benchmark_results_available",
+        )
+        self.assertTrue(
+            payload["acceptance"]["p4_multimodel_paired_acceptance_satisfied"]
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
