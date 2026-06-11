@@ -202,7 +202,7 @@
       "name": "formal Yosys smoke summary",
       "version": "ravel.formal_yosys_smoke.v1",
       "owner": "scripts/formal_yosys_smoke.py",
-      "compatibility": "External formal-readiness fields are additive-only; tool availability, formal-read view paths, lowered-assertion counts, read/proof status, claim-status, and skip semantics must remain explicit.",
+      "compatibility": "External formal-readiness fields are additive-only; tool availability, formal-read view paths, lowered-assertion counts, Yosys SAT status, read/proof status, claim-status, and skip semantics must remain explicit.",
       "validation": "tests.python.test_formal_yosys_smoke"
     },
     {

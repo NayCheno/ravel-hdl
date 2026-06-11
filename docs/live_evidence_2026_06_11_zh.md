@@ -66,6 +66,7 @@ build/release_artifacts/build/benchmarks/live_live_sim_deepseek_v4_flash_1row_20
 ```powershell
 make docker-build-yosys
 make docker-formal-yosys-smoke
+make docker-formal-yosys-sat-smoke
 docker run --rm --mount type=bind,source=<repo>,target=//workspace `
   -w //workspace ravel-hdl-dev:ubuntu24.04-yosys make synthesis-qor-smoke
 ```
@@ -78,6 +79,7 @@ build/evidence/docker_formal_yosys_smoke.20260611.log
 build/evidence/docker_yosys_synthesis_qor_smoke.20260611.log
 build/evidence/formal_yosys_docker_yosys_20260611_summary.json
 build/evidence/formal_yosys_docker_yosys_readiness_20260611_summary.json
+build/evidence/formal_yosys_docker_yosys_sat_20260611_summary.json
 build/evidence/synthesis_qor_docker_yosys_20260611_summary.json
 ```
 
@@ -89,6 +91,16 @@ SymbiYosys 不可用；5 个 assertion-bearing target 均 `emit_ok=true`，
 `formal_view_assertions_lowered=13`，`yosys_read_passed=5`、
 `yosys_read_failed=0`，`proof_skipped_or_not_run=5`。这只证明
 Yosys-readiness，不是 completed formal proof。
+
+Bounded SAT 结果：新增 `make docker-formal-yosys-sat-smoke`，显式运行
+Yosys 内置 `sat -seq 6 -set-init-zero -prove-asserts -verify`。dated summary
+`formal_yosys_docker_yosys_sat_20260611_summary.json` 中
+`claim_status=bounded_yosys_sat_results_available`，`target_count=5`，
+`yosys_read_passed=5`，`proof_passed=5`，`yosys_sat_passed=5`，
+`yosys_sat_failed=0`，`formal_view_assertions_lowered=13`，`all_ok=true`。
+该结果只支持 “depth-6 bounded assertion evidence” 表述；仍没有
+SymbiYosys/induction proof、cover proof、mutant-fail rows 或 unbounded
+formal claim。
 
 QoR smoke 结果：Yosys synthesis smoke 退出码 0，`all_ok=true`，
 `synthesis_passed=5/5`，`synthesis_failed=0`，并输出非空 Yosys cell/wire
@@ -769,7 +781,7 @@ full `benchmark_v1` / multi-model / pass@5 benchmark。
 | P4 real LLM benchmark | 已有 1-row paired live sim pilot、3-fixture live repair pilot、3-arm 5-row paired campaign、5-row prompt-guard follow-up、20-task paired pilot 和 8-task focused syntax repair pilot | 不满足；不是 full benchmark_v1、多模型、pass@5 |
 | P5 trace localization | 7-case trace/no-trace LLM localization pilot 有 top1/top3/MRR | 部分满足；未做 repair ablation/token-cost/多模型对照 |
 | P6 human review | `mimo-v2.5` 与 `kimi-k2.5` 两个 15-row LLM-as-reviewer pilot，并有 30-row merged agreement artifact | 不满足；LLM reviewer 不计入 human participants |
-| P8 QoR/formal | Docker Yosys formal read 5/5 passed via formal-read view，proof 5/5 skipped because `sby` unavailable；Docker Yosys synthesis/QoR smoke 5/5 passed with non-null cell/wire metrics | 部分满足 formal-readiness 和 QoR smoke；formal proof 不满足，QoR 仍无 area/Fmax 或 improvement claim |
+| P8 QoR/formal | Docker Yosys formal read 5/5 passed via formal-read view；新增 Yosys depth-6 bounded SAT 5/5 passed；Docker Yosys synthesis/QoR smoke 5/5 passed with non-null cell/wire metrics | 部分满足 formal-readiness、bounded assertion evidence 和 QoR smoke；完整 formal proof 不满足，缺 mutant-fail rows/SBY/induction/cover，QoR 仍无 area/Fmax 或 improvement claim |
 
 下一轮优先级：
 
@@ -781,7 +793,8 @@ full `benchmark_v1` / multi-model / pass@5 benchmark。
    token cost 和 repair iterations。
 4. 若继续使用 LLM reviewer 作为人工对照替代项，增加第三 reviewer 或改进
    structured-IR scoring prompt，并明确它仍不计入 human participants。
-5. 在 Docker image 中加入可复现 SymbiYosys 或等价 `yosys-smtbmc` flow，
-   用当前 `.formal.sv` view 运行 bounded proof/cover，并加入 mutant-fail rows。
+5. 在 Docker image 中加入可复现 SymbiYosys 或 `yosys-smtbmc` solver flow，
+   用当前 `.formal.sv` view 运行 proof/cover，并加入 mutant-fail rows；当前
+   Yosys 内置 SAT 仅覆盖 depth-6 bounded assertion evidence。
 6. 在独立 clean clone + CI main green 条件下重跑 Docker release evidence，
    与当前 mounted-worktree Docker 证据交叉验证。

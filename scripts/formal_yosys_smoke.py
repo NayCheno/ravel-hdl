@@ -3,8 +3,10 @@
 
 This script is deliberately conservative. It emits SystemVerilog for a small
 set of assertion-bearing current gates and records whether Yosys/SymbiYosys are
-available. When the proof tools or an explicit SBY run are unavailable, the
-summary is a skipped/readiness artifact, not a formal-proof claim.
+available. When proof tools or an explicit proof run are unavailable, the
+summary is a skipped/readiness artifact, not a formal-proof claim. The optional
+Yosys SAT path records bounded proof evidence only for the emitted assertions
+and configured depth.
 """
 
 from __future__ import annotations
@@ -198,6 +200,25 @@ def yosys_read(
     return result.returncode == 0, script, output[-4000:], elapsed_ms
 
 
+def run_yosys_sat(
+    yosys: str,
+    sv_path: Path,
+    top_module: str,
+    depth: int,
+    timeout: int,
+) -> tuple[bool, str, str, int]:
+    start = time.perf_counter()
+    script = (
+        f"read_verilog -formal -sv {sv_path.as_posix()}; "
+        f"prep -top {top_module}; "
+        f"sat -seq {depth} -set-init-zero -prove-asserts -verify"
+    )
+    result = run([yosys, "-q", "-p", script], timeout=timeout)
+    elapsed_ms = int((time.perf_counter() - start) * 1000)
+    output = "\n".join(part for part in (result.stdout, result.stderr) if part.strip())
+    return result.returncode == 0, script, output[-4000:], elapsed_ms
+
+
 def write_sby_file(
     target: FormalTarget,
     sv_path: Path,
@@ -244,6 +265,9 @@ def target_result(
     yosys: str | None,
     sby: str | None,
     run_sby_proofs: bool,
+    run_yosys_sat_proofs: bool,
+    yosys_sat_depth: int,
+    yosys_sat_timeout: int,
     sby_depth: int,
     sby_timeout: int,
 ) -> dict[str, Any]:
@@ -267,6 +291,11 @@ def target_result(
         "yosys_elapsed_ms": None,
         "yosys_command": None,
         "sby_path": None,
+        "yosys_sat_status": "not_run",
+        "yosys_sat_ok": None,
+        "yosys_sat_depth": None,
+        "yosys_sat_elapsed_ms": None,
+        "yosys_sat_command": None,
         "proof_status": "not_run",
         "proof_ok": None,
         "proof_elapsed_ms": None,
@@ -303,6 +332,25 @@ def target_result(
 
     sby_path = write_sby_file(target, formal_sv_path, sby_dir, sby_depth)
     row["sby_path"] = relative(sby_path)
+    if run_yosys_sat_proofs:
+        proof_ok, sat_script, proof_diagnostics, proof_elapsed_ms = run_yosys_sat(
+            yosys,
+            formal_sv_path,
+            target.top_module,
+            yosys_sat_depth,
+            yosys_sat_timeout,
+        )
+        row["yosys_sat_ok"] = proof_ok
+        row["yosys_sat_status"] = "passed" if proof_ok else "failed"
+        row["yosys_sat_depth"] = yosys_sat_depth
+        row["yosys_sat_elapsed_ms"] = proof_elapsed_ms
+        row["yosys_sat_command"] = sat_script
+        row["proof_ok"] = proof_ok
+        row["proof_status"] = "passed" if proof_ok else "failed"
+        row["proof_elapsed_ms"] = proof_elapsed_ms
+        row["diagnostics"] = proof_diagnostics
+        return row
+
     if sby is None:
         row["proof_status"] = "skipped_no_symbiyosys"
         return row
@@ -323,11 +371,18 @@ def claim_status(
     yosys: str | None,
     sby: str | None,
     run_sby_proofs: bool,
+    run_yosys_sat_proofs: bool,
     proof_failures: int,
     proof_passes: int,
 ) -> str:
     if yosys is None:
         return "skipped_no_yosys_no_formal_claim"
+    if run_yosys_sat_proofs:
+        if proof_failures:
+            return "bounded_yosys_sat_failed_no_formal_claim"
+        if proof_passes:
+            return "bounded_yosys_sat_results_available"
+        return "bounded_yosys_sat_not_run_no_formal_claim"
     if sby is None:
         return "readiness_only_no_symbiyosys_no_formal_claim"
     if not run_sby_proofs:
@@ -347,6 +402,9 @@ def build_summary(
     yosys: str | None,
     sby: str | None,
     run_sby_proofs: bool,
+    run_yosys_sat_proofs: bool,
+    yosys_sat_depth: int,
+    yosys_sat_timeout: int,
     sby_depth: int,
     sby_timeout: int,
 ) -> dict[str, Any]:
@@ -358,6 +416,9 @@ def build_summary(
             yosys=yosys,
             sby=sby,
             run_sby_proofs=run_sby_proofs,
+            run_yosys_sat_proofs=run_yosys_sat_proofs,
+            yosys_sat_depth=yosys_sat_depth,
+            yosys_sat_timeout=yosys_sat_timeout,
             sby_depth=sby_depth,
             sby_timeout=sby_timeout,
         )
@@ -378,6 +439,7 @@ def build_summary(
         yosys=yosys,
         sby=sby,
         run_sby_proofs=run_sby_proofs,
+        run_yosys_sat_proofs=run_yosys_sat_proofs,
         proof_failures=proof_failures,
         proof_passes=proof_passes,
     )
@@ -386,9 +448,11 @@ def build_summary(
         "schema": SCHEMA,
         "flow": "external_formal_readiness",
         "claim_boundary": (
-            "This summary records Yosys/SymbiYosys readiness and optional bounded "
-            "SBY attempts. Skipped or readiness-only rows are not formal proof "
-            "evidence."
+            "This summary records Yosys/SymbiYosys readiness, optional bounded "
+            "Yosys SAT attempts, and optional bounded SBY attempts. Skipped or "
+            "readiness-only rows are not formal proof evidence. Bounded SAT/SBY "
+            "passes are depth-limited evidence for the emitted assertions, not "
+            "unbounded proof or equivalence evidence."
         ),
         "claim_status": status,
         "tools": {
@@ -401,6 +465,8 @@ def build_summary(
         },
         "run_sby_proofs": run_sby_proofs,
         "sby_depth": sby_depth,
+        "run_yosys_sat_proofs": run_yosys_sat_proofs,
+        "yosys_sat_depth": yosys_sat_depth,
         "target_count": len(rows),
         "property_classes": classes,
         "property_class_count": len(classes),
@@ -416,13 +482,23 @@ def build_summary(
         "proof_skipped_or_not_run": sum(
             1 for row in rows if row["proof_status"] != "passed" and row["proof_status"] != "failed"
         ),
+        "yosys_sat_passed": sum(1 for row in rows if row["yosys_sat_status"] == "passed"),
+        "yosys_sat_failed": sum(1 for row in rows if row["yosys_sat_status"] == "failed"),
+        "yosys_sat_skipped_or_not_run": sum(
+            1 for row in rows if row["yosys_sat_status"] != "passed" and row["yosys_sat_status"] != "failed"
+        ),
         "acceptance": {
             "all_ok": all_ok,
             "emit_failures_zero": emit_failures == 0,
             "yosys_read_failures_zero": yosys_read_failures == 0,
             "proof_failures_zero": proof_failures == 0,
             "tool_skip_or_readiness_is_explicit": status.endswith("no_formal_claim")
-            or status == "bounded_sby_results_available",
+            or status == "bounded_sby_results_available"
+            or status == "bounded_yosys_sat_results_available",
+            "bounded_sat_passes_when_requested": (
+                not run_yosys_sat_proofs
+                or (proof_failures == 0 and proof_passes == len(rows) and len(rows) > 0)
+            ),
             "has_assertion_bearing_targets": assertion_bearing_targets > 0,
             "formal_view_lowered_assertions": formal_view_assertions_lowered > 0,
         },
@@ -454,6 +530,16 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Run generated SBY files when sby is available. Default records readiness only.",
     )
+    parser.add_argument(
+        "--run-yosys-sat",
+        action="store_true",
+        help=(
+            "Run Yosys built-in bounded SAT with -prove-asserts after formal-read "
+            "succeeds. This records depth-limited evidence, not unbounded proof."
+        ),
+    )
+    parser.add_argument("--yosys-sat-depth", type=int, default=6)
+    parser.add_argument("--yosys-sat-timeout", type=int, default=240)
     parser.add_argument("--sby-depth", type=int, default=6)
     parser.add_argument("--sby-timeout", type=int, default=240)
     return parser.parse_args()
@@ -470,6 +556,9 @@ def main() -> None:
         yosys=yosys,
         sby=sby,
         run_sby_proofs=args.run_sby,
+        run_yosys_sat_proofs=args.run_yosys_sat,
+        yosys_sat_depth=args.yosys_sat_depth,
+        yosys_sat_timeout=args.yosys_sat_timeout,
         sby_depth=args.sby_depth,
         sby_timeout=args.sby_timeout,
     )
@@ -480,6 +569,7 @@ def main() -> None:
         f"{payload['target_count']} targets, "
         f"yosys_available={payload['tools']['yosys_available']}, "
         f"symbiyosys_available={payload['tools']['symbiyosys_available']}, "
+        f"run_yosys_sat={payload['run_yosys_sat_proofs']}, "
         f"claim_status={payload['claim_status']}, "
         f"summary {relative(args.out)}"
     )

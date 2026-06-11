@@ -1,4 +1,4 @@
-.PHONY: fmt test lint validate docs-consistency sv-lint docker-sv-lint docker-build docker-build-yosys docker-validate evidence docker-evidence sim-smoke docker-sim-smoke protocol-evidence fifo-depth-evidence fifo-formal-smoke arbiter-formal-smoke protocol-fsm-formal-smoke formal-smoke docker-formal-smoke formal-yosys-smoke docker-formal-yosys-smoke synthesis-qor-smoke docker-synthesis-qor-smoke trace-localization-summary human-review-summary live-repair-summary benchmark-experiment-plan circt-smoke expression-support-matrix parser-v1-current-gates claim-check paper-tables paper-figures benchmark-artifacts artifact docker-artifact build artifact-check release-check docker-release-check docker-release-evidence
+.PHONY: fmt test lint validate docs-consistency sv-lint docker-sv-lint docker-build docker-build-yosys docker-validate evidence docker-evidence sim-smoke docker-sim-smoke protocol-evidence fifo-depth-evidence fifo-formal-smoke arbiter-formal-smoke protocol-fsm-formal-smoke formal-smoke docker-formal-smoke formal-yosys-smoke docker-formal-yosys-smoke formal-yosys-sat-smoke docker-formal-yosys-sat-smoke synthesis-qor-smoke docker-synthesis-qor-smoke trace-localization-summary human-review-summary live-repair-summary benchmark-experiment-plan circt-smoke expression-support-matrix parser-v1-current-gates claim-check paper-tables paper-figures benchmark-artifacts artifact docker-artifact build artifact-check release-check docker-release-check docker-release-evidence
 
 DOCKER_IMAGE ?= ravel-hdl-dev:ubuntu24.04
 DOCKER_YOSYS_IMAGE ?= ravel-hdl-dev:ubuntu24.04-yosys
@@ -171,6 +171,12 @@ formal-yosys-smoke:
 
 docker-formal-yosys-smoke: docker-build-yosys
 	MSYS_NO_PATHCONV=1 docker run --rm --mount type=bind,source="$(HOST_WORKDIR)",target=//workspace -w //workspace $(DOCKER_YOSYS_IMAGE) make formal-yosys-smoke
+
+formal-yosys-sat-smoke:
+	uv run python scripts/formal_yosys_smoke.py --run-yosys-sat
+
+docker-formal-yosys-sat-smoke: docker-build-yosys
+	MSYS_NO_PATHCONV=1 docker run --rm --mount type=bind,source="$(HOST_WORKDIR)",target=//workspace -w //workspace $(DOCKER_YOSYS_IMAGE) make formal-yosys-sat-smoke
 
 synthesis-qor-smoke:
 	uv run python scripts/synthesis_qor_smoke.py

@@ -52,17 +52,22 @@ class FormalYosysSmokeTest(unittest.TestCase):
         self.assertEqual(payload["claim_status"], "skipped_no_yosys_no_formal_claim")
         self.assertFalse(payload["tools"]["yosys_available"])
         self.assertFalse(payload["tools"]["symbiyosys_available"])
+        self.assertFalse(payload["run_yosys_sat_proofs"])
         self.assertEqual(payload["target_count"], 1)
         self.assertEqual(payload["property_class_count"], 1)
         self.assertEqual(payload["assertion_bearing_targets"], 1)
         self.assertEqual(payload["yosys_read_skipped"], 1)
         self.assertEqual(payload["proof_skipped_or_not_run"], 1)
+        self.assertEqual(payload["yosys_sat_skipped_or_not_run"], 1)
+        self.assertTrue(payload["acceptance"]["bounded_sat_passes_when_requested"])
         self.assertTrue(payload["acceptance"]["tool_skip_or_readiness_is_explicit"])
         row = payload["results"][0]
         self.assertTrue(row["emit_ok"])
         self.assertIn("formal_sv_path", row)
         self.assertGreaterEqual(row["formal_view_assertions_lowered"], 1)
         self.assertEqual(row["yosys_read_status"], "skipped_no_yosys")
+        self.assertEqual(row["yosys_sat_status"], "not_run")
+        self.assertIsNone(row["yosys_sat_ok"])
         self.assertEqual(row["proof_status"], "skipped_no_yosys")
         self.assertGreaterEqual(row["sv_assertion_metrics"]["assertion_count"], 1)
 
@@ -102,10 +107,38 @@ class FormalYosysSmokeTest(unittest.TestCase):
             "Arbiter",
         )
 
+    def test_claim_status_distinguishes_yosys_sat_results(self) -> None:
+        from scripts import formal_yosys_smoke
+
+        self.assertEqual(
+            formal_yosys_smoke.claim_status(
+                yosys="yosys",
+                sby=None,
+                run_sby_proofs=False,
+                run_yosys_sat_proofs=True,
+                proof_failures=0,
+                proof_passes=2,
+            ),
+            "bounded_yosys_sat_results_available",
+        )
+        self.assertEqual(
+            formal_yosys_smoke.claim_status(
+                yosys="yosys",
+                sby=None,
+                run_sby_proofs=False,
+                run_yosys_sat_proofs=True,
+                proof_failures=1,
+                proof_passes=1,
+            ),
+            "bounded_yosys_sat_failed_no_formal_claim",
+        )
+
     def test_makefile_exposes_formal_yosys_targets(self) -> None:
         makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
         self.assertIn("formal-yosys-smoke:", makefile)
         self.assertIn("docker-formal-yosys-smoke:", makefile)
+        self.assertIn("formal-yosys-sat-smoke:", makefile)
+        self.assertIn("docker-formal-yosys-sat-smoke:", makefile)
         self.assertIn("scripts/formal_yosys_smoke.py", makefile)
         release_line = next(
             line for line in makefile.splitlines() if line.startswith("release-check:")

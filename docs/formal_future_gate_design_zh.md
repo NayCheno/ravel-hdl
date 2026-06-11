@@ -253,10 +253,16 @@ v0.5 前置切片新增一个外部 formal-readiness 目标：
 - `make docker-formal-yosys-smoke` 使用 opt-in Yosys Docker image 执行同一
   readiness gate。当前 Dockerfile 只安装 `yosys`，不安装 `sby`，因此默认
   仍应产生 `*_no_formal_claim` 状态。
+- `make formal-yosys-sat-smoke` / `make docker-formal-yosys-sat-smoke` 显式
+  请求 Yosys 内置 `sat -seq 6 -set-init-zero -prove-asserts -verify`。该入口
+  只记录 depth-limited bounded SAT evidence；它不等价于 SymbiYosys flow、
+  induction proof、cover proof 或完整 formal verification。
 
 这一步只把外部 formal 工具链边界变成 machine-readable artifact；除非
-`formal_yosys_summary.json` 中出现成功的 SBY proof rows，否则论文不得把它写成
-Yosys/SymbiYosys formal proof。
+`formal_yosys_summary.json` 中出现成功的 SBY proof rows，或显式标注为
+`bounded_yosys_sat_results_available` 的 bounded SAT rows，否则论文不得把它写成
+Yosys/SymbiYosys formal proof。即使 bounded SAT rows 全部通过，也只能写成
+“depth-limited bounded assertion evidence”，不能写成 unbounded proof。
 
 ## 6. 过渡方案：checker rejection before full property AST
 

@@ -416,7 +416,8 @@ benchmark v2 对齐的 replay stage fields（`parse_ok`、`check_ok`、
 - **无 formal assertion gate**：`assert` 目前支持 property-parsing SVA immediate / clocked assertion lowering（可 parse 的表达式 → `assert (expr);` 或 clocked `assert property`），`assert never expr` 会 lower 为 negated property；不可 parse 的 property 使用 `RVL0632` 拒绝。这不是 full formal assertion、assume/cover lowering 或 SVA property language 支持。
 - 有 `make formal-yosys-smoke` 的外部 formal-readiness / skip evidence：
   该目标输出 `build/evidence/formal_yosys_summary.json`，记录 Yosys /
-  SymbiYosys 可用性、Yosys formal-read 状态和 proof skip 状态。它不是
+  SymbiYosys 可用性、Yosys formal-read 状态和 proof skip 状态。新增
+  `make formal-yosys-sat-smoke` 可显式运行 Yosys depth-limited SAT。二者都不是
   completed Yosys/SymbiYosys proof gate。
 - 当前 SVA 输出中 `ready_valid_register_slice.rvl` 包含的 clocked `assert property` 可用作协议验证冒烟测试；`make formal-smoke` 另有 Python bounded state-space summary 覆盖 FIFO ordering、ready/valid hold、arbiter mutual exclusion/rotation 和 simple FSM reachability，但不能作为 Yosys/SymbiYosys 形式验证覆盖。
 
@@ -542,6 +543,7 @@ make docker-evidence            # Docker-based lint + simulation evidence
 make docker-sim-smoke           # Docker-based simulation smoke only
 make docker-synthesis-qor-smoke # Docker-based synthesis/QoR smoke summary
 make docker-formal-yosys-smoke  # Docker Yosys-readiness formal smoke; proof may still be skipped without sby
+make docker-formal-yosys-sat-smoke # Docker Yosys depth-limited SAT smoke
 make docker-release-check       # containerized release gate
 make docker-artifact            # containerized artifact bundle generation
 make docker-release-evidence    # host-side Docker gate log capture + JSON summary
