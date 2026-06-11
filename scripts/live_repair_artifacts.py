@@ -115,7 +115,12 @@ def diagnostic_codes(diagnostics: list[dict[str, Any]]) -> list[str]:
     ]
 
 
-def skipped_row(fixture: dict[str, Any], reason: str) -> dict[str, Any]:
+def skipped_row(
+    fixture: dict[str, Any],
+    reason: str,
+    *,
+    max_iters: int | None = None,
+) -> dict[str, Any]:
     return {
         "schema": "ravel.live_repair.result.v1",
         "mode": "live_repair",
@@ -125,6 +130,7 @@ def skipped_row(fixture: dict[str, Any], reason: str) -> dict[str, Any]:
         "ok": None,
         "phase": None,
         "repair_iters": 0,
+        "max_iters": max_iters,
         "diagnostic_codes": [],
         "diagnostics_count": 0,
         "model": None,
@@ -168,6 +174,7 @@ def live_row(
             "ok": result.ok,
             "phase": result.phase,
             "repair_iters": result.iterations,
+            "max_iters": max_iters,
             "diagnostic_codes": diagnostic_codes(result.diagnostics),
             "diagnostics_count": len(result.diagnostics),
             "model": provider.model,
@@ -189,6 +196,7 @@ def live_row(
             "ok": False,
             "phase": None,
             "repair_iters": 0,
+            "max_iters": max_iters,
             "diagnostic_codes": [],
             "diagnostics_count": 0,
             "model": provider.model,
@@ -298,14 +306,21 @@ def main() -> int:
 
     rows: list[dict[str, Any]]
     if provider is None:
-        rows = [skipped_row(fixture, "skipped_no_provider_config") for fixture in fixtures]
+        rows = [
+            skipped_row(
+                fixture,
+                "skipped_no_provider_config",
+                max_iters=args.max_iters,
+            )
+            for fixture in fixtures
+        ]
     else:
         try:
             ravelc = ensure_ravelc()
         except RuntimeError as exc:
             rows = [
                 {
-                    **skipped_row(fixture, "runner_failed"),
+                    **skipped_row(fixture, "runner_failed", max_iters=args.max_iters),
                     "ok": False,
                     "provider_configured": True,
                     "model": provider.model,

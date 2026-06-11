@@ -57,6 +57,7 @@ class LiveRepairArtifactsTest(unittest.TestCase):
         self.assertEqual(rows[0]["proxy_mode"], "none")
         self.assertEqual(rows[0]["proxy_configured"], False)
         self.assertEqual(rows[0]["ok"], None)
+        self.assertEqual(rows[0]["max_iters"], 3)
         self.assertEqual(payload["schema"], "ravel.live_repair.summary.v1")
         self.assertEqual(payload["total_tasks"], 1)
         self.assertEqual(payload["repair_attempts"], 0)

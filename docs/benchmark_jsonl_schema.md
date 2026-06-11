@@ -120,7 +120,9 @@ controlled OpenAI-compatible client and proxy runs.
 
 Result rows use `status="repair_pass"` or `status="repair_failed"` for valid
 model attempts, and `status="runner_failed"` only when the provider, compiler
-runner, or artifact harness failed. The summary reports `repair_attempts`,
+runner, or artifact harness failed. Rows record `repair_iters` for the actual
+iterations consumed and `max_iters` for the configured repair budget. The
+summary reports `repair_attempts`,
 `repair_passes`, `repair_failures`, `repair_pass_rate`,
 `mean_repair_iters`, `clients`, `requested_clients`, `proxy_modes`, and
 `live_claim_status`. In this schema, `all_ok` means that no row had a
