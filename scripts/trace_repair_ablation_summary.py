@@ -325,6 +325,12 @@ def repair_result_row(
         "stage_top1": None,
         "trace_artifacts_in_prompt": None,
         "trace_feedback_available": trace_feedback_available(row),
+        "verification_feedback_available": bool_or_none(
+            row.get("verification_feedback_available")
+        ),
+        "synthesis_feedback_available": bool_or_none(
+            row.get("synthesis_feedback_available")
+        ),
         "check_json_in_prompt": None,
         "token_budget": token_budget,
         "source_location_evaluable": None,
@@ -626,6 +632,13 @@ def summarize(
             if condition.get("condition_class")
         }
     )
+    repair_attempt_condition_classes = sorted(
+        {
+            str(condition.get("condition_class"))
+            for condition in repair_conditions
+            if condition.get("condition_class") and condition.get("repair_attempts", 0) > 0
+        }
+    )
     required_p5_repair_condition_classes = [
         "no_trace",
         "trace",
@@ -633,7 +646,7 @@ def summarize(
         "synthesis_feedback",
     ]
     p5_condition_coverage = {
-        condition: condition in repair_condition_classes
+        condition: condition in repair_attempt_condition_classes
         for condition in required_p5_repair_condition_classes
     }
     localization_metrics_available = any(
@@ -654,9 +667,32 @@ def summarize(
         and token_budget_reported
     )
     p5_scope_complete = all(p5_condition_coverage.values())
-    p5_satisfied = paired_trace_no_trace_core_satisfied and p5_scope_complete
+    repair_models = sorted(
+        {
+            str(condition_model)
+            for condition in repair_conditions
+            for condition_model in condition.get("models", [])
+            if condition_model
+        }
+    )
+    matched_repair_task_count = int(repair_pair.get("matched_count", 0)) if repair_pair else 0
+    p5_minimum_scale = {
+        "matched_repair_task_count": matched_repair_task_count,
+        "min_matched_repair_tasks": 20,
+        "repair_model_count": len(repair_models),
+        "min_repair_models": 2,
+    }
+    p5_scale_complete = (
+        matched_repair_task_count >= p5_minimum_scale["min_matched_repair_tasks"]
+        and len(repair_models) >= p5_minimum_scale["min_repair_models"]
+    )
+    p5_satisfied = (
+        paired_trace_no_trace_core_satisfied and p5_scope_complete and p5_scale_complete
+    )
     if p5_satisfied:
         claim_status = "full_p5_trace_repair_ablation_results_available"
+    elif paired_trace_no_trace_core_satisfied and p5_scope_complete:
+        claim_status = "p5_condition_results_available_scale_incomplete"
     elif paired_trace_no_trace_core_satisfied:
         claim_status = "paired_trace_no_trace_repair_results_available_p5_scope_incomplete"
     elif localization_metrics_available and paired_loc:
@@ -684,6 +720,7 @@ def summarize(
         "localization_conditions": localization_conditions,
         "repair_conditions": repair_conditions,
         "repair_condition_classes": repair_condition_classes,
+        "repair_attempt_condition_classes": repair_attempt_condition_classes,
         "localization_pair": loc_pair,
         "repair_pair": repair_pair,
         "localization_deltas": localization_deltas(loc_pair, localization_conditions),
@@ -702,6 +739,8 @@ def summarize(
             "paired_trace_no_trace_core_satisfied": paired_trace_no_trace_core_satisfied,
             "p5_condition_coverage": p5_condition_coverage,
             "p5_scope_complete": p5_scope_complete,
+            "p5_minimum_scale": p5_minimum_scale,
+            "p5_scale_complete": p5_scale_complete,
             "token_budget_reported": token_budget_reported,
             "failure_stage_breakdown_available": bool(known_stages),
             "p5_acceptance_satisfied": p5_satisfied,

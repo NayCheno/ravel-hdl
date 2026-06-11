@@ -67,6 +67,65 @@ class TraceRepairAblationPilotTest(unittest.TestCase):
         self.assertEqual(payload["repair_attempts"], 0)
         self.assertTrue(payload["all_ok"])
 
+    def test_cli_can_emit_feedback_condition_rows_without_provider(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp = Path(temp_dir)
+            jsonl = temp / "pilot.jsonl"
+            summary = temp / "pilot_summary.json"
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    "scripts/trace_repair_ablation_pilot.py",
+                    "--case-id",
+                    "checker_undeclared_rhs",
+                    "--condition",
+                    "verification_feedback_live_repair",
+                    "--condition",
+                    "synthesis_feedback_live_repair",
+                    "--out-jsonl",
+                    str(jsonl),
+                    "--summary",
+                    str(summary),
+                ],
+                cwd=ROOT,
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=False,
+                env={
+                    **os.environ,
+                    "RAVEL_LLM_BASE_URL": "",
+                    "RAVEL_LLM_MODEL": "",
+                    "RAVEL_LLM_API_KEY": "",
+                },
+            )
+
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            rows = [json.loads(line) for line in jsonl.read_text().splitlines()]
+            payload = json.loads(summary.read_text(encoding="utf-8"))
+
+        self.assertEqual(
+            {row["condition"] for row in rows},
+            {
+                "verification_feedback_live_repair",
+                "synthesis_feedback_live_repair",
+            },
+        )
+        self.assertEqual({row["status"] for row in rows}, {"skipped_no_provider_config"})
+        by_condition = {row["condition"]: row for row in rows}
+        self.assertTrue(
+            by_condition["verification_feedback_live_repair"][
+                "verification_feedback_available"
+            ]
+        )
+        self.assertTrue(
+            by_condition["synthesis_feedback_live_repair"][
+                "synthesis_feedback_available"
+            ]
+        )
+        self.assertEqual(payload["claim_status"], "skipped_no_provider_config")
+        self.assertEqual(payload["repair_attempts"], 0)
+
     def test_summary_reports_paired_trace_and_no_trace_repair(self) -> None:
         rows = [
             {
@@ -223,6 +282,97 @@ class TraceRepairAblationPilotTest(unittest.TestCase):
                 "verification_feedback": False,
                 "synthesis_feedback": False,
             },
+        )
+
+    def test_derived_summary_requires_scale_beyond_condition_coverage(self) -> None:
+        registry = {
+            "schema": "ravel.trace_localization.v1",
+            "cases": [
+                {
+                    "case_id": "case-a",
+                    "error_stage": "checker",
+                    "source_path": "examples/invalid/undeclared_rhs_symbol.rvl",
+                    "expected_signal": ["RVL0501"],
+                    "ground_truth_source_location": {
+                        "file": "examples/invalid/undeclared_rhs_symbol.rvl",
+                        "line": 4,
+                        "column": 1,
+                    },
+                    "ground_truth_generated_location": None,
+                }
+            ],
+        }
+        trace_prediction = {
+            "schema": "ravel.trace_localization.result.v1",
+            "case_id": "case-a",
+            "condition": "trace_feedback",
+            "status": "prediction_scored",
+            "predicted_stage": "checker",
+            "predicted_locations": [
+                {
+                    "file": "examples/invalid/undeclared_rhs_symbol.rvl",
+                    "line": 4,
+                    "column": 1,
+                }
+            ],
+            "trace_artifacts_in_prompt": True,
+            "token_budget": 512,
+        }
+        no_trace_prediction = {
+            **trace_prediction,
+            "condition": "no_trace_feedback",
+            "trace_artifacts_in_prompt": False,
+        }
+        repair_rows = [
+            {
+                "schema": "ravel.live_repair.result.v1",
+                "task_id": "trace-repair-case-a",
+                "condition": condition,
+                "status": "repair_pass",
+                "ok": True,
+                "trace_available": condition == "trace_feedback_live_repair",
+                "repair_iters": 1,
+                "token_budget": 1024,
+                "model": "single-model",
+            }
+            for condition in [
+                "trace_feedback_live_repair",
+                "no_trace_feedback_live_repair",
+                "verification_feedback_live_repair",
+                "synthesis_feedback_live_repair",
+            ]
+        ]
+
+        _, payload = trace_repair_ablation_summary.summarize(
+            registry,
+            [
+                ("trace_feedback", ROOT / "trace.jsonl", [trace_prediction]),
+                ("no_trace_feedback", ROOT / "no_trace.jsonl", [no_trace_prediction]),
+            ],
+            [("all_feedback", ROOT / "repair.jsonl", repair_rows)],
+            out_jsonl=ROOT / "build" / "evidence" / "trace_repair_ablation_summary.jsonl",
+        )
+
+        self.assertEqual(
+            payload["claim_status"],
+            "p5_condition_results_available_scale_incomplete",
+        )
+        self.assertTrue(payload["acceptance"]["paired_trace_no_trace_core_satisfied"])
+        self.assertTrue(payload["acceptance"]["p5_scope_complete"])
+        self.assertFalse(payload["acceptance"]["p5_scale_complete"])
+        self.assertFalse(payload["acceptance"]["p5_acceptance_satisfied"])
+        self.assertEqual(
+            payload["acceptance"]["p5_condition_coverage"],
+            {
+                "no_trace": True,
+                "trace": True,
+                "verification_feedback": True,
+                "synthesis_feedback": True,
+            },
+        )
+        self.assertEqual(
+            payload["acceptance"]["p5_minimum_scale"]["matched_repair_task_count"],
+            1,
         )
 
 

@@ -48,7 +48,13 @@ DEFAULT_CASE_IDS = [
     "protocol_ready_cycle",
     "memory_address_width",
 ]
-CONDITIONS = ("trace_feedback_live_repair", "no_trace_feedback_live_repair")
+DEFAULT_CONDITIONS = ("trace_feedback_live_repair", "no_trace_feedback_live_repair")
+CONDITIONS = (
+    "trace_feedback_live_repair",
+    "no_trace_feedback_live_repair",
+    "verification_feedback_live_repair",
+    "synthesis_feedback_live_repair",
+)
 REPAIR_SPEC_OVERRIDES = {
     "parser_bad_line": (
         "Repair the module so it is valid RavelHDL and drives output y with a "
@@ -198,6 +204,74 @@ def trace_feedback(case: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def verification_feedback(case: dict[str, Any]) -> dict[str, Any]:
+    stage = str(case.get("error_stage", "protocol"))
+    if stage not in {"lint", "simulation", "protocol", "formal"}:
+        stage = "protocol"
+    expected = case.get("expected_signal", [])
+    if not isinstance(expected, list):
+        expected = []
+    artifacts = case.get("trace_artifacts", [])
+    if not isinstance(artifacts, list):
+        artifacts = []
+    injected = case.get("injected_artifact")
+    if isinstance(injected, str):
+        artifacts = [*artifacts, injected]
+    return {
+        "stage": stage,
+        "tool": "trace_repair_ablation_pilot",
+        "status": "injected_feedback",
+        "ok": False,
+        "signals": [str(signal) for signal in expected if isinstance(signal, str)],
+        "artifacts": [str(artifact) for artifact in artifacts if isinstance(artifact, str)],
+        "diagnostics": (
+            f"Injected {case.get('error_stage')} feedback for case {case.get('case_id')}; "
+            f"expected signals: {expected}."
+        ),
+    }
+
+
+def synthesis_feedback(case: dict[str, Any]) -> dict[str, Any]:
+    expected = case.get("expected_signal", [])
+    if not isinstance(expected, list):
+        expected = []
+    return {
+        "target": str(case.get("case_id", "trace_repair_case")),
+        "category": str(case.get("error_stage", "synthesis")),
+        "synth_status": "injected_feedback",
+        "synth_ok": False,
+        "qor_metrics": {
+            "area": None,
+            "lut_count": None,
+            "cell_count": None,
+            "wire_count": None,
+            "wire_bits": None,
+            "fmax_mhz": None,
+            "latency_cycles": None,
+            "throughput": None,
+            "warnings": [f"expected signals: {', '.join(map(str, expected))}"],
+        },
+        "diagnostics": (
+            f"Injected synthesis/QoR feedback for case {case.get('case_id')}; "
+            "preserve functional semantics and repair compiler diagnostics first."
+        ),
+    }
+
+
+def condition_feedback(case: dict[str, Any], condition: str) -> dict[str, Any]:
+    return {
+        "trace_feedback": trace_feedback(case)
+        if condition == "trace_feedback_live_repair"
+        else None,
+        "verification_feedback": verification_feedback(case)
+        if condition == "verification_feedback_live_repair"
+        else None,
+        "synthesis_feedback": synthesis_feedback(case)
+        if condition == "synthesis_feedback_live_repair"
+        else None,
+    }
+
+
 def repair_model_fn(
     provider: ProviderConfig,
     *,
@@ -259,8 +333,10 @@ def skipped_row(
         "provider_configured": False,
         "proxy_mode": "none",
         "proxy_configured": False,
-        "trace_available": condition == CONDITIONS[0],
-        "trace_feedback_available": condition == CONDITIONS[0],
+        "trace_available": condition == "trace_feedback_live_repair",
+        "trace_feedback_available": condition == "trace_feedback_live_repair",
+        "verification_feedback_available": condition == "verification_feedback_live_repair",
+        "synthesis_feedback_available": condition == "synthesis_feedback_live_repair",
         "source_path": None,
         "error": None,
     }
@@ -282,7 +358,7 @@ def live_row(
     task_id = f"trace-repair-{case_id}"
     task_workdir = workdir / condition / task_id
     initial_source = (ROOT / source_path).read_text(encoding="utf-8")
-    use_trace = condition == CONDITIONS[0]
+    feedback = condition_feedback(case, condition)
     try:
         result = repair_loop(
             task_id=task_id,
@@ -296,7 +372,9 @@ def live_row(
                 temperature=temperature,
                 token_budget=token_budget,
             ),
-            trace_feedback=trace_feedback(case) if use_trace else None,
+            trace_feedback=feedback["trace_feedback"],
+            verification_feedback=feedback["verification_feedback"],
+            synthesis_feedback=feedback["synthesis_feedback"],
         )
         return {
             "schema": "ravel.live_repair.result.v1",
@@ -322,8 +400,10 @@ def live_row(
             "provider_configured": True,
             "proxy_mode": provider.proxy_mode,
             "proxy_configured": provider.proxy_configured,
-            "trace_available": use_trace,
-            "trace_feedback_available": use_trace,
+            "trace_available": feedback["trace_feedback"] is not None,
+            "trace_feedback_available": feedback["trace_feedback"] is not None,
+            "verification_feedback_available": feedback["verification_feedback"] is not None,
+            "synthesis_feedback_available": feedback["synthesis_feedback"] is not None,
             "source_path": relative(task_workdir / f"{task_id}.rvl"),
             "error": None,
         }
@@ -390,6 +470,20 @@ def summarize_condition(condition: str, rows: list[dict[str, Any]]) -> dict[str,
                 if isinstance(row.get("trace_feedback_available"), bool)
             }
         ),
+        "verification_feedback_available_values": sorted(
+            {
+                row.get("verification_feedback_available")
+                for row in rows
+                if isinstance(row.get("verification_feedback_available"), bool)
+            }
+        ),
+        "synthesis_feedback_available_values": sorted(
+            {
+                row.get("synthesis_feedback_available")
+                for row in rows
+                if isinstance(row.get("synthesis_feedback_available"), bool)
+            }
+        ),
         "token_budget_total": (
             sum(int(row.get("token_budget", 0)) for row in attempts)
             if attempts
@@ -418,12 +512,12 @@ def summarize(rows: list[dict[str, Any]], jsonl: Path, *, registry: Path) -> dic
     ]
     trace_ids = {
         str(row.get("task_id"))
-        for row in rows_by_condition.get(CONDITIONS[0], [])
+        for row in rows_by_condition.get("trace_feedback_live_repair", [])
         if row.get("status") in {"repair_pass", "repair_failed"}
     }
     no_trace_ids = {
         str(row.get("task_id"))
-        for row in rows_by_condition.get(CONDITIONS[1], [])
+        for row in rows_by_condition.get("no_trace_feedback_live_repair", [])
         if row.get("status") in {"repair_pass", "repair_failed"}
     }
     matched = sorted(trace_ids & no_trace_ids)
@@ -478,6 +572,15 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Run paired trace/no-trace live repair")
     parser.add_argument("--registry", type=Path, default=DEFAULT_REGISTRY)
     parser.add_argument("--case-id", action="append", help="Trace localization case_id")
+    parser.add_argument(
+        "--condition",
+        action="append",
+        choices=CONDITIONS,
+        help=(
+            "Repair condition to run. Defaults to paired trace/no-trace. "
+            "Repeat for verification or synthesis feedback arms."
+        ),
+    )
     parser.add_argument("--config", type=Path, help="OpenAI-compatible provider config TOML")
     parser.add_argument("--base-url", help="Override provider base URL")
     parser.add_argument("--model", help="Override provider model")
@@ -509,7 +612,7 @@ def main() -> int:
     rows: list[dict[str, Any]] = []
     if provider is None:
         for case in cases:
-            for condition in CONDITIONS:
+            for condition in args.condition or DEFAULT_CONDITIONS:
                 rows.append(
                     skipped_row(
                         case=case,
@@ -524,7 +627,7 @@ def main() -> int:
             ravelc = ensure_ravelc()
         except RuntimeError as exc:
             for case in cases:
-                for condition in CONDITIONS:
+                for condition in args.condition or DEFAULT_CONDITIONS:
                     rows.append(
                         {
                             **skipped_row(
@@ -547,7 +650,7 @@ def main() -> int:
                     )
         else:
             for case in cases:
-                for condition in CONDITIONS:
+                for condition in args.condition or DEFAULT_CONDITIONS:
                     rows.append(
                         live_row(
                             case=case,

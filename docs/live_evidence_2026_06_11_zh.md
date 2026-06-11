@@ -465,7 +465,49 @@ Summary acceptance：
 claim boundary：这是 3-case、单模型、单 seed、checker/parser repair pilot。trace
 和 no-trace 两个 arm 都在 1 iteration 内修复，不能支持“trace feedback 减少 repair
 iterations”的正向结论；它只证明 paired live repair runner 和 JSONL evidence path
-可运行。P5 原计划中的 verification feedback / synthesis feedback arms 尚未完成。
+可运行。
+
+随后扩展 runner，显式加入 P5 原计划中的 verification feedback / synthesis feedback
+arms。该 run 使用 2 个 compiler-failing cases；verification/synthesis feedback 是
+二级 prompt evidence，最终仍只用 `ravel check` 验证候选源码，因此不能写成真实
+simulation/synthesis repair study。
+
+```powershell
+uv run --extra live python scripts/trace_repair_ablation_pilot.py `
+  --config config/llm_provider.toml `
+  --model mimo-v2.5 `
+  --client openai `
+  --proxy-url system `
+  --case-id checker_undeclared_rhs `
+  --case-id memory_address_width `
+  --condition verification_feedback_live_repair `
+  --condition synthesis_feedback_live_repair `
+  --max-iters 2 `
+  --token-budget 2048 `
+  --temperature 0.0 `
+  --out-jsonl build/evidence/trace_repair_ablation_pilot_mimo_v2_5_feedback_arms_2cases_2048_20260611.jsonl `
+  --summary build/evidence/trace_repair_ablation_pilot_mimo_v2_5_feedback_arms_2cases_2048_20260611_summary.json `
+  --workdir build/repair/trace_repair_ablation_mimo_v2_5_feedback_arms_2cases_2048_20260611
+```
+
+结果：
+
+| Condition | Attempts | Pass rate | Median iters | Requested token budget | Runner failures |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `verification_feedback_live_repair` | 2 | 1.0 | 1.0 | 8192 | 0 |
+| `synthesis_feedback_live_repair` | 2 | 1.0 | 1.0 | 8192 | 0 |
+
+Summary acceptance：
+
+- `claim_status=live_repair_results_unpaired`，因为这两个 arms 不是 trace/no-trace
+  matched pair。
+- `all_ok=true`，`runner_failed_count=0`。
+- row-level flags 记录 `verification_feedback_available` /
+  `synthesis_feedback_available`，供 derived P5 summary 区分 condition class。
+
+claim boundary：该 run 只证明 verification/synthesis feedback arms 的 live
+provider path、prompt plumbing 和 JSONL evidence path 可运行。它不证明这些 feedback
+减少 repair iterations，也不证明真实 simulation/synthesis bug 被修复。
 
 ### Derived Trace/Repair Ablation Summary
 
@@ -494,17 +536,18 @@ build/evidence/trace_repair_ablation_summary.json
 - `acceptance.paired_trace_no_trace_repair_available` 和
   `acceptance.p5_acceptance_satisfied`。
 
-当前 claim boundary：已有 paired trace/no-trace localization metrics 和 paired
-trace/no-trace live repair metrics，但 repair 条件只覆盖 no-trace / trace 两类；
-verification feedback 和 synthesis feedback arms 仍缺失。因此
-`claim_status=paired_trace_no_trace_repair_results_available_p5_scope_incomplete`，
-不能写成 P5 已完成。
+当前 claim boundary：已有 paired trace/no-trace localization metrics、paired
+trace/no-trace live repair metrics，以及 verification/synthesis feedback 条件的
+2-case live rows。derived summary 现在要求 condition coverage 来自真实 repair
+attempts，并额外要求至少 20 个 matched repair tasks 和至少 2 个模型；当前只覆盖
+3 个 matched repair tasks、1 个模型。因此
+`claim_status=p5_condition_results_available_scale_incomplete`，不能写成 P5 已完成。
 
 本地当前 summary 关键值：
 
 | Metric | Value |
 | --- | ---: |
-| derived rows | 34 |
+| derived rows | 38 |
 | trace source top-1/top-3/MRR | 0.7143 / 0.7143 / 0.7143 |
 | no-trace source top-1/top-3/MRR | 0.5714 / 0.5714 / 0.5714 |
 | trace generated-artifact top-1 | 1.0 |
@@ -512,9 +555,12 @@ verification feedback 和 synthesis feedback arms 仍缺失。因此
 | paired trace/no-trace repair matched tasks | 3 |
 | trace live repair attempts/pass rate | 5 / 1.0 |
 | no-trace live repair attempts/pass rate | 5 / 1.0 |
+| verification feedback attempts/pass rate | 2 / 1.0 |
+| synthesis feedback attempts/pass rate | 2 / 1.0 |
 | trace/no-trace median repair iterations | 1.0 / 1.0 |
 | `acceptance.paired_trace_no_trace_core_satisfied` | true |
-| `acceptance.p5_scope_complete` | false |
+| `acceptance.p5_scope_complete` | true |
+| `acceptance.p5_scale_complete` | false |
 | `acceptance.p5_acceptance_satisfied` | false |
 
 ## 3-Arm Paired Live Benchmark/Ablation Pilot
@@ -898,7 +944,7 @@ full `benchmark_v1` / multi-model / pass@5 benchmark。
 | P1 clean/release evidence | 本机 `make release-check`、`make artifact` 通过；Docker `make docker-release-check`、`make docker-artifact` 通过；Docker release evidence summary 已同步进 release artifact manifest | 大部分满足；还不是独立 clean clone，CI main green 未在本轮验证 |
 | P2 behavior evidence | Docker release-check 记录 Icarus lint 42/42、Verilator lint 42/42、sim 42/42；`behavior_evidence_summary.json` 聚合 protocol monitor 正例 5/5、expected-failing mutants 6/6 detected、FIFO depth variants 3/3 和 bounded formal-smoke 33 properties；live paired sim 和 20-task paired pilot 仍是小规模 LLM evidence | 部分满足；已有 category-level limited-gate summary，但仍缺 full corner-case coverage、coverage metrics 和 full benchmark_v1 behavior comparison |
 | P4 real LLM benchmark | 已有 1-row paired live sim pilot、3-fixture live repair pilot、3-arm 5-row paired campaign、5-row prompt-guard follow-up、20-task paired pilot 和 8-task focused syntax repair pilot | 不满足；不是 full benchmark_v1、多模型、pass@5 |
-| P5 trace localization | 7-case trace/no-trace LLM localization pilot 有 top1/top3/MRR；3-case paired trace/no-trace live repair pilot 两个 arm 均 3/3 repair pass、median iters=1；`trace_repair_ablation_summary.jsonl/.json` 将定位 metrics、generated-artifact localization、live repair pass rate/iters 和 P5 acceptance flags 聚合到同一证据表 | 部分满足；完整 P5 scope 未完成，仍缺 verification feedback / synthesis feedback arms、多模型对照和更大样本 |
+| P5 trace localization | 7-case trace/no-trace LLM localization pilot 有 top1/top3/MRR；3-case paired trace/no-trace live repair pilot 两个 arm 均 3/3 repair pass、median iters=1；新增 2-case verification/synthesis feedback live arms，各 2/2 repair pass、median iters=1；`trace_repair_ablation_summary.jsonl/.json` 将定位 metrics、generated-artifact localization、live repair pass rate/iters 和 P5 acceptance flags 聚合到同一证据表 | 部分满足；condition coverage 已有 pilot rows，但完整 P5 scale 未完成，仍缺至少 20 matched repair tasks、至少 2 个模型、真实 sim/synth repair validation 和实际 token usage |
 | P6 human review | `mimo-v2.5` 与 `kimi-k2.5` 两个 15-row LLM-as-reviewer pilot，并有 30-row merged agreement artifact | 不满足；LLM reviewer 不计入 human participants |
 | P8 QoR/formal | Docker Yosys formal read 5/5 passed via formal-read view；新增 Yosys depth-6 bounded SAT 5/5 passed；Docker Yosys synthesis/QoR smoke 5/5 passed with non-null cell/wire metrics | 部分满足 formal-readiness、bounded assertion evidence 和 QoR smoke；完整 formal proof 不满足，缺 mutant-fail rows/SBY/induction/cover，QoR 仍无 area/Fmax 或 improvement claim |
 
@@ -908,9 +954,9 @@ full `benchmark_v1` / multi-model / pass@5 benchmark。
    `benchmark_v1` paired live campaign，并扩展到至少 20 tasks / 多 task category。
 2. 针对 Ravel canonical 的 focused failures 继续做 prompt/repair-error taxonomy，
    优先解决 `RVL0501`、`RVL0602`、`RVL0630` 和 `RVL0002`。
-3. 将 paired trace/no-trace repair runner 扩展到 verification feedback 和
-   synthesis/QoR feedback arms，记录实际 token usage、repair pass rate 和 repair
-   iterations，并至少增加一个模型复现。
+3. 将 verification/synthesis feedback arms 从“compiler-check repair prompt plumbing”
+   升级到真实 sim/synth failure repair validation，记录实际 token usage、repair
+   pass rate 和 repair iterations，并至少增加一个模型复现。
 4. 若继续使用 LLM reviewer 作为人工对照替代项，增加第三 reviewer 或改进
    structured-IR scoring prompt，并明确它仍不计入 human participants。
 5. 在 Docker image 中加入可复现 SymbiYosys 或 `yosys-smtbmc` solver flow，
