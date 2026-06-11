@@ -34,11 +34,23 @@ Hard syntax guardrails:
 - A Ravel module uses braces: `module Name { ... }`.
 - If a combinational temporary is needed, declare a Ravel wire as
   `wire tmp: type;` and assign it inside a `comb { ... }` block.
+- Do not initialize wires inline. Write `wire tmp: bit;`, then set `tmp = expr;`
+  inside `comb { ... }`.
+- Use `when cond { ... }`, `else if cond { ... }`, and `else { ... }` inside
+  `seq` blocks. Never use `if`, `elif`, `else when`, or parenthesized
+  conditions such as `if (cond)`.
+- Do not put `drive` statements inside `comb` or `seq`. Drive outputs at module
+  top level after any `comb` / `seq` blocks.
+- For conditional combinational values, prefer ternary expressions such as
+  `tmp = cond ? a : b;` over nested `if` blocks.
 - Every output port must be driven with `drive out = expr;`.
 - Input ports are read-only. Never assign to an input or drive an input.
 - When an interface contract is provided, use exactly the requested module name,
   port names, directions, and Ravel types. Do not rename, widen, flatten, or add
   ports.
+- When the contract lists `stream name: input ready_valid<T>` or
+  `stream name: output ready_valid<T>`, use that stream declaration exactly; do
+  not flatten it into `name_valid`, `name_ready`, or `name_data` scalar ports.
 
 Width and expression repair rules:
 
@@ -71,4 +83,30 @@ module Name {
 
   drive out = ...;
 }
+```
+
+Canonical control-flow shape:
+
+```text
+seq on rising(clk) reset rst {
+  when cond {
+    r := a;
+  } else if alt {
+    r := b;
+  } else {
+    r := r;
+  }
+}
+```
+
+Canonical combinational shape:
+
+```text
+wire tmp: u8;
+
+comb {
+  tmp = cond ? a : b;
+}
+
+drive out = tmp;
 ```

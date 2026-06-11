@@ -526,13 +526,97 @@ build/evidence/live_failure_taxonomy_mimo_v2_5_prompt_guard_pair_20rows_20260611
 build/evidence/live_failure_taxonomy_mimo_v2_5_prompt_guard_pair_20rows_20260611_summary.json
 ```
 
+### Focused Ravel Syntax Repair Pilot
+
+基于 20-task prompt-guard paired pilot 的 Ravel failure rows，本轮只针对高频且
+可由 prompt/repair guardrail 影响的失败模式做定向修复：`if` / `elif` /
+`else when` 误用、`drive` 出现在 `comb` / `seq` 内、`wire` inline
+initialization、ready/valid stream 被展开成标量端口，以及 FIFO 任务缺少合法
+Ravel module surface。修改后只重跑 8 个相关任务，而不是扩大为新 benchmark。
+
+任务子集：
+
+```text
+comb_002, comb_006, seq_002, seq_004,
+proto_001, proto_002, proto_003, fifo_001
+```
+
+运行命令：
+
+```powershell
+uv run --extra live python scripts\live_benchmark_campaign.py `
+  --config config\llm_provider.toml `
+  --model mimo-v2.5 `
+  --client openai `
+  --proxy-url system `
+  --tasks build\benchmarks\live_focus_ravel_syntax_8tasks_20260611_tasks.csv `
+  --task-view native `
+  --arms ravel_canonical `
+  --repair-rounds 1 `
+  --seed 71 `
+  --token-budget 4096 `
+  --temperature 0.0 `
+  --sim icarus `
+  --label mimo_v2_5_ravel_syntax_focus_8tasks_20260611
+```
+
+结果：
+
+- `acceptance.all_ok=true`，`runner_failed_count=0`。
+- 8 行 Ravel canonical focused pilot；类别覆盖 `comb_arithmetic=2`、
+  `sequential_control=2`、`ready_valid_protocol=3`、`fifo_buffer=1`。
+- check/pass：5/8 = 62.5%；旧 20-task run 中相同任务子集为 0/8。
+- 描述性 delta：+62.5 pp check/pass。旧子集来自 seed 70 的 20-task run，
+  本 focused run 使用 seed 71，因此该 delta 只能作为 prompt 修改前后的
+  descriptive debugging evidence，不能写成严格重复-seed 统计结论。
+- parse_ok：7/8；emit_ok：5/8；sim pass：3/8。
+- sim status：`pass=3`，`assertion_failed=2`，`not_run_emit_failed=3`。
+- model calls：15；repair iterations：7；mean repair iterations：0.88。
+
+Focused taxonomy：
+
+| Bucket | Count |
+| --- | ---: |
+| `passed` | 3 |
+| `simulation_behavior_failure` | 2 |
+| `ravel_check_failure_other` | 2 |
+| `ravel_parse_failure` | 1 |
+
+剩余 diagnostic codes：
+
+| Code | Count | Interpretation |
+| --- | ---: | --- |
+| `RVL0501` | 2 | 仍有 RHS undeclared symbol / helper staging mismatch |
+| `RVL0602` | 1 | 表达式类型或位宽不匹配 |
+| `RVL0630` | 1 | 断言/表达式支持边界 |
+| `RVL0002` | 1 | 仍有 parser surface failure |
+
+产物：
+
+```text
+build/benchmarks/live_focus_ravel_syntax_8tasks_20260611_tasks.csv
+build/benchmarks/live_mimo_v2_5_ravel_syntax_focus_8tasks_20260611_manifest.json
+build/benchmarks/live_mimo_v2_5_ravel_syntax_focus_8tasks_20260611_ravel_canonical.jsonl
+build/benchmarks/live_mimo_v2_5_ravel_syntax_focus_8tasks_20260611_ravel_canonical_summary.json
+build/benchmarks/live_mimo_v2_5_ravel_syntax_focus_8tasks_20260611_previous_prompt_guard_subset.jsonl
+build/benchmarks/live_mimo_v2_5_ravel_syntax_focus_8tasks_20260611_previous_prompt_guard_subset_summary.json
+build/benchmarks/live_mimo_v2_5_ravel_syntax_focus_8tasks_20260611_comparison.json
+build/evidence/live_failure_taxonomy_mimo_v2_5_ravel_syntax_focus_8tasks_20260611.jsonl
+build/evidence/live_failure_taxonomy_mimo_v2_5_ravel_syntax_focus_8tasks_20260611_summary.json
+```
+
+claim boundary：本节只支持“20-task failure taxonomy 指向的语法/stream guardrails
+在一个 8-task focused subset 上提升了 check-stage pass rate”这一有限工程结论。
+它不支持 RavelHDL 相对 direct-SV 的优势、不支持 functional correctness，也不替代
+full `benchmark_v1` / multi-model / pass@5 benchmark。
+
 ## 与 CCF-A 下一步验收标准的关系
 
 | 项 | 本次进展 | 是否满足完整验收 |
 | --- | --- | --- |
 | P1 clean/release evidence | 本机 `make release-check`、`make artifact` 通过；release bundle 含 live sim artifact | 部分满足；未运行 clean Docker |
 | P2 behavior evidence | 1-row live paired sim `sim_ok=true`；3-arm 5-row pilot 中 direct SV 2/5 sim pass、旧 Ravel canonical 1/5 sim pass；prompt-guard Ravel canonical follow-up 为 2/5 sim pass；20-task paired pilot 中 Ravel 4/20 sim pass、direct SV 11/20 sim pass | 不满足；不是 42 gate category-level functional smoke |
-| P4 real LLM benchmark | 已有 1-row paired live sim pilot、3-fixture live repair pilot、3-arm 5-row paired campaign、5-row prompt-guard follow-up 和 20-task paired pilot | 不满足；不是 full benchmark_v1、多模型、pass@5 |
+| P4 real LLM benchmark | 已有 1-row paired live sim pilot、3-fixture live repair pilot、3-arm 5-row paired campaign、5-row prompt-guard follow-up、20-task paired pilot 和 8-task focused syntax repair pilot | 不满足；不是 full benchmark_v1、多模型、pass@5 |
 | P5 trace localization | 7-case trace/no-trace LLM localization pilot 有 top1/top3/MRR | 部分满足；未做 repair ablation/token-cost/多模型对照 |
 | P6 human review | 15-row LLM-as-reviewer pilot | 不满足；LLM reviewer 不计入 human participants |
 | P8 QoR/formal | 本次未新增 QoR/formal 运行 | 不满足 |
@@ -541,8 +625,8 @@ build/evidence/live_failure_taxonomy_mimo_v2_5_prompt_guard_pair_20rows_20260611
 
 1. 将 `mimo-v2.5`、`deepseek-v4-flash` 和至少一个第三模型纳入 controlled
    `benchmark_v1` paired live campaign，并扩展到至少 20 tasks / 多 task category。
-2. 针对 Ravel canonical 的 failures 做 prompt/repair-error taxonomy，优先解决
-   `RVL0601`、`RVL0614`、`RVL0202` 和 parse failure 的 prompt/grammar mismatch。
+2. 针对 Ravel canonical 的 focused failures 继续做 prompt/repair-error taxonomy，
+   优先解决 `RVL0501`、`RVL0602`、`RVL0630` 和 `RVL0002`。
 3. 在 reviewer pilot 中增加第二个 LLM reviewer 模型，并报告模型间一致性。
 4. 把 trace/no-trace localization pilot 接到 repair loop，记录 repair pass rate、
    token cost 和 repair iterations。

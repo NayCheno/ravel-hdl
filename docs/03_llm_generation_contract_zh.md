@@ -32,6 +32,15 @@ SystemVerilog surface drift、表达式/位宽不匹配和接口方向错误。�
   surface token。
 - Ravel 的 `wire name: type;` 和 `comb { ... }` 是合法 canonical surface；
   不应把它们当成 SystemVerilog drift。
+- `wire` 不能 inline initialization；必须先声明 `wire tmp: type;`，再在
+  `comb { tmp = expr; }` 中赋值。
+- 顺序控制流使用 `when cond { ... }`、`else if cond { ... }` 和
+  `else { ... }`；不使用 `if`、`elif`、`else when` 或 `if (cond)`。
+- `drive` 只出现在 module 顶层；不要放在 `comb` 或 `seq` 内。
+- 组合条件值优先用 ternary：`tmp = cond ? a : b;`。
+- 如果任务或 interface contract 使用 `ready_valid` stream，保持
+  `stream name: input ready_valid<T>;` / `stream name: output ready_valid<T>;`
+  形式，不展开成 `name_valid` / `name_ready` / `name_data` 标量端口。
 - 如果 prompt 中有 interface contract，必须精确保留 module 名、端口名、方向和
   Ravel 类型；输入端口只读，输出端口用 `drive out = expr;`。
 - `RVL06xx` 类位宽错误优先用 `zext(expr, width)`、`sext(expr, width)` 或
