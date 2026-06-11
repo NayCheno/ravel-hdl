@@ -407,9 +407,9 @@ Live rows add to the check-mode fields:
 | `protocol_ok` | boolean or null | v2 | Did protocol monitor/evidence checks pass for this row, if run. |
 | `formal_ok` | boolean or null | v2 | Did bounded formal/formal-smoke checks pass for this row, if run. |
 | `synth_ok` | boolean or null | v2 | Did synthesis/QoR checks pass for this row, if run. |
-| `sim_ok` | boolean or null | v2 | Reserved for live-mode simulation smoke evidence when `--sim` support is wired. |
-| `sim_tool` | string or null | v2 | Simulation tool name when live-mode simulation is run. |
-| `sim_status` | string or null | v2 | Simulation status or not-run reason. |
+| `sim_ok` | boolean or null | v2 | Did the requested reference-testbench simulation smoke pass for generated SV or emitted Ravel SV. |
+| `sim_tool` | string or null | v2 | Simulation tool name when live-mode simulation is run, currently `icarus`. |
+| `sim_status` | string or null | v2 | `pass`, `no_testbench`, `tool_missing`, `vvp_missing`, `not_run_emit_failed`, `emit_failed`, `compile_failed`, `assertion_failed`, `run_failed`, `timeout`, or a `not_run_*` reason. |
 | `token_budget` | integer | v2 | Experiment token budget recorded by `--token-budget`. |
 | `wall_time_ms` | integer or null | v2 | Wall-clock time for local or live processing. |
 | `seed` | integer | v2 | Experiment seed recorded by `--seed`. |

@@ -26,7 +26,7 @@ import os
 import subprocess
 import sys
 import time
-from typing import Any
+from typing import Any, Callable
 
 from llm_repair_loop import (
     ProviderConfig,
@@ -582,9 +582,11 @@ def _vvp_for(iverilog: str) -> str | None:
     return shutil.which("vvp")
 
 
-def _ravel_sim_icarus(source_path: str) -> tuple[bool | None, str]:
-    """Run the checked-in Icarus testbench for a Ravel source if one exists."""
-    gate = Path(source_path).stem
+def _run_icarus_testbench(
+    gate: str,
+    prepare_sv: Callable[[Path], bool],
+) -> tuple[bool | None, str]:
+    """Run a checked-in Icarus testbench after materializing build/sim/<gate>.sv."""
     testbench = SIM_TB_DIR / f"{gate}_tb.sv"
     if not testbench.is_file():
         return None, "no_testbench"
@@ -599,7 +601,7 @@ def _ravel_sim_icarus(source_path: str) -> tuple[bool | None, str]:
     SIM_BUILD.mkdir(parents=True, exist_ok=True)
     sv_path = SIM_BUILD / f"{gate}.sv"
     vvp_path = SIM_BUILD / f"{gate}.vvp"
-    if not _ravel_emit_sv(source_path, sv_path):
+    if not prepare_sv(sv_path):
         return False, "emit_failed"
 
     try:
@@ -637,6 +639,60 @@ def _ravel_sim_icarus(source_path: str) -> tuple[bool | None, str]:
     if run_proc.returncode != 0:
         return False, "run_failed"
     return True, "pass"
+
+
+def _ravel_sim_icarus(source_path: str) -> tuple[bool | None, str]:
+    """Run the checked-in Icarus testbench for a Ravel source if one exists."""
+    gate = Path(source_path).stem
+    return _run_icarus_testbench(
+        gate,
+        lambda sv_path: _ravel_emit_sv(source_path, sv_path),
+    )
+
+
+def _materialized_path(path_text: str) -> Path:
+    path = Path(path_text)
+    return path if path.is_absolute() else ROOT / path
+
+
+def _copy_sv_for_sim(source_path: str, output_path: Path) -> bool:
+    source = _materialized_path(source_path)
+    if not source.is_file():
+        return False
+    try:
+        output_path.write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
+    except OSError:
+        return False
+    return True
+
+
+def _live_sim_gate(task: dict[str, str], generated_source_path: str) -> str:
+    reference_source = _reference_source_path(task)
+    if reference_source.endswith(".rvl"):
+        return Path(reference_source).stem
+    return Path(generated_source_path).stem
+
+
+def _live_sim_icarus(
+    task: dict[str, str],
+    *,
+    target: str,
+    source_path: str,
+    emit_ok: bool,
+) -> tuple[bool | None, str]:
+    """Run live generated Ravel/SV through the reference testbench when available."""
+    if not emit_ok:
+        return None, "not_run_emit_failed"
+    gate = _live_sim_gate(task, source_path)
+    if target == "ravel":
+        return _run_icarus_testbench(
+            gate,
+            lambda sv_path: _ravel_emit_sv(source_path, sv_path),
+        )
+    return _run_icarus_testbench(
+        gate,
+        lambda sv_path: _copy_sv_for_sim(source_path, sv_path),
+    )
 
 
 # ── benchmark row builders ─────────────────────────────────────────
@@ -919,6 +975,7 @@ def _live_generate_and_check(
     repair_rounds: int = 0,
     lint_sv: bool = False,
     lint_tool: str = "verilator",
+    sim_tool: str | None = None,
     schema: str = "v1",
     seed: int = 0,
     token_budget: int = 0,
@@ -1024,6 +1081,19 @@ def _live_generate_and_check(
         elif lint_sv:
             sv_lint_status = "tool_missing"
 
+        sim_ok: bool | None = None
+        sim_status: str | None = None
+        if sim_tool is not None:
+            if sim_tool == "icarus":
+                sim_ok, sim_status = _live_sim_icarus(
+                    task,
+                    target=target,
+                    source_path=source_path,
+                    emit_ok=emit_ok,
+                )
+            else:
+                sim_status = "not_run_unsupported_tool"
+
         elapsed_ms = int((time.monotonic() - t0) * 1000)
 
         row.update({
@@ -1061,8 +1131,9 @@ def _live_generate_and_check(
                     lint_ok=sv_lint_ok if lint_sv else None,
                     lint_tool=lint_tool if lint_sv else None,
                     lint_status=sv_lint_status if lint_sv else None,
-                    sim_ok=None,
-                    sim_tool=None,
+                    sim_ok=sim_ok,
+                    sim_tool=sim_tool,
+                    sim_status=sim_status,
                     diagnostics_count=len(diagnostic_codes),
                     repair_rounds=repair_iterations,
                     seed=seed,
@@ -1101,7 +1172,7 @@ def _live_generate_and_check(
                     lint_ok=None,
                     lint_tool=lint_tool if lint_sv else None,
                     sim_ok=None,
-                    sim_tool=None,
+                    sim_tool=sim_tool,
                     sim_status="not_run_runner_failed",
                     diagnostics_count=0,
                     repair_rounds=0,
@@ -1159,7 +1230,7 @@ def _parse_args() -> argparse.Namespace:
     p.add_argument("--lint", choices=["verilator", "iverilog"], default=None,
                    help="Optional SV lint tool (requires tool on PATH)")
     p.add_argument("--sim", choices=["icarus"], default=None,
-                   help="Reserve v2 sim_ok fields for Icarus simulation smoke evidence")
+                   help="Run Icarus simulation smoke evidence when a matching testbench exists")
     p.add_argument("--output", type=Path, default=None,
                    help="Write JSONL to file instead of stdout")
     p.add_argument("--replay-input", type=Path, default=None,
@@ -1273,6 +1344,7 @@ def main() -> None:
                 repair_rounds=args.repair_rounds,
                 lint_sv=args.lint is not None,
                 lint_tool=args.lint or "verilator",
+                sim_tool=args.sim,
                 schema=args.schema,
                 seed=args.seed,
                 token_budget=args.token_budget,

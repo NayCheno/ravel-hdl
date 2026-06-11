@@ -635,6 +635,85 @@ class RunBenchmarksTest(unittest.TestCase):
         self.assertIsNone(row["lint_ok"])
         self.assertEqual(row["lint_status"], "tool_missing")
 
+    def test_live_mode_records_requested_sim_tool_missing(self) -> None:
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import run_benchmarks
+
+        config = run_benchmarks.ProviderConfig(
+            base_url="http://127.0.0.1:9",
+            model="mock-model",
+            api_key="test-key",
+            proxy_url="direct",
+            client="urllib",
+        )
+        task = {
+            "task_id": "sv_sim_missing",
+            "category": "comb_arithmetic",
+            "target": "systemverilog",
+            "name": "simple_adder",
+            "description": "Build an 8-bit adder.",
+            "reference_source_path": "examples/simple_adder.rvl",
+        }
+        source = (
+            "module SimpleAdder(input logic [7:0] a, input logic [7:0] b, "
+            "output logic [7:0] sum); assign sum = a + b; endmodule"
+        )
+
+        with (
+            mock.patch.object(run_benchmarks, "_call_model", return_value=source),
+            mock.patch.object(run_benchmarks, "_find_iverilog", return_value=None),
+        ):
+            row = run_benchmarks._live_generate_and_check(
+                task,
+                config,
+                sim_tool="icarus",
+                schema="v2",
+            )
+
+        self.assertEqual(row["status"], "check_pass")
+        self.assertEqual(row["sim_tool"], "icarus")
+        self.assertIsNone(row["sim_ok"])
+        self.assertEqual(row["sim_status"], "tool_missing")
+
+    def test_live_sim_uses_reference_testbench_for_direct_sv(self) -> None:
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import run_benchmarks
+
+        source_text = (
+            "module SimpleAdder(input logic [7:0] a, input logic [7:0] b, "
+            "output logic [7:0] sum); assign sum = a + b; endmodule"
+        )
+        with tempfile.TemporaryDirectory() as temp_dir:
+            source_path = Path(temp_dir) / "generated.sv"
+            source_path.write_text(source_text, encoding="utf-8")
+            completed = subprocess.CompletedProcess(
+                args=["mock"],
+                returncode=0,
+                stdout="PASS: simple_adder\n",
+                stderr="",
+            )
+            with (
+                mock.patch.object(run_benchmarks, "_find_iverilog", return_value="iverilog"),
+                mock.patch.object(run_benchmarks, "_vvp_for", return_value="vvp"),
+                mock.patch.object(run_benchmarks.subprocess, "run", return_value=completed) as run_mock,
+            ):
+                sim_ok, sim_status = run_benchmarks._live_sim_icarus(
+                    {
+                        "task_id": "comb_001",
+                        "reference_source_path": "examples/simple_adder.rvl",
+                    },
+                    target="systemverilog",
+                    source_path=str(source_path),
+                    emit_ok=True,
+                )
+
+        copied = ROOT / "build" / "sim" / "simple_adder.sv"
+        self.assertEqual(sim_ok, True)
+        self.assertEqual(sim_status, "pass")
+        self.assertEqual(copied.read_text(encoding="utf-8"), source_text)
+        compile_argv = run_mock.call_args_list[0].args[0]
+        self.assertIn(str(ROOT / "tests" / "sim" / "simple_adder_tb.sv"), compile_argv)
+
     def test_rejects_temperature_outside_openai_range(self) -> None:
         proc = subprocess.run(
             [sys.executable, str(SCRIPT), "--temperature", "2.5"],
