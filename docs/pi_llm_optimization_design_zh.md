@@ -1,6 +1,6 @@
 # Pi LLM 优化接入设计
 
-更新时间：2026-06-11。
+更新时间：2026-06-12。
 
 本文设计一个可选的 `pi` 接入层，用于提升 RavelHDL live LLM benchmark、
 repair、trace localization 和 LLM-as-reviewer pilot 的稳定性、成本可观测性与
@@ -15,6 +15,10 @@ repair、trace localization 和 LLM-as-reviewer pilot 的稳定性、成本可�
 - 当前 OpenCode Go / OpenAI-compatible provider 仍由 Python `urllib` 或 OpenAI
   Python SDK 作为默认稳定基线。`client="auto"`、`client="openai"` 和
   `client="urllib"` 的行为不改；只有显式 `client="pi"` 才进入 sidecar。
+- 2026-06-12 已先完成 baseline provider timeout/retry controls：
+  Python OpenAI SDK / `urllib` 路径都可配置 `timeout_seconds`、`max_retries`，
+  live JSONL row 会记录 `provider_request_attempts` 和 `provider_retry_count`。
+  Pi 方案必须复用同一控制面，不能另设不可比较的 retry policy。
 - `@ai-sdk/openai-compatible` 可以用于 Node sidecar 的内部 fallback 或 provider
   adapter，但不进入 Python 主路径，也不进入默认 validation。当前 OpenCode Go
   `/chat/completions` 已可由 OpenAI Python SDK 覆盖，AI SDK 的主要价值是与
@@ -28,48 +32,57 @@ repair、trace localization 和 LLM-as-reviewer pilot 的稳定性、成本可�
 参考项目与已核对事实：
 
 - `earendil-works/pi` mono repo：包含 coding-agent CLI、agent runtime 和
-  `pi-ai` unified multi-provider LLM API。核对来源：
+  `@earendil-works/pi-ai` unified multi-provider LLM API。核对来源：
   <https://github.com/earendil-works/pi>。
 - Pi 官方文档把 SDK、RPC mode、JSON event stream mode 列为 programmatic
-  integration 入口；coding-agent README 同时列出 interactive、print/JSON、
-  RPC 和 SDK 四种模式。核对来源：
-  <https://github.com/earendil-works/pi/tree/main/packages/coding-agent>。
-- Pi provider/model registry 覆盖 subscription providers、API-key providers 和
-  custom providers；模型目录包含 provider、context window 与 input/output/cache
-  cost metadata，`pi-ai` README 列出 OpenCode Zen / OpenCode Go、OpenAI-compatible
-  API 和多 provider support。核对来源：
-  <https://github.com/earendil-works/pi/tree/main/packages/ai>。
-- Custom model 配置支持 `openai-completions`、`openai-responses`、
-  `anthropic-messages` 和 `google-generative-ai` API 类型，并支持
-  OpenAI-compatible compatibility flags。核对来源：
-  <https://raw.githubusercontent.com/earendil-works/pi/main/packages/coding-agent/docs/models.md>。
-- Custom provider extension 可以通过 `pi.registerProvider()` 注册代理、自定义 endpoint、
-  OAuth/SSO 和非标准 streaming API；`openai-completions` 是 OpenAI-compatible
-  provider 的推荐 API type。核对来源：
-  <https://raw.githubusercontent.com/earendil-works/pi/main/packages/coding-agent/docs/custom-provider.md>。
-- `pi-agent-core` 支持 stateful agent、tool execution、event streaming、
-  `transformContext`、`beforeToolCall` / `afterToolCall`、parallel/sequential tool
-  execution 和 thinking budgets。核对来源：
-  <https://raw.githubusercontent.com/earendil-works/pi/main/packages/agent/README.md>。
-- Pi 文档明确说明它不是 sandbox：project trust 只控制是否加载本地资源，
-  不能限制模型后续通过工具读写文件或运行命令。因此 RavelHDL 只能把 Pi 放进
-  受限 sidecar，而不能把完整 coding-agent CLI 当作 benchmark runner。
-- Pi 文档明确支持 interactive、print/JSON、RPC 和 SDK 四种模式；这对
-  Python harness 通过 sidecar/RPC 调用很合适。
+  integration 入口；主页还明确列出 interactive、print/JSON、RPC 和 SDK
+  四种模式。核对来源：<https://pi.dev/docs/latest>、
+  <https://pi.dev/docs/latest/sdk>、<https://pi.dev/docs/latest/rpc>、
+  <https://pi.dev/docs/latest/json>。
+- Pi provider 文档列出 subscription providers 与 API-key providers；其中
+  OpenCode Zen / OpenCode Go 使用 `OPENCODE_API_KEY`，并有 provider key
+  resolution order。核对来源：<https://pi.dev/docs/latest/providers>。
+- Custom provider extension 可通过 `pi.registerProvider()` 覆盖现有 provider、
+  注册新 provider、自定义 endpoint、OAuth/SSO 或非标准 streaming API；示例
+  provider 支持 `api: "openai-completions"`，且 model metadata 包含
+  `contextWindow`、`maxTokens` 和 cost 字段。核对来源：
+  <https://pi.dev/docs/latest/custom-provider>。
+- Pi JSON event stream/RPC 会暴露 message/tool/compaction/auto-retry events；
+  RPC 还提供 `set_auto_retry` 和 `get_session_stats`，可读取 session tokens、
+  cost 和 context-window usage。核对来源：<https://pi.dev/docs/latest/rpc>、
+  <https://pi.dev/docs/latest/json>。
+- Pi SDK 可用 `createAgentSession()`、`AuthStorage`、`ModelRegistry`、
+  `SessionManager.inMemory()`、`defineTool()` 和 runtime API key override，
+  因此适合做不持久化凭据的 Node sidecar。核对来源：
+  <https://pi.dev/docs/latest/sdk>。
+- Pi 文档明确说明它不是 sandbox：project trust 只控制是否加载 project-local
+  settings/resources/extensions，不能限制后续工具读写文件或运行命令。因此
+  RavelHDL 只能把 Pi 放进受限 sidecar，而不能把完整 coding-agent CLI 当作
+  benchmark runner。核对来源：<https://pi.dev/docs/latest/security>。
 
 当前 RavelHDL 事实边界：
 
 - `scripts/llm_repair_loop.py` 的 `ProviderConfig.client_mode` 目前只接受
   `auto`、`openai`、`urllib`。
+- `ProviderConfig` 已支持 `timeout_seconds` 和 `max_retries`；`run_benchmarks.py`
+  live row 已记录 `provider_timeout_seconds`、`provider_max_retries`、
+  `provider_request_attempts`、`provider_retry_count`，runner-failed row 还记录
+  `provider_last_error`。
 - `scripts/run_benchmarks.py`、`scripts/llm_review_pilot.py` 和
   `scripts/llm_trace_localization_pilot.py` 复用这条 OpenAI-compatible 路径。
 - 因此 `client = "pi"` 只能作为下一步实现目标，不能写进当前可运行示例配置；
   当前 live baseline 仍应通过 Python OpenAI SDK / urllib 产生。
+- `tools/pi_bridge` 已有零依赖 Node mock bridge；`scripts/pi_provider_client.py`
+  可写 `build/evidence/pi_provider_client_smoke.jsonl` 与 summary。它只证明
+  Phase A JSONL contract、proxy metadata、usage 字段和结构化失败处理。
 - 2026-06-11 的 paired trace/no-trace repair pilot 暴露了一个直接优化点：
   `token_budget=1024` 时部分 OpenCode Go response 以 `finish_reason=length` 和空
   content 失败；同一 runner 在 3-case、`token_budget=2048` 下两个 arm 均 3/3
   repair pass。Pi 设计应优先解决 provider capability、max-token、usage/cost、
   partial-output 和 retry policy 的可观测性，而不是把 Pi 写成生成质量提升来源。
+- 2026-06-12 的 1-task DeepSeek provider-control smoke 证明 Python OpenAI SDK
+  baseline 能继承本机代理并记录 timeout/retry controls；该 smoke 没有触发 retry，
+  不能证明 timeout 风险已经消失。
 
 本轮设计结论：
 
@@ -106,7 +119,8 @@ OpenAI Python SDK 调用 OpenCode Go。但它仍有几个限制：
 3. 将 compiler feedback 暴露为 typed tools，而不是只拼接文本。
 4. 所有 pi 运行产出 JSONL/summary artifact，记录 model、provider、token、cost、
    tool-call trace、session id 和 fallback 状态。
-5. 不让 Node/npm 依赖进入默认 CI；只进入 `make pi-live-smoke` 或显式实验命令。
+5. 不让 Node/npm 依赖进入默认 CI；Phase A 只进入 `make pi-provider-smoke`，
+   Phase B 再新增显式 `make pi-live-smoke` 或实验命令。
 6. 把 provider failure 作为一等结果写入 artifact，包括 `finish_reason=length`、
    empty content、proxy mode、retry count、partial content 和 request token budget。
 
@@ -147,7 +161,7 @@ scripts/llm_review_pilot.py
         |
         | JSONL request/response over stdin/stdout
         v
-tools/pi_bridge/src/provider_bridge.ts
+tools/pi_bridge/src/provider_bridge.js
         |
         | @earendil-works/pi-ai / pi-agent-core
         v
@@ -170,7 +184,7 @@ OpenCode Go / OpenAI / Anthropic / local OpenAI-compatible providers
 
 | 阶段 | Pi 能力 | RavelHDL 侧实现 | 是否允许 live benchmark |
 | --- | --- | --- | --- |
-| A | `pi-ai` / faux provider | mock sidecar，验证 JSONL contract、timeout、usage 字段 | 否 |
+| A | mock/faux provider | 零依赖 Node sidecar，验证 JSONL contract、timeout、usage 字段 | 否 |
 | B | `pi-ai` OpenAI-compatible model | `client="pi"` 单次 completion，无 tools | 只允许 smoke |
 | C | `pi-agent-core` tool loop | 暴露 `ravel_check` / `emit_sv` compact tools | 允许 3-row pilot |
 | D | SDK/RPC session runtime | session、abort、handoff、event stream | 允许 paper-facing paired pilot |
@@ -214,7 +228,36 @@ agent sidecar。**
    Python 主路径依赖；当前 OpenCode Go 的 `/chat/completions` 已可由 OpenAI
    Python SDK 调用，AI SDK 的价值主要在 Node/Pi 生态内统一 fallback。
 
-### 2.2 Phase B/C 具体执行设计
+### 2.2 Pi 接入选型：SDK、RPC、JSON event stream、AI SDK
+
+推荐优先级：**SDK sidecar > RPC fallback > JSON event stream audit >
+AI SDK/OpenAI-compatible fallback**。
+
+| 选型 | 推荐用途 | 优点 | 限制 |
+| --- | --- | --- | --- |
+| Pi SDK inside `tools/pi_bridge` | Phase B/C 主路径 | 可用 `createAgentSession()`、in-memory session、runtime API key、`defineTool()` 和自定义 ResourceLoader；最容易限制 tools | 需要在 `tools/pi_bridge` 内引入 npm 依赖和 lockfile |
+| Pi RPC subprocess | Phase D 或 CLI-compatible fallback | JSONL stdin/stdout 协议，能设置 model/retry/compaction，能读 session stats | 完整 `pi` 进程能力更宽；需要严格 `--no-approve` / sandbox / cwd 策略 |
+| Pi JSON event stream | 单次输出和事件审计 | 自带 session/event JSONL，能记录 message/tool/auto-retry/compaction events | 不适合作为双向 benchmark control plane |
+| `@ai-sdk/openai-compatible` | Node sidecar provider fallback | 适合补齐 OpenAI-compatible endpoint 调用 | 不提供 Pi session/tool policy；不能替代 `baseline-openai-sdk` |
+
+Phase B 的推荐实现是 SDK sidecar：`tools/pi_bridge` 读取 `ravel.pi.request.v1`，
+把 `config/llm_provider.toml` 的 key 作为 runtime API key 注入 `AuthStorage`
+或进程环境，不写入 `~/.pi/agent/auth.json`；使用 `SessionManager.inMemory()`，并
+把 session id、usage、context usage、auto-retry events 写回 JSONL。只有当 SDK
+API 在当前 Pi release 中出现兼容性问题时，才切到 RPC fallback。
+
+Pi RPC/JSON 模式如果被用于实验，必须满足：
+
+- `cwd` 固定为 repo root，且 sidecar 只写 `build/pi_sessions/**`、
+  `build/benchmarks/**`、`build/evidence/**`。
+- 默认禁用完整 built-in write/edit/bash 能力；Phase C 只注册 RavelHDL compact
+  tools。
+- `set_auto_retry` 与 Python `provider_max_retries` 使用同一 budget，并在 row 中
+  同时记录 Pi auto-retry events 和 Python wrapper attempts。
+- `get_session_stats` 的 tokens/cost/context usage 只作为 observed metadata；
+  缺失时不得用 registry 估算值替代真实 usage。
+
+### 2.3 Phase B/C 具体执行设计
 
 Phase B 只做 live completion bridge，不做 agent tool loop。目标是证明 Pi runtime
 不会破坏当前 benchmark 可复现性：
@@ -229,12 +272,14 @@ Python harness
 
 Phase B request/response 必须保持 Phase A 字段兼容，并新增以下字段：
 
-- request：`prompt_hash`、`token_budget`、`timeout_seconds`、`proxy_mode`、
-  `allowed_tools=[]`、`live_mode=true`。
+- request：`prompt_hash`、`token_budget`、`timeout_seconds`、`max_retries`、
+  `proxy_mode`、`proxy_url_redacted`、`allowed_tools=[]`、`live_mode=true`。
 - response：`selected_client`、`provider_request_id`、`finish_reason`、
-  `partial_content_available`、`retry_count`、`usage.accounting`、`raw_error_class`。
+  `partial_content_available`、`retry_count`、`auto_retry_events`、
+  `usage.accounting`、`session_stats`、`raw_error_class`。
 - summary：`runner_failed_count`、`provider_failed_count`、`length_stop_count`、
-  `empty_content_count`、`cost_total_usd`、`latency_ms_mean`。
+  `empty_content_count`、`cost_total_usd`、`latency_ms_mean`、
+  `context_overflow_recovered_count`。
 
 Phase C 才启用 typed tools。工具 loop 不允许模型改源码或任意运行 shell，只能消费
 request row 中的 transient source text，并把输出写到 `build/pi_sessions/**`：
@@ -261,25 +306,26 @@ Phase C 的最小 arms：
 tool feedback；相对 `baseline-openai-sdk` 的差异只能说明“Pi runtime + tool policy”的
 整体效果。
 
-## 3. 新增组件
+## 3. 组件边界
 
-建议新增一个独立可选包：
+当前已有一个独立可选包，Phase B 在此基础上扩展 live-completion mode：
 
 ```text
 tools/pi_bridge/package.json
 tools/pi_bridge/package-lock.json
-tools/pi_bridge/src/provider_bridge.ts
-tools/pi_bridge/src/ravel_tools.ts
-tools/pi_bridge/src/schemas.ts
+tools/pi_bridge/src/provider_bridge.js
+tools/pi_bridge/src/ravel_tools.js
+tools/pi_bridge/src/schemas.js
 scripts/pi_provider_client.py
 tests/python/test_pi_provider_client.py
 docs/pi_llm_optimization_design_zh.md
 ```
 
-`tools/pi_bridge` 不进入 workspace 默认构建；只由 `make pi-live-smoke` 或显式实验
-命令安装依赖和运行。
+`tools/pi_bridge` 不进入 workspace 默认构建；Phase A 只由
+`make pi-provider-smoke` 运行 mock contract，Phase B 再新增 `make pi-live-smoke`
+或显式实验命令安装依赖和运行。
 
-### 3.1 `provider_bridge.ts`
+### 3.1 `provider_bridge.js`
 
 输入 JSONL request：
 
@@ -444,13 +490,18 @@ model = "deepseek-v4-flash"
 api_key = ""
 client = "pi"          # auto | openai | urllib | pi
 proxy_url = "system"
+timeout_seconds = 180
+max_retries = 1
 
 [pi]
 provider = "opencode-go"
 model = "deepseek-v4-flash"
 bridge = "tools/pi_bridge/src/provider_bridge.js"
 session_dir = "build/pi_sessions"
+mode = "sdk"           # sdk | rpc | json
 max_tool_rounds = 3
+auto_retry = true
+persist_credentials = false
 record_usage = true
 ```
 
@@ -460,6 +511,9 @@ Fallback 规则：
 2. `client="auto"`：默认仍用 Python OpenAI SDK；只有显式 `--client pi` 或
    config `client="pi"` 才用 Pi。
 3. OpenCode Go `/messages` 类模型只有在 Pi provider 支持且 schema 测试通过后才能进入 quantitative benchmark。
+4. `api_key` 从 `config/llm_provider.toml` 传入 sidecar runtime，不写入
+   `~/.pi/agent/auth.json`；如果需要使用 Pi 自身 auth file，必须作为单独实验 arm
+   记录。
 
 ## 6. 实验设计
 
@@ -560,59 +614,75 @@ Phase D：主会证据门槛
 
 ## 8. 推荐下一步实现顺序
 
-1. 新增 `tools/pi_bridge` mock/faux provider sidecar，不接真实 provider。
-2. 新增 `scripts/pi_provider_client.py`，实现 JSONL request/response、timeout、
-   partial row flush 和 structured failure。
-3. 接入 `client="pi"` 到 `llm_repair_loop.py`，只跑单 fixture smoke；同时更新
-   `ProviderConfig.client_mode` 和 provider config tests。
-4. 暴露 `ravel_check` tool，记录 tool-call trace。
-5. 加 `run_benchmarks.py --client pi --pi-tools ravel_check,trace_json`。
-6. 跑 3-row live smoke，再跑 20-row A/B ablation。
-7. 把结果汇总到 `benchmark_experiment_summary.json`，保持 claim boundary。
+0. 已完成 Phase A：`tools/pi_bridge` mock/faux provider sidecar、
+   `scripts/pi_provider_client.py`、`make pi-provider-smoke`、release artifact
+   optional glob。
+1. 新增 Phase B live-completion bridge：在 `tools/pi_bridge` 内引入 Pi SDK 或
+   RPC fallback，仍保持 `allowed_tools=[]`。
+2. 接入 `client="pi"` 到 `llm_repair_loop.py` / `run_benchmarks.py`，只允许显式
+   CLI/config opt-in；同时更新 `ProviderConfig.client_mode`、schema registry 和
+   provider config tests。
+3. 跑 3-row paired live smoke：`baseline-openai-sdk` vs `pi-no-tools`，同一
+   timeout/retry/proxy/token budget；产物进入 `build/benchmarks/pi_ablation/**`。
+4. 暴露 `ravel_check` compact tool，记录 tool-call trace，并加入
+   `pi-check-tools` arm。
+5. 再暴露 `trace_json`，加入 `pi-trace-tools` arm；只在 `pi-check-tools` 已有
+   clean evidence 后推进。
+6. 跑 20-row A/B ablation，并把结果汇总到
+   `build/benchmarks/pi_ablation/pi_ablation_comparison_*.json`。
+7. 只有当 `pi-check-tools` / `pi-trace-tools` 相对 `pi-no-tools` 在 paired tasks
+   上改善，才写入 paper-facing claim；否则只写 provider-runtime 或 negative
+   evidence。
 
-### 8.1 第一轮实现任务拆分
+### 8.1 下一轮 Phase B 实现任务拆分
 
-第一轮只做“可证明 sidecar contract 正确”的小切片：
+Phase A 已完成；下一轮只做“Pi live completion bridge，不启用 tools”的小切片：
 
 | 顺序 | 修改文件 | 实现内容 | 验证命令 | 验收 |
 | --- | --- | --- | --- | --- |
-| 1 | `tools/pi_bridge/src/schemas.ts` | 定义 `ravel.pi.request.v1` / `ravel.pi.response.v1` TypeBox schema | `npm test`（仅 `tools/pi_bridge`） | mock request/response schema round-trip |
-| 2 | `tools/pi_bridge/src/provider_bridge.ts` | 从 stdin 读 JSONL、调用 faux provider、逐行写 response | `node dist/provider_bridge.js < fixture.jsonl` | 失败也结构化输出 |
-| 3 | `scripts/pi_provider_client.py` | Python wrapper，处理 timeout、proxy env、partial row flush | `uv run python -m unittest tests.python.test_pi_provider_client -v` | 无真实 key 可测 |
-| 4 | `scripts/llm_repair_loop.py` | 只在 `--client pi` 显式指定时调用 wrapper | `uv run python scripts/llm_repair_loop.py --print-config` 和 pi mock repair test | `auto/openai/urllib` 行为不变 |
-| 5 | `scripts/build_release_artifact.py` | 复制 `pi_provider_client_*` evidence | `make artifact` | release bundle 可见 raw artifact |
+| 1 | `tools/pi_bridge/package.json` / `package-lock.json` | 在 bridge 包内精确 pin Pi SDK 依赖；默认 repo 不安装 | `npm ci --ignore-scripts`（仅 `tools/pi_bridge`） | npm 依赖不进入根 workspace |
+| 2 | `tools/pi_bridge/src/provider_bridge.js` | 增加 `--mode live-completion`，用 Pi SDK 或 RPC fallback 调 OpenCode Go；`allowed_tools=[]` | `node src/provider_bridge.js --mode live-completion < fixture.jsonl`（需要 fake provider test） | live/fake 均结构化输出 |
+| 3 | `scripts/pi_provider_client.py` | 增加 live mode 参数、runtime key 注入、timeout/retry/proxy 继承、partial row flush | `uv run python -m unittest tests.python.test_pi_provider_client -v` | mock/fake/live failure 都有 summary |
+| 4 | `scripts/run_benchmarks.py` / `scripts/llm_repair_loop.py` | 只在 `--client pi` 显式指定时调用 wrapper；row 写 `client="pi"`、session/usage/tool fields | targeted unittest + 3-row live smoke | `auto/openai/urllib` 行为不变 |
+| 5 | `scripts/compare_benchmark_arms.py` 或新 summary | 增加 `baseline-openai-sdk` vs `pi-no-tools` comparison 字段 | `uv run python -m unittest tests.python.test_*pi* -v` | 能区分 runtime overhead 与 tool effect |
 
-这五步应拆成 1-2 个小提交；在没有 Phase A 测试通过前，不运行真实 provider，也不把
-`client="pi"` 写入默认示例配置。
+这五步应拆成至少 2 个小提交：先 fake/live-completion bridge，再接入 benchmark
+client。没有 3-row paired `baseline-openai-sdk` / `pi-no-tools` smoke 前，不允许把
+Pi 写成 paper-facing improvement evidence。
 
 实现注记：当前 Phase A 为零依赖 Node mock bridge，因此文件名为
 `tools/pi_bridge/src/*.js`，没有引入 TypeBox 或 `@earendil-works/pi-*` 依赖。Phase B
-接入真实 Pi SDK 时再把 schema 提升为 TypeBox/TypeScript，并保留现有 JSONL 字段
-兼容性。
+接入真实 Pi SDK 时，可以继续用 JS 以降低构建负担；若引入 TypeScript/TypeBox，必须
+先保留现有 JSONL 字段兼容性，再新增 schema validation。
 
 ## 9. 最小验收产物路径
 
-第一轮实现不要求真实大规模 benchmark，但必须产出以下文件：
+Phase A 已产出或应保持以下文件：
 
 ```text
 tools/pi_bridge/package.json
 tools/pi_bridge/package-lock.json
-tools/pi_bridge/src/provider_bridge.ts
+tools/pi_bridge/src/provider_bridge.js
+tools/pi_bridge/src/ravel_tools.js
+tools/pi_bridge/src/schemas.js
 scripts/pi_provider_client.py
 tests/python/test_pi_provider_client.py
 build/evidence/pi_provider_client_smoke.jsonl
 build/evidence/pi_provider_client_smoke_summary.json
 ```
 
-第二轮进入 benchmark 时，产物路径固定为：
+Phase B/C 进入 benchmark 时，产物路径固定为：
 
 ```text
 build/benchmarks/pi_ablation/baseline_openai_sdk_*.jsonl
 build/benchmarks/pi_ablation/baseline_openai_sdk_*_summary.json
+build/benchmarks/pi_ablation/baseline_openai_sdk_*_manifest.json
 build/benchmarks/pi_ablation/pi_no_tools_*.jsonl
 build/benchmarks/pi_ablation/pi_no_tools_*_summary.json
+build/benchmarks/pi_ablation/pi_no_tools_*_manifest.json
 build/benchmarks/pi_ablation/pi_check_tools_*.jsonl
 build/benchmarks/pi_ablation/pi_check_tools_*_summary.json
+build/benchmarks/pi_ablation/pi_check_tools_*_manifest.json
 build/benchmarks/pi_ablation/pi_ablation_comparison_*.json
 ```
 
