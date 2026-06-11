@@ -238,6 +238,21 @@ formal-smoke 目标：
 这些目标不依赖 Yosys / SymbiYosys，不改变 `make validate` 的默认工具链，也
 不构成 full FIFO proof、generic N-request proof 或 liveness proof。
 
+v0.5 前置切片新增一个外部 formal-readiness 目标：
+
+- `make formal-yosys-smoke` 运行 `scripts/formal_yosys_smoke.py`，对带
+  `assert` 的 current gates 生成 SystemVerilog，并写出
+  `build/evidence/formal_yosys_summary.json`。该 summary 记录 Yosys /
+  SymbiYosys 是否可用、Yosys formal-read 是否执行、是否生成 `.sby` 文件、
+  以及 proof 是否因工具缺失或未显式请求而 skipped。
+- `make docker-formal-yosys-smoke` 使用 opt-in Yosys Docker image 执行同一
+  readiness gate。当前 Dockerfile 只安装 `yosys`，不安装 `sby`，因此默认
+  仍应产生 `*_no_formal_claim` 状态。
+
+这一步只把外部 formal 工具链边界变成 machine-readable artifact；除非
+`formal_yosys_summary.json` 中出现成功的 SBY proof rows，否则论文不得把它写成
+Yosys/SymbiYosys formal proof。
+
 ## 6. 过渡方案：checker rejection before full property AST
 
 当前 seed compiler 对 `assert` property 的处理方式已为此过渡方案奠基：

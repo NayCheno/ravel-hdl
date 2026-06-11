@@ -98,7 +98,7 @@ RavelHDL 中的 `assert never expr` 会 lower 为 `assert property (... (!(expr)
 
 - `assert never grant0 && grant1;` 在仿真/SVA smoke 中检查两个 signal 不同时为 1
 - 该 assertion 不是 bounded proof 或 induction proof
-- 未来 formal tool 可以识别 SV golden `assert property (…)` 并做 formal proof。RavelHDL 当前不承诺 formal verification 集成
+- 未来 formal tool 可以识别 SV golden `assert property (…)` 并做 formal proof。RavelHDL 当前只提供 `make formal-yosys-smoke` readiness / skip summary，不承诺 completed formal verification
 
 **Terminology 说明：** 内部文档和 issue 中将 `assert never` 称为 "smoke assertion" 或 "smoke check"，即：
 - 对 human reviewer 的意图文档（「这块不应该 deadlock」或「这两个信号永远不会同时为 1」）
@@ -135,7 +135,7 @@ assert property (@(posedge clk) disable iff (rst) ((out_data == data_q)));
 | --- | --- | --- |
 | `assume property (…)` | `assert` 类似的 syntax，sink 不同 | `unsupported` —— Emitter 不生成 `assume` |
 | `cover property (…)` | `assert` 类似的 syntax，sink 不同 | `unsupported` —— Emitter 不生成 `cover` |
-| Formal proof tool integration | Emitted SV 作为 formal tool（SymbiYosys、JasperGold 等）的输入 | `unsupported` —— 无 formal flow 或 proof configuration |
+| Formal proof tool integration | Emitted SV 作为 formal tool（SymbiYosys、JasperGold 等）的输入 | `readiness_only` —— `make formal-yosys-smoke` 记录工具可用性和 skip/read 状态；无 completed proof configuration |
 
 ## Future Formal Proof（Design Target）
 
@@ -143,6 +143,7 @@ Formal proof 在 RavelHDL 路线图中是上层集成问题：
 
 - Verilator `--assert` 提供仿真检查，不是 formal proof
 - Formal tools（SymbiYosys、JasperGold、VC Formal）可以消费 RavelHDL 的 `assert property` 输出做 Bounded Model Checking (BMC) 或 Induction/Prove
+- 当前 artifact 中只有 `formal_yosys_summary.json` 的 readiness/skip evidence；没有 successful SBY proof rows 时不能写成 formal proof result
 - RavelHDL 当前 **不** 提供：
   - Formal constraints / assumptions configuration
   - Clock/reset binding 的 formal-friendly 声明

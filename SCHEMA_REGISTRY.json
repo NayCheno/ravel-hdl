@@ -199,6 +199,13 @@
       "validation": "tests.python.test_formal_smoke_summary"
     },
     {
+      "name": "formal Yosys smoke summary",
+      "version": "ravel.formal_yosys_smoke.v1",
+      "owner": "scripts/formal_yosys_smoke.py",
+      "compatibility": "External formal-readiness fields are additive-only; tool availability, read/proof status, claim-status, and skip semantics must remain explicit.",
+      "validation": "tests.python.test_formal_yosys_smoke"
+    },
+    {
       "name": "fifo bounded formal summary",
       "version": "ravel.fifo_bounded_formal.v1",
       "owner": "scripts/fifo_bounded_formal.py",

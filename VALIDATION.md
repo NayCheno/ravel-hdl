@@ -276,6 +276,22 @@ property count, per-gate source summaries, and `all_ok`. This is the current
 paper/artifact formal-smoke entrypoint; it is a Python bounded-state-space
 equivalent, not an external Yosys/SymbiYosys proof flow.
 
+External formal-readiness evidence is generated separately:
+
+```bash
+make formal-yosys-smoke
+make docker-formal-yosys-smoke
+```
+
+`make formal-yosys-smoke` writes
+`build/evidence/formal_yosys_summary.json` with schema
+`ravel.formal_yosys_smoke.v1`. It emits assertion-bearing current gates and
+records Yosys/SymbiYosys availability, Yosys formal-read status when available,
+generated SBY file paths when applicable, and explicit proof skip status. If
+Yosys or SymbiYosys is unavailable, or if `--run-sby` is not requested, the
+summary uses a `*_no_formal_claim` `claim_status`. This is a release artifact
+readiness gate, not a completed formal-proof result.
+
 Synthesis/QoR smoke evidence is generated separately:
 
 ```bash

@@ -56,6 +56,15 @@ Optional Docker formal-smoke entrypoint: `make docker-formal-smoke` runs the
 current FIFO, arbiter, ready/valid, and FSM Python bounded formal-smoke summary
 flow inside the image.
 
+Optional external formal-readiness entrypoint: `make formal-yosys-smoke` emits
+assertion-bearing current gates to SystemVerilog and writes
+`build/evidence/formal_yosys_summary.json` with Yosys/SymbiYosys availability,
+readiness status, and explicit proof skip status. This is not a formal proof
+claim unless the summary records successful SBY proof rows. The Docker variant
+`make docker-formal-yosys-smoke` uses the opt-in Yosys image; the default image
+does not include SymbiYosys, so proof rows are expected to remain skipped unless
+an external `sby` installation is supplied.
+
 Optional Docker synthesis/QoR entrypoint: `make docker-synthesis-qor-smoke`
 runs the representative synthesis/QoR smoke summary flow inside the image.
 With the default image, the summary records `skipped_no_yosys` rather than

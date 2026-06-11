@@ -41,6 +41,7 @@ class SchemaRegistryTest(unittest.TestCase):
         self.assertIn("protocol mutant fixture", names)
         self.assertIn("protocol monitor case", names)
         self.assertIn("formal smoke summary", names)
+        self.assertIn("formal Yosys smoke summary", names)
         self.assertIn("fifo bounded formal summary", names)
         self.assertIn("arbiter bounded formal summary", names)
         self.assertIn("protocol fsm bounded formal summary", names)
