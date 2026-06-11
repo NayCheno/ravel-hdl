@@ -142,6 +142,8 @@ make validate
 - Ubuntu 24.04；
 - Rust stable、cargo、rustfmt、clippy；
 - Python 3、uv；
+- Node.js runtime（仅用于可选 Pi mock sidecar contract smoke；默认验证不运行
+  `npm install`，也不调用真实 Pi/live provider）；
 - build-essential、pkg-config、curl、git、ca-certificates、make。
 
 容器包含但不依赖：

@@ -13,6 +13,7 @@ REQUIRED_APT_PACKAGES = {
     "curl",
     "git",
     "make",
+    "nodejs",
     "pkg-config",
     "python-is-python3",
     "python3",

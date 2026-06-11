@@ -18,6 +18,7 @@ REQUIRED_DOCKER_PACKAGES = {
     "git",
     "ca-certificates",
     "make",
+    "nodejs",
 }
 OPTIONAL_FUTURE_COMMANDS = {
     "verilator --version",

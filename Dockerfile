@@ -13,6 +13,7 @@ RUN apt-get -o Acquire::Retries=${APT_RETRIES} update \
         git \
         iverilog \
         make \
+        nodejs \
         pkg-config \
         python-is-python3 \
         python3 \

@@ -38,6 +38,8 @@ The image installs:
 - Rust stable, cargo, rustfmt, clippy;
 - Python 3 and uv;
 - build-essential, pkg-config, curl, git, ca-certificates, make;
+- Node.js (`nodejs`) runtime for the optional Pi sidecar contract smoke; default
+  validation does not run `npm install` or call a live Pi provider;
 - Icarus Verilog 12.0 and Verilator 5 (for optional `make docker-sv-lint`).
 
 The default image intentionally excludes Yosys so day-to-day validation stays
