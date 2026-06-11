@@ -488,6 +488,78 @@ class RunBenchmarksTest(unittest.TestCase):
         self.assertNotIn("seq on rising", prompt)
         self.assertNotIn("Use `:=`", prompt)
 
+    def test_interface_contract_formats_reference_ports_for_direct_sv(self) -> None:
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import run_benchmarks
+
+        contract, metadata = run_benchmarks._interface_contract(
+            {
+                "task_id": "paired_001",
+                "target": "systemverilog",
+                "reference_source_path": "examples/simple_adder.rvl",
+            },
+            "systemverilog",
+        )
+
+        self.assertTrue(metadata["prompt_interface_contract_present"])
+        self.assertEqual(metadata["prompt_interface_contract_module"], "SimpleAdder")
+        self.assertEqual(
+            metadata["prompt_interface_contract_source"],
+            "examples/simple_adder.rvl",
+        )
+        self.assertIn("Module name: SimpleAdder", contract)
+        self.assertIn("input logic [7:0] a", contract)
+        self.assertIn("input logic [7:0] b", contract)
+        self.assertIn("output logic [7:0] sum", contract)
+
+    def test_live_mode_injects_reference_interface_contract(self) -> None:
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import run_benchmarks
+
+        captured_prompts: list[str] = []
+
+        def fake_call(system_prompt: str, user_prompt: str, config: object, **kwargs: object) -> str:
+            captured_prompts.append(user_prompt)
+            return (
+                "module SimpleAdder(input logic [7:0] a, input logic [7:0] b, "
+                "output logic [7:0] sum); assign sum = a + b; endmodule"
+            )
+
+        config = run_benchmarks.ProviderConfig(
+            base_url="http://127.0.0.1:9",
+            model="mock-model",
+            api_key="test-key",
+            proxy_url="direct",
+            client="urllib",
+        )
+        task = {
+            "task_id": "paired_001",
+            "category": "comb_arithmetic",
+            "target": "systemverilog",
+            "name": "simple_adder",
+            "description": "Build an 8-bit adder.",
+            "reference_source_path": "examples/simple_adder.rvl",
+        }
+
+        with mock.patch.object(run_benchmarks, "_call_model", side_effect=fake_call):
+            row = run_benchmarks._live_generate_and_check(
+                task,
+                config,
+                schema="v2",
+            )
+
+        self.assertEqual(row["status"], "check_pass")
+        self.assertTrue(row["prompt_interface_contract_present"])
+        self.assertEqual(row["prompt_interface_contract_module"], "SimpleAdder")
+        self.assertEqual(
+            row["prompt_interface_contract_source"],
+            "examples/simple_adder.rvl",
+        )
+        self.assertEqual(len(captured_prompts), 1)
+        self.assertIn("Module name: SimpleAdder", captured_prompts[0])
+        self.assertIn("input logic [7:0] a", captured_prompts[0])
+        self.assertIn("output logic [7:0] sum", captured_prompts[0])
+
     def test_output_file_is_overwritten_for_repeat_runs(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
             temp = Path(temp_dir)

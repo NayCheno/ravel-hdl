@@ -65,9 +65,9 @@ class LiveBenchmarkCampaignTest(unittest.TestCase):
                 out_dir = temp / "benchmarks"
                 tasks = temp / "tasks.csv"
                 tasks.write_text(
-                    "task_id,category,target,name,description\n"
+                    "task_id,category,target,name,description,source_path\n"
                     "paired_001,comb_arithmetic,ravel,paired_adder,"
-                    "Build an 8-bit adder.\n",
+                    "Build an 8-bit adder.,examples/simple_adder.rvl\n",
                     encoding="utf-8",
                 )
                 config = temp / "provider.toml"
@@ -138,6 +138,12 @@ class LiveBenchmarkCampaignTest(unittest.TestCase):
 
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(len(requests), 2)
+        ravel_prompt = json.dumps(requests[0].get("messages", []))
+        sv_prompt = json.dumps(requests[1].get("messages", []))
+        self.assertIn("Module name: SimpleAdder", ravel_prompt)
+        self.assertIn("input a: u8", ravel_prompt)
+        self.assertIn("Module name: SimpleAdder", sv_prompt)
+        self.assertIn("input logic [7:0] a", sv_prompt)
         self.assertEqual(manifest["shared_controls"]["task_view"], "paired_ravel")
         self.assertEqual(manifest["shared_controls"]["task_count"], 1)
         self.assertEqual(manifest["task_view"]["mode"], "paired_ravel")
@@ -156,6 +162,12 @@ class LiveBenchmarkCampaignTest(unittest.TestCase):
         self.assertEqual(sv_rows[0]["task_id"], "paired_001")
         self.assertEqual(ravel_rows[0]["target"], "ravel")
         self.assertEqual(sv_rows[0]["target"], "systemverilog")
+        self.assertTrue(ravel_rows[0]["prompt_interface_contract_present"])
+        self.assertTrue(sv_rows[0]["prompt_interface_contract_present"])
+        self.assertEqual(
+            sv_rows[0]["prompt_interface_contract_source"],
+            "examples/simple_adder.rvl",
+        )
         self.assertEqual(ravel_rows[0]["status"], "check_pass")
         self.assertEqual(sv_rows[0]["status"], "check_pass")
 

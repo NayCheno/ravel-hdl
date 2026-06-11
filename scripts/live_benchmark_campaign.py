@@ -173,7 +173,7 @@ def build_paired_task_views(
     fieldnames, rows = read_tasks_csv(source_path)
     if "target" not in fieldnames:
         raise SystemExit(f"paired_ravel task view requires a target column: {source_path}")
-    for column in ("source_path", "oracle", "check_command"):
+    for column in ("source_path", "reference_source_path", "oracle", "check_command"):
         if column not in fieldnames:
             fieldnames.append(column)
     source_rows = [row for row in rows if row.get("target", "ravel") == "ravel"]
@@ -188,6 +188,7 @@ def build_paired_task_views(
         for row in source_rows:
             updated = dict(row)
             updated["target"] = arm.target
+            updated["reference_source_path"] = row.get("source_path", "")
             if arm.target == "systemverilog":
                 updated["source_path"] = ""
                 updated["oracle"] = "paired_direct_sv_from_ravel_spec"

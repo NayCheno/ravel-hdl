@@ -31,6 +31,7 @@ Task CSV columns:
 | `requires_property` | boolean string | Task needs safety/liveness SVA properties. |
 | `requires_trace` | boolean string | Task benefits from intent-level traceability. |
 | `source_path` | string | Path to hand-written reference .rvl file, or empty. |
+| `reference_source_path` | string | Optional reference `.rvl` source used only to derive a prompt interface contract for comparable live arms; paired direct-SV views keep this while leaving `source_path` empty. |
 | `oracle` | string | Reference/oracle class, such as `reference_current_gate`, `direct_sv_baseline`, `generated_oracle`, or `future_oracle`. |
 | `check_command` | string | Canonical check, monitor, simulation, or expected-unsupported command for the task. |
 | `difficulty` | string | `easy`, `medium`, or `hard`. |
@@ -175,7 +176,10 @@ direct-SV arms see the same natural-language task subset. Use
 the Ravel-target rows once, applies `--limit` once, writes per-arm task-view
 CSVs, and rewrites only the `target` field for direct-SV arms. The resulting
 rows keep the same `task_id` values across arms, so the raw JSONL and comparison
-summary are auditable as a paired task subset. In paired mode the campaign also
+summary are auditable as a paired task subset. Direct-SV paired rows also keep
+`reference_source_path`, allowing live mode to use the same module/port contract
+as the Ravel arms without treating the hand-written reference as generated
+output. In paired mode the campaign also
 writes `ravel.paired_live_benchmark_summary.v1`, which reports matched task
 counts, per-arm pass counts, per-task compact outcomes, and pairwise descriptive
 deltas such as `candidate_only_pass_count`.
@@ -417,6 +421,11 @@ Live rows add to the check-mode fields:
 | `source_path` | string | yes | Path to generated source under build/benchmarks/. |
 | `error` | string | on failure | Runner failure reason. |
 | `prompt_hash` | string | on live | SHA-256 hash of system + user prompt (first 16 hex chars). |
+| `prompt_interface_contract_present` | boolean | on live | Whether live mode derived a module/port contract from `source_path` or `reference_source_path`. |
+| `prompt_interface_contract_source` | string or null | on live | Reference `.rvl` file used to derive the interface contract. |
+| `prompt_interface_contract_hash` | string or null | on live | Hash of the interface contract text included in the prompt. |
+| `prompt_interface_contract_module` | string or null | on live | Required module name from the reference AST JSON. |
+| `prompt_interface_contract_kind` | string or null | on live | Contract extractor version, currently `ravel_ast_json_interface_v1`. |
 | `git_commit` | string | yes | Git HEAD commit hash. |
 | `compiler_version` | string | yes | Compiler version from Cargo.toml. |
 ## Status Values

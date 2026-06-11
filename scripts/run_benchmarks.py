@@ -52,6 +52,7 @@ TASK_REQUIREMENT_FIELDS = (
     "requires_property",
     "requires_trace",
 )
+INTERFACE_CONTRACT_CACHE: dict[str, dict[str, Any] | None] = {}
 
 # ── metadata ────────────────────────────────────────────────────────
 
@@ -266,6 +267,170 @@ def _load_prompt(name: str) -> str:
 
 def _load_prompt_path(path: str) -> str:
     return (ROOT / path).read_text(encoding="utf-8")
+
+
+def _ravel_ast_json(source_path: str) -> dict[str, Any] | None:
+    if source_path in INTERFACE_CONTRACT_CACHE:
+        return INTERFACE_CONTRACT_CACHE[source_path]
+    try:
+        proc = subprocess.run(
+            [
+                "cargo",
+                "run",
+                "-q",
+                "-p",
+                "ravel-cli",
+                "--",
+                "ast-json",
+                source_path,
+            ],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+    except (FileNotFoundError, OSError, subprocess.TimeoutExpired):
+        INTERFACE_CONTRACT_CACHE[source_path] = None
+        return None
+    if proc.returncode != 0:
+        INTERFACE_CONTRACT_CACHE[source_path] = None
+        return None
+    try:
+        payload = json.loads(proc.stdout)
+    except json.JSONDecodeError:
+        INTERFACE_CONTRACT_CACHE[source_path] = None
+        return None
+    if not isinstance(payload, dict):
+        INTERFACE_CONTRACT_CACHE[source_path] = None
+        return None
+    INTERFACE_CONTRACT_CACHE[source_path] = payload
+    return payload
+
+
+def _ravel_type_name(ty: Any) -> str:
+    if ty == "Clock":
+        return "clock"
+    if ty == "Reset":
+        return "reset"
+    if ty == "Bit":
+        return "bit"
+    if ty == "Bool":
+        return "bool"
+    if isinstance(ty, dict):
+        if "UInt" in ty:
+            return f"u{ty['UInt']}"
+        if "Int" in ty:
+            return f"i{ty['Int']}"
+    return str(ty)
+
+
+def _sv_type_name(ty: Any) -> str:
+    if isinstance(ty, str) and ty in {"Clock", "Reset", "Bit", "Bool"}:
+        return "logic"
+    if isinstance(ty, dict):
+        if "UInt" in ty:
+            width = int(ty["UInt"])
+            return "logic" if width <= 1 else f"logic [{width - 1}:0]"
+        if "Int" in ty:
+            width = int(ty["Int"])
+            return "logic signed" if width <= 1 else f"logic signed [{width - 1}:0]"
+    return "logic"
+
+
+def _direction_name(direction: str) -> str:
+    return "input" if direction == "Input" else "output"
+
+
+def _stream_fields(stream: dict[str, Any]) -> list[tuple[str, str, Any]]:
+    name = str(stream.get("name", "stream"))
+    payload_ty = stream.get("payload_ty", "Bit")
+    if stream.get("direction") == "Input":
+        return [
+            (f"{name}_valid", "input", "Bit"),
+            (f"{name}_ready", "output", "Bit"),
+            (f"{name}_data", "input", payload_ty),
+        ]
+    return [
+        (f"{name}_valid", "output", "Bit"),
+        (f"{name}_ready", "input", "Bit"),
+        (f"{name}_data", "output", payload_ty),
+    ]
+
+
+def _reference_source_path(task: dict[str, str]) -> str:
+    return (
+        task.get("reference_source_path", "").strip()
+        or task.get("source_path", "").strip()
+    )
+
+
+def _interface_contract(task: dict[str, str], target: str) -> tuple[str, dict[str, object]]:
+    reference_source = _reference_source_path(task)
+    metadata: dict[str, object] = {
+        "prompt_interface_contract_present": False,
+        "prompt_interface_contract_source": reference_source or None,
+        "prompt_interface_contract_hash": None,
+        "prompt_interface_contract_module": None,
+        "prompt_interface_contract_kind": None,
+    }
+    if not reference_source or not reference_source.endswith(".rvl"):
+        return "", metadata
+
+    ast = _ravel_ast_json(reference_source)
+    if ast is None:
+        return "", metadata
+    module_name = str(ast.get("name", "")).strip()
+    if not module_name:
+        return "", metadata
+
+    lines = [
+        "Interface contract from the reference task source:",
+        f"- Reference source: {reference_source}",
+        f"- Module name: {module_name}",
+        "- Use exactly this module name and do not rename ports.",
+    ]
+    ports = ast.get("ports", [])
+    streams = ast.get("streams", [])
+    if target == "systemverilog":
+        if ports:
+            lines.append("- Scalar ports:")
+            for port in ports:
+                direction = _direction_name(str(port.get("direction", "Input")))
+                ty = _sv_type_name(port.get("ty"))
+                lines.append(f"  - {direction} {ty} {port.get('name')}")
+        if streams:
+            lines.append("- Ready/valid streams use these flattened SystemVerilog ports:")
+            for stream in streams:
+                for field_name, direction, field_ty in _stream_fields(stream):
+                    lines.append(f"  - {direction} {_sv_type_name(field_ty)} {field_name}")
+    else:
+        if ports:
+            lines.append("- Scalar ports:")
+            for port in ports:
+                direction = _direction_name(str(port.get("direction", "Input")))
+                lines.append(
+                    f"  - {direction} {port.get('name')}: "
+                    f"{_ravel_type_name(port.get('ty'))}"
+                )
+        if streams:
+            lines.append("- Ready/valid stream ports:")
+            for stream in streams:
+                direction = _direction_name(str(stream.get("direction", "Input")))
+                payload = _ravel_type_name(stream.get("payload_ty"))
+                lines.append(
+                    f"  - stream {stream.get('name')}: "
+                    f"{direction} ready_valid<{payload}>"
+                )
+    text = "\n".join(lines)
+    metadata.update(
+        {
+            "prompt_interface_contract_present": True,
+            "prompt_interface_contract_hash": _prompt_hash(text),
+            "prompt_interface_contract_module": module_name,
+            "prompt_interface_contract_kind": "ravel_ast_json_interface_v1",
+        }
+    )
+    return text, metadata
 
 
 # ── source helpers ─────────────────────────────────────────────────
@@ -779,9 +944,14 @@ def _live_generate_and_check(
             )
         system_prompt = _ablation_system_prompt(target, ablation) or system_prompt
 
+        interface_contract, interface_fields = _interface_contract(task, target)
+        interface_section = (
+            f"\n\n{interface_contract}" if interface_contract else ""
+        )
         user_prompt = (
             f"Task: {description}\n\n"
             f"Generate {'RavelHDL' if target == 'ravel' else 'SystemVerilog'} code for this task."
+            f"{interface_section}"
         ) + _ablation_prompt_note(ablation)
 
         generated = _call_model(system_prompt, user_prompt, config, temperature=temperature)
@@ -881,6 +1051,7 @@ def _live_generate_and_check(
             "source_path": source_path,
             "prompt_hash": _prompt_hash(system_prompt + user_prompt),
         })
+        row.update(interface_fields)
         if schema == "v2":
             row.update(
                 _v2_stage_fields(
@@ -919,6 +1090,8 @@ def _live_generate_and_check(
             "error": str(exc),
             "elapsed_ms": elapsed_ms,
         })
+        _, interface_fields = _interface_contract(task, target)
+        row.update(interface_fields)
         if schema == "v2":
             row.update(
                 _v2_stage_fields(
