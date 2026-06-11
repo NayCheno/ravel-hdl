@@ -32,11 +32,15 @@ make docker-artifact
 - 主机 PATH 中 `iverilog` / `verilator` 仍缺失，release gate 中 `sv-lint`
   分支按脚本规则 skipped；不能写成 42/42 Icarus/Verilator lint pass。
 - `make artifact` 生成的 release bundle 已包含此前 live sim smoke artifact。
-- Docker 中 `make docker-release-check`：退出码 0；`iverilog` lint 42/42、
-  `verilator` lint 42/42、sim 42/42，0 skipped。
-- Docker 中 `make docker-artifact`：容器退出码 0；release artifact builder
-  报告 copied items=99。
+- Docker 中 `make docker-release-check`：2026-06-11T11:13:14Z 至
+  2026-06-11T11:23:20Z 在 commit
+  `10e552790c03676f67a074de6b16046c15b1eb6e` 上运行，退出码 0；
+  `iverilog` lint 42/42、`verilator` lint 42/42、sim 42/42，0 skipped。
+- Docker 中 `make docker-artifact`：2026-06-11T11:23:20Z 至
+  2026-06-11T11:48:21Z 在同一 commit 上运行，容器退出码 0；release
+  artifact builder 报告 copied items=167。
 - `build/evidence/docker_release_evidence_summary.json`：
+  `git_commit=10e552790c03676f67a074de6b16046c15b1eb6e`、
   `acceptance.docker_release_check_passed=true`、
   `acceptance.docker_artifact_passed=true`、
   `acceptance.manifest_contains_docker_release_evidence=true`、`all_ok=true`。
