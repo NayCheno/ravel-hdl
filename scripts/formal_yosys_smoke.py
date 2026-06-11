@@ -33,6 +33,13 @@ DEFAULT_TARGETS = [
     "examples/fsm_priority_arbiter_4.rvl",
 ]
 
+CLOCKED_ASSERT_RE = re.compile(
+    r"^(?P<indent>\s*)assert\s+property\s*"
+    r"\(@\(posedge\s+(?P<clock>[A-Za-z_$][A-Za-z0-9_$]*)\)\s+"
+    r"disable\s+iff\s*\((?P<reset>[^)]+)\)\s+"
+    r"\((?P<expr>.*)\)\);\s*$"
+)
+
 
 @dataclass(frozen=True)
 class FormalTarget:
@@ -49,6 +56,15 @@ def relative(path: Path) -> str:
 
 
 def module_name(example_path: str) -> str:
+    source_path = ROOT / example_path
+    if source_path.is_file():
+        match = re.search(
+            r"^\s*module\s+([A-Za-z_][A-Za-z0-9_]*)\s*\{",
+            source_path.read_text(encoding="utf-8"),
+            re.MULTILINE,
+        )
+        if match is not None:
+            return match.group(1)
     return "".join(part.capitalize() for part in Path(example_path).stem.split("_"))
 
 
@@ -133,6 +149,39 @@ def sv_assertion_metrics(sv_text: str) -> dict[str, int]:
     }
 
 
+def formal_read_view(*, sv_path: Path, sv_text: str) -> tuple[Path, int]:
+    """Lower the supported clocked-SVA subset into Yosys-readable assertions."""
+
+    lowered = 0
+    output_lines: list[str] = []
+    for line in sv_text.splitlines():
+        match = CLOCKED_ASSERT_RE.match(line)
+        if match is None:
+            output_lines.append(line)
+            continue
+        indent = match.group("indent")
+        clock = match.group("clock")
+        reset = match.group("reset").strip()
+        expr = match.group("expr").strip()
+        output_lines.extend(
+            [
+                f"{indent}always @(posedge {clock}) begin",
+                f"{indent}  if (!({reset})) begin",
+                f"{indent}    assert ({expr});",
+                f"{indent}  end",
+                f"{indent}end",
+            ]
+        )
+        lowered += 1
+
+    if lowered == 0:
+        return sv_path, 0
+
+    formal_path = sv_path.with_suffix(".formal.sv")
+    formal_path.write_text("\n".join(output_lines) + "\n", encoding="utf-8")
+    return formal_path, lowered
+
+
 def yosys_read(
     yosys: str,
     sv_path: Path,
@@ -204,6 +253,13 @@ def target_result(
         "top_module": target.top_module,
         "property_class": target.property_class,
         "sv_path": relative(sv_path),
+        "formal_sv_path": None,
+        "formal_view_assertions_lowered": 0,
+        "formal_view_claim_boundary": (
+            "For Yosys read readiness, the supported clocked-SVA subset may be "
+            "lowered into clocked immediate assertions. Formal proof claims "
+            "still require successful proof rows."
+        ),
         "emit_ok": emit_result.returncode == 0,
         "sv_assertion_metrics": {},
         "yosys_read_status": "not_run",
@@ -224,13 +280,18 @@ def target_result(
 
     sv_text = sv_path.read_text(encoding="utf-8")
     row["sv_assertion_metrics"] = sv_assertion_metrics(sv_text)
+    formal_sv_path, lowered_assertions = formal_read_view(sv_path=sv_path, sv_text=sv_text)
+    row["formal_sv_path"] = relative(formal_sv_path)
+    row["formal_view_assertions_lowered"] = lowered_assertions
 
     if yosys is None:
         row["yosys_read_status"] = "skipped_no_yosys"
         row["proof_status"] = "skipped_no_yosys"
         return row
 
-    read_ok, script, diagnostics, elapsed_ms = yosys_read(yosys, sv_path, target.top_module)
+    read_ok, script, diagnostics, elapsed_ms = yosys_read(
+        yosys, formal_sv_path, target.top_module
+    )
     row["yosys_read_ok"] = read_ok
     row["yosys_read_status"] = "passed" if read_ok else "failed"
     row["yosys_elapsed_ms"] = elapsed_ms
@@ -240,7 +301,7 @@ def target_result(
         row["proof_status"] = "skipped_yosys_read_failed"
         return row
 
-    sby_path = write_sby_file(target, sv_path, sby_dir, sby_depth)
+    sby_path = write_sby_file(target, formal_sv_path, sby_dir, sby_depth)
     row["sby_path"] = relative(sby_path)
     if sby is None:
         row["proof_status"] = "skipped_no_symbiyosys"
@@ -309,6 +370,9 @@ def build_summary(
     assertion_bearing_targets = sum(
         1 for row in rows if row["sv_assertion_metrics"].get("assertion_count", 0) > 0
     )
+    formal_view_assertions_lowered = sum(
+        int(row.get("formal_view_assertions_lowered", 0)) for row in rows
+    )
     classes = sorted({target.property_class for target in targets})
     status = claim_status(
         yosys=yosys,
@@ -341,6 +405,7 @@ def build_summary(
         "property_classes": classes,
         "property_class_count": len(classes),
         "assertion_bearing_targets": assertion_bearing_targets,
+        "formal_view_assertions_lowered": formal_view_assertions_lowered,
         "yosys_read_passed": sum(1 for row in rows if row["yosys_read_status"] == "passed"),
         "yosys_read_failed": yosys_read_failures,
         "yosys_read_skipped": sum(
@@ -359,6 +424,7 @@ def build_summary(
             "tool_skip_or_readiness_is_explicit": status.endswith("no_formal_claim")
             or status == "bounded_sby_results_available",
             "has_assertion_bearing_targets": assertion_bearing_targets > 0,
+            "formal_view_lowered_assertions": formal_view_assertions_lowered > 0,
         },
         "all_ok": all_ok,
         "results": rows,

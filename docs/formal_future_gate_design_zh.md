@@ -245,6 +245,11 @@ v0.5 前置切片新增一个外部 formal-readiness 目标：
   `build/evidence/formal_yosys_summary.json`。该 summary 记录 Yosys /
   SymbiYosys 是否可用、Yosys formal-read 是否执行、是否生成 `.sby` 文件、
   以及 proof 是否因工具缺失或未显式请求而 skipped。
+- 对当前支持的 clocked-SVA subset，脚本会额外写出 `.formal.sv`
+  formal-read view，把 `assert property (@(posedge clk) disable iff (rst) expr)`
+  降低为 clocked immediate `assert`，以便 Yosys 0.33 执行 read/proc/check。
+  原始 emitted SV 仍保留；该 view 只服务 readiness/proof backend，不改变
+  SystemVerilog golden。
 - `make docker-formal-yosys-smoke` 使用 opt-in Yosys Docker image 执行同一
   readiness gate。当前 Dockerfile 只安装 `yosys`，不安装 `sby`，因此默认
   仍应产生 `*_no_formal_claim` 状态。

@@ -143,7 +143,9 @@ Formal proof 在 RavelHDL 路线图中是上层集成问题：
 
 - Verilator `--assert` 提供仿真检查，不是 formal proof
 - Formal tools（SymbiYosys、JasperGold、VC Formal）可以消费 RavelHDL 的 `assert property` 输出做 Bounded Model Checking (BMC) 或 Induction/Prove
-- 当前 artifact 中只有 `formal_yosys_summary.json` 的 readiness/skip evidence；没有 successful SBY proof rows 时不能写成 formal proof result
+- 当前 artifact 中只有 `formal_yosys_summary.json` 的 readiness evidence：脚本可为
+  Yosys read 生成 `.formal.sv` view 并降低当前 simple clocked assertion subset；
+  没有 successful SBY proof rows 时仍不能写成 formal proof result
 - RavelHDL 当前 **不** 提供：
   - Formal constraints / assumptions configuration
   - Clock/reset binding 的 formal-friendly 声明

@@ -60,9 +60,47 @@ class FormalYosysSmokeTest(unittest.TestCase):
         self.assertTrue(payload["acceptance"]["tool_skip_or_readiness_is_explicit"])
         row = payload["results"][0]
         self.assertTrue(row["emit_ok"])
+        self.assertIn("formal_sv_path", row)
+        self.assertGreaterEqual(row["formal_view_assertions_lowered"], 1)
         self.assertEqual(row["yosys_read_status"], "skipped_no_yosys")
         self.assertEqual(row["proof_status"], "skipped_no_yosys")
         self.assertGreaterEqual(row["sv_assertion_metrics"]["assertion_count"], 1)
+
+    def test_formal_read_view_lowers_clocked_assert_property(self) -> None:
+        from scripts import formal_yosys_smoke
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            sv_path = Path(temp_dir) / "formal_input.sv"
+            sv_text = "\n".join(
+                [
+                    "module FormalInput(input logic clk, input logic rst);",
+                    "  logic a;",
+                    "  assert property (@(posedge clk) disable iff (rst) ((a == 1)));",
+                    "endmodule",
+                ]
+            ) + "\n"
+            sv_path.write_text(sv_text, encoding="utf-8")
+
+            formal_path, lowered = formal_yosys_smoke.formal_read_view(
+                sv_path=sv_path,
+                sv_text=sv_text,
+            )
+            formal_text = formal_path.read_text(encoding="utf-8")
+
+        self.assertEqual(lowered, 1)
+        self.assertTrue(formal_path.name.endswith(".formal.sv"))
+        self.assertNotIn("assert property", formal_text)
+        self.assertIn("always @(posedge clk)", formal_text)
+        self.assertIn("if (!(rst))", formal_text)
+        self.assertIn("assert ((a == 1));", formal_text)
+
+    def test_module_name_uses_ravel_source_name(self) -> None:
+        from scripts import formal_yosys_smoke
+
+        self.assertEqual(
+            formal_yosys_smoke.module_name("examples/fsm_arbiter.rvl"),
+            "Arbiter",
+        )
 
     def test_makefile_exposes_formal_yosys_targets(self) -> None:
         makefile = (ROOT / "Makefile").read_text(encoding="utf-8")

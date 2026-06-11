@@ -77,14 +77,18 @@ build/evidence/docker_build_yosys.20260611.log
 build/evidence/docker_formal_yosys_smoke.20260611.log
 build/evidence/docker_yosys_synthesis_qor_smoke.20260611.log
 build/evidence/formal_yosys_docker_yosys_20260611_summary.json
+build/evidence/formal_yosys_docker_yosys_readiness_20260611_summary.json
 build/evidence/synthesis_qor_docker_yosys_20260611_summary.json
 ```
 
-Formal read 结果：`make docker-formal-yosys-smoke` 退出码 2。Yosys 0.33
-可用，SymbiYosys 不可用；5 个 assertion-bearing target 均 `emit_ok=true`，
-但 `yosys_read_passed=0`、`yosys_read_failed=5`，失败诊断集中在
-`assert property (@...)` 的 `unexpected '@'`。该结果是负面 formal evidence，
-不能写成 completed formal proof。
+Formal read 结果：首次 `make docker-formal-yosys-smoke` 暴露出 Yosys 0.33
+不能直接读取 `assert property (@...)`，随后新增 formal-read view，将支持的
+clocked-SVA 子集降低为 clocked immediate assertions。重跑后
+`make docker-formal-yosys-smoke` 退出码 0，Yosys 0.33 可用，
+SymbiYosys 不可用；5 个 assertion-bearing target 均 `emit_ok=true`，
+`formal_view_assertions_lowered=13`，`yosys_read_passed=5`、
+`yosys_read_failed=0`，`proof_skipped_or_not_run=5`。这只证明
+Yosys-readiness，不是 completed formal proof。
 
 QoR smoke 结果：Yosys synthesis smoke 退出码 0，`all_ok=true`，
 `synthesis_passed=5/5`，`synthesis_failed=0`，并输出非空 Yosys cell/wire
@@ -765,7 +769,7 @@ full `benchmark_v1` / multi-model / pass@5 benchmark。
 | P4 real LLM benchmark | 已有 1-row paired live sim pilot、3-fixture live repair pilot、3-arm 5-row paired campaign、5-row prompt-guard follow-up、20-task paired pilot 和 8-task focused syntax repair pilot | 不满足；不是 full benchmark_v1、多模型、pass@5 |
 | P5 trace localization | 7-case trace/no-trace LLM localization pilot 有 top1/top3/MRR | 部分满足；未做 repair ablation/token-cost/多模型对照 |
 | P6 human review | `mimo-v2.5` 与 `kimi-k2.5` 两个 15-row LLM-as-reviewer pilot，并有 30-row merged agreement artifact | 不满足；LLM reviewer 不计入 human participants |
-| P8 QoR/formal | Docker Yosys formal read 5/5 failed；Docker Yosys synthesis/QoR smoke 5/5 passed with non-null cell/wire metrics | 部分满足 QoR smoke；formal proof 不满足，QoR 仍无 area/Fmax 或 improvement claim |
+| P8 QoR/formal | Docker Yosys formal read 5/5 passed via formal-read view，proof 5/5 skipped because `sby` unavailable；Docker Yosys synthesis/QoR smoke 5/5 passed with non-null cell/wire metrics | 部分满足 formal-readiness 和 QoR smoke；formal proof 不满足，QoR 仍无 area/Fmax 或 improvement claim |
 
 下一轮优先级：
 
@@ -777,7 +781,7 @@ full `benchmark_v1` / multi-model / pass@5 benchmark。
    token cost 和 repair iterations。
 4. 若继续使用 LLM reviewer 作为人工对照替代项，增加第三 reviewer 或改进
    structured-IR scoring prompt，并明确它仍不计入 human participants。
-5. 修 formal/Yosys 兼容性：为 SVA 生成 Yosys-readable formal view 或受控
-   `.sby` flow，并在有 SymbiYosys 时重跑 bounded proof。
+5. 在 Docker image 中加入可复现 SymbiYosys 或等价 `yosys-smtbmc` flow，
+   用当前 `.formal.sv` view 运行 bounded proof/cover，并加入 mutant-fail rows。
 6. 在独立 clean clone + CI main green 条件下重跑 Docker release evidence，
    与当前 mounted-worktree Docker 证据交叉验证。
