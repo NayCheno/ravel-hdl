@@ -615,6 +615,7 @@ class PaperArtifactTest(unittest.TestCase):
             "paper-figures:",
             "benchmark-artifacts:",
             "live-repair-summary:",
+            "trace-repair-ablation-pilot:",
             "trace-repair-ablation-summary:",
             "docker-release-evidence:",
         ):
@@ -624,6 +625,7 @@ class PaperArtifactTest(unittest.TestCase):
         self.assertIn("scripts/paper_figures.py", makefile)
         self.assertIn("scripts/generate_benchmark_artifacts.py", makefile)
         self.assertIn("scripts/live_repair_artifacts.py", makefile)
+        self.assertIn("scripts/trace_repair_ablation_pilot.py", makefile)
         self.assertIn("scripts/trace_repair_ablation_summary.py", makefile)
         self.assertIn("scripts/docker_release_evidence.py", makefile)
 

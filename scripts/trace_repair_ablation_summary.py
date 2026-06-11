@@ -44,6 +44,7 @@ DEFAULT_REPAIR_INPUTS = [
         DEFAULT_EVIDENCE_DIR / "live_repair_mimo_v2_5_20260611.jsonl",
     ),
 ]
+DEFAULT_REPAIR_GLOBS = ["trace_repair_ablation_pilot*.jsonl"]
 
 STAGE_ALIASES = {"check": "checker"}
 
@@ -217,6 +218,10 @@ def classify_condition(
     trace_values: list[object] | None = None,
 ) -> str:
     lowered = condition.lower()
+    if "synthesis" in lowered or "synth" in lowered or "qor" in lowered:
+        return "synthesis_feedback"
+    if "verification" in lowered or "formal" in lowered or "protocol" in lowered:
+        return "verification_feedback"
     if "no_trace" in lowered or "without_trace" in lowered or "trace_disabled" in lowered:
         return "no_trace"
     if trace_values and False in trace_values and True not in trace_values:
@@ -405,7 +410,6 @@ def summarize_repair_condition(
         row
         for row in rows
         if row.get("status") in {"repair_pass", "repair_failed"}
-        or isinstance(row.get("repair_ok"), bool)
     ]
     status_counts = Counter(str(row.get("status", "unknown")) for row in rows)
     trace_values = [
@@ -461,6 +465,11 @@ def paired_trace_no_trace_available(
     id_key: str,
     rows_by_condition: dict[str, list[dict[str, Any]]],
 ) -> tuple[bool, dict[str, Any] | None]:
+    def contributes(row: dict[str, Any]) -> bool:
+        if row.get("evidence_kind") == "live_repair":
+            return row.get("status") in {"repair_pass", "repair_failed"}
+        return row.get("prediction_scored") is True
+
     trace_conditions = [
         summary
         for summary in summaries
@@ -478,20 +487,12 @@ def paired_trace_no_trace_available(
             trace_ids = {
                 str(row.get(id_key))
                 for row in rows_by_condition.get(trace_condition, [])
-                if row.get(id_key)
-                and (
-                    row.get("prediction_scored") is True
-                    or isinstance(row.get("repair_ok"), bool)
-                )
+                if row.get(id_key) and contributes(row)
             }
             no_trace_ids = {
                 str(row.get(id_key))
                 for row in rows_by_condition.get(no_trace_condition, [])
-                if row.get(id_key)
-                and (
-                    row.get("prediction_scored") is True
-                    or isinstance(row.get("repair_ok"), bool)
-                )
+                if row.get(id_key) and contributes(row)
             }
             matched = sorted(trace_ids & no_trace_ids)
             if matched and trace_ids == no_trace_ids:
@@ -618,6 +619,23 @@ def summarize(
         id_key="task_id",
         rows_by_condition=repair_by_condition,
     )
+    repair_condition_classes = sorted(
+        {
+            str(condition.get("condition_class"))
+            for condition in repair_conditions
+            if condition.get("condition_class")
+        }
+    )
+    required_p5_repair_condition_classes = [
+        "no_trace",
+        "trace",
+        "verification_feedback",
+        "synthesis_feedback",
+    ]
+    p5_condition_coverage = {
+        condition: condition in repair_condition_classes
+        for condition in required_p5_repair_condition_classes
+    }
     localization_metrics_available = any(
         condition["scored_prediction_count"] > 0 for condition in localization_conditions
     )
@@ -628,15 +646,19 @@ def summarize(
         condition.get("token_budget_total") is not None
         for condition in [*localization_conditions, *repair_conditions]
     )
-    p5_satisfied = (
+    paired_trace_no_trace_core_satisfied = (
         paired_loc
         and paired_repair
         and localization_metrics_available
         and repair_metrics_available
         and token_budget_reported
     )
+    p5_scope_complete = all(p5_condition_coverage.values())
+    p5_satisfied = paired_trace_no_trace_core_satisfied and p5_scope_complete
     if p5_satisfied:
-        claim_status = "trace_repair_ablation_results_available"
+        claim_status = "full_p5_trace_repair_ablation_results_available"
+    elif paired_trace_no_trace_core_satisfied:
+        claim_status = "paired_trace_no_trace_repair_results_available_p5_scope_incomplete"
     elif localization_metrics_available and paired_loc:
         claim_status = "localization_ablation_only_repair_ablation_incomplete"
     elif localization_metrics_available or repair_metrics_available:
@@ -661,6 +683,7 @@ def summarize(
         "repair_result_rows": len(repair_rows),
         "localization_conditions": localization_conditions,
         "repair_conditions": repair_conditions,
+        "repair_condition_classes": repair_condition_classes,
         "localization_pair": loc_pair,
         "repair_pair": repair_pair,
         "localization_deltas": localization_deltas(loc_pair, localization_conditions),
@@ -676,6 +699,9 @@ def summarize(
             "paired_trace_no_trace_localization_available": paired_loc,
             "repair_metrics_available": repair_metrics_available,
             "paired_trace_no_trace_repair_available": paired_repair,
+            "paired_trace_no_trace_core_satisfied": paired_trace_no_trace_core_satisfied,
+            "p5_condition_coverage": p5_condition_coverage,
+            "p5_scope_complete": p5_scope_complete,
             "token_budget_reported": token_budget_reported,
             "failure_stage_breakdown_available": bool(known_stages),
             "p5_acceptance_satisfied": p5_satisfied,
@@ -706,6 +732,18 @@ def load_inputs(
             errors.append(f"failed to load {label}={relative(resolved)}: {exc}")
             continue
         inputs.append((label, resolved, rows))
+    return inputs
+
+
+def discovered_repair_inputs(defaults: list[tuple[str, Path]]) -> list[tuple[str, Path]]:
+    inputs = list(existing_defaults(defaults))
+    seen = {path.resolve() for _, path in inputs}
+    for pattern in DEFAULT_REPAIR_GLOBS:
+        for path in sorted(DEFAULT_EVIDENCE_DIR.glob(pattern)):
+            if not path.is_file() or path.resolve() in seen:
+                continue
+            inputs.append((path.stem, path))
+            seen.add(path.resolve())
     return inputs
 
 
@@ -756,7 +794,7 @@ def main() -> int:
         trace_paths = existing_defaults(DEFAULT_TRACE_INPUTS)
     repair_paths = args.repair_results or []
     if args.repair_results is None and not args.no_default_repair_results:
-        repair_paths = existing_defaults(DEFAULT_REPAIR_INPUTS)
+        repair_paths = discovered_repair_inputs(DEFAULT_REPAIR_INPUTS)
     trace_inputs = load_inputs(
         trace_paths,
         explicit=args.trace_results is not None,

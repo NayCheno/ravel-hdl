@@ -1,4 +1,4 @@
-.PHONY: fmt test lint validate docs-consistency sv-lint docker-sv-lint docker-build docker-build-yosys docker-validate evidence docker-evidence sim-smoke docker-sim-smoke protocol-evidence fifo-depth-evidence fifo-formal-smoke arbiter-formal-smoke protocol-fsm-formal-smoke formal-smoke docker-formal-smoke formal-yosys-smoke docker-formal-yosys-smoke formal-yosys-sat-smoke docker-formal-yosys-sat-smoke synthesis-qor-smoke docker-synthesis-qor-smoke behavior-evidence-summary trace-localization-summary trace-repair-ablation-summary human-review-summary live-repair-summary benchmark-experiment-plan circt-smoke expression-support-matrix parser-v1-current-gates claim-check paper-tables paper-figures benchmark-artifacts artifact docker-artifact build artifact-check release-check docker-release-check docker-release-evidence
+.PHONY: fmt test lint validate docs-consistency sv-lint docker-sv-lint docker-build docker-build-yosys docker-validate evidence docker-evidence sim-smoke docker-sim-smoke protocol-evidence fifo-depth-evidence fifo-formal-smoke arbiter-formal-smoke protocol-fsm-formal-smoke formal-smoke docker-formal-smoke formal-yosys-smoke docker-formal-yosys-smoke formal-yosys-sat-smoke docker-formal-yosys-sat-smoke synthesis-qor-smoke docker-synthesis-qor-smoke behavior-evidence-summary trace-localization-summary trace-repair-ablation-pilot trace-repair-ablation-summary human-review-summary live-repair-summary benchmark-experiment-plan circt-smoke expression-support-matrix parser-v1-current-gates claim-check paper-tables paper-figures benchmark-artifacts artifact docker-artifact build artifact-check release-check docker-release-check docker-release-evidence
 
 DOCKER_IMAGE ?= ravel-hdl-dev:ubuntu24.04
 DOCKER_YOSYS_IMAGE ?= ravel-hdl-dev:ubuntu24.04-yosys
@@ -194,6 +194,10 @@ trace-localization-summary:
 trace-repair-ablation-summary:
 	uv run python scripts/trace_repair_ablation_summary.py
 	uv run python -m unittest tests.python.test_trace_repair_ablation_summary -v
+
+trace-repair-ablation-pilot:
+	uv run python scripts/trace_repair_ablation_pilot.py
+	uv run python -m unittest tests.python.test_trace_repair_ablation_pilot -v
 
 human-review-summary:
 	uv run python scripts/human_review_summary.py

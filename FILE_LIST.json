@@ -1,6 +1,6 @@
 {
   "schema": "ravel.file_list.v1",
-  "count": 922,
+  "count": 924,
   "files": [
     ".codex/skills/git-commit/SKILL.md",
     ".codex/skills/git-commit/agents/openai.yaml",
@@ -360,6 +360,7 @@
     "scripts/sv_sim_current_gates.py",
     "scripts/synthesis_qor_smoke.py",
     "scripts/trace_localization_summary.py",
+    "scripts/trace_repair_ablation_pilot.py",
     "scripts/trace_repair_ablation_summary.py",
     "tests/README.md",
     "tests/fixtures/protocol_monitor_cases/arbiter_fairness_pass.json",
@@ -878,6 +879,7 @@
     "tests/python/test_synthesis_qor_smoke.py",
     "tests/python/test_toolchain_doc.py",
     "tests/python/test_trace_localization_summary.py",
+    "tests/python/test_trace_repair_ablation_pilot.py",
     "tests/python/test_trace_repair_ablation_summary.py",
     "tests/python/test_validation_doc.py",
     "tests/sim/counter_tb.sv",
