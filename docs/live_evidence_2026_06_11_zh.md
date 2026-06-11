@@ -1456,6 +1456,68 @@ claim boundary：本节只支持“20-task failure taxonomy 指向的语法/stre
 它不支持 RavelHDL 相对 direct-SV 的优势、不支持 functional correctness，也不替代
 full `benchmark_v1` / multi-model / pass@5 benchmark。
 
+## Provider Timeout/Retry Control Smoke（2026-06-12）
+
+DeepSeek repeated campaign 的 2 次 20-task、2-replicate attempts 各有 1 个
+provider/runner timeout。为避免继续把 transient provider failure 混入模型/语言质量
+判断，本轮先加入显式 provider timeout/retry controls，并跑一个 1-task paired live
+probe 验证 controls 会进入 manifest 与 JSONL row。
+
+运行命令：
+
+```powershell
+$env:UV_PROJECT_ENVIRONMENT='.venv-Windows'
+$env:HTTP_PROXY='http://127.0.0.1:3067'
+$env:HTTPS_PROXY='http://127.0.0.1:3067'
+$env:NO_PROXY='localhost,127.0.0.1'
+uv run --extra live python scripts/live_benchmark_campaign.py `
+  --config config/llm_provider.toml `
+  --model deepseek-v4-flash `
+  --client openai `
+  --proxy-url system `
+  --suite benchmark_v1 `
+  --task-view paired_ravel `
+  --arms ravel_canonical,direct_systemverilog `
+  --limit 1 `
+  --repair-rounds 0 `
+  --seed 100 `
+  --replicates 1 `
+  --token-budget 1024 `
+  --temperature 0.0 `
+  --sim icarus `
+  --provider-timeout-seconds 180 `
+  --provider-max-retries 1 `
+  --label live_deepseek_v4_flash_provider_retry_probe_pair_1row_20260612
+```
+
+结果：
+
+- campaign `acceptance.all_ok=true`，`runner_failed_count=0`。
+- manifest `shared_controls.provider_timeout_seconds=180.0`，
+  `shared_controls.provider_max_retries=1`。
+- `ravel_canonical` row：`status=check_pass`，`sim_status=compile_failed`，
+  `provider_request_attempts=1`，`provider_retry_count=0`。
+- `direct_systemverilog` row：`status=check_pass`，`sim_status=pass`，
+  `provider_request_attempts=1`，`provider_retry_count=0`。
+
+产物：
+
+```text
+build/benchmarks/live_live_deepseek_v4_flash_provider_retry_probe_pair_1row_20260612_manifest.json
+build/benchmarks/live_live_deepseek_v4_flash_provider_retry_probe_pair_1row_20260612_paired_summary.json
+build/benchmarks/live_live_deepseek_v4_flash_provider_retry_probe_pair_1row_20260612_comparison.json
+build/benchmarks/live_live_deepseek_v4_flash_provider_retry_probe_pair_1row_20260612_ravel_canonical.jsonl
+build/benchmarks/live_live_deepseek_v4_flash_provider_retry_probe_pair_1row_20260612_ravel_canonical_summary.json
+build/benchmarks/live_live_deepseek_v4_flash_provider_retry_probe_pair_1row_20260612_direct_systemverilog.jsonl
+build/benchmarks/live_live_deepseek_v4_flash_provider_retry_probe_pair_1row_20260612_direct_systemverilog_summary.json
+```
+
+claim boundary：本节只证明 Python OpenAI SDK provider path 能使用本机代理、
+timeout/retry controls 能写入 campaign/row artifact，且 1-task smoke 未出现
+runner/provider failure。它不证明 retry 能提高 pass rate，也不替代 20-task /
+multi-seed / pass@5 benchmark；本轮没有触发 retry，因此不能据此声称 DeepSeek
+timeout 风险已经消失。
+
 ## 与 CCF-A 下一步验收标准的关系
 
 | 项 | 本次进展 | 是否满足完整验收 |
@@ -1470,9 +1532,9 @@ full `benchmark_v1` / multi-model / pass@5 benchmark。
 下一轮优先级：
 
 1. 将当前三模型 20-task paired pilot 扩展到完整 controlled `benchmark_v1`
-   Ravel-target tasks 与 direct-SV baseline rows；同时先解决 DeepSeek repeated
-   campaign 的 provider timeout/retry policy，再把 `mimo-v2.5` 与 `deepseek-v4-flash`
-   补到 completed fixed-seed repeated evidence，或统一升级到 pass@5。当前
+   Ravel-target tasks 与 direct-SV baseline rows；使用本轮新增的 provider
+   timeout/retry controls，把 `mimo-v2.5` 与 `deepseek-v4-flash` 补到 completed
+   fixed-seed repeated evidence，或统一升级到 pass@5。当前
    `mimo-v2.5-pro` 仍只能作为 partial provider/runtime evidence。
 2. 针对 Ravel canonical 的 focused failures 继续做 prompt/repair-error taxonomy，
    优先解决 `RVL0501`、`RVL0602`、`RVL0630` 和 `RVL0002`。

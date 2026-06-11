@@ -117,8 +117,9 @@ The repair harness supports two modes:
   completions endpoint when config/env is provided.
 
 Copy `config/llm_provider.example.toml` to `config/llm_provider.toml` and fill
-`base_url`, `model`, and `api_key` for live repair. The real config file is
-gitignored and dockerignored; real API calls are not a CI gate.
+`base_url`, `model`, and `api_key` for live repair. The example also exposes
+`client`, `proxy_url`, `timeout_seconds`, and `max_retries`. The real config
+file is gitignored and dockerignored; real API calls are not a CI gate.
 `base_url` may be either an OpenAI-compatible provider root, a versioned root
 ending in `/v1`, or a full chat-completions endpoint. For OpenCode Go, the
 documented chat-completions endpoint is:
@@ -130,6 +131,8 @@ model = "deepseek-v4-flash"
 api_key = ""
 client = "auto"
 proxy_url = "system"
+timeout_seconds = 120
+max_retries = 0
 ```
 
 `client` can be `auto`, `openai`, or `urllib`. `auto` uses the official
@@ -148,8 +151,12 @@ normalizes a full OpenCode endpoint such as
 `proxy_url` is optional. Leave it unset or set it to `system` to use
 OS/environment proxy discovery, set it to `direct` to force no proxy, or set it
 to a local proxy URL such as `http://127.0.0.1:3067`. The equivalent environment
-override is `RAVEL_LLM_PROXY_URL`. Public config dumps and evidence summaries
-only record proxy mode/configured status, not API keys.
+override is `RAVEL_LLM_PROXY_URL`. `timeout_seconds` sets the per-request
+provider timeout, and `max_retries` retries transient provider failures such as
+timeouts and HTTP 429/5xx. Live rows record timeout, retry budget, attempts, and
+retry count so provider stability is auditable. Public config dumps and evidence
+summaries only record proxy mode/configured status, timeout/retry settings, not
+API keys.
 
 For TypeScript/Node harnesses, Vercel AI SDK's `@ai-sdk/openai-compatible`
 works with the same OpenCode `/v1` base URL, but it is not wired into the

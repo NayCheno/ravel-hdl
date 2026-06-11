@@ -280,6 +280,8 @@ class LlmRepairLoopTest(unittest.TestCase):
         self.assertEqual(provider["proxy_mode"], "explicit")
         self.assertEqual(provider["proxy_url"], "<configured>")
         self.assertEqual(provider["proxy_configured"], True)
+        self.assertEqual(provider["timeout_seconds"], 120.0)
+        self.assertEqual(provider["max_retries"], 0)
 
     def test_call_model_sends_api_headers(self) -> None:
         requests: list[dict[str, str | dict]] = []
@@ -336,6 +338,65 @@ class LlmRepairLoopTest(unittest.TestCase):
         self.assertEqual(len(requests), 1)
         self.assertEqual(requests[0]["accept"], "application/json")
         self.assertTrue(str(requests[0]["user_agent"]).startswith("ravel-hdl/"))
+
+    def test_call_chat_completion_retries_transient_provider_failure(self) -> None:
+        requests: list[dict[str, object]] = []
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self) -> None:  # noqa: N802
+                requests.append({"path": self.path})
+                if len(requests) == 1:
+                    payload = b"try again"
+                    self.send_response(503)
+                    self.send_header("Content-Type", "text/plain")
+                    self.send_header("Content-Length", str(len(payload)))
+                    self.end_headers()
+                    self.wfile.write(payload)
+                    return
+                response = {
+                    "choices": [
+                        {"message": {"content": "module RetryOk {\n}"}}
+                    ]
+                }
+                payload = json.dumps(response).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+
+            def log_message(self, format: str, *args: object) -> None:  # noqa: A003
+                return
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            sys.path.insert(0, str(ROOT / "scripts"))
+            from llm_repair_loop import ProviderConfig, call_chat_completion
+
+            config = ProviderConfig(
+                base_url=f"http://127.0.0.1:{server.server_port}",
+                model="mock-model",
+                api_key="test-key",
+                proxy_url="direct",
+                client="urllib",
+                timeout_seconds=5,
+                max_retries=1,
+            )
+            result = call_chat_completion(
+                [{"role": "user", "content": "retry once"}],
+                config,
+            )
+        finally:
+            server.shutdown()
+            thread.join(timeout=5)
+            server.server_close()
+
+        self.assertEqual(result, "module RetryOk {\n}")
+        self.assertEqual(len(requests), 2)
+        self.assertEqual(config.request_attempts, 2)
+        self.assertEqual(config.retry_count, 1)
 
     def test_call_chat_completion_reports_empty_provider_content(self) -> None:
         class Handler(BaseHTTPRequestHandler):
@@ -426,6 +487,8 @@ class LlmRepairLoopTest(unittest.TestCase):
         self.assertEqual(provider["client"], "auto")
         self.assertIn(provider["proxy_mode"], {"system", "none"})
         self.assertEqual(provider["proxy_url"], "system")
+        self.assertEqual(provider["timeout_seconds"], 120.0)
+        self.assertEqual(provider["max_retries"], 0)
 
     def test_provider_url_normalization_accepts_roots_and_full_endpoints(self) -> None:
         sys.path.insert(0, str(ROOT / "scripts"))

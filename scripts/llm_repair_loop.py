@@ -37,7 +37,12 @@ class ProviderConfig:
     api_key: str
     proxy_url: str = ""
     client: str = "auto"
+    timeout_seconds: float = 120.0
+    max_retries: int = 0
     selected_client: str = ""
+    request_attempts: int = 0
+    retry_count: int = 0
+    last_error: str = ""
 
     @property
     def chat_completions_url(self) -> str:
@@ -63,6 +68,18 @@ class ProviderConfig:
             raise ValueError("provider client must be one of: auto, openai, urllib")
         return client
 
+    @property
+    def request_timeout_seconds(self) -> float:
+        if self.timeout_seconds <= 0:
+            raise ValueError("provider timeout_seconds must be positive")
+        return float(self.timeout_seconds)
+
+    @property
+    def retry_budget(self) -> int:
+        if self.max_retries < 0:
+            raise ValueError("provider max_retries must be non-negative")
+        return int(self.max_retries)
+
     def public_payload(self) -> dict[str, object]:
         return {
             "base_url": self.base_url,
@@ -77,6 +94,8 @@ class ProviderConfig:
             "proxy_url": "<configured>"
             if self.proxy_mode == "explicit"
             else self.proxy_url.strip().lower(),
+            "timeout_seconds": self.request_timeout_seconds,
+            "max_retries": self.retry_budget,
         }
 
 
@@ -124,11 +143,14 @@ def _openai_http_client(config: ProviderConfig) -> object | None:
     if config.proxy_mode == "explicit":
         import httpx
 
-        return httpx.Client(proxy=config.proxy_url.strip(), timeout=120.0)
+        return httpx.Client(
+            proxy=config.proxy_url.strip(),
+            timeout=config.request_timeout_seconds,
+        )
     if config.proxy_mode == "direct":
         import httpx
 
-        return httpx.Client(trust_env=False, timeout=120.0)
+        return httpx.Client(trust_env=False, timeout=config.request_timeout_seconds)
     return None
 
 
@@ -218,7 +240,7 @@ def _call_openai_sdk(
     kwargs: dict[str, object] = {
         "api_key": config.api_key,
         "base_url": sdk_base_url(config.base_url),
-        "timeout": 120.0,
+        "timeout": config.request_timeout_seconds,
         "default_headers": {"User-Agent": API_USER_AGENT},
     }
     http_client = _openai_http_client(config)
@@ -294,10 +316,16 @@ def _call_urllib(
     )
 
     try:
-        with provider_opener(config).open(req, timeout=120) as resp:
+        with provider_opener(config).open(
+            req,
+            timeout=config.request_timeout_seconds,
+        ) as resp:
             raw = resp.read().decode("utf-8")
     except urllib.error.HTTPError as exc:
-        detail = exc.read().decode("utf-8", errors="replace")
+        try:
+            detail = exc.read().decode("utf-8", errors="replace")
+        finally:
+            exc.close()
         raise RuntimeError(
             f"LLM API returned HTTP {exc.code}: {detail[:500]}"
         ) from exc
@@ -329,6 +357,51 @@ def _call_urllib(
     return content
 
 
+def _openai_sdk_not_installed(exc: BaseException) -> bool:
+    return isinstance(exc, RuntimeError) and "not installed" in str(exc)
+
+
+def _retryable_provider_error(exc: BaseException) -> bool:
+    text = str(exc).lower()
+    retry_tokens = (
+        "timed out",
+        "timeout",
+        "temporarily unavailable",
+        "connection reset",
+        "connection aborted",
+        "remote end closed",
+        "http 429",
+        "http 500",
+        "http 502",
+        "http 503",
+        "http 504",
+    )
+    return any(token in text for token in retry_tokens)
+
+
+def _call_provider_with_retry(
+    config: ProviderConfig,
+    call_once: Callable[[], str],
+) -> str:
+    max_retries = config.retry_budget
+    for attempt_index in range(max_retries + 1):
+        if attempt_index > 0:
+            config.retry_count += 1
+        config.request_attempts += 1
+        try:
+            config.last_error = ""
+            return call_once()
+        except Exception as exc:
+            config.last_error = str(exc)
+            if (
+                attempt_index >= max_retries
+                or _openai_sdk_not_installed(exc)
+                or not _retryable_provider_error(exc)
+            ):
+                raise
+    raise RuntimeError("provider retry loop exhausted without an exception")
+
+
 def call_chat_completion(
     messages: list[dict[str, str]],
     config: ProviderConfig,
@@ -341,24 +414,30 @@ def call_chat_completion(
     if client_mode in {"auto", "openai"}:
         try:
             config.selected_client = "openai"
-            return _call_openai_sdk(
-                messages,
+            return _call_provider_with_retry(
                 config,
-                temperature=temperature,
-                max_tokens=max_tokens,
-                response_format_json=response_format_json,
+                lambda: _call_openai_sdk(
+                    messages,
+                    config,
+                    temperature=temperature,
+                    max_tokens=max_tokens,
+                    response_format_json=response_format_json,
+                ),
             )
         except RuntimeError as exc:
             if client_mode == "openai" or "not installed" not in str(exc):
                 raise
             config.selected_client = ""
     config.selected_client = "urllib"
-    return _call_urllib(
-        messages,
+    return _call_provider_with_retry(
         config,
-        temperature=temperature,
-        max_tokens=max_tokens,
-        response_format_json=response_format_json,
+        lambda: _call_urllib(
+            messages,
+            config,
+            temperature=temperature,
+            max_tokens=max_tokens,
+            response_format_json=response_format_json,
+        ),
     )
 
 
@@ -500,6 +579,32 @@ def config_string(
     return value
 
 
+def config_float(table: dict[str, object], field: str, default: float) -> float:
+    value = table.get(field, default)
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        result = float(value)
+    elif isinstance(value, str) and value.strip():
+        result = float(value)
+    else:
+        raise ValueError(f"provider config field `{field}` must be a number")
+    if result <= 0:
+        raise ValueError(f"provider config field `{field}` must be positive")
+    return result
+
+
+def config_int(table: dict[str, object], field: str, default: int) -> int:
+    value = table.get(field, default)
+    if isinstance(value, int) and not isinstance(value, bool):
+        result = value
+    elif isinstance(value, str) and value.strip():
+        result = int(value)
+    else:
+        raise ValueError(f"provider config field `{field}` must be an integer")
+    if result < 0:
+        raise ValueError(f"provider config field `{field}` must be non-negative")
+    return result
+
+
 def load_provider_config(config_path: Path) -> ProviderConfig:
     with config_path.open("rb") as config_file:
         payload = tomllib.load(config_file)
@@ -516,6 +621,8 @@ def load_provider_config(config_path: Path) -> ProviderConfig:
         client=config_string(provider, "client", allow_empty=True)
         if "client" in provider
         else os.environ.get("RAVEL_LLM_CLIENT", "auto"),
+        timeout_seconds=config_float(provider, "timeout_seconds", 120.0),
+        max_retries=config_int(provider, "max_retries", 0),
     )
 
 

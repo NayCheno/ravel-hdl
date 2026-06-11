@@ -257,7 +257,7 @@ uv run python -m unittest discover -s tests/python
 
 范围：
 
-- 新增 `config/llm_provider.example.toml`，包含 `base_url`、`model`、`api_key` 字段。
+- 新增 `config/llm_provider.example.toml`，包含 `base_url`、`model`、`api_key`、`client`、`proxy_url`、`timeout_seconds`、`max_retries` 字段。
 - `config/llm_provider.toml` 作为用户本地真实配置，加入 gitignore / dockerignore。
 - `scripts/llm_repair_loop.py` 增加 `--config ... --print-config`，只验证 TOML 并脱敏打印 provider metadata。
 - 不引入 vendor SDK，不调用模型 API，不改变 replay 模式。
@@ -282,7 +282,7 @@ make validate
 - 为仓库内 `config/llm_provider.example.toml` 增加直接 Python unittest。
 - 通过 `scripts/llm_repair_loop.py --config ... --print-config` 验证 example
   config 可解析。
-- 断言 example config 暴露 `base_url`、`model`，且 `api_key` 为空并标记为未配置。
+- 断言 example config 暴露 `base_url`、`model`、timeout/retry 控制，且 `api_key` 为空并标记为未配置。
 - 不引入 vendor SDK，不调用模型 API。
 
 验收：

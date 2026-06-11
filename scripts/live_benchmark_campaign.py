@@ -327,6 +327,12 @@ def build_run_command(
         command.extend(["--client", args.client])
     if args.proxy_url:
         command.extend(["--proxy-url", args.proxy_url])
+    if args.provider_timeout_seconds is not None:
+        command.extend(
+            ["--provider-timeout-seconds", str(args.provider_timeout_seconds)]
+        )
+    if args.provider_max_retries is not None:
+        command.extend(["--provider-max-retries", str(args.provider_max_retries)])
     if args.lint:
         command.extend(["--lint", args.lint])
     if args.sim:
@@ -595,6 +601,8 @@ def campaign(args: argparse.Namespace) -> dict[str, Any]:
             "model": args.model or "config",
             "client": args.client or "config",
             "proxy_url": manifest_proxy_value(args.proxy_url),
+            "provider_timeout_seconds": args.provider_timeout_seconds,
+            "provider_max_retries": args.provider_max_retries,
             "repair_rounds": args.repair_rounds,
             "seed": args.seed,
             "replicates": args.replicates,
@@ -655,6 +663,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--model", default=None)
     parser.add_argument("--client", choices=["auto", "openai", "urllib"], default=None)
     parser.add_argument("--proxy-url", default=None)
+    parser.add_argument("--provider-timeout-seconds", type=float, default=None)
+    parser.add_argument("--provider-max-retries", type=int, default=None)
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--repair-rounds", type=int, default=0)
     parser.add_argument("--seed", type=int, default=0)

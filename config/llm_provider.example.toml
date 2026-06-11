@@ -10,3 +10,7 @@ client = "auto"
 # - use "direct" to force no proxy
 # - use "http://127.0.0.1:3067" or similar to force a local proxy
 proxy_url = "system"
+# Per-request provider timeout in seconds.
+timeout_seconds = 120
+# Retry transient provider failures such as timeouts and HTTP 429/5xx.
+max_retries = 0

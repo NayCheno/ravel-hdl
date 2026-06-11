@@ -218,6 +218,8 @@ def _provider_from_env_or_config(config_path: str | None = None) -> ProviderConf
         api_key=os.environ.get("RAVEL_LLM_API_KEY", ""),
         proxy_url=os.environ.get("RAVEL_LLM_PROXY_URL", ""),
         client=os.environ.get("RAVEL_LLM_CLIENT", "auto"),
+        timeout_seconds=float(os.environ.get("RAVEL_LLM_TIMEOUT_SECONDS", "120") or 120),
+        max_retries=int(os.environ.get("RAVEL_LLM_MAX_RETRIES", "0") or 0),
     )
 
 
@@ -234,6 +236,12 @@ def apply_provider_overrides(
         _ = provider.client_mode
     if args.proxy_url is not None:
         provider.proxy_url = args.proxy_url
+    if getattr(args, "provider_timeout_seconds", None) is not None:
+        provider.timeout_seconds = args.provider_timeout_seconds
+        _ = provider.request_timeout_seconds
+    if getattr(args, "provider_max_retries", None) is not None:
+        provider.max_retries = args.provider_max_retries
+        _ = provider.retry_budget
     return provider
 
 
@@ -985,6 +993,8 @@ def _live_generate_and_check(
     target = task.get("target", "ravel")
     description = task.get("description", task.get("name", ""))
     t0 = time.monotonic()
+    provider_attempts_before = config.request_attempts
+    provider_retries_before = config.retry_count
 
     BUILD.mkdir(parents=True, exist_ok=True)
 
@@ -1105,6 +1115,10 @@ def _live_generate_and_check(
             "provider_configured": _provider_configured(config),
             "proxy_mode": config.proxy_mode,
             "proxy_configured": config.proxy_configured,
+            "provider_timeout_seconds": config.request_timeout_seconds,
+            "provider_max_retries": config.retry_budget,
+            "provider_request_attempts": config.request_attempts - provider_attempts_before,
+            "provider_retry_count": config.retry_count - provider_retries_before,
             "temperature": temperature,
             "parse_ok": parse_ok,
             "check_ok": check_ok,
@@ -1157,6 +1171,11 @@ def _live_generate_and_check(
             "provider_configured": _provider_configured(config),
             "proxy_mode": config.proxy_mode,
             "proxy_configured": config.proxy_configured,
+            "provider_timeout_seconds": config.request_timeout_seconds,
+            "provider_max_retries": config.retry_budget,
+            "provider_request_attempts": config.request_attempts - provider_attempts_before,
+            "provider_retry_count": config.retry_count - provider_retries_before,
+            "provider_last_error": config.last_error or str(exc),
             "temperature": temperature,
             "error": str(exc),
             "elapsed_ms": elapsed_ms,
@@ -1219,6 +1238,10 @@ def _parse_args() -> argparse.Namespace:
                    help="Override provider client for live mode")
     p.add_argument("--proxy-url", default=None,
                    help="Override proxy URL for live mode; use 'direct' to ignore system proxy settings")
+    p.add_argument("--provider-timeout-seconds", type=float, default=None,
+                   help="Override per-request provider timeout for live mode")
+    p.add_argument("--provider-max-retries", type=int, default=None,
+                   help="Retry transient provider failures this many times in live mode")
     p.add_argument("--repair-rounds", type=int, default=0,
                    help="Max repair iterations in live ravel mode")
     p.add_argument("--seed", type=int, default=0,

@@ -286,6 +286,14 @@ class RunBenchmarksTest(unittest.TestCase):
                         "user_agent": self.headers.get("User-Agent"),
                     }
                 )
+                if len(requests) == 1:
+                    payload = b"temporary provider failure"
+                    self.send_response(503)
+                    self.send_header("Content-Type", "text/plain")
+                    self.send_header("Content-Length", str(len(payload)))
+                    self.end_headers()
+                    self.wfile.write(payload)
+                    return
                 response = {
                     "choices": [
                         {
@@ -340,6 +348,10 @@ class RunBenchmarksTest(unittest.TestCase):
                         str(config),
                         "--temperature",
                         "0.7",
+                        "--provider-timeout-seconds",
+                        "5",
+                        "--provider-max-retries",
+                        "1",
                     ],
                     cwd=ROOT,
                     text=True,
@@ -363,10 +375,14 @@ class RunBenchmarksTest(unittest.TestCase):
         self.assertEqual(rows[0]["provider_configured"], True)
         self.assertEqual(rows[0]["proxy_mode"], "direct")
         self.assertEqual(rows[0]["proxy_configured"], False)
-        self.assertEqual(len(requests), 1)
-        self.assertEqual(requests[0]["body"]["temperature"], 0.7)
-        self.assertEqual(requests[0]["accept"], "application/json")
-        self.assertTrue(requests[0]["user_agent"].startswith("ravel-hdl/"))
+        self.assertEqual(rows[0]["provider_timeout_seconds"], 5.0)
+        self.assertEqual(rows[0]["provider_max_retries"], 1)
+        self.assertEqual(rows[0]["provider_request_attempts"], 2)
+        self.assertEqual(rows[0]["provider_retry_count"], 1)
+        self.assertEqual(len(requests), 2)
+        self.assertEqual(requests[1]["body"]["temperature"], 0.7)
+        self.assertEqual(requests[1]["accept"], "application/json")
+        self.assertTrue(requests[1]["user_agent"].startswith("ravel-hdl/"))
 
     def test_live_mode_runner_failure_keeps_v2_stage_fields(self) -> None:
         class Handler(BaseHTTPRequestHandler):
@@ -444,6 +460,10 @@ class RunBenchmarksTest(unittest.TestCase):
         self.assertEqual(row["provider_configured"], True)
         self.assertEqual(row["proxy_mode"], "direct")
         self.assertEqual(row["proxy_configured"], False)
+        self.assertEqual(row["provider_timeout_seconds"], 120.0)
+        self.assertEqual(row["provider_max_retries"], 0)
+        self.assertEqual(row["provider_request_attempts"], 1)
+        self.assertEqual(row["provider_retry_count"], 0)
         self.assertIn("HTTP 403", row["error"])
         self.assertIn("provider rejected request", row["error"])
 
@@ -456,6 +476,8 @@ class RunBenchmarksTest(unittest.TestCase):
             model="override-model",
             client="urllib",
             proxy_url="direct",
+            provider_timeout_seconds=7.5,
+            provider_max_retries=2,
         )
         provider = run_benchmarks.apply_provider_overrides(
             run_benchmarks.ProviderConfig(
@@ -472,6 +494,8 @@ class RunBenchmarksTest(unittest.TestCase):
         self.assertEqual(provider.model, "override-model")
         self.assertEqual(provider.client_mode, "urllib")
         self.assertEqual(provider.proxy_mode, "direct")
+        self.assertEqual(provider.request_timeout_seconds, 7.5)
+        self.assertEqual(provider.retry_budget, 2)
 
     def test_no_grammar_ablation_uses_weakened_system_prompt(self) -> None:
         sys.path.insert(0, str(ROOT / "scripts"))

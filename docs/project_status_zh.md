@@ -159,7 +159,7 @@ make validate
 
 LLM provider 配置目前只是后续真实模型集成的占位 schema。真实配置文件
 `config/llm_provider.toml` 被 gitignore / dockerignore，示例文件是
-`config/llm_provider.example.toml`，字段为 `base_url`、`model`、`api_key`、`client` 和可选 `proxy_url`。
+`config/llm_provider.example.toml`，字段为 `base_url`、`model`、`api_key`、`client`、`proxy_url`、`timeout_seconds` 和 `max_retries`。
 当前 harness 支持 `--replay` deterministic replay 和 `--repair` live LLM repair；`--config` 可解析并脱敏打印 provider config。repair task / replay fixture 可以携带可选 `trace_feedback`、`verification_feedback` 和 `synthesis_feedback`，脚本会压缩 trace-localized source location、trace artifacts、verification stage status、tool signals、synthesis status、QoR metrics、warnings 和有限 diagnostics excerpt，再加入 repair prompt。
 
 这些工具可以作为后续可选工具链加入，但不能成为 Phase 0 validation gate。
@@ -342,7 +342,7 @@ Current limited gate examples canonical renderer 已有 crate-local tests、CLI 
 - [x] Benchmark JSONL seed schema 已文档化，覆盖 placeholder `todo`、no-model check rows、ablation metadata fields、baseline metadata fields、trace-localization study registry 和 human-review study registry。
 - [x] Benchmark runner no-model check mode 已覆盖 check-pass 和 check-failed seed rows。
 - [x] Repair-loop 已覆盖 `--replay` deterministic diagnostics JSON replay、压缩 diagnostics / trace-localized / verification / synthesis feedback prompt schema 和 `--repair` live LLM repair（stdlib client；可选 OpenAI Python SDK client）。
-- [x] LLM provider config 示例已预留 `base_url` / `model` / `api_key` / `client` / `proxy_url`，支持 `--config` 解析脱敏验证和 `--repair` live repair 调用。
+- [x] LLM provider config 示例已预留 `base_url` / `model` / `api_key` / `client` / `proxy_url` / `timeout_seconds` / `max_retries`，支持 `--config` 解析脱敏验证和 `--repair` live repair 调用。
 - [x] Advanced design target examples 已作为 unsupported diagnostics 测试锁定，不作为当前 pass gate。
 - [x] Expression AST / width policy 边界已文档化；checker 已接入 parsed RHS references、helper shape/type/direction check、direct helper-call result compatibility、integer literal fit check、signed/based reset literal fit check、simple identifier assignment compatibility、arithmetic exact-match inference、shift lhs/amount checking、bitwise operand checking、comparison operand checking、comparison contextual literals、ternary type checking、enum-target ternary assignment typing、enum equality/inequality comparison typing 和 boolean operator checking；`parse_expr` 已有 field access 和 method-call AST foundation，assignment LHS 已有 target ref foundation，checker 已用 `RVL0603` / `RVL0604` / `RVL0605` / `RVL0606` 锁定 unsupported non-stream field access/field target/RHS method call/RHS call or cast，parser 已用 `RVL0010` 锁定 unsupported statement-level memory method-call syntax，并已支持 `.write` statement sugar desugar；emitter 已支持 direct helper-call、arithmetic / shift / bitwise、comparison、enum equality/inequality comparison、ternary、enum-target ternary assignment、boolean、ready/valid field lowering、RHS `.fire` helper、nested sync memory read/write 和 single-port sync memory read/write，当前仍未实现完整位宽检查、non-stream field access lowering、expression-level memory read、multi-line chained ternary 或复杂表达式 lowering。
 - [x] Ready/valid primitive 的第一垂直切片已实现为 minimal passthrough，RHS `.fire` helper、one-level seq `when` guard、single-entry register slice、two-slot explicit-register buffer 和 depth-4 explicit-register FIFO-like buffer 已作为独立小切片支持；one-level seq `when else` 作为独立 control-flow 小切片支持；当前仍未实现 pipeline/stage scheduling 或 memory-backed/full FIFO。

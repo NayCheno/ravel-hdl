@@ -424,10 +424,11 @@ compiler path as check mode. Replay never calls a model. Rows use
 Calls an LLM to generate code from `description`, then checks/lints.
 Repair rounds are supported in `ravel` target mode via `--repair-rounds N`.
 Provider settings come from `--config` or `RAVEL_LLM_*`; live mode also accepts
-`--base-url`, `--model`, `--client {auto,openai,urllib}`, and `--proxy-url` so
-SDK/client/proxy/model conditions can be recorded as controlled experiment
-arms. When `--output` is used, the output JSONL is overwritten at the start of
-the run to avoid stale rows being appended into a new artifact.
+`--base-url`, `--model`, `--client {auto,openai,urllib}`, `--proxy-url`,
+`--provider-timeout-seconds`, and `--provider-max-retries` so
+SDK/client/proxy/model/timeout/retry conditions can be recorded as controlled
+experiment arms. When `--output` is used, the output JSONL is overwritten at
+the start of the run to avoid stale rows being appended into a new artifact.
 
 Live rows add to the check-mode fields:
 
@@ -440,6 +441,11 @@ Live rows add to the check-mode fields:
 | `provider_configured` | boolean | yes | Whether base URL, model, and API key were configured for this row. |
 | `proxy_mode` | string | yes | `system`, `explicit`, `direct`, or `none`. |
 | `proxy_configured` | boolean | yes | Whether a system or explicit proxy was active. |
+| `provider_timeout_seconds` | float | yes | Per-request live provider timeout used for this row. |
+| `provider_max_retries` | integer | yes | Configured retry budget for transient provider failures such as timeout or HTTP 429/5xx. |
+| `provider_request_attempts` | integer | yes | Provider request attempts consumed by this row, including the first attempt and retries. |
+| `provider_retry_count` | integer | yes | Retry attempts consumed by this row. |
+| `provider_last_error` | string | runner_failed | Last provider error retained on runner-failure rows, useful for timeout/retry audit. |
 | `temperature` | float | yes | Sampling temperature requested by `--temperature` (cold-start default `0.0`). |
 | `parse_ok` | boolean | yes | Did source parse to AST? |
 | `check_ok` | boolean | yes | Did checker return ok? |
