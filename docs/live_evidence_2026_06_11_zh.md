@@ -135,6 +135,61 @@ uv run --extra live python scripts/llm_trace_localization_pilot.py `
 - claim boundary：LLM localization rows are bounded automation evidence and do
   not constitute a completed trace-localization study.
 
+### Trace / No-Trace Ablation
+
+随后新增 `--exclude-trace-artifacts` 控制，重跑一组可由 raw JSONL 证明反馈通道的
+trace/no-trace 对照。两组均保留 `--include-check-json`，只改变 registry 中
+`trace_artifacts` 是否进入 prompt。
+
+Trace+check 条件：
+
+```powershell
+uv run --extra live python scripts/llm_trace_localization_pilot.py `
+  --config config/llm_provider.toml `
+  --model mimo-v2.5 `
+  --client openai `
+  --proxy-url system `
+  --condition trace_feedback_with_check_json `
+  --include-check-json `
+  --temperature 0.0 `
+  --max-tokens 1024 `
+  --artifact-char-limit 5000 `
+  --trace-char-limit 5000 `
+  --out-jsonl build/evidence/llm_trace_localization_pilot_mimo_v2_5_trace_20260611.jsonl `
+  --summary build/evidence/llm_trace_localization_pilot_mimo_v2_5_trace_20260611_summary.json
+```
+
+No-trace+check 条件：
+
+```powershell
+uv run --extra live python scripts/llm_trace_localization_pilot.py `
+  --config config/llm_provider.toml `
+  --model mimo-v2.5 `
+  --client openai `
+  --proxy-url system `
+  --condition no_trace_feedback_with_check_json `
+  --include-check-json `
+  --exclude-trace-artifacts `
+  --temperature 0.0 `
+  --max-tokens 1024 `
+  --artifact-char-limit 5000 `
+  --trace-char-limit 5000 `
+  --out-jsonl build/evidence/llm_trace_localization_pilot_mimo_v2_5_no_trace_20260611.jsonl `
+  --summary build/evidence/llm_trace_localization_pilot_mimo_v2_5_no_trace_20260611_summary.json
+```
+
+结果：
+
+| Condition | Rows | Runner failures | Trace in prompt | Check JSON in prompt | Top-1 | Top-3 | MRR |
+| --- | ---: | ---: | --- | --- | ---: | ---: | ---: |
+| `trace_feedback_with_check_json` | 7 | 0 | true | true | 0.7142857142857143 | 0.7142857142857143 | 0.7142857142857143 |
+| `no_trace_feedback_with_check_json` | 7 | 0 | false | true | 0.5714285714285714 | 0.5714285714285714 | 0.5714285714285714 |
+
+两组 raw JSONL 行分别记录 `trace_artifacts_in_prompt=true/false` 和
+`check_json_in_prompt=true`。这是一个 7-case、单模型、单 seed 的定位 ablation
+pilot；它支持“已有可复现 trace/no-trace 自动定位证据”的工程进展，但仍不足以满足
+P5 的完整验收，因为本轮没有执行 repair loop，也没有统计 token cost 或多模型置信区间。
+
 ## 与 CCF-A 下一步验收标准的关系
 
 | 项 | 本次进展 | 是否满足完整验收 |
@@ -142,7 +197,7 @@ uv run --extra live python scripts/llm_trace_localization_pilot.py `
 | P1 clean/release evidence | 本机 `make release-check`、`make artifact` 通过；release bundle 含 live sim artifact | 部分满足；未运行 clean Docker |
 | P2 behavior evidence | 1-row live paired sim `sim_ok=true` | 不满足；不是 42 gate category-level functional smoke |
 | P4 real LLM benchmark | 已有 1-row paired live sim pilot | 不满足；不是 full benchmark_v1、多模型、pass@k |
-| P5 trace localization | 7-case LLM localization pilot 有 top1/top3/MRR | 部分满足；未做 repair ablation/token-cost 对照 |
+| P5 trace localization | 7-case trace/no-trace LLM localization pilot 有 top1/top3/MRR | 部分满足；未做 repair ablation/token-cost/多模型对照 |
 | P6 human review | 15-row LLM-as-reviewer pilot | 不满足；LLM reviewer 不计入 human participants |
 | P8 QoR/formal | 本次未新增 QoR/formal 运行 | 不满足 |
 

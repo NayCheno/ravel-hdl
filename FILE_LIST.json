@@ -1,6 +1,6 @@
 {
   "schema": "ravel.file_list.v1",
-  "count": 913,
+  "count": 914,
   "files": [
     ".codex/skills/git-commit/SKILL.md",
     ".codex/skills/git-commit/agents/openai.yaml",
@@ -99,6 +99,7 @@
     "docs/formal_future_gate_design_zh.md",
     "docs/formatting_contract_zh.md",
     "docs/issue_backlog_zh.md",
+    "docs/live_evidence_2026_06_11_zh.md",
     "docs/memory_accumulator_latency_policy_zh.md",
     "docs/memory_backed_fifo_design_freeze_zh.md",
     "docs/memory_method_call_slice_plan_zh.md",
