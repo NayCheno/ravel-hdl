@@ -112,6 +112,11 @@ class LiveBenchmarkCampaignTest(unittest.TestCase):
                         encoding="utf-8"
                     )
                 )
+                paired_summary = json.loads(
+                    (out_dir / "live_unit_paired_paired_summary.json").read_text(
+                        encoding="utf-8"
+                    )
+                )
                 ravel_rows = [
                     json.loads(line)
                     for line in (
@@ -137,6 +142,10 @@ class LiveBenchmarkCampaignTest(unittest.TestCase):
         self.assertEqual(manifest["shared_controls"]["task_count"], 1)
         self.assertEqual(manifest["task_view"]["mode"], "paired_ravel")
         self.assertEqual(manifest["task_view"]["task_count"], 1)
+        self.assertEqual(manifest["paired_summary_path"], paired_summary["summary_path"])
+        self.assertEqual(manifest["paired_summary_acceptance"]["all_ok"], True)
+        self.assertEqual(paired_summary["matched_task_count"], 1)
+        self.assertEqual(paired_summary["task_ids_identical"], True)
         self.assertEqual(set(manifest["task_view"]["task_paths"]), {
             "ravel_canonical",
             "direct_systemverilog",

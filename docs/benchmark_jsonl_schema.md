@@ -163,6 +163,7 @@ live_<label>_<arm>.jsonl
 live_<label>_<arm>_summary.json
 live_<label>_comparison.json
 live_<label>_manifest.json
+live_<label>_paired_summary.json  # only for --task-view paired_ravel
 ```
 
 By default, `--task-view native` keeps the benchmark registry's target rows for
@@ -172,7 +173,10 @@ direct-SV arms see the same natural-language task subset. Use
 the Ravel-target rows once, applies `--limit` once, writes per-arm task-view
 CSVs, and rewrites only the `target` field for direct-SV arms. The resulting
 rows keep the same `task_id` values across arms, so the raw JSONL and comparison
-summary are auditable as a paired task subset.
+summary are auditable as a paired task subset. In paired mode the campaign also
+writes `ravel.paired_live_benchmark_summary.v1`, which reports matched task
+counts, per-arm pass counts, per-task compact outcomes, and pairwise descriptive
+deltas such as `candidate_only_pass_count`.
 
 The manifest records `shared_controls`, per-arm JSONL/summary paths, command
 return codes, runner-failure counts, and `acceptance.all_ok`. In this manifest,

@@ -21,6 +21,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+try:
+    from paired_live_summary import write_summary_for_manifest
+except ModuleNotFoundError:  # pragma: no cover - used when imported as scripts.*
+    from scripts.paired_live_summary import write_summary_for_manifest
+
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUT_DIR = ROOT / "build" / "benchmarks"
@@ -505,6 +510,11 @@ def campaign(args: argparse.Namespace) -> dict[str, Any]:
         ),
     }
     write_json(manifest_path, payload)
+    if task_view["mode"] == "paired_ravel":
+        paired_summary = write_summary_for_manifest(manifest_path)
+        payload["paired_summary_path"] = paired_summary["summary_path"]
+        payload["paired_summary_acceptance"] = paired_summary["acceptance"]
+        write_json(manifest_path, payload)
     return payload
 
 

@@ -50,6 +50,7 @@ class SchemaRegistryTest(unittest.TestCase):
         self.assertIn("human review summary", names)
         self.assertIn("benchmark experiment plan", names)
         self.assertIn("live benchmark campaign manifest", names)
+        self.assertIn("paired live benchmark summary", names)
         self.assertIn("repair replay result", names)
         self.assertIn("repair evaluation summary", names)
         self.assertIn("repair live result", names)

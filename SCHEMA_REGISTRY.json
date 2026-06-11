@@ -297,6 +297,13 @@
       "validation": "tests.python.test_live_benchmark_campaign"
     },
     {
+      "name": "paired live benchmark summary",
+      "version": "ravel.paired_live_benchmark_summary.v1",
+      "owner": "scripts/paired_live_summary.py",
+      "compatibility": "Paired live summary fields are additive-only; matched task counts, arm outcome keys, pairwise descriptive deltas, acceptance, and claim-boundary fields remain stable for artifact review.",
+      "validation": "tests.python.test_paired_live_summary"
+    },
+    {
       "name": "repair replay result",
       "version": "ravel.repair_replay.v2",
       "owner": "scripts/llm_repair_loop.py",

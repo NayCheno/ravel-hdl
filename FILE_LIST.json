@@ -1,6 +1,6 @@
 {
   "schema": "ravel.file_list.v1",
-  "count": 909,
+  "count": 911,
   "files": [
     ".codex/skills/git-commit/SKILL.md",
     ".codex/skills/git-commit/agents/openai.yaml",
@@ -343,6 +343,7 @@
     "scripts/llm_repair_loop.py",
     "scripts/llm_review_pilot.py",
     "scripts/llm_trace_localization_pilot.py",
+    "scripts/paired_live_summary.py",
     "scripts/paper_figures.py",
     "scripts/paper_tables.py",
     "scripts/protocol_evidence.py",
@@ -848,6 +849,7 @@
     "tests/python/test_llm_review_pilot.py",
     "tests/python/test_llm_trace_localization_pilot.py",
     "tests/python/test_open_source_metadata.py",
+    "tests/python/test_paired_live_summary.py",
     "tests/python/test_paper_artifacts.py",
     "tests/python/test_parser_v1_current_gates.py",
     "tests/python/test_parser_v1_design.py",
