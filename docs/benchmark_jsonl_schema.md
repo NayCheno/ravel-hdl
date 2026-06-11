@@ -247,7 +247,10 @@ and must not enter the localization denominator.
 
 `scripts/llm_trace_localization_pilot.py` can generate bounded LLM prediction
 rows for the same schema from the registry, visible source artifacts, optional
-trace artifacts, and optional compiler check JSON. It uses OpenAI-compatible
+trace artifacts, and optional compiler check JSON. Use
+`--exclude-trace-artifacts --condition no_trace_feedback` for a real no-trace
+ablation; without that flag, registry trace artifacts are visible in the
+localization prompt. It uses OpenAI-compatible
 `response_format: {"type": "json_object"}` for structured output and writes an
 augmented summary with `row_status_counts` and
 `llm_trace_localization_pilot` metadata. The pilot summary also records
@@ -256,6 +259,11 @@ augmented summary with `row_status_counts` and
 `prediction_scored`. These rows are automation evidence only and must not be
 described as a completed trace-localization or repair study without a larger
 controlled run.
+
+LLM-generated localization rows record `trace_artifacts_in_prompt` and
+`check_json_in_prompt` booleans so raw JSONL evidence proves which feedback
+channels were visible to the model. The summary records the corresponding
+`include_trace_artifacts` and `include_check_json` controls.
 
 ## Human Review Study
 

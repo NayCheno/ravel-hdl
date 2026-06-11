@@ -122,9 +122,11 @@ def case_context(case: dict[str, Any], args: argparse.Namespace) -> str:
     injected = case.get("injected_artifact")
     if isinstance(injected, str) and (ROOT / injected).exists():
         candidate_files.append(injected)
-    for trace_path in case.get("trace_artifacts", []):
-        if isinstance(trace_path, str) and (ROOT / trace_path).exists():
-            candidate_files.append(trace_path)
+    trace_artifacts_enabled = not args.exclude_trace_artifacts
+    if trace_artifacts_enabled:
+        for trace_path in case.get("trace_artifacts", []):
+            if isinstance(trace_path, str) and (ROOT / trace_path).exists():
+                candidate_files.append(trace_path)
     sections = [
         f"Case id: {case['case_id']}",
         f"Expected signal: {json.dumps(case.get('expected_signal', []), ensure_ascii=True)}",
@@ -141,14 +143,15 @@ def case_context(case: dict[str, Any], args: argparse.Namespace) -> str:
                 f"```\n{bounded_text(injected, args.artifact_char_limit, line_numbers=True)}\n```",
             ]
         )
-    for trace_path in case.get("trace_artifacts", []):
-        if isinstance(trace_path, str) and (ROOT / trace_path).exists():
-            sections.extend(
-                [
-                    f"Trace artifact path: {trace_path}",
-                    f"```json\n{bounded_text(trace_path, args.trace_char_limit)}\n```",
-                ]
-            )
+    if trace_artifacts_enabled:
+        for trace_path in case.get("trace_artifacts", []):
+            if isinstance(trace_path, str) and (ROOT / trace_path).exists():
+                sections.extend(
+                    [
+                        f"Trace artifact path: {trace_path}",
+                        f"```json\n{bounded_text(trace_path, args.trace_char_limit)}\n```",
+                    ]
+                )
     if args.include_check_json:
         sections.extend(["Compiler check JSON:", f"```json\n{check_json(source_path)}\n```"])
     return "\n".join(sections)
@@ -217,6 +220,8 @@ def predict_one(
         "requested_client": provider.client_mode,
         "proxy_mode": provider.proxy_mode,
         "token_budget": args.max_tokens,
+        "trace_artifacts_in_prompt": not args.exclude_trace_artifacts,
+        "check_json_in_prompt": args.include_check_json,
         "prompt_hash": prompt_hash(system_prompt, user_prompt),
         "repair_ok": None,
         "repair_iters": None,
@@ -325,6 +330,7 @@ def build_summary(
         "artifact_char_limit": args.artifact_char_limit,
         "trace_char_limit": args.trace_char_limit,
         "include_check_json": args.include_check_json,
+        "include_trace_artifacts": not args.exclude_trace_artifacts,
         "temperature": args.temperature,
         "max_tokens": args.max_tokens,
         "response_format": "json_object",
@@ -359,6 +365,14 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--artifact-char-limit", type=int, default=4000)
     parser.add_argument("--trace-char-limit", type=int, default=2000)
     parser.add_argument("--include-check-json", action="store_true")
+    parser.add_argument(
+        "--exclude-trace-artifacts",
+        action="store_true",
+        help=(
+            "Do not include trace_artifacts from the registry in the prompt; "
+            "use with --condition no_trace_feedback for localization ablations."
+        ),
+    )
     parser.add_argument("--out-jsonl", type=Path, default=DEFAULT_JSONL)
     parser.add_argument("--summary", type=Path, default=DEFAULT_SUMMARY)
     return parser.parse_args()

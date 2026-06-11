@@ -126,6 +126,50 @@ class LlmTraceLocalizationPilotTest(unittest.TestCase):
             "json_object",
         )
         self.assertEqual(payload["llm_trace_localization_pilot"]["model"], "mock-localizer-cli")
+        self.assertTrue(payload["llm_trace_localization_pilot"]["include_trace_artifacts"])
+        self.assertTrue(rows[0]["trace_artifacts_in_prompt"])
+        self.assertFalse(rows[0]["check_json_in_prompt"])
+
+    def test_case_context_can_exclude_trace_artifacts_for_ablation(self) -> None:
+        registry = json.loads((ROOT / "benchmarks" / "trace_localization.json").read_text())
+        case = next(
+            item
+            for item in registry["cases"]
+            if item["case_id"] == "sim_ready_valid_backpressure_data"
+        )
+        args_with_trace = type(
+            "Args",
+            (),
+            {
+                "artifact_char_limit": 2000,
+                "trace_char_limit": 2000,
+                "include_check_json": False,
+                "exclude_trace_artifacts": False,
+            },
+        )()
+        args_without_trace = type(
+            "Args",
+            (),
+            {
+                "artifact_char_limit": 2000,
+                "trace_char_limit": 2000,
+                "include_check_json": False,
+                "exclude_trace_artifacts": True,
+            },
+        )()
+
+        with_trace = llm_trace_localization_pilot.case_context(case, args_with_trace)
+        without_trace = llm_trace_localization_pilot.case_context(case, args_without_trace)
+
+        self.assertIn("tests/golden/trace_ready_valid_register_slice.json", with_trace)
+        self.assertIn("tests/golden/sv_trace_ready_valid_register_slice.json", with_trace)
+        self.assertNotIn("tests/golden/trace_ready_valid_register_slice.json", without_trace)
+        self.assertNotIn("tests/golden/sv_trace_ready_valid_register_slice.json", without_trace)
+        self.assertIn("examples/ready_valid_register_slice.rvl", without_trace)
+        self.assertIn(
+            "tests/fixtures/protocol_mutants/ready_valid_data_change_under_backpressure.sv",
+            without_trace,
+        )
 
     def test_pilot_summary_marks_runner_failures_not_all_ok(self) -> None:
         registry = json.loads((ROOT / "benchmarks" / "trace_localization.json").read_text())
@@ -138,6 +182,7 @@ class LlmTraceLocalizationPilotTest(unittest.TestCase):
                 "artifact_char_limit": 4000,
                 "trace_char_limit": 2000,
                 "include_check_json": True,
+                "exclude_trace_artifacts": True,
                 "temperature": 0.0,
                 "max_tokens": 1024,
             },
@@ -166,6 +211,7 @@ class LlmTraceLocalizationPilotTest(unittest.TestCase):
         self.assertEqual(payload["prediction_count"], 0)
         self.assertEqual(payload["runner_failed_count"], 1)
         self.assertEqual(payload["row_status_counts"], {"runner_failed": 1})
+        self.assertFalse(payload["llm_trace_localization_pilot"]["include_trace_artifacts"])
 
 
 if __name__ == "__main__":
