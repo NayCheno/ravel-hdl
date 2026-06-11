@@ -329,6 +329,8 @@ def build_run_command(
         command.extend(["--proxy-url", args.proxy_url])
     if args.lint:
         command.extend(["--lint", args.lint])
+    if args.sim:
+        command.extend(["--sim", args.sim])
     return command
 
 
@@ -602,6 +604,7 @@ def campaign(args: argparse.Namespace) -> dict[str, Any]:
             "token_budget": args.token_budget,
             "temperature": args.temperature,
             "lint": args.lint,
+            "sim": args.sim,
         },
         "task_view": task_view,
         "arms": arm_results,
@@ -667,6 +670,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--token-budget", type=int, default=0)
     parser.add_argument("--temperature", type=float, default=0.0)
     parser.add_argument("--lint", choices=["verilator", "iverilog"], default=None)
+    parser.add_argument("--sim", choices=["icarus"], default=None)
     return parser.parse_args()
 
 

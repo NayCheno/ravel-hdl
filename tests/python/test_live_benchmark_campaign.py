@@ -246,6 +246,8 @@ class LiveBenchmarkCampaignTest(unittest.TestCase):
                         "7",
                         "--token-budget",
                         "128",
+                        "--sim",
+                        "icarus",
                     ],
                     cwd=ROOT,
                     text=True,
@@ -281,6 +283,7 @@ class LiveBenchmarkCampaignTest(unittest.TestCase):
         self.assertIsNone(manifest["acceptance"]["comparison_present"])
         self.assertEqual(manifest["shared_controls"]["seed"], 7)
         self.assertEqual(manifest["shared_controls"]["token_budget"], 128)
+        self.assertEqual(manifest["shared_controls"]["sim"], "icarus")
         self.assertEqual(manifest["arms"][0]["acceptance"]["all_ok"], True)
         self.assertTrue(manifest["arms"][0]["jsonl_path"].endswith(".jsonl"))
         self.assertTrue(manifest["arms"][0]["summary_path"].endswith("_summary.json"))
@@ -292,6 +295,9 @@ class LiveBenchmarkCampaignTest(unittest.TestCase):
         self.assertEqual(rows[0]["baseline"], "direct_systemverilog")
         self.assertEqual(rows[0]["model"], "mock-campaign-model")
         self.assertEqual(rows[0]["client"], "urllib")
+        self.assertEqual(rows[0]["sim_tool"], "icarus")
+        self.assertIsNone(rows[0]["sim_ok"])
+        self.assertEqual(rows[0]["sim_status"], "no_testbench")
 
         self.assertEqual(summary["total_tasks"], 1)
         self.assertEqual(summary["live_model"]["all_ok"], True)
