@@ -56,6 +56,28 @@ OpenAI Python SDK 调用 OpenCode Go。但它仍有几个限制：
    tool-call trace、session id 和 fallback 状态。
 5. 不让 Node/npm 依赖进入默认 CI；只进入 `make pi-live-smoke` 或显式实验命令。
 
+### 1.1 “更有效”的可验收定义
+
+Pi 不能被写成“让 LLM 自然更强”的黑箱优化。本文只承认可测的工程效率指标：
+
+| 维度 | 主要指标 | 必须控制的混杂因素 |
+| --- | --- | --- |
+| 生成质量 | check/sim pass@1、repair pass rate、JSON/schema parse failure rate | 同一 task subset、prompt hash、temperature、token budget |
+| 修复效率 | mean repair iterations、diagnostic-code resolution rate | 同一 max repair/tool rounds、同一 compiler diagnostic version |
+| 资源效率 | tokens/cost per accepted task、latency per accepted task | 同一 provider/model 或明确 model-routing arm |
+| 稳定性 | runner/provider failure rate、partial row recovery rate | 同一 proxy policy、timeout、retry policy |
+| 可审查性 | tool-call trace completeness、session id reproducibility | 原始 JSONL、summary、tool versions 必须进入 artifact |
+
+验收口径：
+
+- 如果 `pi-no-tools` 与 `baseline-openai-sdk` 差异很大，只能说明 runtime/provider
+  路径不同，不能归因于 RavelHDL tools。
+- 只有 `pi-check-tools` / `pi-trace-tools` 在同一 paired tasks 上优于
+  `pi-no-tools`，才可以写成 “tool feedback improved this measured setup”。
+- 如果 pass rate 没提升但 token/cost、latency 或 failure recovery 更好，也可以作为
+  工程优化结果；但不能写成生成质量提升。
+- 所有结果必须有 raw JSONL 和 summary；没有 artifact 的观察只能写进设计风险。
+
 ## 2. 推荐架构
 
 采用 **Python harness + Node sidecar**，而不是直接把完整 Pi coding-agent CLI
@@ -85,6 +107,21 @@ OpenCode Go / OpenAI / Anthropic / local OpenAI-compatible providers
   incremental artifact flush 和 schema validation。
 - 不使用完整 coding-agent 自动改仓库，避免 benchmark 中出现不可控文件编辑；
   sidecar 只允许调用 RavelHDL 显式暴露的 tools。
+
+### 2.0 接入模式选择
+
+第一轮不直接依赖完整 `pi` CLI。推荐按以下顺序收敛风险：
+
+| 阶段 | Pi 能力 | RavelHDL 侧实现 | 是否允许 live benchmark |
+| --- | --- | --- | --- |
+| A | `pi-ai` / faux provider | mock sidecar，验证 JSONL contract、timeout、usage 字段 | 否 |
+| B | `pi-ai` OpenAI-compatible model | `client="pi"` 单次 completion，无 tools | 只允许 smoke |
+| C | `pi-agent-core` tool loop | 暴露 `ravel_check` / `emit_sv` compact tools | 允许 3-row pilot |
+| D | SDK/RPC session runtime | session、abort、handoff、event stream | 允许 paper-facing paired pilot |
+
+这样做的原因是：RavelHDL 的可信边界在 Rust compiler 和 Python harness，Pi 只作为
+可选 provider/tool sidecar。完整 coding-agent CLI 的文件编辑能力、用户态权限和
+本地资源加载不进入 benchmark 默认路径。
 
 ### 2.1 客户端边界：OpenAI SDK、OpenAI-compatible、AI SDK 与 Pi
 
@@ -359,6 +396,8 @@ Phase A：可运行 sidecar
 - faux provider / mock bridge 可以离线测试，不需要真实 API key。
 - `config/llm_provider.example.toml` 仍能被当前 `llm_repair_loop.py --print-config`
   解析；`client="pi"` 只有新增测试通过后才加入 allowed clients。
+- 产物：`build/evidence/pi_provider_client_smoke.jsonl` 和
+  `build/evidence/pi_provider_client_smoke_summary.json`。
 
 Phase B：live smoke
 
@@ -366,11 +405,13 @@ Phase B：live smoke
   产出 JSONL/summary。
 - 每行包含 `client="pi"`、`usage`、`tool_calls`、`session_id`。
 - 中断后已有 rows 不丢失。
+- 同一命令用 `--client openai` 跑 paired control；否则不能评价 Pi runtime overhead。
 
 Phase C：paper-facing experiment
 
 - 至少 20 个 `benchmark_v1` live rows。
 - 至少 2 个 arms：`baseline-openai-sdk` 与 `pi-check-tools`。
+- 推荐 3 个 arms：`baseline-openai-sdk`、`pi-no-tools`、`pi-check-tools`。
 - JSONL/summary 均进入 `build/benchmarks/pi_ablation/**`。
 - summary 包含 runner failure rate、tool-call count、token/cost、latency、repair
   iterations 和 diagnostic resolution rate。
@@ -411,6 +452,21 @@ Phase D：主会证据门槛
 5. 加 `run_benchmarks.py --client pi --pi-tools ravel_check,trace_json`。
 6. 跑 3-row live smoke，再跑 20-row A/B ablation。
 7. 把结果汇总到 `benchmark_experiment_summary.json`，保持 claim boundary。
+
+### 8.1 第一轮实现任务拆分
+
+第一轮只做“可证明 sidecar contract 正确”的小切片：
+
+| 顺序 | 修改文件 | 实现内容 | 验证命令 | 验收 |
+| --- | --- | --- | --- | --- |
+| 1 | `tools/pi_bridge/src/schemas.ts` | 定义 `ravel.pi.request.v1` / `ravel.pi.response.v1` TypeBox schema | `npm test`（仅 `tools/pi_bridge`） | mock request/response schema round-trip |
+| 2 | `tools/pi_bridge/src/provider_bridge.ts` | 从 stdin 读 JSONL、调用 faux provider、逐行写 response | `node dist/provider_bridge.js < fixture.jsonl` | 失败也结构化输出 |
+| 3 | `scripts/pi_provider_client.py` | Python wrapper，处理 timeout、proxy env、partial row flush | `uv run python -m unittest tests.python.test_pi_provider_client -v` | 无真实 key 可测 |
+| 4 | `scripts/llm_repair_loop.py` | 只在 `--client pi` 显式指定时调用 wrapper | `uv run python scripts/llm_repair_loop.py --print-config` 和 pi mock repair test | `auto/openai/urllib` 行为不变 |
+| 5 | `scripts/build_release_artifact.py` | 复制 `pi_provider_client_*` evidence | `make artifact` | release bundle 可见 raw artifact |
+
+这五步应拆成 1-2 个小提交；在没有 Phase A 测试通过前，不运行真实 provider，也不把
+`client="pi"` 写入默认示例配置。
 
 ## 9. 最小验收产物路径
 
