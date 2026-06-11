@@ -21,6 +21,8 @@ trace localization 和 release artifact 证据。它是一次受控 pilot 记录
 ```powershell
 make release-check
 make artifact
+make docker-release-check
+make docker-artifact
 ```
 
 结果：
@@ -30,6 +32,17 @@ make artifact
 - 主机 PATH 中 `iverilog` / `verilator` 仍缺失，release gate 中 `sv-lint`
   分支按脚本规则 skipped；不能写成 42/42 Icarus/Verilator lint pass。
 - `make artifact` 生成的 release bundle 已包含此前 live sim smoke artifact。
+- Docker 中 `make docker-release-check`：退出码 0；`iverilog` lint 42/42、
+  `verilator` lint 42/42、sim 42/42，0 skipped。
+- Docker 中 `make docker-artifact`：容器退出码 0；release artifact builder
+  报告 copied items=99。
+- `build/evidence/docker_release_evidence_summary.json`：
+  `acceptance.docker_release_check_passed=true`、
+  `acceptance.docker_artifact_passed=true`、
+  `acceptance.manifest_contains_docker_release_evidence=true`、`all_ok=true`。
+- Docker stdout/stderr 已归档并复制进
+  `build/release_artifacts/build/evidence/`。该证据来自当前工作树 mounted
+  container，不是独立 clean clone；CI main green 未在本轮验证。
 
 已核对 release bundle 内的 live sim artifact：
 
@@ -45,6 +58,45 @@ build/release_artifacts/build/benchmarks/live_live_sim_deepseek_v4_flash_1row_20
 `shared_controls.sim="icarus"`；两条 raw JSONL 行均为 `sim_tool="icarus"`、
 `sim_ok=true`、`sim_status="pass"`。这只证明 `comb_001` 的 paired pilot
 可经参考 testbench 跑通，不证明完整 benchmark 或 lint/formal/QoR 通过。
+
+## Docker Yosys Formal / QoR Smoke
+
+在 opt-in Yosys Docker layer 上新增运行：
+
+```powershell
+make docker-build-yosys
+make docker-formal-yosys-smoke
+docker run --rm --mount type=bind,source=<repo>,target=//workspace `
+  -w //workspace ravel-hdl-dev:ubuntu24.04-yosys make synthesis-qor-smoke
+```
+
+产物：
+
+```text
+build/evidence/docker_build_yosys.20260611.log
+build/evidence/docker_formal_yosys_smoke.20260611.log
+build/evidence/docker_yosys_synthesis_qor_smoke.20260611.log
+build/evidence/formal_yosys_docker_yosys_20260611_summary.json
+build/evidence/synthesis_qor_docker_yosys_20260611_summary.json
+```
+
+Formal read 结果：`make docker-formal-yosys-smoke` 退出码 2。Yosys 0.33
+可用，SymbiYosys 不可用；5 个 assertion-bearing target 均 `emit_ok=true`，
+但 `yosys_read_passed=0`、`yosys_read_failed=5`，失败诊断集中在
+`assert property (@...)` 的 `unexpected '@'`。该结果是负面 formal evidence，
+不能写成 completed formal proof。
+
+QoR smoke 结果：Yosys synthesis smoke 退出码 0，`all_ok=true`，
+`synthesis_passed=5/5`，`synthesis_failed=0`，并输出非空 Yosys cell/wire
+proxy metrics。`fsm_priority_arbiter_8` 使用 synthesis-only view 剥离 28 行
+SVA assertion；summary 中记录 `synthesis_view_assertions_stripped=28` 和
+claim boundary。代表性 cell counts：`simple_adder=40`、
+`ready_valid_pipeline=35`、`param_fifo_depth=295`、
+`fsm_priority_arbiter_8=139`、`memory_accumulator=251`。
+
+claim boundary：该 QoR 证据只支持“固定 Docker/Yosys 上有 synthesis smoke 和
+cell/wire proxy metrics”；它不支持 area/Fmax 改善、不支持 QoR optimization
+claim，也不替代 formal proof。
 
 ## LLM-as-Reviewer Pilot
 
@@ -708,12 +760,12 @@ full `benchmark_v1` / multi-model / pass@5 benchmark。
 
 | 项 | 本次进展 | 是否满足完整验收 |
 | --- | --- | --- |
-| P1 clean/release evidence | 本机 `make release-check`、`make artifact` 通过；release bundle 含 live sim artifact | 部分满足；未运行 clean Docker |
-| P2 behavior evidence | 1-row live paired sim `sim_ok=true`；3-arm 5-row pilot 中 direct SV 2/5 sim pass、旧 Ravel canonical 1/5 sim pass；prompt-guard Ravel canonical follow-up 为 2/5 sim pass；20-task paired pilot 中 Ravel 4/20 sim pass、direct SV 11/20 sim pass | 不满足；不是 42 gate category-level functional smoke |
+| P1 clean/release evidence | 本机 `make release-check`、`make artifact` 通过；Docker `make docker-release-check`、`make docker-artifact` 通过；Docker release evidence summary 已同步进 release artifact manifest | 大部分满足；还不是独立 clean clone，CI main green 未在本轮验证 |
+| P2 behavior evidence | Docker release-check 记录 Icarus lint 42/42、Verilator lint 42/42、sim 42/42；live paired sim 和 20-task paired pilot 仍是小规模 LLM evidence | 部分满足；缺 mutant detection、category-level protocol/corner-case summary |
 | P4 real LLM benchmark | 已有 1-row paired live sim pilot、3-fixture live repair pilot、3-arm 5-row paired campaign、5-row prompt-guard follow-up、20-task paired pilot 和 8-task focused syntax repair pilot | 不满足；不是 full benchmark_v1、多模型、pass@5 |
 | P5 trace localization | 7-case trace/no-trace LLM localization pilot 有 top1/top3/MRR | 部分满足；未做 repair ablation/token-cost/多模型对照 |
 | P6 human review | `mimo-v2.5` 与 `kimi-k2.5` 两个 15-row LLM-as-reviewer pilot，并有 30-row merged agreement artifact | 不满足；LLM reviewer 不计入 human participants |
-| P8 QoR/formal | 本次未新增 QoR/formal 运行 | 不满足 |
+| P8 QoR/formal | Docker Yosys formal read 5/5 failed；Docker Yosys synthesis/QoR smoke 5/5 passed with non-null cell/wire metrics | 部分满足 QoR smoke；formal proof 不满足，QoR 仍无 area/Fmax 或 improvement claim |
 
 下一轮优先级：
 
@@ -725,5 +777,7 @@ full `benchmark_v1` / multi-model / pass@5 benchmark。
    token cost 和 repair iterations。
 4. 若继续使用 LLM reviewer 作为人工对照替代项，增加第三 reviewer 或改进
    structured-IR scoring prompt，并明确它仍不计入 human participants。
-5. 在有 Docker 环境时运行 `make docker-release-check` 和 `make docker-artifact`，
-   归档 stdout/stderr。
+5. 修 formal/Yosys 兼容性：为 SVA 生成 Yosys-readable formal view 或受控
+   `.sby` flow，并在有 SymbiYosys 时重跑 bounded proof。
+6. 在独立 clean clone + CI main green 条件下重跑 Docker release evidence，
+   与当前 mounted-worktree Docker 证据交叉验证。

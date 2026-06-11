@@ -50,6 +50,8 @@ class SynthesisQorSmokeTest(unittest.TestCase):
         self.assertEqual(row["target"], "examples/simple_adder.rvl")
         self.assertTrue(row["emit_ok"])
         self.assertIn(row["synth_status"], {"passed", "failed", "skipped_no_yosys"})
+        self.assertIn("synthesis_sv_path", row)
+        self.assertEqual(row["synthesis_view_assertions_stripped"], 0)
         self.assertIsInstance(row["structural_metrics"]["module_count"], int)
         self.assertGreaterEqual(row["structural_metrics"]["line_count"], 1)
         metrics = row["qor_metrics"]
@@ -77,6 +79,34 @@ class SynthesisQorSmokeTest(unittest.TestCase):
         self.assertEqual(metrics["wire_count"], 12)
         self.assertEqual(metrics["wire_bits"], 34)
         self.assertEqual(metrics["cell_count"], 56)
+
+    def test_synthesis_view_strips_inline_assert_properties(self) -> None:
+        from scripts import synthesis_qor_smoke
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            sv_path = Path(temp_dir) / "with_asserts.sv"
+            sv_path.write_text(
+                "\n".join(
+                    [
+                        "module WithAsserts(input logic clk);",
+                        "  logic a;",
+                        "  assert property (@(posedge clk) a);",
+                        "endmodule",
+                    ]
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+
+            synth_path, stripped = synthesis_qor_smoke.synthesis_view(
+                sv_path=sv_path,
+                sv_text=sv_path.read_text(encoding="utf-8"),
+            )
+            synth_text = synth_path.read_text(encoding="utf-8")
+
+            self.assertEqual(stripped, 1)
+            self.assertTrue(synth_path.name.endswith(".synth.sv"))
+            self.assertNotIn("assert property", synth_text)
 
     def test_makefile_exposes_synthesis_qor_targets(self) -> None:
         makefile = (ROOT / "Makefile").read_text(encoding="utf-8")

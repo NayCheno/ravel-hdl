@@ -89,6 +89,11 @@ OPTIONAL_EVIDENCE_GLOBS = [
     "docker_release_evidence_summary.json",
     "docker_release_check.*.log",
     "docker_artifact.*.log",
+    "docker_build_yosys*.log",
+    "docker_formal_yosys*.log",
+    "docker_yosys_synthesis_qor*.log",
+    "formal_yosys_*_summary.json",
+    "synthesis_qor_*_summary.json",
 ]
 
 

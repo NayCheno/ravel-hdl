@@ -148,12 +148,35 @@ def parse_yosys_metrics(output: str) -> dict[str, int | None]:
     }
 
 
+def synthesis_view(
+    *,
+    sv_path: Path,
+    sv_text: str,
+) -> tuple[Path, int]:
+    """Create a synthesis-only SV view when inline SVA blocks Yosys read."""
+
+    kept_lines: list[str] = []
+    stripped = 0
+    for line in sv_text.splitlines():
+        if line.strip().startswith("assert property"):
+            stripped += 1
+            continue
+        kept_lines.append(line)
+    if stripped == 0:
+        return sv_path, 0
+
+    synth_path = sv_path.with_suffix(".synth.sv")
+    synth_path.write_text("\n".join(kept_lines) + "\n", encoding="utf-8")
+    return synth_path, stripped
+
+
 def qor_metrics(
     category: str,
     structural: dict[str, int],
     *,
     synth_output: str = "",
     yosys_available: bool = False,
+    extra_warnings: list[str] | None = None,
 ) -> dict[str, Any]:
     parsed = parse_yosys_metrics(synth_output) if synth_output else {
         "cell_count": None,
@@ -163,6 +186,8 @@ def qor_metrics(
     warnings: list[str] = []
     if not yosys_available:
         warnings.append("Yosys unavailable; area/fmax metrics are null and QoR claims are disabled.")
+    if extra_warnings:
+        warnings.extend(extra_warnings)
     return {
         "area": None,
         "lut_count": None,
@@ -181,7 +206,6 @@ def run_yosys(yosys: str, sv_path: Path, top_module: str) -> tuple[bool, str, st
     start = time.perf_counter()
     command = [
         yosys,
-        "-q",
         "-p",
         f"read_verilog -sv {sv_path.as_posix()}; hierarchy -check -top {top_module}; synth -top {top_module}; stat",
     ]
@@ -198,6 +222,12 @@ def target_result(target: Target, sv_dir: Path, yosys: str | None) -> dict[str, 
         "category": target.category,
         "top_module": target.top_module,
         "sv_path": relative(sv_path),
+        "synthesis_sv_path": None,
+        "synthesis_view_assertions_stripped": 0,
+        "synthesis_view_claim_boundary": (
+            "QoR smoke may strip assertion-only SVA lines from the synthesis view; "
+            "formal proof/read claims must use formal_yosys_summary.json."
+        ),
         "emit_ok": emit_result.returncode == 0,
         "synth_status": "not_run",
         "synth_ok": None,
@@ -215,14 +245,26 @@ def target_result(target: Target, sv_dir: Path, yosys: str | None) -> dict[str, 
 
     sv_text = sv_path.read_text(encoding="utf-8")
     row["structural_metrics"] = structural_metrics(sv_text)
+    synth_sv_path, stripped_assertions = synthesis_view(sv_path=sv_path, sv_text=sv_text)
+    row["synthesis_sv_path"] = relative(synth_sv_path)
+    row["synthesis_view_assertions_stripped"] = stripped_assertions
+    warnings: list[str] = []
+    if stripped_assertions:
+        warnings.append(
+            "SVA assertion lines were stripped for synthesis-only QoR smoke; "
+            "this row is not formal proof evidence."
+        )
     if yosys is None:
         row["qor_metrics"] = qor_metrics(
-            target.category, row["structural_metrics"], yosys_available=False
+            target.category,
+            row["structural_metrics"],
+            yosys_available=False,
+            extra_warnings=warnings,
         )
         row["synth_status"] = "skipped_no_yosys"
         return row
 
-    ok, output, command, elapsed_ms = run_yosys(yosys, sv_path, target.top_module)
+    ok, output, command, elapsed_ms = run_yosys(yosys, synth_sv_path, target.top_module)
     row["synth_status"] = "passed" if ok else "failed"
     row["synth_ok"] = ok
     row["elapsed_ms"] = elapsed_ms
@@ -233,6 +275,7 @@ def target_result(target: Target, sv_dir: Path, yosys: str | None) -> dict[str, 
         row["structural_metrics"],
         synth_output=output,
         yosys_available=True,
+        extra_warnings=warnings,
     )
     return row
 
@@ -246,6 +289,17 @@ def build_summary(targets: list[Target], sv_dir: Path) -> dict[str, Any]:
     synthesis_failed = sum(1 for row in rows if row["synth_status"] == "failed")
     synthesis_skipped = sum(1 for row in rows if row["synth_status"] == "skipped_no_yosys")
     all_emit_ok = all(row["emit_ok"] is True for row in rows)
+    metric_rows = [row for row in rows if row["synth_status"] == "passed"]
+    metrics_available = bool(metric_rows) and all(
+        row["qor_metrics"].get("cell_count") is not None
+        and row["qor_metrics"].get("wire_count") is not None
+        and row["qor_metrics"].get("wire_bits") is not None
+        for row in metric_rows
+    )
+    tool_skip_explicit = synthesis_skipped == len(rows) and synthesis_runs == 0
+    synthesis_views_with_stripped_assertions = sum(
+        1 for row in rows if int(row["synthesis_view_assertions_stripped"]) > 0
+    )
     return {
         "schema": "ravel.synthesis_qor_smoke.v1",
         "target_count": len(rows),
@@ -254,6 +308,7 @@ def build_summary(targets: list[Target], sv_dir: Path) -> dict[str, Any]:
         "synthesis_passed": synthesis_passed,
         "synthesis_failed": synthesis_failed,
         "synthesis_skipped": synthesis_skipped,
+        "synthesis_views_with_stripped_assertions": synthesis_views_with_stripped_assertions,
         "qor_task_categories": categories,
         "qor_result_schema": {
             "area": "number|null",
@@ -265,11 +320,13 @@ def build_summary(targets: list[Target], sv_dir: Path) -> dict[str, Any]:
             "warnings": "string[]",
         },
         "qor_claim_status": (
-            "synthesis_smoke_available"
-            if synthesis_runs and synthesis_failed == 0
+            "synthesis_smoke_metrics_available"
+            if synthesis_runs and synthesis_failed == 0 and metrics_available
             else "not_claimed_without_synthesis"
         ),
-        "all_ok": all_emit_ok and synthesis_failed == 0,
+        "all_ok": all_emit_ok
+        and synthesis_failed == 0
+        and (metrics_available or tool_skip_explicit),
         "results": rows,
     }
 
