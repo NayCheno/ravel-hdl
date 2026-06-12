@@ -92,6 +92,8 @@ OPTIONAL_EVIDENCE_GLOBS = [
     "llm_trace_localization*_summary.json",
     "trace_repair_ablation*.jsonl",
     "trace_repair_ablation*_summary.json",
+    "trace_repair_scale_registry*.json",
+    "trace_repair_scale_registry*.jsonl",
     "pi_provider_client*.jsonl",
     "pi_provider_client*_summary.json",
     "live_failure_taxonomy*.jsonl",

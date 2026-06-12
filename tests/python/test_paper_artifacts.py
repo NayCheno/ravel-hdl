@@ -273,6 +273,29 @@ class PaperArtifactTest(unittest.TestCase):
                 ),
                 encoding="utf-8",
             )
+            (evidence / "trace_repair_scale_registry.json").write_text(
+                json.dumps(
+                    {
+                        "schema": "ravel.trace_localization.v1",
+                        "cases": [],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (evidence / "trace_repair_scale_registry.jsonl").write_text(
+                '{"case_id":"case-a"}\n',
+                encoding="utf-8",
+            )
+            (evidence / "trace_repair_scale_registry_summary.json").write_text(
+                json.dumps(
+                    {
+                        "schema": "ravel.trace_repair_scale_registry.summary.v1",
+                        "all_ok": True,
+                        "case_count": 20,
+                    }
+                ),
+                encoding="utf-8",
+            )
             (evidence / "live_repair_opencode_flash.jsonl").write_text(
                 '{"schema":"ravel.live_repair.result.v1","status":"repair_pass"}\n',
                 encoding="utf-8",
@@ -447,6 +470,39 @@ class PaperArtifactTest(unittest.TestCase):
                     / "build"
                     / "evidence"
                     / "trace_repair_ablation_summary.json"
+                ).as_posix()
+            ),
+            copied_paths,
+        )
+        self.assertIn(
+            str(
+                (
+                    output
+                    / "build"
+                    / "evidence"
+                    / "trace_repair_scale_registry.json"
+                ).as_posix()
+            ),
+            copied_paths,
+        )
+        self.assertIn(
+            str(
+                (
+                    output
+                    / "build"
+                    / "evidence"
+                    / "trace_repair_scale_registry.jsonl"
+                ).as_posix()
+            ),
+            copied_paths,
+        )
+        self.assertIn(
+            str(
+                (
+                    output
+                    / "build"
+                    / "evidence"
+                    / "trace_repair_scale_registry_summary.json"
                 ).as_posix()
             ),
             copied_paths,
