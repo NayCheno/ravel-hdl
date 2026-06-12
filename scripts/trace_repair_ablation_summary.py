@@ -358,6 +358,15 @@ def repair_result_row(
         "provider_retry_count": row.get("provider_retry_count")
         if isinstance(row.get("provider_retry_count"), int)
         else None,
+        "post_validation_stage": row.get("post_validation_stage")
+        if isinstance(row.get("post_validation_stage"), str)
+        else None,
+        "post_validation_ok": row.get("post_validation_ok")
+        if isinstance(row.get("post_validation_ok"), bool)
+        else None,
+        "post_validation_artifact": row.get("post_validation_artifact")
+        if isinstance(row.get("post_validation_artifact"), str)
+        else None,
         "source_location_evaluable": None,
         "source_top1": None,
         "source_top3": None,
@@ -449,6 +458,9 @@ def summarize_repair_condition(
         if isinstance(row.get("trace_feedback_available"), bool)
     ]
     token_budgets = [row.get("token_budget") for row in attempts]
+    post_validation_rows = [
+        row for row in attempts if isinstance(row.get("post_validation_ok"), bool)
+    ]
     return {
         "condition": condition,
         "condition_class": classify_condition(condition, trace_values=trace_values),
@@ -483,6 +495,17 @@ def summarize_repair_condition(
         "provider_total_tokens_total": sum_numeric_int(attempts, "provider_total_tokens"),
         "provider_reasoning_tokens_total": sum_numeric_int(
             attempts, "provider_reasoning_tokens"
+        ),
+        "post_validation_count": len(post_validation_rows),
+        "post_validation_passes": sum(
+            1 for row in post_validation_rows if row.get("post_validation_ok") is True
+        ),
+        "post_validation_stages": sorted(
+            {
+                str(row.get("post_validation_stage"))
+                for row in post_validation_rows
+                if row.get("post_validation_stage")
+            }
         ),
         "trace_feedback_available_values": sorted(set(trace_values)),
         "failure_stage_counts": dict(
@@ -732,11 +755,35 @@ def summarize(
         matched_repair_task_count >= p5_minimum_scale["min_matched_repair_tasks"]
         and len(repair_models) >= p5_minimum_scale["min_repair_models"]
     )
+    p5_real_feedback_validation_coverage = {
+        condition_class: any(
+            classify_condition(
+                str(row.get("condition", "")),
+                trace_values=[
+                    value
+                    for value in [row.get("trace_feedback_available")]
+                    if isinstance(value, bool)
+                ],
+            )
+            == condition_class
+            and isinstance(row.get("post_validation_ok"), bool)
+            for row in repair_rows
+        )
+        for condition_class in ("verification_feedback", "synthesis_feedback")
+    }
+    p5_real_feedback_validation_complete = all(
+        p5_real_feedback_validation_coverage.values()
+    )
     p5_satisfied = (
-        paired_trace_no_trace_core_satisfied and p5_scope_complete and p5_scale_complete
+        paired_trace_no_trace_core_satisfied
+        and p5_scope_complete
+        and p5_scale_complete
+        and p5_real_feedback_validation_complete
     )
     if p5_satisfied:
         claim_status = "full_p5_trace_repair_ablation_results_available"
+    elif paired_trace_no_trace_core_satisfied and p5_scope_complete and p5_scale_complete:
+        claim_status = "p5_scaled_repair_results_available_validation_incomplete"
     elif paired_trace_no_trace_core_satisfied and p5_scope_complete:
         claim_status = "p5_condition_results_available_scale_incomplete"
     elif paired_trace_no_trace_core_satisfied:
@@ -774,7 +821,8 @@ def summarize(
         "claim_boundary": (
             "Derived evidence summary; it supports P5 only when raw JSONL proves "
             "both paired trace/no-trace localization and paired trace/no-trace "
-            "repair metrics. Partial live pilots remain descriptive."
+            "repair metrics plus real verification/synthesis post-validation rows. "
+            "Partial live pilots remain descriptive."
         ),
         "acceptance": {
             "has_derived_jsonl": True,
@@ -787,6 +835,8 @@ def summarize(
             "p5_scope_complete": p5_scope_complete,
             "p5_minimum_scale": p5_minimum_scale,
             "p5_scale_complete": p5_scale_complete,
+            "p5_real_feedback_validation_coverage": p5_real_feedback_validation_coverage,
+            "p5_real_feedback_validation_complete": p5_real_feedback_validation_complete,
             "token_budget_reported": token_budget_reported,
             "provider_usage_reported": provider_usage_reported,
             "failure_stage_breakdown_available": bool(known_stages),

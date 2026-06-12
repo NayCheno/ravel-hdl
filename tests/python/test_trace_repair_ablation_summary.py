@@ -268,6 +268,94 @@ class TraceRepairAblationSummaryTest(unittest.TestCase):
         self.assertEqual(payload["provider_request_attempts_total"], 1)
         self.assertEqual(payload["provider_total_tokens_total"], 64)
 
+    def test_scaled_repair_rows_still_require_real_feedback_validation(self) -> None:
+        registry = registry_payload()
+        trace_prediction = {
+            "schema": "ravel.trace_localization.result.v1",
+            "case_id": "checker_case",
+            "condition": "trace_feedback",
+            "status": "prediction_scored",
+            "predicted_stage": "checker",
+            "predicted_locations": [
+                {
+                    "file": "examples/invalid/undeclared_rhs_symbol.rvl",
+                    "line": 4,
+                    "column": 1,
+                }
+            ],
+            "trace_artifacts_in_prompt": True,
+            "token_budget": 512,
+        }
+        no_trace_prediction = {
+            **trace_prediction,
+            "condition": "no_trace_feedback",
+            "trace_artifacts_in_prompt": False,
+        }
+        repair_rows = []
+        for index in range(20):
+            for condition in (
+                "trace_feedback_live_repair",
+                "no_trace_feedback_live_repair",
+            ):
+                repair_rows.append(
+                    {
+                        "schema": "ravel.live_repair.result.v1",
+                        "task_id": f"trace-repair-scale-{index:02d}",
+                        "condition": condition,
+                        "status": "repair_pass",
+                        "ok": True,
+                        "phase": "check",
+                        "repair_iters": 1,
+                        "max_iters": 1,
+                        "model": "model-a" if index % 2 else "model-b",
+                        "client": "openai",
+                        "trace_available": condition == "trace_feedback_live_repair",
+                        "token_budget": 1024,
+                        "provider_total_tokens": 100,
+                    }
+                )
+        for condition in (
+            "verification_feedback_live_repair",
+            "synthesis_feedback_live_repair",
+        ):
+            repair_rows.append(
+                {
+                    "schema": "ravel.live_repair.result.v1",
+                    "task_id": f"{condition}-scale",
+                    "condition": condition,
+                    "status": "repair_pass",
+                    "ok": True,
+                    "phase": "check",
+                    "repair_iters": 1,
+                    "max_iters": 1,
+                    "model": "model-a",
+                    "client": "openai",
+                    "token_budget": 1024,
+                    "provider_total_tokens": 50,
+                }
+            )
+
+        _, summary = trace_repair_ablation_summary.summarize(
+            registry,
+            [
+                ("trace_feedback", ROOT / "trace.jsonl", [trace_prediction]),
+                ("no_trace_feedback", ROOT / "no_trace.jsonl", [no_trace_prediction]),
+            ],
+            [("scaled_repair", ROOT / "repair.jsonl", repair_rows)],
+            out_jsonl=ROOT / "build" / "evidence" / "trace_repair_ablation_summary.jsonl",
+        )
+
+        self.assertEqual(
+            summary["claim_status"],
+            "p5_scaled_repair_results_available_validation_incomplete",
+        )
+        self.assertTrue(summary["acceptance"]["p5_scope_complete"])
+        self.assertTrue(summary["acceptance"]["p5_scale_complete"])
+        self.assertFalse(
+            summary["acceptance"]["p5_real_feedback_validation_complete"]
+        )
+        self.assertFalse(summary["acceptance"]["p5_acceptance_satisfied"])
+
     def test_cli_writes_jsonl_and_summary(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
             temp = Path(temp_dir)
