@@ -1,4 +1,4 @@
-.PHONY: fmt test lint validate docs-consistency sv-lint docker-sv-lint docker-build docker-build-yosys docker-validate evidence docker-evidence sim-smoke docker-sim-smoke protocol-evidence fifo-depth-evidence fifo-formal-smoke arbiter-formal-smoke protocol-fsm-formal-smoke formal-smoke docker-formal-smoke formal-yosys-smoke docker-formal-yosys-smoke formal-yosys-sat-smoke docker-formal-yosys-sat-smoke formal-yosys-mutant-smoke docker-formal-yosys-mutant-smoke synthesis-qor-smoke docker-synthesis-qor-smoke behavior-evidence-summary trace-localization-summary trace-repair-ablation-pilot trace-repair-post-validation trace-repair-scale-registry trace-repair-ablation-summary human-review-summary llm-review-evidence-summary live-repair-summary live-benchmark-multimodel-summary pi-provider-smoke benchmark-experiment-plan circt-smoke expression-support-matrix parser-v1-current-gates claim-check paper-tables paper-figures benchmark-artifacts artifact docker-artifact build artifact-check release-check docker-release-check docker-release-evidence
+.PHONY: fmt test lint validate docs-consistency sv-lint docker-sv-lint docker-build docker-build-yosys docker-validate evidence docker-evidence sim-smoke docker-sim-smoke protocol-evidence fifo-depth-evidence fifo-formal-smoke arbiter-formal-smoke protocol-fsm-formal-smoke formal-smoke docker-formal-smoke formal-yosys-smoke docker-formal-yosys-smoke formal-yosys-sat-smoke docker-formal-yosys-sat-smoke formal-yosys-mutant-smoke docker-formal-yosys-mutant-smoke synthesis-qor-smoke docker-synthesis-qor-smoke behavior-evidence-summary trace-localization-summary trace-repair-ablation-pilot trace-repair-post-validation trace-repair-scale-registry trace-repair-ablation-summary human-review-summary llm-review-evidence-summary live-repair-summary live-benchmark-multimodel-summary live-benchmark-coverage-summary pi-provider-smoke benchmark-experiment-plan circt-smoke expression-support-matrix parser-v1-current-gates claim-check paper-tables paper-figures benchmark-artifacts artifact docker-artifact build artifact-check release-check docker-release-check docker-release-evidence
 
 DOCKER_IMAGE ?= ravel-hdl-dev:ubuntu24.04
 DOCKER_YOSYS_IMAGE ?= ravel-hdl-dev:ubuntu24.04-yosys
@@ -228,6 +228,10 @@ live-benchmark-multimodel-summary:
 	uv run python scripts/live_benchmark_multimodel_summary.py
 	uv run python -m unittest tests.python.test_live_benchmark_multimodel_summary -v
 
+live-benchmark-coverage-summary:
+	uv run python scripts/live_benchmark_coverage_summary.py
+	uv run python -m unittest tests.python.test_live_benchmark_coverage_summary -v
+
 pi-provider-smoke:
 	uv run python scripts/pi_provider_client.py
 	uv run python -m unittest tests.python.test_pi_provider_client -v
@@ -276,7 +280,7 @@ build:
 
 artifact-check: build parser-v1-current-gates expression-support-matrix
 	uv run python scripts/check_current_gate_artifacts.py
-release-check: validate docs-consistency artifact-check protocol-evidence fifo-depth-evidence formal-smoke formal-yosys-smoke synthesis-qor-smoke formal-yosys-mutant-smoke trace-localization-summary human-review-summary llm-review-evidence-summary live-repair-summary trace-repair-scale-registry trace-repair-ablation-summary benchmark-experiment-plan claim-check evidence sim-smoke behavior-evidence-summary
+release-check: validate docs-consistency artifact-check protocol-evidence fifo-depth-evidence formal-smoke formal-yosys-smoke synthesis-qor-smoke formal-yosys-mutant-smoke trace-localization-summary human-review-summary llm-review-evidence-summary live-repair-summary live-benchmark-coverage-summary trace-repair-scale-registry trace-repair-ablation-summary benchmark-experiment-plan claim-check evidence sim-smoke behavior-evidence-summary
 	uv run python scripts/check_release_consistency.py
 
 docker-release-check: docker-build

@@ -416,6 +416,20 @@
       "validation": "tests.python.test_live_benchmark_multimodel_summary"
     },
     {
+      "name": "live benchmark coverage result row",
+      "version": "ravel.live_benchmark_coverage.result.v1",
+      "owner": "scripts/live_benchmark_coverage_summary.py",
+      "compatibility": "Live benchmark coverage rows are additive-only; source path, covered task ids, category counts, runner-failure counts, arm/model fields, and coverage acceptance flags remain stable for P4 coverage audit.",
+      "validation": "tests.python.test_live_benchmark_coverage_summary"
+    },
+    {
+      "name": "live benchmark coverage summary",
+      "version": "ravel.live_benchmark_coverage.summary.v1",
+      "owner": "scripts/live_benchmark_coverage_summary.py",
+      "compatibility": "Live benchmark coverage summary fields are additive-only; benchmark task counts, covered/uncovered task ids, category coverage, full-coverage flag, and claim status remain stable for P4 evidence review.",
+      "validation": "tests.python.test_live_benchmark_coverage_summary"
+    },
+    {
       "name": "repair replay result",
       "version": "ravel.repair_replay.v2",
       "owner": "scripts/llm_repair_loop.py",

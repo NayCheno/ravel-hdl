@@ -79,6 +79,8 @@ EVIDENCE_FILES = [
     "trace_repair_ablation_summary.json",
     "human_review_summary.json",
     "live_repair_summary.json",
+    "live_benchmark_coverage_summary.jsonl",
+    "live_benchmark_coverage_summary.json",
     "benchmark_experiment_plan.json",
 ]
 OPTIONAL_EVIDENCE_GLOBS = [
@@ -86,6 +88,8 @@ OPTIONAL_EVIDENCE_GLOBS = [
     "live_repair_*_summary.json",
     "live_benchmark_multimodel*.jsonl",
     "live_benchmark_multimodel*_summary.json",
+    "live_benchmark_coverage*.jsonl",
+    "live_benchmark_coverage*_summary.json",
     "human_review_summary*.json",
     "llm_review_pilot*.jsonl",
     "llm_review_pilot*_summary.json",

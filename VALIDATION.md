@@ -130,6 +130,21 @@ uv run python scripts/analyze_results.py --help
 uv run python scripts/llm_repair_loop.py --help
 ```
 
+Live benchmark coverage audit is generated separately:
+
+```bash
+make live-benchmark-coverage-summary
+```
+
+`make live-benchmark-coverage-summary` writes
+`build/evidence/live_benchmark_coverage_summary.jsonl` and
+`build/evidence/live_benchmark_coverage_summary.json` with schema
+`ravel.live_benchmark_coverage.*.v1`. It scans completed paired live campaign
+summaries in `build/benchmarks/` and reports which `benchmark_v1` Ravel-target
+tasks/categories have actual paired Ravel/direct-SV rows. This is a coverage
+audit only; it does not claim statistical significance, pass@5 sufficiency,
+or full benchmark completion unless every Ravel-target task is covered.
+
 Latest result: passed in Docker Ubuntu 24.04.
 
 Observed latest run:
