@@ -154,6 +154,8 @@ class CcfaReadinessReportTest(unittest.TestCase):
                         "schema": "ravel.formal_yosys_smoke.v1",
                         "claim_status": "bounded_yosys_sat_results_available",
                         "tools": {"yosys_available": True},
+                        "property_class_count": 4,
+                        "proof_passed": 5,
                         "yosys_sat_passed": 5,
                         "acceptance": {"all_ok": True},
                         "all_ok": True,
@@ -178,7 +180,8 @@ class CcfaReadinessReportTest(unittest.TestCase):
                         "schema": "ravel.formal_yosys_mutant.summary.v1",
                         "claim_status": "formal_yosys_mutants_detected",
                         "yosys_available": True,
-                        "detected": 3,
+                        "detected_count": 3,
+                        "acceptance": {"mutant_fail_detection_complete": True},
                         "all_ok": True,
                     }
                 ),
@@ -212,9 +215,9 @@ class CcfaReadinessReportTest(unittest.TestCase):
 
         self.assertEqual(proc.returncode, 0, proc.stderr)
         by_phase = {row["phase_id"]: row for row in rows}
-        self.assertEqual(by_phase["P3"]["status"], "partial")
-        self.assertFalse(by_phase["P3"]["acceptance_met"])
-        self.assertIn("Docker Yosys bounded SAT", by_phase["P3"]["acceptance_summary"])
+        self.assertEqual(by_phase["P3"]["status"], "met")
+        self.assertTrue(by_phase["P3"]["acceptance_met"])
+        self.assertIn("not an unbounded proof claim", by_phase["P3"]["acceptance_summary"])
         self.assertTrue(
             any(
                 artifact["path"].endswith("formal_yosys_docker_yosys_ccfa_summary.json")
@@ -310,6 +313,35 @@ class CcfaReadinessReportTest(unittest.TestCase):
         self.assertEqual(by_phase["P6"]["status"], "met")
         self.assertTrue(by_phase["P6"]["acceptance_met"])
         self.assertIn("human-review superiority remains unclaimed", by_phase["P6"]["acceptance_summary"])
+
+    def test_semantic_closure_summary_marks_p7_met(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp = Path(temp_dir)
+            evidence = temp / "evidence"
+            evidence.mkdir(parents=True)
+            (evidence / "semantic_closure_summary.json").write_text(
+                json.dumps(
+                    {
+                        "schema": "ravel.semantic_closure.summary.v1",
+                        "all_ok": True,
+                        "acceptance": {
+                            "artifact_golden_closure_passed": True,
+                            "parser_v1_current_gates_passed": True,
+                            "expression_support_matrix_passed": True,
+                            "formatter_emitter_typed_ast_trace_covered": True,
+                            "current_slice_semantic_closure_satisfied": True,
+                        },
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            proc, _summary, rows = self.run_report(temp)
+
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        by_phase = {row["phase_id"]: row for row in rows}
+        self.assertEqual(by_phase["P7"]["status"], "met")
+        self.assertTrue(by_phase["P7"]["acceptance_met"])
 
 
 if __name__ == "__main__":

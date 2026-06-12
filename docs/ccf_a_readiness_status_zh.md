@@ -11,7 +11,7 @@
 1. P4 真实 live benchmark 仍需扩展到完整 `benchmark_v1` paired coverage、多模型和重复 seed。
 2. P5 trace localization / repair ablation 已有 registry、summary 和 pilot 入口，但需要更大规模 paired trace/no-trace repair 数据。
 3. P6 已改为 LLM-review surrogate gate：至少 3 个完整 LLM reviewer、零 runner failure、pairwise agreement 可替代当前真人研究交付项；但不能写 human-review superiority claim。
-4. P3 formal 与 P8 QoR 只能按实际工具结果声明：Python bounded smoke 不是 Yosys/SymbiYosys proof，structural QoR smoke 不是 synthesis-derived QoR improvement。
+4. P3/P8 只能按实际工具结果声明：Docker Yosys bounded SAT 与 mutant-fail 可作为 bounded external formal gate，但不是 unbounded formal proof；Docker Yosys synthesis smoke 有 cell/wire metrics，但不是 QoR improvement claim。
 
 ## 新增机器账本
 
@@ -26,7 +26,7 @@ make ccf-a-readiness-report
 | `build/evidence/ccfa_readiness_report.jsonl` | P0-P8 每个 workstream 一行，含 artifact path、validation command、acceptance status |
 | `build/evidence/ccfa_readiness_report.json` | 汇总状态、critical gaps、provider/config 脱敏元数据和 claim boundary |
 
-账本只汇总现有产物；默认不调用 live provider，也不运行 Docker。若需要把 P0 claim-check 的实际命令结果写入账本，可直接运行脚本：
+账本只汇总现有产物；默认不调用 live provider，也不运行 Docker。Makefile 入口会把 P0 claim-check 的实际命令结果写入账本：
 
 ```bash
 uv run python scripts/ccfa_readiness_report.py --run-claim-check
@@ -54,11 +54,11 @@ client = "urllib"
 | P0 claim-boundary/docs consistency | `make claim-check`; `make ccf-a-readiness-report` | `build/evidence/ccfa_readiness_report.*` | claim-check 通过，paper/README/release docs 不把 plan、registry、smoke 写成 result |
 | P1 clean Docker reproducibility | `make docker-release-check`; `make docker-artifact`; `make docker-release-evidence` | `build/evidence/docker_release_evidence_summary.json`; `build/release_artifacts/MANIFEST.json` | clean Docker gate 和 artifact gate 退出码为 0，日志归档 |
 | P2 behavior evidence | `make evidence`; `make protocol-evidence`; `make behavior-evidence-summary` | `build/evidence/summary.json`; `build/evidence/protocol_summary.json`; `build/evidence/behavior_evidence_summary.json` | lint/sim/protocol/mutant/category evidence 均有 summary 且 acceptance 为真 |
-| P3 formal evidence | `make formal-smoke`; `make formal-yosys-smoke`; `make formal-yosys-mutant-smoke` | `build/evidence/formal_summary.json`; `build/evidence/formal_yosys_summary.json`; `build/evidence/formal_yosys_mutants_summary.json` | 有外部 proof 成功和 negative-control mutant failure detection 时才能写 formal proof claim |
+| P3 formal evidence | `make formal-smoke`; `make docker-formal-yosys-sat-smoke`; `make docker-formal-yosys-mutant-smoke` | `build/evidence/formal_summary.json`; `build/evidence/formal_yosys*_summary.json`; `build/evidence/formal_yosys_mutants*_summary.json` | bounded external formal gate 需要 >=4 类 property 的 Docker Yosys SAT 通过和 negative-control mutant detection；不能写 unbounded formal proof claim |
 | P4 live LLM benchmark | `scripts/live_benchmark_campaign.py`; `make live-benchmark-coverage-summary`; `make live-benchmark-multimodel-summary` | `build/benchmarks/live_*`; `build/evidence/live_benchmark_*` | 完整 paired `benchmark_v1` coverage、多模型、raw JSONL、summary、comparison |
 | P5 trace localization / repair ablation | `make trace-localization-summary`; `make trace-repair-ablation-summary`; `make trace-repair-ablation-pilot` | `build/evidence/trace_localization_summary.json`; `build/evidence/trace_repair_ablation*.json*` | top-k/MRR 与 paired repair pass/iteration/token metrics 可由 raw JSONL 再现 |
 | P6 LLM-review surrogate | `scripts/llm_review_pilot.py`; `make llm-review-evidence-summary` | `build/evidence/llm_review_evidence_summary.json`; `build/evidence/llm_review_evidence_merged.jsonl`; `build/evidence/human_review_summary_llm_review_evidence.json` | 3 个完整 LLM reviewer、零 runner failure、pairwise agreement；不计作 human participants，不写 human superiority claim |
-| P7 semantic closure | `make artifact-check`; `make parser-v1-current-gates`; `make expression-support-matrix` | `build/evidence/parser_v1_current_gates.json`; current-gate goldens | 当前支持语法都有 grammar/AST/checker/emitter/formatter/diagnostic/golden/trace 登记 |
+| P7 semantic closure | `make semantic-closure-summary`; `make artifact-check`; `make parser-v1-current-gates`; `make expression-support-matrix` | `build/evidence/semantic_closure_summary.json`; `build/evidence/semantic_closure_summary.jsonl`; `build/evidence/parser_v1_current_gates.json`; current-gate goldens | 当前支持语法都有 grammar/AST/checker/emitter/formatter/diagnostic/golden/trace 登记；该验收只覆盖 current slice，不是完整语言语义证明 |
 | P8 synthesis/QoR | `make synthesis-qor-smoke`; `make docker-synthesis-qor-smoke` | `build/evidence/synthesis_qor_summary.json` | 只有固定 toolchain 下非 null synthesis metrics 才能启用 QoR improvement claim |
 
 若宿主机缺少 Icarus/Verilator/Yosys，宿主机 summary 中的 skip 只能作为环境说明，不能作为强证据。`ccf-a-readiness-report` 会把带标签的 Docker Yosys summary（例如 `formal_yosys_docker_yosys*_summary.json`、`formal_yosys_mutants_docker_yosys*_summary.json`、`synthesis_qor_docker_yosys*_summary.json`）纳入 artifact 列表并优先用于 P3/P8 评估；bounded SAT 和 synthesis smoke 仍分别不能写成完整 formal proof 或 area/Fmax improvement claim。

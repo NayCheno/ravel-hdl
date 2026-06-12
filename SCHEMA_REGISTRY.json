@@ -367,6 +367,20 @@
       "validation": "tests.python.test_benchmark_experiment_plan"
     },
     {
+      "name": "semantic closure result row",
+      "version": "ravel.semantic_closure.result.v1",
+      "owner": "scripts/semantic_closure_summary.py",
+      "compatibility": "Semantic-closure command rows are additive-only; check names, commands, status, return code, duration, and output tails remain stable for P7 current-slice evidence review.",
+      "validation": "tests.python.test_semantic_closure_summary"
+    },
+    {
+      "name": "semantic closure summary",
+      "version": "ravel.semantic_closure.summary.v1",
+      "owner": "scripts/semantic_closure_summary.py",
+      "compatibility": "Semantic-closure summary fields are additive-only; current-gate counts, check counts, acceptance flags, claim-boundary text, and result rows remain stable for P7 current-slice evidence review.",
+      "validation": "tests.python.test_semantic_closure_summary"
+    },
+    {
       "name": "CCF-A readiness report",
       "version": "ravel.ccfa_readiness_report.v1",
       "owner": "scripts/ccfa_readiness_report.py",

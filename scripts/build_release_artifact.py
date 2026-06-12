@@ -64,6 +64,8 @@ EVIDENCE_FILES = [
     "sim_summary.json",
     "behavior_evidence_summary.json",
     "parser_v1_current_gates.json",
+    "semantic_closure_summary.jsonl",
+    "semantic_closure_summary.json",
     "protocol_summary.json",
     "fifo_depth_summary.json",
     "fifo_bounded_formal.json",

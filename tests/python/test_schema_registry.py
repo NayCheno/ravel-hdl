@@ -58,6 +58,8 @@ class SchemaRegistryTest(unittest.TestCase):
         self.assertIn("trace repair scale registry summary", names)
         self.assertIn("human review summary", names)
         self.assertIn("benchmark experiment plan", names)
+        self.assertIn("semantic closure result row", names)
+        self.assertIn("semantic closure summary", names)
         self.assertIn("CCF-A readiness report", names)
         self.assertIn("live benchmark campaign manifest", names)
         self.assertIn("paired live benchmark summary", names)

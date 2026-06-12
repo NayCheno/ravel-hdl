@@ -1,6 +1,6 @@
 {
   "schema": "ravel.file_list.v1",
-  "count": 953,
+  "count": 955,
   "files": [
     ".codex/skills/git-commit/SKILL.md",
     ".codex/skills/git-commit/agents/openai.yaml",
@@ -362,6 +362,7 @@
     "scripts/protocol_fsm_bounded_formal.py",
     "scripts/render_example_status_tables.py",
     "scripts/run_benchmarks.py",
+    "scripts/semantic_closure_summary.py",
     "scripts/summarize_evidence.py",
     "scripts/sv_lint_current_gates.py",
     "scripts/sv_sim_current_gates.py",
@@ -895,6 +896,7 @@
     "tests/python/test_render_example_status_tables.py",
     "tests/python/test_run_benchmarks.py",
     "tests/python/test_schema_registry.py",
+    "tests/python/test_semantic_closure_summary.py",
     "tests/python/test_sim_coverage.py",
     "tests/python/test_sv_lint_jsonl.py",
     "tests/python/test_synthesis_qor_smoke.py",

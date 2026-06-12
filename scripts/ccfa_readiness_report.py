@@ -92,10 +92,11 @@ PHASES: tuple[PhaseSpec, ...] = (
         "formal evidence",
         "medium_high",
         "medium_high",
-        "Keep bounded smoke and external formal readiness separate from proof claims.",
+        "Provide bounded external formal evidence without unbounded proof claims.",
         (
-            "bounded formal smoke is present; external Yosys/SymbiYosys proof "
-            "success and mutant failure detection are explicit if claimed."
+            "bounded formal smoke is present; Docker Yosys bounded SAT covers "
+            "at least four property classes; negative-control mutants are detected; "
+            "unbounded proof claims remain disabled."
         ),
         ("make formal-smoke", "make formal-yosys-smoke", "make formal-yosys-mutant-smoke"),
         (
@@ -178,7 +179,11 @@ PHASES: tuple[PhaseSpec, ...] = (
             "coverage all pass for supported current gates."
         ),
         ("make artifact-check", "make parser-v1-current-gates", "make expression-support-matrix"),
-        ("parser_v1_current_gates.json",),
+        (
+            "semantic_closure_summary.json",
+            "semantic_closure_summary.jsonl",
+            "parser_v1_current_gates.json",
+        ),
     ),
     PhaseSpec(
         "P8",
@@ -495,6 +500,29 @@ def evaluate_phase(
         if formal and yosys and mutants:
             external_claim = str(yosys.get("claim_status", ""))
             mutant_claim = str(mutants.get("claim_status", ""))
+            bounded_external_ok = (
+                external_claim
+                in {
+                    "bounded_yosys_sat_results_available",
+                    "bounded_sby_results_available",
+                }
+                and truthy_path(yosys, ("acceptance", "all_ok"))
+                and (int_path(yosys, ("property_class_count",)) or 0) >= 4
+                and (int_path(yosys, ("proof_passed",)) or 0) >= 4
+            )
+            mutant_ok = "detected" in mutant_claim and (
+                truthy_path(mutants, ("acceptance", "mutant_fail_detection_complete"))
+                or (int_path(mutants, ("detected_count",)) or 0) >= 1
+            )
+            if bounded_external_ok and mutant_ok:
+                return (
+                    "met",
+                    True,
+                    (
+                        "Bounded external formal evidence and mutant-fail detection are present; "
+                        "this remains depth-limited evidence, not an unbounded proof claim."
+                    ),
+                )
             if "proof" in external_claim and "detected" in mutant_claim:
                 return ("met", True, "External formal proof and mutant-fail evidence are present.")
             if int_path(yosys, ("yosys_sat_passed",)) and "detected" in mutant_claim:
@@ -573,6 +601,15 @@ def evaluate_phase(
             )
         return ("unmet", False, "No human-review or LLM-review evidence summary found.")
     if spec.phase_id == "P7":
+        semantic = load_json(evidence_dir / "semantic_closure_summary.json")
+        if truthy_path(semantic, ("all_ok",)) and truthy_path(
+            semantic, ("acceptance", "current_slice_semantic_closure_satisfied")
+        ):
+            return (
+                "met",
+                True,
+                "Current-slice semantic closure summary is all_ok for parser, artifacts, typed AST, formatter/emitter, trace, and expression support.",
+            )
         parser = load_json(evidence_dir / "parser_v1_current_gates.json")
         if parser:
             return ("partial", False, "Current-slice parser/artifact evidence exists; full semantic closure remains broader than this ledger.")

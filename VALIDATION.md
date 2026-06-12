@@ -353,6 +353,21 @@ claims tied to artifact evidence. It rejects phrases that would equate
 formal-smoke with formal proof or structural QoR smoke with synthesis-backed
 QoR improvement.
 
+Current-slice semantic-closure evidence is generated separately:
+
+```bash
+make semantic-closure-summary
+```
+
+`make semantic-closure-summary` writes
+`build/evidence/semantic_closure_summary.jsonl` and
+`build/evidence/semantic_closure_summary.json` with schema
+`ravel.semantic_closure.*.v1`. It runs the current-gate artifact/golden check,
+parser-v1 block-tree parity check, and expression-support matrix check, then
+records one command row per check plus top-level acceptance flags. This is a
+P7 current-slice closure gate for examples marked `phase0_mvp_gate` or
+`limited_current_gate`; it is not a full-language semantic completeness claim.
+
 CCF-A readiness evidence is generated separately:
 
 ```bash
@@ -364,8 +379,10 @@ make ccf-a-readiness-report
 `build/evidence/ccfa_readiness_report.json` with schema
 `ravel.ccfa_readiness_report.v1`. The report maps the P0-P8 paper-readiness
 workstreams to concrete artifact paths, validation commands, conservative
-acceptance status, and remaining critical gaps. It is a ledger over generated
-evidence; it does not call a live LLM provider or run Docker by default.
+acceptance status, and remaining critical gaps. The Makefile entry runs
+`make claim-check` through the report script so P0 records a real command
+result. It is otherwise a ledger over generated evidence; it does not call a
+live LLM provider or run Docker by default.
 
 Paper and release artifact outputs are generated separately:
 
