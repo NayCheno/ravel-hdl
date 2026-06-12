@@ -698,3 +698,135 @@ build/benchmarks/pi_ablation/pi_ablation_comparison_*.json
 ```
 
 这些路径必须被 release artifact manifest 发现；否则不能进入 paper-facing evidence。
+
+## 10. 2026-06-12 增量设计：用 Pi 优化 20+ case repair-scale pilot
+
+本轮重新核对 `earendil-works/pi` GitHub README 后，Pi 最适合承担的是
+**provider/runtime + typed tool feedback sidecar**，而不是完整替代现有 Python
+LLM runner。关键事实如下：
+
+- `pi` mono repo 明确包含 `@earendil-works/pi-coding-agent`、
+  `@earendil-works/pi-agent-core` 和 `@earendil-works/pi-ai`；其中 `pi-ai`
+  是 unified multi-provider LLM API。
+- `pi-ai` 支持 automatic model discovery、provider configuration、
+  token/cost tracking、context persistence 和 cross-provider handoff。
+- `pi-ai` 支持 OpenCode Go / OpenCode Zen、MiMo、Kimi 和 any
+  OpenAI-compatible API，并且 Node 环境可从 `OPENCODE_API_KEY` 等环境变量读取
+  provider key。
+- `pi-ai` 的 custom model 机制支持 `api: "openai-completions"`、`baseUrl`、
+  `contextWindow`、`maxTokens`、cost metadata 和 OpenAI-compatible `compat`
+  flags；这正好覆盖 OpenCode Go、LiteLLM、本地 vLLM/Ollama 以及后续 provider
+  扩展。
+- `pi-ai` 工具调用使用 TypeBox schema，支持 tool-call argument validation 和
+  streaming/partial JSON 事件；这比自由文本 repair prompt 更适合 RavelHDL 的
+  compiler-feedback loop。
+
+参考源码页：
+
+- <https://github.com/earendil-works/pi>
+- <https://github.com/earendil-works/pi/tree/main/packages/ai>
+
+### 10.1 优化目标从“模型更强”改成“无效调用更少”
+
+Pi 不应被描述为让 LLM 本体能力提升。RavelHDL 可验证的优化目标是减少无效调用、
+缩短 repair loop、减少空响应/length stop、提升 token/cost 可观测性。具体机制：
+
+| 机制 | Pi 能提供什么 | RavelHDL 需要如何验证 |
+| --- | --- | --- |
+| provider normalization | 统一 OpenCode Go、MiMo、Kimi、OpenAI-compatible endpoint | `baseline-openai-sdk` vs `pi-no-tools` paired smoke |
+| context/session | 保留稳定 system prompt、prompt hash、session id 和 partial output | JSONL row 记录 `session_id`、`prompt_hash`、`partial_content_available` |
+| typed tools | `ravel_check` / `trace_json` / `emit_sv` 作为 schema-bound tools | `pi-check-tools` / `pi-trace-tools` 相对 `pi-no-tools` 的 repair pass/iters/token delta |
+| usage/cost | 记录真实 usage/cost，缺失时显式标记 unavailable | summary 不用估算 usage 代替 provider usage |
+| handoff/routing | fast model 初稿、reasoning model 处理重复诊断 | handoff 作为独立 arm，记录 `handoff_reason` 和 per-model token/cost |
+
+### 10.2 与 22-case scale registry 的结合
+
+当前已有 `scripts/trace_repair_scale_registry.py`，默认从 22 个 invalid examples
+生成：
+
+```text
+build/evidence/trace_repair_scale_registry.json
+build/evidence/trace_repair_scale_registry.jsonl
+build/evidence/trace_repair_scale_registry_summary.json
+```
+
+Pi Phase B/C 应直接复用这份 registry，避免临时挑选 easy cases。推荐第一组
+paper-facing pilot：
+
+| Arm | Client | Tools | Case set | 目标 |
+| --- | --- | --- | --- | --- |
+| `baseline-openai-sdk` | Python OpenAI SDK | none | registry 前 20 个 case | 当前 provider baseline |
+| `pi-no-tools` | Pi sidecar | none | 同 20 个 case | 测 Pi runtime/provider overhead |
+| `pi-check-tools` | Pi sidecar | `ravel_check` | 同 20 个 case | 测 compiler feedback 是否减少 repair 轮数 |
+| `pi-trace-tools` | Pi sidecar | `ravel_check`, `trace_json` | 同 20 个 case | 测 trace feedback 是否额外改善定位/修复 |
+
+最低验收：
+
+- 每个 arm 都有 raw JSONL 和 summary，路径在 `build/benchmarks/pi_ablation/**`。
+- 每个 case 至少有 paired `pi-no-tools` / `pi-check-tools` rows；否则不能声称 tool
+  feedback 提升。
+- summary 必须报告 `matched_case_count >= 20`、repair pass rate、mean/median
+  repair iters、runner/provider failure rate、length stop、empty content、usage/cost、
+  proxy mode 和 prompt hash。
+- 如果 `pi-check-tools` 没优于 `pi-no-tools`，结果仍可作为 negative evidence；
+  不能把 Pi 写成有效提升。
+
+### 10.3 最小实现切片
+
+下一轮不要直接引入完整 coding-agent CLI。推荐按以下提交边界推进：
+
+1. **live-completion bridge**：
+   - 修改 `tools/pi_bridge/package.json` / lockfile，pin
+     `@earendil-works/pi-ai`。
+   - 扩展 `tools/pi_bridge/src/provider_bridge.js`，新增
+     `mode="live-completion"`，只做 one-shot completion，`allowed_tools=[]`。
+   - response 增加 `finish_reason`、`usage`、`cost_total_usd`、
+     `latency_ms`、`partial_content_available`、`provider_error`。
+   - 验证：`npm ci --ignore-scripts`（仅 `tools/pi_bridge`）、
+     `node src/provider_bridge.js < test/fixtures/smoke_request.jsonl`、
+     `make pi-provider-smoke`。
+
+2. **Python client opt-in**：
+   - 修改 `scripts/pi_provider_client.py`，把 `config/llm_provider.toml` 的
+     provider 信息 redacted 后传给 sidecar；显式继承 `HTTP_PROXY` /
+     `HTTPS_PROXY` / `NO_PROXY`。
+   - 修改 `scripts/llm_repair_loop.py` / `scripts/run_benchmarks.py`，只在
+     `client="pi"` 或 `--client pi` 时调用 sidecar。
+   - `client="auto"` 仍保持 Python OpenAI SDK / `urllib` 路径，作为 baseline。
+   - 验证：targeted Python unit tests、3-case
+     `baseline-openai-sdk` vs `pi-no-tools` live smoke。
+
+3. **typed tool loop**：
+   - 增加 `tools/pi_bridge/src/ravel_tools.js` 的真实 `ravel_check` compact tool；
+     工具只能读 request source text 或写 `build/pi_sessions/**`。
+   - 再增加 `trace_json`，不要同时打开 shell/edit/write built-ins。
+   - 验证：3-case `pi-no-tools` / `pi-check-tools` / `pi-trace-tools` paired smoke。
+
+4. **20-case ablation summary**：
+   - 新增或扩展 summary 脚本，读取 20-case paired rows 并输出
+     `pi_ablation_comparison_*.json`。
+   - release artifact glob 必须包含 `build/benchmarks/pi_ablation/**`。
+   - 验证：`make release-check`、`make artifact`。
+
+### 10.4 OpenAI SDK / AI SDK / Pi 的取舍
+
+- OpenAI Python SDK：继续作为当前最稳定 baseline，尤其适合 OpenCode Go
+  `/chat/completions` 和代理环境验证。
+- `@ai-sdk/openai-compatible`：可以作为 Node sidecar 内部 fallback，但它本身不提供
+  Pi 的 session/tool/handoff 价值；除非 `pi-ai` 对某个 provider 不兼容，否则不优先。
+- `@earendil-works/pi-ai`：Phase B/C 首选，因为它同时覆盖 provider registry、
+  OpenAI-compatible custom model、tool-call event、usage/cost 和 cross-provider
+  handoff。
+- 完整 `pi-coding-agent` CLI：只适合人工交互或后续 agent session 实验，不进入
+  benchmark 默认路径；如果使用，必须禁用内置读写/命令工具，只注册 RavelHDL
+  compact tools。
+
+最终 claim 模板只能写成：
+
+> In a controlled paired pilot over N repair-scale diagnostics, Pi-assisted
+> typed compiler feedback changed repair pass rate / iterations / token cost by
+> X relative to `pi-no-tools`.
+
+不能写成：
+
+> Pi makes LLMs better at RavelHDL.
