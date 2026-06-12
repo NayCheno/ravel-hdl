@@ -294,11 +294,11 @@ sim evidence 的初始目标：
 |---|---|
 | SVA assertion lowering | immediate assertion 支持（`assert (expr);`）；clocked `assert property` 部分支持 |
 | bounded formal-smoke summary | `make formal-smoke` 聚合 Python bounded state-space checks；非外部 proof flow |
-| formal proof integration | `make formal-yosys-smoke` 提供 Yosys/SymbiYosys readiness / skip summary；`make formal-yosys-sat-smoke` 可显式运行 Yosys depth-limited SAT；**无 completed SBY/induction proof gate** |
+| formal proof integration | `make formal-yosys-smoke` 提供 Yosys/SymbiYosys readiness / skip summary；`make formal-yosys-sat-smoke` 可显式运行 Yosys depth-limited SAT；`make formal-yosys-mutant-smoke` 提供 negative-control mutant-fail smoke；**无 completed SBY/induction proof gate** |
 | assume/cover | **无** |
 | Yosys formal / SymbiYosys | Yosys 仅在 opt-in Docker layer；SymbiYosys 不在默认镜像中 |
 
-当前 SVA 输出仅提供仿真级断言冒烟；`make formal-smoke` 覆盖 FIFO ordering、ready/valid hold、arbiter mutual exclusion/rotation 和 simple FSM reachability 的 Python bounded state-space smoke evidence，但不构成 Yosys/SymbiYosys formal verification。`make formal-yosys-smoke` 只把外部 formal 工具可用性、Yosys read 状态和 proof skip 状态写成 machine-readable artifact；`make formal-yosys-sat-smoke` 的 successful rows 只能写成 depth-limited bounded assertion evidence。没有 successful SBY rows 时不得写成 completed SymbiYosys proof。
+当前 SVA 输出仅提供仿真级断言冒烟；`make formal-smoke` 覆盖 FIFO ordering、ready/valid hold、arbiter mutual exclusion/rotation 和 simple FSM reachability 的 Python bounded state-space smoke evidence，但不构成 Yosys/SymbiYosys formal verification。`make formal-yosys-smoke` 只把外部 formal 工具可用性、Yosys read 状态和 proof skip 状态写成 machine-readable artifact；`make formal-yosys-sat-smoke` 的 successful rows 只能写成 depth-limited bounded assertion evidence；`make formal-yosys-mutant-smoke` 的 detected rows 只说明 negative-control fixture 被 bounded SAT 反例检出。没有 successful SBY rows 时不得写成 completed SymbiYosys proof。
 
 ---
 
@@ -348,7 +348,7 @@ sim evidence 的初始目标：
 
 ### 8.3 形式验证
 
-- 无 completed Yosys/SymbiYosys formal proof gate；当前有 `make formal-smoke` 的 Python bounded state-space smoke summary，以及 `make formal-yosys-smoke` 的外部 formal-readiness / skip summary。
+- 无 completed Yosys/SymbiYosys formal proof gate；当前有 `make formal-smoke` 的 Python bounded state-space smoke summary、`make formal-yosys-smoke` 的外部 formal-readiness / skip summary，以及 `make formal-yosys-mutant-smoke` 的 negative-control mutant-fail smoke。
 - SVA smoke assertions 仅仿真级，不构成 formal verification。
 - 无 completed Yosys formal / SymbiYosys proof 集成；仅有 readiness / skip evidence。
 

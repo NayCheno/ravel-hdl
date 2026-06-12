@@ -1,0 +1,10 @@
+{
+  "schema": "ravel.formal_yosys_mutant.fixture.v1",
+  "case_id": "ready_valid_hold_violation",
+  "source_path": "tests/fixtures/formal_mutants/ready_valid_hold_violation.sv",
+  "top_module": "FormalMutantReadyValidHold",
+  "property_class": "ready_valid_hold_safety",
+  "expected_status": "proof_fail_detected",
+  "bounded_depth": 1,
+  "claim_boundary": "Negative formal fixture: unconstrained inputs intentionally violate the ready/valid data-hold assertion. Passing detection means Yosys SAT found the expected counterexample, not that a Ravel-generated design is proven."
+}

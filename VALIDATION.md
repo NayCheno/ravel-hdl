@@ -280,7 +280,11 @@ External formal-readiness evidence is generated separately:
 
 ```bash
 make formal-yosys-smoke
+make formal-yosys-sat-smoke
+make formal-yosys-mutant-smoke
 make docker-formal-yosys-smoke
+make docker-formal-yosys-sat-smoke
+make docker-formal-yosys-mutant-smoke
 ```
 
 `make formal-yosys-smoke` writes
@@ -291,6 +295,16 @@ generated SBY file paths when applicable, and explicit proof skip status. If
 Yosys or SymbiYosys is unavailable, or if `--run-sby` is not requested, the
 summary uses a `*_no_formal_claim` `claim_status`. This is a release artifact
 readiness gate, not a completed formal-proof result.
+
+`make formal-yosys-mutant-smoke` writes
+`build/evidence/formal_yosys_mutants.jsonl` and
+`build/evidence/formal_yosys_mutants_summary.json` with schema
+`ravel.formal_yosys_mutant.*.v1`. It runs three negative-control formal
+fixtures for ready/valid data hold, FIFO underflow, and arbiter mutual
+exclusion. With Yosys available, acceptance requires all expected proof
+failures to be detected by bounded SAT; without Yosys, the summary records
+`skipped_no_yosys_no_mutant_claim`. This is a mutant-fail smoke gate for the
+external proof harness, not a completed proof of Ravel-generated designs.
 
 Synthesis/QoR smoke evidence is generated separately:
 

@@ -417,8 +417,9 @@ benchmark v2 对齐的 replay stage fields（`parse_ok`、`check_ok`、
 - 有 `make formal-yosys-smoke` 的外部 formal-readiness / skip evidence：
   该目标输出 `build/evidence/formal_yosys_summary.json`，记录 Yosys /
   SymbiYosys 可用性、Yosys formal-read 状态和 proof skip 状态。新增
-  `make formal-yosys-sat-smoke` 可显式运行 Yosys depth-limited SAT。二者都不是
-  completed Yosys/SymbiYosys proof gate。
+  `make formal-yosys-sat-smoke` 可显式运行 Yosys depth-limited SAT；
+  `make formal-yosys-mutant-smoke` 可运行 negative-control mutant-fail smoke。
+  这些都不是 completed Yosys/SymbiYosys proof gate。
 - 当前 SVA 输出中 `ready_valid_register_slice.rvl` 包含的 clocked `assert property` 可用作协议验证冒烟测试；`make formal-smoke` 另有 Python bounded state-space summary 覆盖 FIFO ordering、ready/valid hold、arbiter mutual exclusion/rotation 和 simple FSM reachability，但不能作为 Yosys/SymbiYosys 形式验证覆盖。
 
 ### 7.3 CIRCT/MLIR
@@ -519,10 +520,11 @@ make release-check      # full release gate（validate + artifact-check/parser-v
 5. `make formal-smoke`
 6. `make formal-yosys-smoke`
 7. `make synthesis-qor-smoke`
-8. `make claim-check`
-8. `make evidence`
-9. `make sim-smoke`
-10. Release status consistency tests（`test_release_status`、`test_example_status`、`test_project_status`、`test_validation_doc`）
+8. `make formal-yosys-mutant-smoke`
+9. `make claim-check`
+10. `make evidence`
+11. `make sim-smoke`
+12. Release status consistency tests（`test_release_status`、`test_example_status`、`test_project_status`、`test_validation_doc`）
 
 ### 8.5 Paper / Artifact 输出
 
@@ -544,6 +546,7 @@ make docker-sim-smoke           # Docker-based simulation smoke only
 make docker-synthesis-qor-smoke # Docker-based synthesis/QoR smoke summary
 make docker-formal-yosys-smoke  # Docker Yosys-readiness formal smoke; proof may still be skipped without sby
 make docker-formal-yosys-sat-smoke # Docker Yosys depth-limited SAT smoke
+make docker-formal-yosys-mutant-smoke # Docker Yosys mutant-fail smoke
 make docker-release-check       # containerized release gate
 make docker-artifact            # containerized artifact bundle generation
 make docker-release-evidence    # host-side Docker gate log capture + JSON summary
@@ -654,6 +657,7 @@ v0.4 新增覆盖：`sync_fifo.rvl`、`param_fifo_depth.rvl`、`param_instance_o
 | `build/evidence/behavior_evidence_summary.json` | `ravel.behavior_evidence.summary.v1` | current-gate behavior evidence 聚合摘要：lint/sim、protocol monitor 正例、mutant detection、FIFO depth、bounded formal-smoke |
 | `build/evidence/protocol_summary.json` | `ravel.protocol_evidence.v1` | ready/valid monitor skeleton、bind skeleton、checker invalid fixture、FIFO property skeleton 和 mutant fixture 摘要 |
 | `build/evidence/formal_yosys_summary.json` | `ravel.formal_yosys_smoke.v1` | Yosys/SymbiYosys readiness / skip 摘要；无 successful SBY rows 时不构成 formal proof |
+| `build/evidence/formal_yosys_mutants_summary.json` | `ravel.formal_yosys_mutant.summary.v1` | negative-control formal mutant-fail smoke；Yosys 不可用时显式 skip，Yosys 可用时要求 expected proof failures 被 SAT 检出 |
 | `build/evidence/synthesis_qor_summary.json` | `ravel.synthesis_qor_smoke.v1` | representative synthesis/QoR smoke 状态；Yosys 不可用时记录 `skipped_no_yosys` |
 
 ### 9.7 Benchmark Results JSONL

@@ -52,6 +52,7 @@ SOURCE_DIRS = [
     ".github/ISSUE_TEMPLATE",
     "docs",
     "prompts",
+    "tests/fixtures/formal_mutants",
     "tests/golden",
 ]
 EVIDENCE_FILES = [
@@ -70,6 +71,8 @@ EVIDENCE_FILES = [
     "protocol_fsm_bounded_formal.json",
     "formal_summary.json",
     "formal_yosys_summary.json",
+    "formal_yosys_mutants.jsonl",
+    "formal_yosys_mutants_summary.json",
     "synthesis_qor_summary.json",
     "trace_localization_summary.json",
     "trace_repair_ablation_summary.jsonl",
@@ -110,6 +113,8 @@ OPTIONAL_EVIDENCE_GLOBS = [
     "docker_build_yosys*.log",
     "docker_formal_yosys*.log",
     "docker_yosys_synthesis_qor*.log",
+    "formal_yosys_mutants*.jsonl",
+    "formal_yosys_mutants*_summary.json",
     "formal_yosys_*_summary.json",
     "synthesis_qor_*_summary.json",
 ]

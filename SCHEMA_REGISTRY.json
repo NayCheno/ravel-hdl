@@ -213,6 +213,27 @@
       "validation": "tests.python.test_formal_yosys_smoke"
     },
     {
+      "name": "formal Yosys mutant fixture",
+      "version": "ravel.formal_yosys_mutant.fixture.v1",
+      "owner": "tests/fixtures/formal_mutants",
+      "compatibility": "Negative formal fixture metadata fields are stable seeds for external mutant-fail smoke evidence; source paths, top modules, property classes, bounded depths, and claim boundaries remain explicit.",
+      "validation": "tests.python.test_formal_yosys_mutant_smoke"
+    },
+    {
+      "name": "formal Yosys mutant result row",
+      "version": "ravel.formal_yosys_mutant.result.v1",
+      "owner": "scripts/formal_yosys_mutant_smoke.py",
+      "compatibility": "Formal mutant result rows are additive-only; read/proof status, detected flags, bounded depth, diagnostics, and skip semantics must remain explicit.",
+      "validation": "tests.python.test_formal_yosys_mutant_smoke"
+    },
+    {
+      "name": "formal Yosys mutant summary",
+      "version": "ravel.formal_yosys_mutant.summary.v1",
+      "owner": "scripts/formal_yosys_mutant_smoke.py",
+      "compatibility": "Formal mutant summary fields are additive-only; target counts, property class counts, detected counts, claim status, acceptance flags, and skip semantics must remain stable for release evidence.",
+      "validation": "tests.python.test_formal_yosys_mutant_smoke"
+    },
+    {
       "name": "fifo bounded formal summary",
       "version": "ravel.fifo_bounded_formal.v1",
       "owner": "scripts/fifo_bounded_formal.py",
