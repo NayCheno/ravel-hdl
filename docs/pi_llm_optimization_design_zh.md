@@ -12,6 +12,12 @@ repair、trace localization 和 LLM-as-reviewer pilot 的稳定性、成本可�
   sidecar**。它的价值在 provider/model registry、streaming event、session state、
   tool calling、usage/cost accounting 和可定制 context/compaction；不能把 Pi
   本身写成“RavelHDL 语言优势”证据。
+- Phase B 的最小可行接入优先用 `@earendil-works/pi-ai`，而不是完整
+  `@earendil-works/pi-coding-agent`。`pi-ai` 已覆盖 OpenCode Go、Kimi、MiMo
+  和 any OpenAI-compatible API，且暴露 unified completion/stream、tool-call
+  event 与 usage/cost accounting；这足够验证 provider/runtime 与 token/cost
+  可观测性。只有 Phase C 需要 agent session、custom tools 或 compaction 时，才
+  引入 `pi-coding-agent` SDK，并且必须禁用内置文件/命令工具。
 - 当前 OpenCode Go / OpenAI-compatible provider 仍由 Python `urllib` 或 OpenAI
   Python SDK 作为默认稳定基线。`client="auto"`、`client="openai"` 和
   `client="urllib"` 的行为不改；只有显式 `client="pi"` 才进入 sidecar。
@@ -228,23 +234,28 @@ agent sidecar。**
    Python 主路径依赖；当前 OpenCode Go 的 `/chat/completions` 已可由 OpenAI
    Python SDK 调用，AI SDK 的价值主要在 Node/Pi 生态内统一 fallback。
 
-### 2.2 Pi 接入选型：SDK、RPC、JSON event stream、AI SDK
+### 2.2 Pi 接入选型：pi-ai、SDK、RPC、JSON event stream、AI SDK
 
-推荐优先级：**SDK sidecar > RPC fallback > JSON event stream audit >
-AI SDK/OpenAI-compatible fallback**。
+推荐优先级：**`pi-ai` direct sidecar > `pi-coding-agent` SDK with built-ins
+disabled > RPC fallback > JSON event stream audit > AI SDK/OpenAI-compatible
+fallback**。
 
 | 选型 | 推荐用途 | 优点 | 限制 |
 | --- | --- | --- | --- |
-| Pi SDK inside `tools/pi_bridge` | Phase B/C 主路径 | 可用 `createAgentSession()`、in-memory session、runtime API key、`defineTool()` 和自定义 ResourceLoader；最容易限制 tools | 需要在 `tools/pi_bridge` 内引入 npm 依赖和 lockfile |
+| `@earendil-works/pi-ai` inside `tools/pi_bridge` | Phase B 主路径；Phase C 可做手动 tool loop | 依赖面小；直接支持 unified completion/stream、OpenCode Go、Kimi、MiMo、any OpenAI-compatible API、usage/cost；不会默认暴露读写/命令工具 | 不提供完整 coding-agent session UI、project resources 和内置 compaction policy |
+| `@earendil-works/pi-coding-agent` SDK | Phase C/D，当需要 agent session、custom tools、compaction 或 handoff | 可用 `createAgentSession()`、in-memory session、runtime API key、`defineTool()` 和自定义 ResourceLoader；能显式 `noTools`/allowlist tools | 依赖面更大；默认内置 `read/bash/edit/write` 等工具必须禁用或严格 allowlist |
 | Pi RPC subprocess | Phase D 或 CLI-compatible fallback | JSONL stdin/stdout 协议，能设置 model/retry/compaction，能读 session stats | 完整 `pi` 进程能力更宽；需要严格 `--no-approve` / sandbox / cwd 策略 |
 | Pi JSON event stream | 单次输出和事件审计 | 自带 session/event JSONL，能记录 message/tool/auto-retry/compaction events | 不适合作为双向 benchmark control plane |
 | `@ai-sdk/openai-compatible` | Node sidecar provider fallback | 适合补齐 OpenAI-compatible endpoint 调用 | 不提供 Pi session/tool policy；不能替代 `baseline-openai-sdk` |
 
-Phase B 的推荐实现是 SDK sidecar：`tools/pi_bridge` 读取 `ravel.pi.request.v1`，
-把 `config/llm_provider.toml` 的 key 作为 runtime API key 注入 `AuthStorage`
-或进程环境，不写入 `~/.pi/agent/auth.json`；使用 `SessionManager.inMemory()`，并
-把 session id、usage、context usage、auto-retry events 写回 JSONL。只有当 SDK
-API 在当前 Pi release 中出现兼容性问题时，才切到 RPC fallback。
+Phase B 的推荐实现是 `pi-ai` direct sidecar：`tools/pi_bridge` 读取
+`ravel.pi.request.v1`，把 `config/llm_provider.toml` 的 key 作为进程环境或
+runtime option 注入，不写入 `~/.pi/agent/auth.json`；只做 one-shot
+completion/stream，不注册工具。response 必须写回 model、finish reason、usage、
+cost、latency、provider error、partial content 和 proxy metadata。只有当 Phase C
+需要 custom tools、agent session、handoff 或 compaction 时，才切换到
+`pi-coding-agent` SDK；此时必须设置 `noTools="all"` 或等效 built-in tool disable，
+然后只注册 RavelHDL compact tools。
 
 Pi RPC/JSON 模式如果被用于实验，必须满足：
 
