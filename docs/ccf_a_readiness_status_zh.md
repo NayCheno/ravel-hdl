@@ -61,6 +61,8 @@ client = "urllib"
 | P7 semantic closure | `make artifact-check`; `make parser-v1-current-gates`; `make expression-support-matrix` | `build/evidence/parser_v1_current_gates.json`; current-gate goldens | 当前支持语法都有 grammar/AST/checker/emitter/formatter/diagnostic/golden/trace 登记 |
 | P8 synthesis/QoR | `make synthesis-qor-smoke`; `make docker-synthesis-qor-smoke` | `build/evidence/synthesis_qor_summary.json` | 只有固定 toolchain 下非 null synthesis metrics 才能启用 QoR improvement claim |
 
+若宿主机缺少 Icarus/Verilator/Yosys，宿主机 summary 中的 skip 只能作为环境说明，不能作为强证据。`ccf-a-readiness-report` 会把带标签的 Docker Yosys summary（例如 `formal_yosys_docker_yosys*_summary.json`、`formal_yosys_mutants_docker_yosys*_summary.json`、`synthesis_qor_docker_yosys*_summary.json`）纳入 artifact 列表并优先用于 P3/P8 评估；bounded SAT 和 synthesis smoke 仍分别不能写成完整 formal proof 或 area/Fmax improvement claim。
+
 ## 写作边界
 
 在 P4/P5/P6 未扩展前，论文应使用以下边界：

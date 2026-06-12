@@ -128,6 +128,155 @@ class CcfaReadinessReportTest(unittest.TestCase):
         self.assertEqual(by_phase["P2"]["status"], "met")
         self.assertTrue(by_phase["P2"]["acceptance_met"])
 
+    def test_docker_yosys_tagged_artifacts_are_preferred_over_host_skips(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp = Path(temp_dir)
+            evidence = temp / "evidence"
+            evidence.mkdir(parents=True)
+            (evidence / "formal_summary.json").write_text(
+                json.dumps({"schema": "ravel.formal_summary.v1", "all_ok": True}),
+                encoding="utf-8",
+            )
+            (evidence / "formal_yosys_summary.json").write_text(
+                json.dumps(
+                    {
+                        "schema": "ravel.formal_yosys_smoke.v1",
+                        "claim_status": "skipped_no_yosys_no_formal_claim",
+                        "tools": {"yosys_available": False},
+                        "all_ok": True,
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (evidence / "formal_yosys_docker_yosys_ccfa_summary.json").write_text(
+                json.dumps(
+                    {
+                        "schema": "ravel.formal_yosys_smoke.v1",
+                        "claim_status": "bounded_yosys_sat_results_available",
+                        "tools": {"yosys_available": True},
+                        "yosys_sat_passed": 5,
+                        "acceptance": {"all_ok": True},
+                        "all_ok": True,
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (evidence / "formal_yosys_mutants_summary.json").write_text(
+                json.dumps(
+                    {
+                        "schema": "ravel.formal_yosys_mutant.summary.v1",
+                        "claim_status": "skipped_no_yosys_no_mutant_claim",
+                        "yosys_available": False,
+                        "all_ok": True,
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (evidence / "formal_yosys_mutants_docker_yosys_ccfa_summary.json").write_text(
+                json.dumps(
+                    {
+                        "schema": "ravel.formal_yosys_mutant.summary.v1",
+                        "claim_status": "formal_yosys_mutants_detected",
+                        "yosys_available": True,
+                        "detected": 3,
+                        "all_ok": True,
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (evidence / "synthesis_qor_summary.json").write_text(
+                json.dumps(
+                    {
+                        "schema": "ravel.synthesis_qor_smoke.v1",
+                        "yosys_available": False,
+                        "qor_claim_status": "not_claimed_without_synthesis",
+                        "all_ok": True,
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (evidence / "synthesis_qor_docker_yosys_ccfa_summary.json").write_text(
+                json.dumps(
+                    {
+                        "schema": "ravel.synthesis_qor_smoke.v1",
+                        "yosys_available": True,
+                        "synthesis_passed": 5,
+                        "qor_claim_status": "synthesis_smoke_metrics_available",
+                        "all_ok": True,
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            proc, _summary, rows = self.run_report(temp)
+
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        by_phase = {row["phase_id"]: row for row in rows}
+        self.assertEqual(by_phase["P3"]["status"], "partial")
+        self.assertFalse(by_phase["P3"]["acceptance_met"])
+        self.assertIn("Docker Yosys bounded SAT", by_phase["P3"]["acceptance_summary"])
+        self.assertTrue(
+            any(
+                artifact["path"].endswith("formal_yosys_docker_yosys_ccfa_summary.json")
+                for artifact in by_phase["P3"]["artifacts"]
+            )
+        )
+        self.assertEqual(by_phase["P8"]["status"], "met")
+        self.assertTrue(by_phase["P8"]["acceptance_met"])
+        self.assertIn("not an area/Fmax improvement claim", by_phase["P8"]["acceptance_summary"])
+
+    def test_completed_live_benchmark_and_trace_summaries_mark_p4_p5_met(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp = Path(temp_dir)
+            evidence = temp / "evidence"
+            benchmarks = temp / "benchmarks"
+            evidence.mkdir(parents=True)
+            benchmarks.mkdir(parents=True)
+            (evidence / "live_benchmark_coverage_summary.json").write_text(
+                json.dumps(
+                    {
+                        "schema": "ravel.live_benchmark_coverage.summary.v1",
+                        "acceptance": {"full_benchmark_v1_coverage": True},
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (evidence / "live_benchmark_multimodel_summary.json").write_text(
+                json.dumps(
+                    {
+                        "schema": "ravel.live_benchmark_multimodel.summary.v1",
+                        "acceptance": {"p4_multimodel_paired_acceptance_satisfied": True},
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (benchmarks / "live_example_manifest.json").write_text(
+                json.dumps({"schema": "ravel.live_benchmark_campaign.v1"}),
+                encoding="utf-8",
+            )
+            (evidence / "trace_localization_summary.json").write_text(
+                json.dumps({"schema": "ravel.trace_localization_summary.v1", "all_ok": True}),
+                encoding="utf-8",
+            )
+            (evidence / "trace_repair_ablation_summary.json").write_text(
+                json.dumps(
+                    {
+                        "schema": "ravel.trace_repair_ablation.summary.v1",
+                        "acceptance": {"p5_acceptance_satisfied": True},
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            proc, _summary, rows = self.run_report(temp)
+
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        by_phase = {row["phase_id"]: row for row in rows}
+        self.assertEqual(by_phase["P4"]["status"], "met")
+        self.assertTrue(by_phase["P4"]["acceptance_met"])
+        self.assertEqual(by_phase["P5"]["status"], "met")
+        self.assertTrue(by_phase["P5"]["acceptance_met"])
+
 
 if __name__ == "__main__":
     unittest.main()
