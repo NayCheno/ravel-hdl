@@ -34,6 +34,13 @@ DEFAULT_PAIRED = (
         / "live_mimo_v2_5_prompt_guard_pair_20rows_20260611_paired_summary.json",
     ),
     (
+        "mimo_v2_5_prompt_guard_pair20_2rep_provider_retry",
+        ROOT
+        / "build"
+        / "benchmarks"
+        / "live_live_mimo_v2_5_prompt_guard_pair_20rows_2rep_provider_retry_20260612_paired_summary.json",
+    ),
+    (
         "deepseek_v4_flash_prompt_guard_pair20",
         ROOT
         / "build"
