@@ -1954,6 +1954,64 @@ build/benchmarks/live_live_mimo_v2_5_heldout_p4_shard2_10rows_20260612_direct_sy
 `sequential_control` 6/7。这只说明真实 live paired coverage 从 20/57 扩展到
 36/57，不构成 full benchmark_v1、pass@5、统计显著性或功能正确性结论。
 
+第三轮继续覆盖非 `_009` 的剩余低覆盖任务，生成 11-task heldout shard：
+
+```text
+arb_004, arb_005, arb_006, fifo_005, fifo_006, mem_004, mem_005, pipe_005, pipe_006, qor_001, qor_002
+```
+
+运行命令：
+
+```powershell
+uv run --extra live python scripts/live_benchmark_campaign.py `
+  --config config/llm_provider.toml `
+  --model mimo-v2.5 `
+  --client openai `
+  --proxy-url system `
+  --provider-timeout-seconds 180 `
+  --provider-max-retries 2 `
+  --tasks build/benchmarks/p4_heldout_shard3_20260612.csv `
+  --task-view paired_ravel `
+  --arms ravel_canonical,direct_systemverilog `
+  --label live_mimo_v2_5_heldout_p4_shard3_11rows_20260612 `
+  --repair-rounds 1 `
+  --seed 20260623 `
+  --token-budget 3072 `
+  --temperature 0.0
+```
+
+结果：命令退出码 0，`paired_summary_acceptance.all_ok=true`，
+`matched_task_count=11`，`runner_failed_count=0`。Ravel canonical arm 11 行中
+4 行 `check_pass`、7 行 `check_failed`；其中 3 行同时 `emit_ok=true`
+（`fifo_005`、`qor_001`、`qor_002`），`arb_005` 通过 check 但 emit 失败。
+失败 diagnostic 分布为 `RVL0002` 4、`RVL0006` 2、`RVL0620` 3。
+direct SystemVerilog arm 11/11 `check_pass`。该 run 的 descriptive check-pass
+delta 为 direct-SV 高 63.6 percentage points，仍是负面或混合证据。
+
+第三个 shard 的新增产物：
+
+```text
+build/benchmarks/p4_heldout_shard3_20260612.csv
+build/benchmarks/live_live_mimo_v2_5_heldout_p4_shard3_11rows_20260612_console.log
+build/benchmarks/live_live_mimo_v2_5_heldout_p4_shard3_11rows_20260612_manifest.json
+build/benchmarks/live_live_mimo_v2_5_heldout_p4_shard3_11rows_20260612_paired_summary.json
+build/benchmarks/live_live_mimo_v2_5_heldout_p4_shard3_11rows_20260612_comparison.json
+build/benchmarks/live_live_mimo_v2_5_heldout_p4_shard3_11rows_20260612_ravel_canonical.jsonl
+build/benchmarks/live_live_mimo_v2_5_heldout_p4_shard3_11rows_20260612_ravel_canonical_summary.json
+build/benchmarks/live_live_mimo_v2_5_heldout_p4_shard3_11rows_20260612_direct_systemverilog.jsonl
+build/benchmarks/live_live_mimo_v2_5_heldout_p4_shard3_11rows_20260612_direct_systemverilog_summary.json
+```
+
+第三次刷新后的 coverage summary 记录 `covered_ravel_task_count=47`、
+`benchmark_ravel_task_count=57`、`covered_pct=82.4561`、
+`complete_paired_summary_count=16`，且 `full_benchmark_v1_coverage=false`。
+类别覆盖变为：`arbiter_fairness` 6/7、`comb_arithmetic` 6/7、`fifo_buffer` 6/8、
+`memory_accumulator` 6/7、`pipeline_latency` 6/7、`qor_constrained` 5/7、
+`ready_valid_protocol` 6/7、`sequential_control` 6/7。剩余未覆盖任务为
+`arb_009`、`comb_009`、`fifo_009`、`fifo_010`、`mem_009`、`pipe_009`、
+`proto_009`、`qor_006`、`qor_009` 和 `seq_009`。这仍只是 coverage 扩展，
+不构成 full benchmark_v1、pass@5、统计显著性或功能正确性结论。
+
 ### Focused Ravel Syntax Repair Pilot
 
 基于 20-task prompt-guard paired pilot 的 Ravel failure rows，本轮只针对高频且
@@ -2106,7 +2164,7 @@ timeout 风险已经消失。
 | --- | --- | --- |
 | P1 clean/release evidence | 本机 `make release-check`、`make artifact` 通过；Docker `make docker-release-check`、`make docker-artifact` 在 2026-06-11 初始 run、2026-06-12 refresh commit `30442a71fe680c2d592571dc1bda0010726b71f1` 和 provider-usage commit `83f90d5166f9f0246fc490a9a365c77d9de4516e` 均通过；最新 Docker release evidence summary 已同步进 release artifact manifest | 大部分满足；仍是 mounted-worktree Docker evidence，不是独立 clean clone，CI main green 未在本轮验证；本轮外层 `make docker-release-evidence` 命令在 Codex tool 30 分钟限制下超时，但内部 Docker `docker-release-check`/`docker-artifact` summary 均为 pass |
 | P2 behavior evidence | Docker release-check 记录 Icarus lint 42/42、Verilator lint 42/42、sim 42/42；`behavior_evidence_summary.json` 聚合 protocol monitor 正例 5/5、expected-failing mutants 6/6 detected、FIFO depth variants 3/3 和 bounded formal-smoke 33 properties；live paired sim 和 20-task paired pilot 仍是小规模 LLM evidence | 部分满足；已有 category-level limited-gate summary，但仍缺 full corner-case coverage、coverage metrics 和 full benchmark_v1 behavior comparison |
-| P4 real LLM benchmark | 已有 1-row paired live sim pilot、3-fixture live repair pilot、3-arm 5-row paired campaign、5-row prompt-guard follow-up、`mimo-v2.5` 20-task paired pilot 与 20-task 2-replicate paired pilot、`deepseek-v4-flash` 20-task paired pilot、两次 `deepseek-v4-flash` 20-task 2-replicate timeout attempts、一次 retry-controlled `deepseek-v4-flash` completed 20-task 2-replicate paired campaign、`kimi-k2.5` 20-task 2-replicate paired pilot、`deepseek-v4-flash` 20-row native/unpaired historical comparison、`mimo-v2.5-pro` 15-row partial attempt、8-task focused syntax repair pilot，以及新增 `mimo-v2.5` 6-task 与 10-task heldout coverage shards；`live_benchmark_multimodel_summary_20260612_summary.json` 明确 `complete_paired_model_count=3`、`complete_paired_campaign_count=5`、`replicated_paired_model_count=3`、`incomplete_replicated_paired_campaign_count=2`、`p4_multimodel_paired_acceptance_satisfied=true`；新增 `live_benchmark_coverage_summary.json` 记录 completed paired coverage 为 36/57 Ravel-target tasks | 部分满足；达到当前 3-model / 20-task pilot threshold，并把 coverage 从 20/57 扩到 36/57，所有 8 个 category 至少覆盖 3 个 Ravel-target tasks；但 heldout shards 中 Ravel 3/6 与 4/10、direct-SV 6/6 与 10/10，仍缺 full benchmark_v1、pass@5、更大 task scale、统计检验和完整 release-grade raw log policy |
+| P4 real LLM benchmark | 已有 1-row paired live sim pilot、3-fixture live repair pilot、3-arm 5-row paired campaign、5-row prompt-guard follow-up、`mimo-v2.5` 20-task paired pilot 与 20-task 2-replicate paired pilot、`deepseek-v4-flash` 20-task paired pilot、两次 `deepseek-v4-flash` 20-task 2-replicate timeout attempts、一次 retry-controlled `deepseek-v4-flash` completed 20-task 2-replicate paired campaign、`kimi-k2.5` 20-task 2-replicate paired pilot、`deepseek-v4-flash` 20-row native/unpaired historical comparison、`mimo-v2.5-pro` 15-row partial attempt、8-task focused syntax repair pilot，以及新增 `mimo-v2.5` 6-task、10-task 与 11-task heldout coverage shards；`live_benchmark_multimodel_summary_20260612_summary.json` 明确 `complete_paired_model_count=3`、`complete_paired_campaign_count=5`、`replicated_paired_model_count=3`、`incomplete_replicated_paired_campaign_count=2`、`p4_multimodel_paired_acceptance_satisfied=true`；新增 `live_benchmark_coverage_summary.json` 记录 completed paired coverage 为 47/57 Ravel-target tasks | 部分满足；达到当前 3-model / 20-task pilot threshold，并把 coverage 从 20/57 扩到 47/57，所有 8 个 category 至少覆盖 5 个 Ravel-target tasks；但 heldout shards 中 Ravel 3/6、4/10 与 4/11 check-pass，direct-SV 6/6、10/10 与 11/11，仍缺 full benchmark_v1、pass@5、更大 task scale、统计检验和完整 release-grade raw log policy |
 | P5 trace localization | 7-case trace/no-trace LLM localization pilot 有 top1/top3/MRR；Kimi/Mimo 两模型 3-case paired trace/no-trace live repair usage runs 均为 3/3 repair pass、median iters=1，并记录 provider token usage；新增 DeepSeek 20-case scale run 和 Mimo 7-case retry run，derived summary 现在记录 `matched_repair_task_count=23`、`repair_model_count=3`、`p5_scale_complete=true`；新增 Mimo 2-case verification/synthesis feedback live run，各 2/2 repair pass、median iters=1；host raw post-validation 保留工具缺失负证据，Docker supplemental post-validation 4/4 通过；`trace_repair_ablation_summary.jsonl/.json` 将定位 metrics、generated-artifact localization、live repair pass rate/iters、provider usage、真实 feedback post-validation flags 和 P5 acceptance flags 聚合到同一证据表 | 满足当前 P5 harness acceptance：`p5_acceptance_satisfied=true`、`p5_real_feedback_validation_complete=true`；但仍只是 2-case feedback post-validation 和 23 matched repair tasks，不等同于 full benchmark_v1 / pass@5 / 统计检验级别的 CCF-A 主会实验证据 |
 | P6 human review | `mimo-v2.5`、`kimi-k2.5` 与 `mimo-v2.5-pro` 三个 15-row LLM-as-reviewer pilot，并有 45-row merged agreement artifact；新增 `llm_review_evidence_summary.json` / `llm_review_evidence_merged.jsonl` / `human_review_summary_llm_review_evidence.json`，统一记录 3 reviewers、45/45 scored rows、runner_failed=0、3 个 pairwise agreement pairs；另有 `glm-5` 1-row provider failure probe | 满足用户要求的 LLM reviewer surrogate evidence；但不满足 P6 真人验收，LLM reviewer 不计入 human participants，`completed_participants=0`，不能声称 human-review superiority |
 | P8 QoR/formal | Docker Yosys formal read 5/5 passed via formal-read view；Yosys depth-6 bounded SAT 5/5 passed；新增 formal mutant-fail smoke，3 个 negative-control fixture 在 Docker Yosys SAT 下均 `proof_failed_expected` / `detected=true`；Docker Yosys synthesis/QoR smoke 5/5 passed with non-null cell/wire metrics；2026-06-12 refresh 产出 `formal_yosys_docker_yosys_readiness_20260612_summary.json`、`formal_yosys_docker_yosys_sat_20260612_summary.json`、`formal_yosys_mutants_docker_yosys_20260612_summary.json` 和 `synthesis_qor_docker_yosys_20260612_summary.json` 且均 `all_ok=true`；current-commit rerun 另产出 `formal_yosys_docker_yosys_sat_c039ea7_20260612_summary.json` 与 `synthesis_qor_docker_yosys_c039ea7_20260612_summary.json`，二者均 `all_ok=true` | 部分满足 formal-readiness、bounded assertion evidence、negative-control mutant-fail smoke 和 QoR smoke；完整 formal proof 不满足，仍缺 SBY/induction/cover，QoR 仍无 area/Fmax 或 improvement claim |
@@ -2116,7 +2174,7 @@ timeout 风险已经消失。
 1. 将当前三模型 20-task paired/repeated pilot 与 heldout shards 扩展到完整
    controlled `benchmark_v1` Ravel-target tasks 与 direct-SV baseline rows；使用 provider
    timeout/retry controls 与 shard/resume watchdog，统一升级到更大 task scale 或
-   pass@5。当前 completed paired live coverage 为 36/57 Ravel-target tasks，
+   pass@5。当前 completed paired live coverage 为 47/57 Ravel-target tasks，
    `mimo-v2.5-pro` 仍只能作为 partial provider/runtime evidence。
 2. 针对 Ravel canonical 的 focused failures 继续做 prompt/repair-error taxonomy，
    优先解决 `RVL0501`、`RVL0602`、`RVL0630` 和 `RVL0002`。
