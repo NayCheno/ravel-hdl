@@ -301,7 +301,13 @@ class RunBenchmarksTest(unittest.TestCase):
                                 "content": "module TempSv(input logic a, output logic y); assign y = a; endmodule"
                             }
                         }
-                    ]
+                    ],
+                    "usage": {
+                        "prompt_tokens": 21,
+                        "completion_tokens": 9,
+                        "total_tokens": 30,
+                        "completion_tokens_details": {"reasoning_tokens": 4},
+                    },
                 }
                 payload = json.dumps(response).encode("utf-8")
                 self.send_response(200)
@@ -379,6 +385,10 @@ class RunBenchmarksTest(unittest.TestCase):
         self.assertEqual(rows[0]["provider_max_retries"], 1)
         self.assertEqual(rows[0]["provider_request_attempts"], 2)
         self.assertEqual(rows[0]["provider_retry_count"], 1)
+        self.assertEqual(rows[0]["provider_prompt_tokens"], 21)
+        self.assertEqual(rows[0]["provider_completion_tokens"], 9)
+        self.assertEqual(rows[0]["provider_total_tokens"], 30)
+        self.assertEqual(rows[0]["provider_reasoning_tokens"], 4)
         self.assertEqual(len(requests), 2)
         self.assertEqual(requests[1]["body"]["temperature"], 0.7)
         self.assertEqual(requests[1]["accept"], "application/json")

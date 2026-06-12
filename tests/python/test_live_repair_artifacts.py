@@ -53,6 +53,8 @@ class LiveRepairArtifactsTest(unittest.TestCase):
         self.assertEqual(rows[0]["task_id"], "missing_drive_replay")
         self.assertEqual(rows[0]["status"], "skipped_no_provider_config")
         self.assertEqual(rows[0]["provider_configured"], False)
+        self.assertEqual(rows[0]["provider_request_attempts"], 0)
+        self.assertEqual(rows[0]["provider_total_tokens"], 0)
         self.assertEqual(rows[0]["client"], None)
         self.assertEqual(rows[0]["proxy_mode"], "none")
         self.assertEqual(rows[0]["proxy_configured"], False)
@@ -122,6 +124,12 @@ class LiveRepairArtifactsTest(unittest.TestCase):
                     "proxy_mode": "system",
                     "ok": True,
                     "repair_iters": 1,
+                    "provider_request_attempts": 1,
+                    "provider_retry_count": 0,
+                    "provider_prompt_tokens": 100,
+                    "provider_completion_tokens": 20,
+                    "provider_total_tokens": 120,
+                    "provider_reasoning_tokens": 5,
                 },
                 {
                     "status": "repair_failed",
@@ -132,6 +140,12 @@ class LiveRepairArtifactsTest(unittest.TestCase):
                     "proxy_mode": "system",
                     "ok": False,
                     "repair_iters": 3,
+                    "provider_request_attempts": 3,
+                    "provider_retry_count": 1,
+                    "provider_prompt_tokens": 250,
+                    "provider_completion_tokens": 60,
+                    "provider_total_tokens": 310,
+                    "provider_reasoning_tokens": 12,
                 },
             ],
             ROOT / "build" / "evidence" / "live_repair.jsonl",
@@ -141,6 +155,9 @@ class LiveRepairArtifactsTest(unittest.TestCase):
         self.assertEqual(payload["repair_passes"], 1)
         self.assertEqual(payload["repair_failures"], 1)
         self.assertEqual(payload["repair_pass_rate"], 0.5)
+        self.assertEqual(payload["provider_request_attempts_total"], 4)
+        self.assertEqual(payload["provider_retry_count_total"], 1)
+        self.assertEqual(payload["provider_total_tokens_total"], 430)
         self.assertEqual(payload["mean_repair_iters"], 2.0)
         self.assertEqual(payload["live_claim_status"], "live_results_available")
         self.assertEqual(payload["all_ok"], True)

@@ -136,6 +136,12 @@ def skipped_row(
         "model": None,
         "client": None,
         "provider_configured": False,
+        "provider_request_attempts": 0,
+        "provider_retry_count": 0,
+        "provider_prompt_tokens": 0,
+        "provider_completion_tokens": 0,
+        "provider_total_tokens": 0,
+        "provider_reasoning_tokens": 0,
         "proxy_mode": "none",
         "proxy_configured": False,
         "source_path": None,
@@ -152,6 +158,12 @@ def live_row(
     max_iters: int,
 ) -> dict[str, Any]:
     task_workdir = workdir / fixture["task_id"]
+    provider_attempts_before = provider.request_attempts
+    provider_retries_before = provider.retry_count
+    prompt_tokens_before = provider.prompt_tokens
+    completion_tokens_before = provider.completion_tokens
+    total_tokens_before = provider.total_tokens
+    reasoning_tokens_before = provider.reasoning_tokens
     try:
         result = repair_loop(
             task_id=fixture["task_id"],
@@ -181,6 +193,12 @@ def live_row(
             "client": provider.selected_client or provider.client_mode,
             "requested_client": provider.client_mode,
             "provider_configured": True,
+            "provider_request_attempts": provider.request_attempts - provider_attempts_before,
+            "provider_retry_count": provider.retry_count - provider_retries_before,
+            "provider_prompt_tokens": provider.prompt_tokens - prompt_tokens_before,
+            "provider_completion_tokens": provider.completion_tokens - completion_tokens_before,
+            "provider_total_tokens": provider.total_tokens - total_tokens_before,
+            "provider_reasoning_tokens": provider.reasoning_tokens - reasoning_tokens_before,
             "proxy_mode": provider.proxy_mode,
             "proxy_configured": provider.proxy_configured,
             "source_path": relative(task_workdir / f"{fixture['task_id']}.rvl"),
@@ -203,6 +221,12 @@ def live_row(
             "client": provider.selected_client or provider.client_mode,
             "requested_client": provider.client_mode,
             "provider_configured": True,
+            "provider_request_attempts": provider.request_attempts - provider_attempts_before,
+            "provider_retry_count": provider.retry_count - provider_retries_before,
+            "provider_prompt_tokens": provider.prompt_tokens - prompt_tokens_before,
+            "provider_completion_tokens": provider.completion_tokens - completion_tokens_before,
+            "provider_total_tokens": provider.total_tokens - total_tokens_before,
+            "provider_reasoning_tokens": provider.reasoning_tokens - reasoning_tokens_before,
             "proxy_mode": provider.proxy_mode,
             "proxy_configured": provider.proxy_configured,
             "source_path": None,
@@ -260,6 +284,36 @@ def summarize(rows: list[dict[str, Any]], jsonl: Path) -> dict[str, Any]:
         "repair_failures": repair_attempts - repair_passes,
         "repair_pass_rate": (
             round(repair_passes / repair_attempts, 4) if repair_attempts else None
+        ),
+        "provider_request_attempts_total": (
+            sum(int(row.get("provider_request_attempts", 0)) for row in repair_rows)
+            if repair_rows
+            else None
+        ),
+        "provider_retry_count_total": (
+            sum(int(row.get("provider_retry_count", 0)) for row in repair_rows)
+            if repair_rows
+            else None
+        ),
+        "provider_prompt_tokens_total": (
+            sum(int(row.get("provider_prompt_tokens", 0)) for row in repair_rows)
+            if repair_rows
+            else None
+        ),
+        "provider_completion_tokens_total": (
+            sum(int(row.get("provider_completion_tokens", 0)) for row in repair_rows)
+            if repair_rows
+            else None
+        ),
+        "provider_total_tokens_total": (
+            sum(int(row.get("provider_total_tokens", 0)) for row in repair_rows)
+            if repair_rows
+            else None
+        ),
+        "provider_reasoning_tokens_total": (
+            sum(int(row.get("provider_reasoning_tokens", 0)) for row in repair_rows)
+            if repair_rows
+            else None
         ),
         "mean_repair_iters": (
             round(

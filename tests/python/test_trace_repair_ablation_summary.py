@@ -187,6 +187,13 @@ class TraceRepairAblationSummaryTest(unittest.TestCase):
                 "client": "openai",
                 "diagnostic_codes": [],
                 "trace_available": True,
+                "token_budget": 1024,
+                "provider_request_attempts": 1,
+                "provider_retry_count": 0,
+                "provider_prompt_tokens": 100,
+                "provider_completion_tokens": 20,
+                "provider_total_tokens": 120,
+                "provider_reasoning_tokens": 5,
             },
             {
                 "schema": "ravel.live_repair.result.v1",
@@ -201,6 +208,13 @@ class TraceRepairAblationSummaryTest(unittest.TestCase):
                 "client": "openai",
                 "diagnostic_codes": ["RVL0501"],
                 "trace_available": True,
+                "token_budget": 1024,
+                "provider_request_attempts": 3,
+                "provider_retry_count": 1,
+                "provider_prompt_tokens": 250,
+                "provider_completion_tokens": 60,
+                "provider_total_tokens": 310,
+                "provider_reasoning_tokens": 12,
             },
         ]
 
@@ -219,6 +233,40 @@ class TraceRepairAblationSummaryTest(unittest.TestCase):
         self.assertEqual(repairs["trace_repair"]["repair_pass_rate"], 0.5)
         self.assertEqual(repairs["trace_repair"]["median_repair_iters"], 2.0)
         self.assertEqual(repairs["trace_repair"]["diagnostic_code_counts"], {"RVL0501": 1})
+        self.assertEqual(repairs["trace_repair"]["provider_total_tokens_total"], 430)
+        self.assertEqual(repairs["trace_repair"]["provider_retry_count_total"], 1)
+        self.assertTrue(summary["acceptance"]["provider_usage_reported"])
+
+    def test_repair_condition_ignores_legacy_rows_without_provider_usage(self) -> None:
+        payload = trace_repair_ablation_summary.summarize_repair_condition(
+            "trace_repair",
+            [
+                {
+                    "schema": "ravel.live_repair.result.v1",
+                    "task_id": "legacy-a",
+                    "condition": "trace_repair",
+                    "status": "repair_pass",
+                    "ok": True,
+                    "repair_iters": 1,
+                    "provider_request_attempts": None,
+                    "provider_total_tokens": None,
+                },
+                {
+                    "schema": "ravel.live_repair.result.v1",
+                    "task_id": "usage-b",
+                    "condition": "trace_repair",
+                    "status": "repair_pass",
+                    "ok": True,
+                    "repair_iters": 1,
+                    "provider_request_attempts": 1,
+                    "provider_total_tokens": 64,
+                },
+            ],
+        )
+
+        self.assertEqual(payload["repair_attempts"], 2)
+        self.assertEqual(payload["provider_request_attempts_total"], 1)
+        self.assertEqual(payload["provider_total_tokens_total"], 64)
 
     def test_cli_writes_jsonl_and_summary(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:

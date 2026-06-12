@@ -526,7 +526,10 @@ paired trace/no-trace live repair runner。该 runner 复用
 `benchmarks/trace_localization.json` 中的 source-path 和 ground-truth location；
 每个 case 生成两个 arm：`trace_feedback_live_repair` 和
 `no_trace_feedback_live_repair`。row-level `token_budget` 是 requested completion-token
-预算，不是 provider 实际计费 token usage。
+预算；2026-06-12 起 live benchmark / repair rows 也记录 provider 返回的实际
+`provider_prompt_tokens`、`provider_completion_tokens`、`provider_total_tokens` 和
+`provider_reasoning_tokens`。如果 provider response 未返回 usage 字段，则这些
+字段不能被解释为真实计费为 0。
 
 首次 4-case run 使用 `max_iters=2`、`token_budget=1024`：
 
@@ -630,6 +633,76 @@ claim boundary：该 run 只证明 verification/synthesis feedback arms 的 live
 provider path、prompt plumbing 和 JSONL evidence path 可运行。它不证明这些 feedback
 减少 repair iterations，也不证明真实 simulation/synthesis bug 被修复。
 
+2026-06-12 追加 provider-usage instrumentation 后，重新运行 trace/no-trace
+3-case live repair pilot，用于记录实际 provider usage 并补齐至少两个模型的 pilot
+rows。`mimo-v2.5` 的首次 usage run 有 1 个 trace row 因
+`finish_reason=length` / empty content 进入 `runner_failed`，该失败 row 是
+provider/token-budget 风险证据；随后修正失败响应 usage accounting，并以新 artifact
+重跑同一 3-case subset。
+
+Kimi run：
+
+```powershell
+uv run --extra live python scripts/trace_repair_ablation_pilot.py `
+  --config config/llm_provider.toml `
+  --model kimi-k2.5 `
+  --client openai `
+  --proxy-url system `
+  --case-id parser_bad_line `
+  --case-id checker_undeclared_rhs `
+  --case-id memory_address_width `
+  --max-iters 2 `
+  --token-budget 2048 `
+  --temperature 0.0 `
+  --out-jsonl build/evidence/trace_repair_ablation_pilot_kimi_k2_5_3cases_usage_20260612.jsonl `
+  --summary build/evidence/trace_repair_ablation_pilot_kimi_k2_5_3cases_usage_20260612_summary.json `
+  --workdir build/repair/trace_repair_ablation_kimi_k2_5_3cases_usage_20260612
+```
+
+Mimo rerun：
+
+```powershell
+uv run --extra live python scripts/trace_repair_ablation_pilot.py `
+  --config config/llm_provider.toml `
+  --model mimo-v2.5 `
+  --client openai `
+  --proxy-url system `
+  --case-id parser_bad_line `
+  --case-id checker_undeclared_rhs `
+  --case-id memory_address_width `
+  --max-iters 2 `
+  --token-budget 2048 `
+  --temperature 0.0 `
+  --out-jsonl build/evidence/trace_repair_ablation_pilot_mimo_v2_5_3cases_usage2_20260612.jsonl `
+  --summary build/evidence/trace_repair_ablation_pilot_mimo_v2_5_3cases_usage2_20260612_summary.json `
+  --workdir build/repair/trace_repair_ablation_mimo_v2_5_3cases_usage2_20260612
+```
+
+结果：
+
+| Model | Condition | Attempts | Pass rate | Median iters | Provider total tokens | Provider retries |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| `kimi-k2.5` | `trace_feedback_live_repair` | 3 | 1.0 | 1.0 | 3168 | 0 |
+| `kimi-k2.5` | `no_trace_feedback_live_repair` | 3 | 1.0 | 1.0 | 2323 | 0 |
+| `mimo-v2.5` | `trace_feedback_live_repair` | 3 | 1.0 | 1.0 | 4635 | 0 |
+| `mimo-v2.5` | `no_trace_feedback_live_repair` | 3 | 1.0 | 1.0 | 3497 | 0 |
+
+对应产物：
+
+```text
+build/evidence/trace_repair_ablation_pilot_kimi_k2_5_3cases_usage_20260612.jsonl
+build/evidence/trace_repair_ablation_pilot_kimi_k2_5_3cases_usage_20260612_summary.json
+build/evidence/trace_repair_ablation_pilot_mimo_v2_5_3cases_usage2_20260612.jsonl
+build/evidence/trace_repair_ablation_pilot_mimo_v2_5_3cases_usage2_20260612_summary.json
+build/evidence/trace_repair_ablation_pilot_mimo_v2_5_3cases_usage_20260612.jsonl
+build/evidence/trace_repair_ablation_pilot_mimo_v2_5_3cases_usage_20260612_summary.json
+```
+
+claim boundary：Kimi 和 Mimo rerun 是 3 matched tasks、2 models 的 pilot evidence；
+它们补齐了 provider usage reporting 和 two-model condition rows，但没有达到 P5
+要求的 20 matched repair tasks。首次 Mimo usage run 的 `runner_failed` row 仍保留
+为 provider length-stop 风险证据，不计为完整 paired success。
+
 ### Derived Trace/Repair Ablation Summary
 
 为避免把定位 pilot、repair pilot 和 P5 完整验收混在一起，新增机器可读聚合：
@@ -658,27 +731,32 @@ build/evidence/trace_repair_ablation_summary.json
   `acceptance.p5_acceptance_satisfied`。
 
 当前 claim boundary：已有 paired trace/no-trace localization metrics、paired
-trace/no-trace live repair metrics，以及 verification/synthesis feedback 条件的
-2-case live rows。derived summary 现在要求 condition coverage 来自真实 repair
-attempts，并额外要求至少 20 个 matched repair tasks 和至少 2 个模型；当前只覆盖
-3 个 matched repair tasks、1 个模型。因此
+trace/no-trace live repair metrics、Kimi/Mimo 两模型 3-case provider-usage rows，
+以及 verification/synthesis feedback 条件的 2-case live rows。derived summary
+现在要求 condition coverage 来自真实 repair attempts，并额外要求至少 20 个 matched
+repair tasks 和至少 2 个模型；当前只覆盖 3 个 matched repair tasks，虽已有 2 个
+repair 模型，但 scale 仍不足。因此
 `claim_status=p5_condition_results_available_scale_incomplete`，不能写成 P5 已完成。
 
 本地当前 summary 关键值：
 
 | Metric | Value |
 | --- | ---: |
-| derived rows | 38 |
+| derived rows | 56 |
+| repair result rows | 42 |
 | trace source top-1/top-3/MRR | 0.7143 / 0.7143 / 0.7143 |
 | no-trace source top-1/top-3/MRR | 0.5714 / 0.5714 / 0.5714 |
 | trace generated-artifact top-1 | 1.0 |
 | no-trace generated-artifact top-1 | 0.5 |
 | paired trace/no-trace repair matched tasks | 3 |
-| trace live repair attempts/pass rate | 5 / 1.0 |
-| no-trace live repair attempts/pass rate | 5 / 1.0 |
+| repair model count | 2 |
+| trace live repair attempts/pass rate | 13 / 1.0 |
+| no-trace live repair attempts/pass rate | 14 / 1.0 |
 | verification feedback attempts/pass rate | 2 / 1.0 |
 | synthesis feedback attempts/pass rate | 2 / 1.0 |
 | trace/no-trace median repair iterations | 1.0 / 1.0 |
+| trace/no-trace provider total tokens | 10107 / 9841 |
+| P5 acceptance | false (`matched_repair_task_count=3 < 20`) |
 | `acceptance.paired_trace_no_trace_core_satisfied` | true |
 | `acceptance.p5_scope_complete` | true |
 | `acceptance.p5_scale_complete` | false |
@@ -1695,7 +1773,7 @@ timeout 风险已经消失。
 | P1 clean/release evidence | 本机 `make release-check`、`make artifact` 通过；Docker `make docker-release-check`、`make docker-artifact` 在 2026-06-11 初始 run 与 2026-06-12 refresh commit `30442a71fe680c2d592571dc1bda0010726b71f1` 均通过；Docker release evidence summary 已同步进 release artifact manifest | 大部分满足；仍是 mounted-worktree Docker evidence，不是独立 clean clone，CI main green 未在本轮验证 |
 | P2 behavior evidence | Docker release-check 记录 Icarus lint 42/42、Verilator lint 42/42、sim 42/42；`behavior_evidence_summary.json` 聚合 protocol monitor 正例 5/5、expected-failing mutants 6/6 detected、FIFO depth variants 3/3 和 bounded formal-smoke 33 properties；live paired sim 和 20-task paired pilot 仍是小规模 LLM evidence | 部分满足；已有 category-level limited-gate summary，但仍缺 full corner-case coverage、coverage metrics 和 full benchmark_v1 behavior comparison |
 | P4 real LLM benchmark | 已有 1-row paired live sim pilot、3-fixture live repair pilot、3-arm 5-row paired campaign、5-row prompt-guard follow-up、`mimo-v2.5` 20-task paired pilot 与 20-task 2-replicate paired pilot、`deepseek-v4-flash` 20-task paired pilot、两次 `deepseek-v4-flash` 20-task 2-replicate timeout attempts、一次 retry-controlled `deepseek-v4-flash` completed 20-task 2-replicate paired campaign、`kimi-k2.5` 20-task 2-replicate paired pilot、`deepseek-v4-flash` 20-row native/unpaired historical comparison、`mimo-v2.5-pro` 15-row partial attempt 和 8-task focused syntax repair pilot；`live_benchmark_multimodel_summary_20260612_summary.json` 明确 `complete_paired_model_count=3`、`complete_paired_campaign_count=5`、`replicated_paired_model_count=3`、`incomplete_replicated_paired_campaign_count=2`、`p4_multimodel_paired_acceptance_satisfied=true` | 部分满足；达到当前 3-model / 20-task pilot threshold，并有 DeepSeek/Kimi/Mimo 三个 completed fixed-seed repeated models；DeepSeek run 仍暴露 provider long-tail latency；仍缺 full benchmark_v1、更大 pass@5/task scale、统计检验和完整 release-grade raw log policy |
-| P5 trace localization | 7-case trace/no-trace LLM localization pilot 有 top1/top3/MRR；3-case paired trace/no-trace live repair pilot 两个 arm 均 3/3 repair pass、median iters=1；新增 2-case verification/synthesis feedback live arms，各 2/2 repair pass、median iters=1；`trace_repair_ablation_summary.jsonl/.json` 将定位 metrics、generated-artifact localization、live repair pass rate/iters 和 P5 acceptance flags 聚合到同一证据表 | 部分满足；condition coverage 已有 pilot rows，但完整 P5 scale 未完成，仍缺至少 20 matched repair tasks、至少 2 个模型、真实 sim/synth repair validation 和实际 token usage |
+| P5 trace localization | 7-case trace/no-trace LLM localization pilot 有 top1/top3/MRR；Kimi/Mimo 两模型 3-case paired trace/no-trace live repair usage runs 均为 3/3 repair pass、median iters=1，并记录 provider token usage；新增 2-case verification/synthesis feedback live arms，各 2/2 repair pass、median iters=1；`trace_repair_ablation_summary.jsonl/.json` 将定位 metrics、generated-artifact localization、live repair pass rate/iters、provider usage 和 P5 acceptance flags 聚合到同一证据表 | 部分满足；condition coverage、2-model pilot rows 和 actual provider usage 已有，但完整 P5 scale 未完成，仍缺至少 20 matched repair tasks 和真实 sim/synth repair validation |
 | P6 human review | `mimo-v2.5`、`kimi-k2.5` 与 `mimo-v2.5-pro` 三个 15-row LLM-as-reviewer pilot，并有 45-row merged agreement artifact；另有 `glm-5` 1-row provider failure probe | 不满足；LLM reviewer 不计入 human participants，`completed_participants=0` |
 | P8 QoR/formal | Docker Yosys formal read 5/5 passed via formal-read view；Yosys depth-6 bounded SAT 5/5 passed；Docker Yosys synthesis/QoR smoke 5/5 passed with non-null cell/wire metrics；2026-06-12 refresh 产出 `formal_yosys_docker_yosys_readiness_20260612_summary.json`、`formal_yosys_docker_yosys_sat_20260612_summary.json` 和 `synthesis_qor_docker_yosys_20260612_summary.json` 且均 `all_ok=true` | 部分满足 formal-readiness、bounded assertion evidence 和 QoR smoke；完整 formal proof 不满足，缺 mutant-fail rows/SBY/induction/cover，QoR 仍无 area/Fmax 或 improvement claim |
 

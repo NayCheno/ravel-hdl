@@ -356,7 +356,13 @@ class LlmRepairLoopTest(unittest.TestCase):
                 response = {
                     "choices": [
                         {"message": {"content": "module RetryOk {\n}"}}
-                    ]
+                    ],
+                    "usage": {
+                        "prompt_tokens": 11,
+                        "completion_tokens": 7,
+                        "total_tokens": 18,
+                        "completion_tokens_details": {"reasoning_tokens": 3},
+                    },
                 }
                 payload = json.dumps(response).encode("utf-8")
                 self.send_response(200)
@@ -397,6 +403,10 @@ class LlmRepairLoopTest(unittest.TestCase):
         self.assertEqual(len(requests), 2)
         self.assertEqual(config.request_attempts, 2)
         self.assertEqual(config.retry_count, 1)
+        self.assertEqual(config.prompt_tokens, 11)
+        self.assertEqual(config.completion_tokens, 7)
+        self.assertEqual(config.total_tokens, 18)
+        self.assertEqual(config.reasoning_tokens, 3)
 
     def test_call_chat_completion_reports_empty_provider_content(self) -> None:
         class Handler(BaseHTTPRequestHandler):
@@ -435,25 +445,31 @@ class LlmRepairLoopTest(unittest.TestCase):
             sys.path.insert(0, str(ROOT / "scripts"))
             from llm_repair_loop import ProviderConfig, call_chat_completion
 
+            config = ProviderConfig(
+                base_url=f"http://127.0.0.1:{server.server_port}",
+                model="mock-model",
+                api_key="test-key",
+                proxy_url="direct",
+                client="urllib",
+            )
             with self.assertRaisesRegex(
                 RuntimeError,
                 r"content_type=NoneType.*finish_reason=length.*reasoning_tokens=127",
             ):
                 call_chat_completion(
                     [{"role": "user", "content": "Return JSON."}],
-                    ProviderConfig(
-                        base_url=f"http://127.0.0.1:{server.server_port}",
-                        model="mock-model",
-                        api_key="test-key",
-                        proxy_url="direct",
-                        client="urllib",
-                    ),
+                    config,
                     max_tokens=128,
                 )
         finally:
             server.shutdown()
             thread.join(timeout=5)
             server.server_close()
+
+        self.assertEqual(config.prompt_tokens, 28)
+        self.assertEqual(config.completion_tokens, 128)
+        self.assertEqual(config.total_tokens, 156)
+        self.assertEqual(config.reasoning_tokens, 127)
 
     def test_example_provider_config_prints_without_secret(self) -> None:
         proc = subprocess.run(

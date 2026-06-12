@@ -331,6 +331,12 @@ def skipped_row(
         "client": None,
         "requested_client": None,
         "provider_configured": False,
+        "provider_request_attempts": 0,
+        "provider_retry_count": 0,
+        "provider_prompt_tokens": 0,
+        "provider_completion_tokens": 0,
+        "provider_total_tokens": 0,
+        "provider_reasoning_tokens": 0,
         "proxy_mode": "none",
         "proxy_configured": False,
         "trace_available": condition == "trace_feedback_live_repair",
@@ -359,6 +365,12 @@ def live_row(
     task_workdir = workdir / condition / task_id
     initial_source = (ROOT / source_path).read_text(encoding="utf-8")
     feedback = condition_feedback(case, condition)
+    provider_attempts_before = provider.request_attempts
+    provider_retries_before = provider.retry_count
+    prompt_tokens_before = provider.prompt_tokens
+    completion_tokens_before = provider.completion_tokens
+    total_tokens_before = provider.total_tokens
+    reasoning_tokens_before = provider.reasoning_tokens
     try:
         result = repair_loop(
             task_id=task_id,
@@ -398,6 +410,12 @@ def live_row(
             "client": provider.selected_client or provider.client_mode,
             "requested_client": provider.client_mode,
             "provider_configured": True,
+            "provider_request_attempts": provider.request_attempts - provider_attempts_before,
+            "provider_retry_count": provider.retry_count - provider_retries_before,
+            "provider_prompt_tokens": provider.prompt_tokens - prompt_tokens_before,
+            "provider_completion_tokens": provider.completion_tokens - completion_tokens_before,
+            "provider_total_tokens": provider.total_tokens - total_tokens_before,
+            "provider_reasoning_tokens": provider.reasoning_tokens - reasoning_tokens_before,
             "proxy_mode": provider.proxy_mode,
             "proxy_configured": provider.proxy_configured,
             "trace_available": feedback["trace_feedback"] is not None,
@@ -418,6 +436,12 @@ def live_row(
             ),
             "ok": False,
             "provider_configured": True,
+            "provider_request_attempts": provider.request_attempts - provider_attempts_before,
+            "provider_retry_count": provider.retry_count - provider_retries_before,
+            "provider_prompt_tokens": provider.prompt_tokens - prompt_tokens_before,
+            "provider_completion_tokens": provider.completion_tokens - completion_tokens_before,
+            "provider_total_tokens": provider.total_tokens - total_tokens_before,
+            "provider_reasoning_tokens": provider.reasoning_tokens - reasoning_tokens_before,
             "model": provider.model,
             "client": provider.selected_client or provider.client_mode,
             "requested_client": provider.client_mode,
@@ -445,6 +469,11 @@ def true_rate(rows: list[dict[str, Any]], key: str) -> float | None:
 def summarize_condition(condition: str, rows: list[dict[str, Any]]) -> dict[str, Any]:
     attempts = [row for row in rows if row.get("status") in {"repair_pass", "repair_failed"}]
     statuses = Counter(str(row.get("status", "unknown")) for row in rows)
+    provider_total_tokens = [
+        int(row.get("provider_total_tokens", 0))
+        for row in attempts
+        if isinstance(row.get("provider_total_tokens"), int)
+    ]
     return {
         "condition": condition,
         "row_count": len(rows),
@@ -486,6 +515,34 @@ def summarize_condition(condition: str, rows: list[dict[str, Any]]) -> dict[str,
         ),
         "token_budget_total": (
             sum(int(row.get("token_budget", 0)) for row in attempts)
+            if attempts
+            else None
+        ),
+        "provider_request_attempts_total": (
+            sum(int(row.get("provider_request_attempts", 0)) for row in attempts)
+            if attempts
+            else None
+        ),
+        "provider_retry_count_total": (
+            sum(int(row.get("provider_retry_count", 0)) for row in attempts)
+            if attempts
+            else None
+        ),
+        "provider_prompt_tokens_total": (
+            sum(int(row.get("provider_prompt_tokens", 0)) for row in attempts)
+            if attempts
+            else None
+        ),
+        "provider_completion_tokens_total": (
+            sum(int(row.get("provider_completion_tokens", 0)) for row in attempts)
+            if attempts
+            else None
+        ),
+        "provider_total_tokens_total": (
+            sum(provider_total_tokens) if provider_total_tokens else None
+        ),
+        "provider_reasoning_tokens_total": (
+            sum(int(row.get("provider_reasoning_tokens", 0)) for row in attempts)
             if attempts
             else None
         ),
@@ -553,14 +610,20 @@ def summarize(rows: list[dict[str, Any]], jsonl: Path, *, registry: Path) -> dic
         "claim_status": claim_status,
         "claim_boundary": (
             "This is a small paired live repair pilot over selected trace-localization "
-            "registry cases. It reports requested completion-token budgets, not "
-            "provider-billed token usage, and is not a full P5 study by itself."
+            "registry cases. It reports provider usage when the OpenAI-compatible "
+            "endpoint returns usage fields; zero usage means the provider omitted "
+            "usage, not that the run was free. It is not a full P5 study by itself."
         ),
         "acceptance": {
             "paired_trace_no_trace_repair_available": paired,
             "repair_metrics_available": repair_attempts > 0,
             "token_budget_reported": any(
                 isinstance(row.get("token_budget"), int) for row in rows
+            ),
+            "provider_usage_reported": any(
+                isinstance(row.get("provider_total_tokens"), int)
+                and row["provider_total_tokens"] > 0
+                for row in rows
             ),
             "runner_health_ok": runner_failed_count == 0,
         },

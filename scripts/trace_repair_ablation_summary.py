@@ -175,6 +175,13 @@ def mean_number(values: list[object]) -> float | None:
     return round(sum(nums) / len(nums), 4)
 
 
+def sum_numeric_int(rows: list[dict[str, Any]], key: str) -> int | None:
+    nums = [float(value) for row in rows if (value := numeric(row.get(key))) is not None]
+    if not nums:
+        return None
+    return int(sum(nums))
+
+
 def true_rate(rows: list[dict[str, Any]], key: str) -> float | None:
     usable = [row for row in rows if isinstance(row.get(key), bool)]
     if not usable:
@@ -333,6 +340,24 @@ def repair_result_row(
         ),
         "check_json_in_prompt": None,
         "token_budget": token_budget,
+        "provider_prompt_tokens": row.get("provider_prompt_tokens")
+        if isinstance(row.get("provider_prompt_tokens"), int)
+        else None,
+        "provider_completion_tokens": row.get("provider_completion_tokens")
+        if isinstance(row.get("provider_completion_tokens"), int)
+        else None,
+        "provider_total_tokens": row.get("provider_total_tokens")
+        if isinstance(row.get("provider_total_tokens"), int)
+        else None,
+        "provider_reasoning_tokens": row.get("provider_reasoning_tokens")
+        if isinstance(row.get("provider_reasoning_tokens"), int)
+        else None,
+        "provider_request_attempts": row.get("provider_request_attempts")
+        if isinstance(row.get("provider_request_attempts"), int)
+        else None,
+        "provider_retry_count": row.get("provider_retry_count")
+        if isinstance(row.get("provider_retry_count"), int)
+        else None,
         "source_location_evaluable": None,
         "source_top1": None,
         "source_top3": None,
@@ -445,6 +470,20 @@ def summarize_repair_condition(
         if any(numeric(value) is not None for value in token_budgets)
         else None,
         "median_token_budget": median_number(token_budgets),
+        "provider_request_attempts_total": sum_numeric_int(
+            attempts, "provider_request_attempts"
+        ),
+        "provider_retry_count_total": sum_numeric_int(attempts, "provider_retry_count"),
+        "provider_prompt_tokens_total": sum_numeric_int(
+            attempts, "provider_prompt_tokens"
+        ),
+        "provider_completion_tokens_total": sum_numeric_int(
+            attempts, "provider_completion_tokens"
+        ),
+        "provider_total_tokens_total": sum_numeric_int(attempts, "provider_total_tokens"),
+        "provider_reasoning_tokens_total": sum_numeric_int(
+            attempts, "provider_reasoning_tokens"
+        ),
         "trace_feedback_available_values": sorted(set(trace_values)),
         "failure_stage_counts": dict(
             sorted(Counter(str(row.get("failure_stage", "unknown")) for row in rows).items())
@@ -659,6 +698,13 @@ def summarize(
         condition.get("token_budget_total") is not None
         for condition in [*localization_conditions, *repair_conditions]
     )
+    provider_usage_reported = any(
+        (
+            isinstance(condition.get("provider_total_tokens_total"), (int, float))
+            and condition["provider_total_tokens_total"] > 0
+        )
+        for condition in repair_conditions
+    )
     paired_trace_no_trace_core_satisfied = (
         paired_loc
         and paired_repair
@@ -742,6 +788,7 @@ def summarize(
             "p5_minimum_scale": p5_minimum_scale,
             "p5_scale_complete": p5_scale_complete,
             "token_budget_reported": token_budget_reported,
+            "provider_usage_reported": provider_usage_reported,
             "failure_stage_breakdown_available": bool(known_stages),
             "p5_acceptance_satisfied": p5_satisfied,
         },

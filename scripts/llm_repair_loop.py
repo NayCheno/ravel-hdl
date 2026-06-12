@@ -43,6 +43,10 @@ class ProviderConfig:
     request_attempts: int = 0
     retry_count: int = 0
     last_error: str = ""
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    total_tokens: int = 0
+    reasoning_tokens: int = 0
 
     @property
     def chat_completions_url(self) -> str:
@@ -170,14 +174,8 @@ def _message_content_text(content: object) -> str | None:
 
 
 def _usage_summary(usage: object) -> str:
-    if usage is None:
-        return ""
-    payload: dict[str, Any]
-    if isinstance(usage, dict):
-        payload = usage
-    elif hasattr(usage, "model_dump"):
-        payload = usage.model_dump()  # type: ignore[assignment,union-attr]
-    else:
+    payload = _usage_payload(usage)
+    if not payload:
         return ""
     fields: list[str] = []
     for key in ("prompt_tokens", "completion_tokens", "total_tokens"):
@@ -188,6 +186,45 @@ def _usage_summary(usage: object) -> str:
     if isinstance(details, dict) and details.get("reasoning_tokens") is not None:
         fields.append(f"reasoning_tokens={details['reasoning_tokens']}")
     return ", ".join(fields)
+
+
+def _usage_payload(usage: object) -> dict[str, Any]:
+    if usage is None:
+        return {}
+    if isinstance(usage, dict):
+        return usage
+    if hasattr(usage, "model_dump"):
+        payload = usage.model_dump()  # type: ignore[union-attr]
+        return payload if isinstance(payload, dict) else {}
+    return {}
+
+
+def _usage_int(payload: dict[str, Any], key: str) -> int:
+    value = payload.get(key)
+    if isinstance(value, int) and not isinstance(value, bool):
+        return value
+    return 0
+
+
+def _nested_usage_payload(value: object) -> dict[str, Any]:
+    if isinstance(value, dict):
+        return value
+    if hasattr(value, "model_dump"):
+        payload = value.model_dump()  # type: ignore[union-attr]
+        return payload if isinstance(payload, dict) else {}
+    return {}
+
+
+def accumulate_usage(config: ProviderConfig, usage: object) -> None:
+    """Accumulate OpenAI-compatible token usage counters when provided."""
+    payload = _usage_payload(usage)
+    if not payload:
+        return
+    config.prompt_tokens += _usage_int(payload, "prompt_tokens")
+    config.completion_tokens += _usage_int(payload, "completion_tokens")
+    config.total_tokens += _usage_int(payload, "total_tokens")
+    details = _nested_usage_payload(payload.get("completion_tokens_details"))
+    config.reasoning_tokens += _usage_int(details, "reasoning_tokens")
 
 
 def _response_format_error(
@@ -257,6 +294,8 @@ def _call_openai_sdk(
     if response_format_json:
         request["response_format"] = {"type": "json_object"}
     completion = client.chat.completions.create(**request)  # type: ignore[arg-type]
+    usage = getattr(completion, "usage", None)
+    accumulate_usage(config, usage)
     choice = completion.choices[0]
     raw_content = choice.message.content
     content = _message_content_text(raw_content)
@@ -265,13 +304,13 @@ def _call_openai_sdk(
             "OpenAI SDK",
             raw_content,
             finish_reason=getattr(choice, "finish_reason", None),
-            usage=getattr(completion, "usage", None),
+            usage=usage,
         )
     if content == "":
         raise _empty_content_error(
             "OpenAI SDK",
             finish_reason=getattr(choice, "finish_reason", None),
-            usage=getattr(completion, "usage", None),
+            usage=usage,
         )
     return content
 
@@ -333,6 +372,8 @@ def _call_urllib(
         raise RuntimeError(f"LLM API request failed: {exc}") from exc
 
     payload = _json.loads(raw)
+    usage = payload.get("usage")
+    accumulate_usage(config, usage)
     choices = payload.get("choices", [])
     if not choices:
         raise RuntimeError("LLM API returned no choices.")
@@ -345,13 +386,13 @@ def _call_urllib(
             "LLM API",
             raw_content,
             finish_reason=choice.get("finish_reason"),
-            usage=payload.get("usage"),
+            usage=usage,
         )
     if content == "":
         raise _empty_content_error(
             "LLM API",
             finish_reason=choice.get("finish_reason"),
-            usage=payload.get("usage"),
+            usage=usage,
         )
 
     return content

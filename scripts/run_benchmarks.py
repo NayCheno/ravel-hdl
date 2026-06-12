@@ -995,6 +995,10 @@ def _live_generate_and_check(
     t0 = time.monotonic()
     provider_attempts_before = config.request_attempts
     provider_retries_before = config.retry_count
+    prompt_tokens_before = config.prompt_tokens
+    completion_tokens_before = config.completion_tokens
+    total_tokens_before = config.total_tokens
+    reasoning_tokens_before = config.reasoning_tokens
 
     BUILD.mkdir(parents=True, exist_ok=True)
 
@@ -1119,6 +1123,10 @@ def _live_generate_and_check(
             "provider_max_retries": config.retry_budget,
             "provider_request_attempts": config.request_attempts - provider_attempts_before,
             "provider_retry_count": config.retry_count - provider_retries_before,
+            "provider_prompt_tokens": config.prompt_tokens - prompt_tokens_before,
+            "provider_completion_tokens": config.completion_tokens - completion_tokens_before,
+            "provider_total_tokens": config.total_tokens - total_tokens_before,
+            "provider_reasoning_tokens": config.reasoning_tokens - reasoning_tokens_before,
             "temperature": temperature,
             "parse_ok": parse_ok,
             "check_ok": check_ok,
@@ -1175,6 +1183,10 @@ def _live_generate_and_check(
             "provider_max_retries": config.retry_budget,
             "provider_request_attempts": config.request_attempts - provider_attempts_before,
             "provider_retry_count": config.retry_count - provider_retries_before,
+            "provider_prompt_tokens": config.prompt_tokens - prompt_tokens_before,
+            "provider_completion_tokens": config.completion_tokens - completion_tokens_before,
+            "provider_total_tokens": config.total_tokens - total_tokens_before,
+            "provider_reasoning_tokens": config.reasoning_tokens - reasoning_tokens_before,
             "provider_last_error": config.last_error or str(exc),
             "temperature": temperature,
             "error": str(exc),

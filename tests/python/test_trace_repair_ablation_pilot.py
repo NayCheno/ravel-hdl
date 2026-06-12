@@ -64,6 +64,7 @@ class TraceRepairAblationPilotTest(unittest.TestCase):
         self.assertEqual(payload["schema"], "ravel.trace_repair_ablation_pilot.summary.v1")
         self.assertEqual(payload["claim_status"], "skipped_no_provider_config")
         self.assertFalse(payload["acceptance"]["paired_trace_no_trace_repair_available"])
+        self.assertFalse(payload["acceptance"]["provider_usage_reported"])
         self.assertEqual(payload["repair_attempts"], 0)
         self.assertTrue(payload["all_ok"])
 
@@ -136,6 +137,12 @@ class TraceRepairAblationPilotTest(unittest.TestCase):
                 "trace_feedback_available": True,
                 "repair_iters": 1,
                 "token_budget": 1024,
+                "provider_request_attempts": 1,
+                "provider_retry_count": 0,
+                "provider_prompt_tokens": 100,
+                "provider_completion_tokens": 20,
+                "provider_total_tokens": 120,
+                "provider_reasoning_tokens": 5,
             },
             {
                 "condition": "no_trace_feedback_live_repair",
@@ -145,6 +152,12 @@ class TraceRepairAblationPilotTest(unittest.TestCase):
                 "trace_feedback_available": False,
                 "repair_iters": 2,
                 "token_budget": 1024,
+                "provider_request_attempts": 2,
+                "provider_retry_count": 1,
+                "provider_prompt_tokens": 150,
+                "provider_completion_tokens": 30,
+                "provider_total_tokens": 180,
+                "provider_reasoning_tokens": 7,
                 "diagnostic_codes": ["RVL0501"],
             },
         ]
@@ -164,6 +177,15 @@ class TraceRepairAblationPilotTest(unittest.TestCase):
         conditions = {item["condition"]: item for item in payload["condition_summaries"]}
         self.assertEqual(conditions["trace_feedback_live_repair"]["repair_pass_rate"], 1.0)
         self.assertEqual(conditions["no_trace_feedback_live_repair"]["repair_pass_rate"], 0.0)
+        self.assertEqual(
+            conditions["trace_feedback_live_repair"]["provider_total_tokens_total"],
+            120,
+        )
+        self.assertEqual(
+            conditions["no_trace_feedback_live_repair"]["provider_retry_count_total"],
+            1,
+        )
+        self.assertTrue(payload["acceptance"]["provider_usage_reported"])
 
     def test_derived_summary_does_not_count_runner_failed_as_repair_attempt(self) -> None:
         rows = [
