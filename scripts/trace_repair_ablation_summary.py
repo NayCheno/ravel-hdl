@@ -44,7 +44,10 @@ DEFAULT_REPAIR_INPUTS = [
         DEFAULT_EVIDENCE_DIR / "live_repair_mimo_v2_5_20260611.jsonl",
     ),
 ]
-DEFAULT_REPAIR_GLOBS = ["trace_repair_ablation_pilot*.jsonl"]
+DEFAULT_REPAIR_GLOBS = [
+    "trace_repair_ablation_pilot*.jsonl",
+    "trace_repair_post_validation*.jsonl",
+]
 
 STAGE_ALIASES = {"check": "checker"}
 
@@ -459,7 +462,7 @@ def summarize_repair_condition(
     ]
     token_budgets = [row.get("token_budget") for row in attempts]
     post_validation_rows = [
-        row for row in attempts if isinstance(row.get("post_validation_ok"), bool)
+        row for row in rows if isinstance(row.get("post_validation_ok"), bool)
     ]
     return {
         "condition": condition,
@@ -755,21 +758,43 @@ def summarize(
         matched_repair_task_count >= p5_minimum_scale["min_matched_repair_tasks"]
         and len(repair_models) >= p5_minimum_scale["min_repair_models"]
     )
+    p5_feedback_condition_classes = ("verification_feedback", "synthesis_feedback")
+    p5_real_feedback_validation_counts = {
+        condition_class: {
+            "post_validation_count": sum(
+                1
+                for row in repair_rows
+                if classify_condition(
+                    str(row.get("condition", "")),
+                    trace_values=[
+                        value
+                        for value in [row.get("trace_feedback_available")]
+                        if isinstance(value, bool)
+                    ],
+                )
+                == condition_class
+                and isinstance(row.get("post_validation_ok"), bool)
+            ),
+            "post_validation_passes": sum(
+                1
+                for row in repair_rows
+                if classify_condition(
+                    str(row.get("condition", "")),
+                    trace_values=[
+                        value
+                        for value in [row.get("trace_feedback_available")]
+                        if isinstance(value, bool)
+                    ],
+                )
+                == condition_class
+                and row.get("post_validation_ok") is True
+            ),
+        }
+        for condition_class in p5_feedback_condition_classes
+    }
     p5_real_feedback_validation_coverage = {
-        condition_class: any(
-            classify_condition(
-                str(row.get("condition", "")),
-                trace_values=[
-                    value
-                    for value in [row.get("trace_feedback_available")]
-                    if isinstance(value, bool)
-                ],
-            )
-            == condition_class
-            and isinstance(row.get("post_validation_ok"), bool)
-            for row in repair_rows
-        )
-        for condition_class in ("verification_feedback", "synthesis_feedback")
+        condition_class: counts["post_validation_passes"] > 0
+        for condition_class, counts in p5_real_feedback_validation_counts.items()
     }
     p5_real_feedback_validation_complete = all(
         p5_real_feedback_validation_coverage.values()
@@ -836,6 +861,7 @@ def summarize(
             "p5_minimum_scale": p5_minimum_scale,
             "p5_scale_complete": p5_scale_complete,
             "p5_real_feedback_validation_coverage": p5_real_feedback_validation_coverage,
+            "p5_real_feedback_validation_counts": p5_real_feedback_validation_counts,
             "p5_real_feedback_validation_complete": p5_real_feedback_validation_complete,
             "token_budget_reported": token_budget_reported,
             "provider_usage_reported": provider_usage_reported,

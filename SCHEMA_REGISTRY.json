@@ -290,6 +290,20 @@
       "validation": "tests.python.test_trace_repair_ablation_pilot"
     },
     {
+      "name": "trace repair post-validation artifact",
+      "version": "ravel.trace_repair.post_validation.v1",
+      "owner": "scripts/trace_repair_post_validation.py",
+      "compatibility": "Post-validation artifact fields are additive-only; emit status, structural metrics, external tool status, artifact paths, and all_ok must remain explicit for verification/synthesis feedback evidence.",
+      "validation": "tests.python.test_trace_repair_ablation_pilot; tests.python.test_trace_repair_post_validation"
+    },
+    {
+      "name": "trace repair post-validation summary",
+      "version": "ravel.trace_repair.post_validation.summary.v1",
+      "owner": "scripts/trace_repair_post_validation.py",
+      "compatibility": "Supplemental post-validation summaries are additive-only; input JSONL, row counts, stage counts, pass counts, tool-missing counts, and claim-boundary text must remain stable for P5 evidence review.",
+      "validation": "tests.python.test_trace_repair_post_validation"
+    },
+    {
       "name": "trace repair scale registry summary",
       "version": "ravel.trace_repair_scale_registry.summary.v1",
       "owner": "scripts/trace_repair_scale_registry.py",

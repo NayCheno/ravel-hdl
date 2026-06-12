@@ -814,6 +814,54 @@ repair rows、真实 provider usage 和 provider failure evidence”。它不证
 feedback 一般优于 no-trace，也不满足完整 P5；verification/synthesis feedback rows
 仍缺真实 post-validation。
 
+随后补充 verification/synthesis feedback post-validation。第一步在 Windows host
+用同一 provider/proxy 跑 live repair，并让 pilot 写出 post-validation artifact；
+本机缺少外部 EDA 工具，因此这些原始 rows 的 `post_validation_ok=false` 是工具缺失
+负证据：
+
+```powershell
+uv run --extra live python scripts/trace_repair_ablation_pilot.py `
+  --config config/llm_provider.toml `
+  --model mimo-v2.5 `
+  --client openai `
+  --proxy-url system `
+  --max-iters 1 `
+  --token-budget 4096 `
+  --temperature 0.0 `
+  --case-id checker_undeclared_rhs `
+  --case-id memory_address_width `
+  --condition verification_feedback_live_repair `
+  --condition synthesis_feedback_live_repair `
+  --out-jsonl build/evidence/trace_repair_ablation_pilot_mimo_v2_5_feedback_post_validation_2cases_20260612.jsonl `
+  --summary build/evidence/trace_repair_ablation_pilot_mimo_v2_5_feedback_post_validation_2cases_20260612_summary.json `
+  --workdir build/repair/trace_repair_ablation_mimo_v2_5_feedback_post_validation_2cases_20260612
+```
+
+结果：命令退出码 0，4 rows，4/4 `repair_pass`，verification/synthesis 各 2/2；
+provider total tokens 分别为 3499 / 2628。由于 host 无
+`iverilog/yosys/verilator`，同 run 写出的 4 个
+`trace_repair_post_validation_*.json` 均为 `emit_ok=true`、
+`tool_available=false`、`post_validation_ok=false`。
+
+第二步不再调用 LLM，而是在已有 `ravel-hdl-dev:ubuntu24.04-yosys` 镜像中对同一
+repair 输出做离线 post-validation：
+
+```powershell
+docker run --rm --mount "type=bind,source=$workspace,target=/workspace" `
+  -w /workspace `
+  -e UV_PROJECT_ENVIRONMENT=.venv-docker `
+  ravel-hdl-dev:ubuntu24.04-yosys `
+  uv run python scripts/trace_repair_post_validation.py `
+    --input-jsonl build/evidence/trace_repair_ablation_pilot_mimo_v2_5_feedback_post_validation_2cases_20260612.jsonl `
+    --out-jsonl build/evidence/trace_repair_post_validation_mimo_v2_5_feedback_2cases_docker_20260612.jsonl `
+    --summary build/evidence/trace_repair_post_validation_mimo_v2_5_feedback_2cases_docker_20260612_summary.json `
+    --artifact-dir build/evidence
+```
+
+结果：命令退出码 0，4 rows，4/4 post-validation pass，stage counts 为
+verification=2、synthesis=2，`tool_missing_count=0`。该 supplemental JSONL 只复用
+既有 live repair 输出，不产生新的 LLM repair attempts。
+
 ### Derived Trace/Repair Ablation Summary
 
 为避免把定位 pilot、repair pilot 和 P5 完整验收混在一起，新增机器可读聚合：
@@ -832,7 +880,8 @@ build/evidence/trace_repair_ablation_summary.json
 该脚本不调用 LLM，只读取已存在的 raw JSONL。当前工作树中它会自动聚合
 `llm_trace_localization_pilot_mimo_v2_5_trace_20260611.jsonl`、
 `llm_trace_localization_pilot_mimo_v2_5_no_trace_20260611.jsonl` 和可用的
-`live_repair*.jsonl` / `trace_repair_ablation_pilot*.jsonl`。summary 分别报告：
+`live_repair*.jsonl` / `trace_repair_ablation_pilot*.jsonl` /
+`trace_repair_post_validation*.jsonl`。summary 分别报告：
 
 - source-location top-1/top-3/MRR；
 - generated-artifact top-1/top-3/MRR；
@@ -846,16 +895,20 @@ trace/no-trace live repair metrics、Kimi/Mimo/DeepSeek provider-usage rows，�
 verification/synthesis feedback 条件的 2-case live rows。derived summary 现在要求
 condition coverage 来自真实 repair attempts，并额外要求至少 20 个 matched repair
 tasks、至少 2 个模型，以及 raw repair rows 证明 verification/synthesis feedback 后
-实际执行了 post-validation。当前 scale 已满足，但真实 feedback post-validation 仍不足。
-因此 `claim_status=p5_scaled_repair_results_available_validation_incomplete`，不能写成
-P5 已完成。
+实际执行了 post-validation。2026-06-12 新增 host live feedback run 记录
+4/4 repair pass，但本机缺少 `iverilog/yosys/verilator`，其原始 post-validation
+为 0/4；随后用 `ravel-hdl-dev:ubuntu24.04-yosys` 对同一 repair 输出做离线
+post-validation，4/4 通过。derived summary 因此达到当前 P5 harness acceptance：
+`claim_status=full_p5_trace_repair_ablation_results_available`、
+`acceptance.p5_acceptance_satisfied=true`。这只表示当前定义下的 P5 trace-repair
+ablation 证据闭环，不等同于完整 CCF-A 论文级实验闭环。
 
 本地当前 summary 关键值：
 
 | Metric | Value |
 | --- | ---: |
-| derived rows | 110 |
-| repair result rows | 96 |
+| derived rows | 118 |
+| repair result rows | 104 |
 | trace source top-1/top-3/MRR | 0.7143 / 0.7143 / 0.7143 |
 | no-trace source top-1/top-3/MRR | 0.5714 / 0.5714 / 0.5714 |
 | trace generated-artifact top-1 | 1.0 |
@@ -866,8 +919,12 @@ P5 已完成。
 | no-trace live repair attempts/pass rate | 39 / 0.8718 |
 | verification feedback attempts/pass rate | 2 / 1.0 |
 | synthesis feedback attempts/pass rate | 2 / 1.0 |
+| verification post-validation count/passes | 4 / 2 |
+| synthesis post-validation count/passes | 4 / 2 |
+| feedback Docker post-validation pass rate | 4/4 = 1.0 |
 | trace/no-trace median repair iterations | 1.0 / 1.0 |
 | trace/no-trace provider total tokens | 52235 / 55473 |
+| P5 acceptance | true |
 | P5 acceptance | false (`p5_real_feedback_validation_complete=false`) |
 | `acceptance.paired_trace_no_trace_core_satisfied` | true |
 | `acceptance.p5_scope_complete` | true |
@@ -1886,7 +1943,7 @@ timeout 风险已经消失。
 | P1 clean/release evidence | 本机 `make release-check`、`make artifact` 通过；Docker `make docker-release-check`、`make docker-artifact` 在 2026-06-11 初始 run、2026-06-12 refresh commit `30442a71fe680c2d592571dc1bda0010726b71f1` 和 provider-usage commit `83f90d5166f9f0246fc490a9a365c77d9de4516e` 均通过；最新 Docker release evidence summary 已同步进 release artifact manifest | 大部分满足；仍是 mounted-worktree Docker evidence，不是独立 clean clone，CI main green 未在本轮验证；本轮外层 `make docker-release-evidence` 命令在 Codex tool 30 分钟限制下超时，但内部 Docker `docker-release-check`/`docker-artifact` summary 均为 pass |
 | P2 behavior evidence | Docker release-check 记录 Icarus lint 42/42、Verilator lint 42/42、sim 42/42；`behavior_evidence_summary.json` 聚合 protocol monitor 正例 5/5、expected-failing mutants 6/6 detected、FIFO depth variants 3/3 和 bounded formal-smoke 33 properties；live paired sim 和 20-task paired pilot 仍是小规模 LLM evidence | 部分满足；已有 category-level limited-gate summary，但仍缺 full corner-case coverage、coverage metrics 和 full benchmark_v1 behavior comparison |
 | P4 real LLM benchmark | 已有 1-row paired live sim pilot、3-fixture live repair pilot、3-arm 5-row paired campaign、5-row prompt-guard follow-up、`mimo-v2.5` 20-task paired pilot 与 20-task 2-replicate paired pilot、`deepseek-v4-flash` 20-task paired pilot、两次 `deepseek-v4-flash` 20-task 2-replicate timeout attempts、一次 retry-controlled `deepseek-v4-flash` completed 20-task 2-replicate paired campaign、`kimi-k2.5` 20-task 2-replicate paired pilot、`deepseek-v4-flash` 20-row native/unpaired historical comparison、`mimo-v2.5-pro` 15-row partial attempt 和 8-task focused syntax repair pilot；`live_benchmark_multimodel_summary_20260612_summary.json` 明确 `complete_paired_model_count=3`、`complete_paired_campaign_count=5`、`replicated_paired_model_count=3`、`incomplete_replicated_paired_campaign_count=2`、`p4_multimodel_paired_acceptance_satisfied=true` | 部分满足；达到当前 3-model / 20-task pilot threshold，并有 DeepSeek/Kimi/Mimo 三个 completed fixed-seed repeated models；DeepSeek run 仍暴露 provider long-tail latency；仍缺 full benchmark_v1、更大 pass@5/task scale、统计检验和完整 release-grade raw log policy |
-| P5 trace localization | 7-case trace/no-trace LLM localization pilot 有 top1/top3/MRR；Kimi/Mimo 两模型 3-case paired trace/no-trace live repair usage runs 均为 3/3 repair pass、median iters=1，并记录 provider token usage；新增 DeepSeek 20-case scale run 和 Mimo 7-case retry run，derived summary 现在记录 `matched_repair_task_count=23`、`repair_model_count=3`、`p5_scale_complete=true`；新增 2-case verification/synthesis feedback live arms，各 2/2 repair pass、median iters=1；`trace_repair_ablation_summary.jsonl/.json` 将定位 metrics、generated-artifact localization、live repair pass rate/iters、provider usage、真实 feedback post-validation flags 和 P5 acceptance flags 聚合到同一证据表 | 部分满足；P5 scale 已完成，且保留 DeepSeek `finish_reason=length` provider failure evidence；但 `p5_acceptance_satisfied=false`，因为 verification/synthesis feedback rows 目前仍是 prompt plumbing，没有 `post_validation_ok` raw rows，不能计为真实 sim/synth repair validation |
+| P5 trace localization | 7-case trace/no-trace LLM localization pilot 有 top1/top3/MRR；Kimi/Mimo 两模型 3-case paired trace/no-trace live repair usage runs 均为 3/3 repair pass、median iters=1，并记录 provider token usage；新增 DeepSeek 20-case scale run 和 Mimo 7-case retry run，derived summary 现在记录 `matched_repair_task_count=23`、`repair_model_count=3`、`p5_scale_complete=true`；新增 Mimo 2-case verification/synthesis feedback live run，各 2/2 repair pass、median iters=1；host raw post-validation 保留工具缺失负证据，Docker supplemental post-validation 4/4 通过；`trace_repair_ablation_summary.jsonl/.json` 将定位 metrics、generated-artifact localization、live repair pass rate/iters、provider usage、真实 feedback post-validation flags 和 P5 acceptance flags 聚合到同一证据表 | 满足当前 P5 harness acceptance：`p5_acceptance_satisfied=true`、`p5_real_feedback_validation_complete=true`；但仍只是 2-case feedback post-validation 和 23 matched repair tasks，不等同于 full benchmark_v1 / pass@5 / 统计检验级别的 CCF-A 主会实验证据 |
 | P6 human review | `mimo-v2.5`、`kimi-k2.5` 与 `mimo-v2.5-pro` 三个 15-row LLM-as-reviewer pilot，并有 45-row merged agreement artifact；另有 `glm-5` 1-row provider failure probe | 不满足；LLM reviewer 不计入 human participants，`completed_participants=0` |
 | P8 QoR/formal | Docker Yosys formal read 5/5 passed via formal-read view；Yosys depth-6 bounded SAT 5/5 passed；Docker Yosys synthesis/QoR smoke 5/5 passed with non-null cell/wire metrics；2026-06-12 refresh 产出 `formal_yosys_docker_yosys_readiness_20260612_summary.json`、`formal_yosys_docker_yosys_sat_20260612_summary.json` 和 `synthesis_qor_docker_yosys_20260612_summary.json` 且均 `all_ok=true`；current-commit rerun 另产出 `formal_yosys_docker_yosys_sat_c039ea7_20260612_summary.json` 与 `synthesis_qor_docker_yosys_c039ea7_20260612_summary.json`，二者均 `all_ok=true` | 部分满足 formal-readiness、bounded assertion evidence 和 QoR smoke；完整 formal proof 不满足，缺 mutant-fail rows/SBY/induction/cover，QoR 仍无 area/Fmax 或 improvement claim |
 
@@ -1898,10 +1955,9 @@ timeout 风险已经消失。
    pass@5。当前 `mimo-v2.5-pro` 仍只能作为 partial provider/runtime evidence。
 2. 针对 Ravel canonical 的 focused failures 继续做 prompt/repair-error taxonomy，
    优先解决 `RVL0501`、`RVL0602`、`RVL0630` 和 `RVL0002`。
-3. 将 verification/synthesis feedback arms 从“compiler-check repair prompt plumbing”
-   升级到真实 sim/synth failure repair validation，记录 `post_validation_ok`、
-   stage artifact、实际 token usage、repair pass rate 和 repair iterations，并至少
-   增加一个模型复现；这是 P5 剩余主 blocker。
+3. 扩展 verification/synthesis feedback post-validation：从当前 2-case Mimo
+   supplemental Docker evidence 扩到更多 failure stages、至少第二个模型和 direct-SV
+   baseline；当前 P5 harness 已闭环，但还不足以支撑论文级泛化结论。
 4. 若继续使用 LLM reviewer 作为人工对照替代项，优先改进 structured-IR scoring
    prompt 或增加真实 RTL 背景参与者；三模型 LLM agreement 仍不计入 human
    participants。

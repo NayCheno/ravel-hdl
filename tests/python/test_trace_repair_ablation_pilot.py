@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from scripts import trace_repair_ablation_pilot
 from scripts import trace_repair_ablation_summary
@@ -245,6 +246,80 @@ class TraceRepairAblationPilotTest(unittest.TestCase):
             1,
         )
         self.assertTrue(payload["acceptance"]["provider_usage_reported"])
+
+    def test_summary_reports_post_validation_counts(self) -> None:
+        rows = [
+            {
+                "condition": "verification_feedback_live_repair",
+                "status": "repair_pass",
+                "ok": True,
+                "task_id": "trace-repair-a",
+                "repair_iters": 1,
+                "post_validation_stage": "verification",
+                "post_validation_ok": True,
+            },
+            {
+                "condition": "verification_feedback_live_repair",
+                "status": "repair_pass",
+                "ok": True,
+                "task_id": "trace-repair-b",
+                "repair_iters": 1,
+                "post_validation_stage": "verification",
+                "post_validation_ok": False,
+            },
+        ]
+
+        payload = trace_repair_ablation_pilot.summarize_condition(
+            "verification_feedback_live_repair",
+            rows,
+        )
+
+        self.assertEqual(payload["post_validation_count"], 2)
+        self.assertEqual(payload["post_validation_passes"], 1)
+        self.assertEqual(payload["post_validation_pass_rate"], 0.5)
+        self.assertEqual(payload["post_validation_stages"], ["verification"])
+
+    def test_post_validation_writes_artifact_for_verification_tool_success(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp = Path(temp_dir)
+            source = temp / "repaired.rvl"
+            source.write_text("module repaired() { }\n", encoding="utf-8")
+
+            def fake_run(command: list[str], **_: object) -> subprocess.CompletedProcess[str]:
+                if "emit-sv" in command:
+                    sv_path = Path(command[-1])
+                    sv_path.write_text(
+                        "module repaired;\nendmodule\n",
+                        encoding="utf-8",
+                    )
+                return subprocess.CompletedProcess(command, 0, "ok", "")
+
+            with mock.patch(
+                "scripts.trace_repair_ablation_pilot.shutil.which",
+                side_effect=lambda tool: f"/usr/bin/{tool}" if tool == "iverilog" else None,
+            ), mock.patch(
+                "scripts.trace_repair_ablation_pilot.subprocess.run",
+                side_effect=fake_run,
+            ):
+                payload = trace_repair_ablation_pilot.run_post_validation(
+                    condition="verification_feedback_live_repair",
+                    case_id="case-a",
+                    task_id="trace-repair-case-a",
+                    source_path=source,
+                    ravelc=Path("ravelc"),
+                    artifact_dir=temp,
+                    label="unit",
+                )
+
+            self.assertIsNotNone(payload)
+            assert payload is not None
+            self.assertTrue(payload["all_ok"])
+            self.assertEqual(payload["stage"], "verification")
+            self.assertEqual(payload["tool"]["name"], "iverilog")
+            artifact_path = ROOT / payload["artifact_path"]
+            if not artifact_path.is_file():
+                artifact_path = temp / Path(payload["artifact_path"]).name
+            self.assertTrue(artifact_path.is_file())
 
     def test_derived_summary_does_not_count_runner_failed_as_repair_attempt(self) -> None:
         rows = [
