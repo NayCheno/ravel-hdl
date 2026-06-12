@@ -127,6 +127,65 @@ class TraceRepairAblationPilotTest(unittest.TestCase):
         self.assertEqual(payload["claim_status"], "skipped_no_provider_config")
         self.assertEqual(payload["repair_attempts"], 0)
 
+    def test_cli_rows_record_custom_registry_fixture(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp = Path(temp_dir)
+            registry = temp / "custom_trace_registry.json"
+            jsonl = temp / "pilot.jsonl"
+            summary = temp / "pilot_summary.json"
+            registry.write_text(
+                json.dumps(
+                    {
+                        "schema": "ravel.trace_localization.v1",
+                        "cases": [
+                            {
+                                "case_id": "custom_registry_case",
+                                "error_stage": "checker",
+                                "source_path": "examples/invalid/undeclared_rhs_symbol.rvl",
+                                "expected_signal": ["RVL0501"],
+                                "ground_truth_source_location": {
+                                    "file": "examples/invalid/undeclared_rhs_symbol.rvl",
+                                    "line": 4,
+                                    "column": 1,
+                                },
+                            }
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    "scripts/trace_repair_ablation_pilot.py",
+                    "--registry",
+                    str(registry),
+                    "--case-id",
+                    "custom_registry_case",
+                    "--out-jsonl",
+                    str(jsonl),
+                    "--summary",
+                    str(summary),
+                ],
+                cwd=ROOT,
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=False,
+                env={
+                    **os.environ,
+                    "RAVEL_LLM_BASE_URL": "",
+                    "RAVEL_LLM_MODEL": "",
+                    "RAVEL_LLM_API_KEY": "",
+                },
+            )
+
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            rows = [json.loads(line) for line in jsonl.read_text().splitlines()]
+
+        self.assertEqual({row["fixture"] for row in rows}, {registry.as_posix()})
+
     def test_summary_reports_paired_trace_and_no_trace_repair(self) -> None:
         rows = [
             {
