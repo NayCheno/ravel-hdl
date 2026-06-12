@@ -52,6 +52,20 @@ make docker-artifact
   `acceptance.docker_release_check_passed=true`、
   `acceptance.docker_artifact_passed=true`、
   `acceptance.manifest_contains_docker_release_evidence=true`、`all_ok=true`。
+- 2026-06-12 provider-usage commit 后再次刷新 Docker release evidence：
+  直接运行 `make docker-release-evidence` 的外层 shell 命令在 30 分钟
+  Codex tool timeout 后返回 timeout，不能把该外层命令本身记录为 passed；
+  但被该脚本启动的第二个 Docker 容器继续运行并最终退出码 0。最终写出的
+  `build/evidence/docker_release_evidence_summary.json` 记录
+  `git_commit=83f90d5166f9f0246fc490a9a365c77d9de4516e`、
+  `docker-release-check` 2026-06-12T00:51:17Z 至 2026-06-12T01:00:11Z
+  退出码 0、`docker-artifact` 2026-06-12T01:00:11Z 至
+  2026-06-12T01:22:20Z 退出码 0；
+  `acceptance.docker_release_check_passed=true`、
+  `acceptance.docker_artifact_passed=true`、
+  `acceptance.manifest_contains_docker_release_evidence=true`、`all_ok=true`。
+  该次 release manifest 报告 copied items=182，并包含新的 Docker stdout/stderr
+  logs 和 summary。
 - Docker stdout/stderr 已归档并复制进
   `build/release_artifacts/build/evidence/`。该证据来自当前工作树 mounted
   container，不是独立 clean clone；CI main green 未在本轮验证。
@@ -1770,7 +1784,7 @@ timeout 风险已经消失。
 
 | 项 | 本次进展 | 是否满足完整验收 |
 | --- | --- | --- |
-| P1 clean/release evidence | 本机 `make release-check`、`make artifact` 通过；Docker `make docker-release-check`、`make docker-artifact` 在 2026-06-11 初始 run 与 2026-06-12 refresh commit `30442a71fe680c2d592571dc1bda0010726b71f1` 均通过；Docker release evidence summary 已同步进 release artifact manifest | 大部分满足；仍是 mounted-worktree Docker evidence，不是独立 clean clone，CI main green 未在本轮验证 |
+| P1 clean/release evidence | 本机 `make release-check`、`make artifact` 通过；Docker `make docker-release-check`、`make docker-artifact` 在 2026-06-11 初始 run、2026-06-12 refresh commit `30442a71fe680c2d592571dc1bda0010726b71f1` 和 provider-usage commit `83f90d5166f9f0246fc490a9a365c77d9de4516e` 均通过；最新 Docker release evidence summary 已同步进 release artifact manifest | 大部分满足；仍是 mounted-worktree Docker evidence，不是独立 clean clone，CI main green 未在本轮验证；本轮外层 `make docker-release-evidence` 命令在 Codex tool 30 分钟限制下超时，但内部 Docker `docker-release-check`/`docker-artifact` summary 均为 pass |
 | P2 behavior evidence | Docker release-check 记录 Icarus lint 42/42、Verilator lint 42/42、sim 42/42；`behavior_evidence_summary.json` 聚合 protocol monitor 正例 5/5、expected-failing mutants 6/6 detected、FIFO depth variants 3/3 和 bounded formal-smoke 33 properties；live paired sim 和 20-task paired pilot 仍是小规模 LLM evidence | 部分满足；已有 category-level limited-gate summary，但仍缺 full corner-case coverage、coverage metrics 和 full benchmark_v1 behavior comparison |
 | P4 real LLM benchmark | 已有 1-row paired live sim pilot、3-fixture live repair pilot、3-arm 5-row paired campaign、5-row prompt-guard follow-up、`mimo-v2.5` 20-task paired pilot 与 20-task 2-replicate paired pilot、`deepseek-v4-flash` 20-task paired pilot、两次 `deepseek-v4-flash` 20-task 2-replicate timeout attempts、一次 retry-controlled `deepseek-v4-flash` completed 20-task 2-replicate paired campaign、`kimi-k2.5` 20-task 2-replicate paired pilot、`deepseek-v4-flash` 20-row native/unpaired historical comparison、`mimo-v2.5-pro` 15-row partial attempt 和 8-task focused syntax repair pilot；`live_benchmark_multimodel_summary_20260612_summary.json` 明确 `complete_paired_model_count=3`、`complete_paired_campaign_count=5`、`replicated_paired_model_count=3`、`incomplete_replicated_paired_campaign_count=2`、`p4_multimodel_paired_acceptance_satisfied=true` | 部分满足；达到当前 3-model / 20-task pilot threshold，并有 DeepSeek/Kimi/Mimo 三个 completed fixed-seed repeated models；DeepSeek run 仍暴露 provider long-tail latency；仍缺 full benchmark_v1、更大 pass@5/task scale、统计检验和完整 release-grade raw log policy |
 | P5 trace localization | 7-case trace/no-trace LLM localization pilot 有 top1/top3/MRR；Kimi/Mimo 两模型 3-case paired trace/no-trace live repair usage runs 均为 3/3 repair pass、median iters=1，并记录 provider token usage；新增 2-case verification/synthesis feedback live arms，各 2/2 repair pass、median iters=1；`trace_repair_ablation_summary.jsonl/.json` 将定位 metrics、generated-artifact localization、live repair pass rate/iters、provider usage 和 P5 acceptance flags 聚合到同一证据表 | 部分满足；condition coverage、2-model pilot rows 和 actual provider usage 已有，但完整 P5 scale 未完成，仍缺至少 20 matched repair tasks 和真实 sim/synth repair validation |
