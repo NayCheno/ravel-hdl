@@ -155,6 +155,16 @@ formal claim。
 逐项 target 为 `ready_valid_register_slice`、`ready_valid_fifo4_register_seed`、
 `fsm_arbiter`、`fsm_round_robin_arbiter_2` 和 `fsm_priority_arbiter_4`。
 
+2026-06-12 current-commit rerun：在
+`ravel-hdl-dev:ubuntu24.04-yosys` 镜像内对 commit
+`c039ea7` 直接运行
+`uv run python scripts/formal_yosys_smoke.py --run-yosys-sat --out build/evidence/formal_yosys_docker_yosys_sat_c039ea7_20260612_summary.json`，
+退出码 0。summary 记录 `yosys_version=Yosys 0.33`、
+`symbiyosys_available=false`、`target_count=5`、`property_class_count=4`、
+`formal_view_assertions_lowered=13`、`yosys_read_passed=5`、
+`proof_passed=5`、`yosys_sat_passed=5`、`all_ok=true`。该 run 仍是
+depth-6 bounded SAT evidence，不是 SymbiYosys/induction/unbounded proof。
+
 QoR smoke 结果：Yosys synthesis smoke 退出码 0，`all_ok=true`，
 `synthesis_passed=5/5`，`synthesis_failed=0`，并输出非空 Yosys cell/wire
 proxy metrics。`fsm_priority_arbiter_8` 使用 synthesis-only view 剥离 28 行
@@ -172,6 +182,17 @@ claim boundary。代表性 cell counts：`simple_adder=40`、
 `ready_valid_pipeline` 35 / 11 / 104；`param_fifo_depth` 295 / 110 / 370；
 `fsm_priority_arbiter_8` 139 / 149 / 157；`memory_accumulator` 251 / 179 / 351。
 所有 rows 的 `area` 与 `fmax_mhz` 仍为 null。
+
+2026-06-12 current-commit rerun：在同一 Yosys 镜像内对 commit
+`c039ea7` 直接运行
+`uv run python scripts/synthesis_qor_smoke.py --out build/evidence/synthesis_qor_docker_yosys_c039ea7_20260612_summary.json`，
+退出码 0。summary 记录 `yosys_available=true`、`target_count=5`、
+`synthesis_passed=5`、`synthesis_failed=0`、`all_ok=true`；
+cell/wire proxy metrics 与前述 2026-06-12 refresh 一致：
+`simple_adder` 40/35/56、`ready_valid_pipeline` 35/11/104、
+`param_fifo_depth` 295/110/370、`fsm_priority_arbiter_8` 139/149/157、
+`memory_accumulator` 251/179/351。`area`、`lut_count` 和 `fmax_mhz`
+仍为 null。
 
 claim boundary：该 QoR 证据只支持“固定 Docker/Yosys 上有 synthesis smoke 和
 cell/wire proxy metrics”；它不支持 area/Fmax 改善、不支持 QoR optimization
@@ -1789,7 +1810,7 @@ timeout 风险已经消失。
 | P4 real LLM benchmark | 已有 1-row paired live sim pilot、3-fixture live repair pilot、3-arm 5-row paired campaign、5-row prompt-guard follow-up、`mimo-v2.5` 20-task paired pilot 与 20-task 2-replicate paired pilot、`deepseek-v4-flash` 20-task paired pilot、两次 `deepseek-v4-flash` 20-task 2-replicate timeout attempts、一次 retry-controlled `deepseek-v4-flash` completed 20-task 2-replicate paired campaign、`kimi-k2.5` 20-task 2-replicate paired pilot、`deepseek-v4-flash` 20-row native/unpaired historical comparison、`mimo-v2.5-pro` 15-row partial attempt 和 8-task focused syntax repair pilot；`live_benchmark_multimodel_summary_20260612_summary.json` 明确 `complete_paired_model_count=3`、`complete_paired_campaign_count=5`、`replicated_paired_model_count=3`、`incomplete_replicated_paired_campaign_count=2`、`p4_multimodel_paired_acceptance_satisfied=true` | 部分满足；达到当前 3-model / 20-task pilot threshold，并有 DeepSeek/Kimi/Mimo 三个 completed fixed-seed repeated models；DeepSeek run 仍暴露 provider long-tail latency；仍缺 full benchmark_v1、更大 pass@5/task scale、统计检验和完整 release-grade raw log policy |
 | P5 trace localization | 7-case trace/no-trace LLM localization pilot 有 top1/top3/MRR；Kimi/Mimo 两模型 3-case paired trace/no-trace live repair usage runs 均为 3/3 repair pass、median iters=1，并记录 provider token usage；新增 2-case verification/synthesis feedback live arms，各 2/2 repair pass、median iters=1；`trace_repair_ablation_summary.jsonl/.json` 将定位 metrics、generated-artifact localization、live repair pass rate/iters、provider usage 和 P5 acceptance flags 聚合到同一证据表 | 部分满足；condition coverage、2-model pilot rows 和 actual provider usage 已有，但完整 P5 scale 未完成，仍缺至少 20 matched repair tasks 和真实 sim/synth repair validation |
 | P6 human review | `mimo-v2.5`、`kimi-k2.5` 与 `mimo-v2.5-pro` 三个 15-row LLM-as-reviewer pilot，并有 45-row merged agreement artifact；另有 `glm-5` 1-row provider failure probe | 不满足；LLM reviewer 不计入 human participants，`completed_participants=0` |
-| P8 QoR/formal | Docker Yosys formal read 5/5 passed via formal-read view；Yosys depth-6 bounded SAT 5/5 passed；Docker Yosys synthesis/QoR smoke 5/5 passed with non-null cell/wire metrics；2026-06-12 refresh 产出 `formal_yosys_docker_yosys_readiness_20260612_summary.json`、`formal_yosys_docker_yosys_sat_20260612_summary.json` 和 `synthesis_qor_docker_yosys_20260612_summary.json` 且均 `all_ok=true` | 部分满足 formal-readiness、bounded assertion evidence 和 QoR smoke；完整 formal proof 不满足，缺 mutant-fail rows/SBY/induction/cover，QoR 仍无 area/Fmax 或 improvement claim |
+| P8 QoR/formal | Docker Yosys formal read 5/5 passed via formal-read view；Yosys depth-6 bounded SAT 5/5 passed；Docker Yosys synthesis/QoR smoke 5/5 passed with non-null cell/wire metrics；2026-06-12 refresh 产出 `formal_yosys_docker_yosys_readiness_20260612_summary.json`、`formal_yosys_docker_yosys_sat_20260612_summary.json` 和 `synthesis_qor_docker_yosys_20260612_summary.json` 且均 `all_ok=true`；current-commit rerun 另产出 `formal_yosys_docker_yosys_sat_c039ea7_20260612_summary.json` 与 `synthesis_qor_docker_yosys_c039ea7_20260612_summary.json`，二者均 `all_ok=true` | 部分满足 formal-readiness、bounded assertion evidence 和 QoR smoke；完整 formal proof 不满足，缺 mutant-fail rows/SBY/induction/cover，QoR 仍无 area/Fmax 或 improvement claim |
 
 下一轮优先级：
 
