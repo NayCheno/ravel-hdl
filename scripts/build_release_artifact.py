@@ -86,6 +86,8 @@ OPTIONAL_EVIDENCE_GLOBS = [
     "human_review_summary*.json",
     "llm_review_pilot*.jsonl",
     "llm_review_pilot*_summary.json",
+    "llm_review_evidence*.jsonl",
+    "llm_review_evidence*_summary.json",
     "llm_review_agreement*.jsonl",
     "llm_review_agreement*_summary.json",
     "llm_trace_localization*.jsonl",

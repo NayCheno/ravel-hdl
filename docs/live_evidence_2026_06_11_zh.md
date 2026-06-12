@@ -421,6 +421,39 @@ uv run python scripts/human_review_summary.py `
 `claim_status=llm_review_pilot_not_human_participant_evidence`。它提升了自动 reviewer
 pilot 的一致性证据规模，但仍不满足 P6 的人类参与者验收标准。
 
+2026-06-12 将上述三模型 LLM reviewer evidence 收敛为默认可复现的
+surrogate-review summary：
+
+```powershell
+uv run python scripts/llm_review_evidence_summary.py
+```
+
+产物：
+
+```text
+build/evidence/llm_review_evidence_merged.jsonl
+build/evidence/llm_review_evidence_summary.json
+build/evidence/human_review_summary_llm_review_evidence.json
+```
+
+当前 summary 关键值：
+
+| Metric | Value |
+| --- | ---: |
+| reviewer_count | 3 |
+| completed_llm_reviewers | 3 |
+| row_count / scored_row_count | 45 / 45 |
+| runner_failed_count | 0 |
+| pairwise reviewer pairs | 3 |
+| RavelHDL bug-finding accuracy | 0.9333 |
+| SystemVerilog bug-finding accuracy | 0.9333 |
+| Structured IR bug-finding accuracy | 0.7333 |
+| completed_participants | 0 |
+
+claim boundary：`llm_review_evidence_summary.json` 是 LLM-as-reviewer automation
+evidence，不计入 `completed_participants`，也不支持“human review superiority”
+主张；它只把用户要求的大模型评审作为 surrogate pilot 统一成可复现 JSONL/summary。
+
 ## Trace Localization Pilot
 
 运行 7-case trace localization pilot，包含 compiler check JSON：
@@ -1944,7 +1977,7 @@ timeout 风险已经消失。
 | P2 behavior evidence | Docker release-check 记录 Icarus lint 42/42、Verilator lint 42/42、sim 42/42；`behavior_evidence_summary.json` 聚合 protocol monitor 正例 5/5、expected-failing mutants 6/6 detected、FIFO depth variants 3/3 和 bounded formal-smoke 33 properties；live paired sim 和 20-task paired pilot 仍是小规模 LLM evidence | 部分满足；已有 category-level limited-gate summary，但仍缺 full corner-case coverage、coverage metrics 和 full benchmark_v1 behavior comparison |
 | P4 real LLM benchmark | 已有 1-row paired live sim pilot、3-fixture live repair pilot、3-arm 5-row paired campaign、5-row prompt-guard follow-up、`mimo-v2.5` 20-task paired pilot 与 20-task 2-replicate paired pilot、`deepseek-v4-flash` 20-task paired pilot、两次 `deepseek-v4-flash` 20-task 2-replicate timeout attempts、一次 retry-controlled `deepseek-v4-flash` completed 20-task 2-replicate paired campaign、`kimi-k2.5` 20-task 2-replicate paired pilot、`deepseek-v4-flash` 20-row native/unpaired historical comparison、`mimo-v2.5-pro` 15-row partial attempt 和 8-task focused syntax repair pilot；`live_benchmark_multimodel_summary_20260612_summary.json` 明确 `complete_paired_model_count=3`、`complete_paired_campaign_count=5`、`replicated_paired_model_count=3`、`incomplete_replicated_paired_campaign_count=2`、`p4_multimodel_paired_acceptance_satisfied=true` | 部分满足；达到当前 3-model / 20-task pilot threshold，并有 DeepSeek/Kimi/Mimo 三个 completed fixed-seed repeated models；DeepSeek run 仍暴露 provider long-tail latency；仍缺 full benchmark_v1、更大 pass@5/task scale、统计检验和完整 release-grade raw log policy |
 | P5 trace localization | 7-case trace/no-trace LLM localization pilot 有 top1/top3/MRR；Kimi/Mimo 两模型 3-case paired trace/no-trace live repair usage runs 均为 3/3 repair pass、median iters=1，并记录 provider token usage；新增 DeepSeek 20-case scale run 和 Mimo 7-case retry run，derived summary 现在记录 `matched_repair_task_count=23`、`repair_model_count=3`、`p5_scale_complete=true`；新增 Mimo 2-case verification/synthesis feedback live run，各 2/2 repair pass、median iters=1；host raw post-validation 保留工具缺失负证据，Docker supplemental post-validation 4/4 通过；`trace_repair_ablation_summary.jsonl/.json` 将定位 metrics、generated-artifact localization、live repair pass rate/iters、provider usage、真实 feedback post-validation flags 和 P5 acceptance flags 聚合到同一证据表 | 满足当前 P5 harness acceptance：`p5_acceptance_satisfied=true`、`p5_real_feedback_validation_complete=true`；但仍只是 2-case feedback post-validation 和 23 matched repair tasks，不等同于 full benchmark_v1 / pass@5 / 统计检验级别的 CCF-A 主会实验证据 |
-| P6 human review | `mimo-v2.5`、`kimi-k2.5` 与 `mimo-v2.5-pro` 三个 15-row LLM-as-reviewer pilot，并有 45-row merged agreement artifact；另有 `glm-5` 1-row provider failure probe | 不满足；LLM reviewer 不计入 human participants，`completed_participants=0` |
+| P6 human review | `mimo-v2.5`、`kimi-k2.5` 与 `mimo-v2.5-pro` 三个 15-row LLM-as-reviewer pilot，并有 45-row merged agreement artifact；新增 `llm_review_evidence_summary.json` / `llm_review_evidence_merged.jsonl` / `human_review_summary_llm_review_evidence.json`，统一记录 3 reviewers、45/45 scored rows、runner_failed=0、3 个 pairwise agreement pairs；另有 `glm-5` 1-row provider failure probe | 满足用户要求的 LLM reviewer surrogate evidence；但不满足 P6 真人验收，LLM reviewer 不计入 human participants，`completed_participants=0`，不能声称 human-review superiority |
 | P8 QoR/formal | Docker Yosys formal read 5/5 passed via formal-read view；Yosys depth-6 bounded SAT 5/5 passed；Docker Yosys synthesis/QoR smoke 5/5 passed with non-null cell/wire metrics；2026-06-12 refresh 产出 `formal_yosys_docker_yosys_readiness_20260612_summary.json`、`formal_yosys_docker_yosys_sat_20260612_summary.json` 和 `synthesis_qor_docker_yosys_20260612_summary.json` 且均 `all_ok=true`；current-commit rerun 另产出 `formal_yosys_docker_yosys_sat_c039ea7_20260612_summary.json` 与 `synthesis_qor_docker_yosys_c039ea7_20260612_summary.json`，二者均 `all_ok=true` | 部分满足 formal-readiness、bounded assertion evidence 和 QoR smoke；完整 formal proof 不满足，缺 mutant-fail rows/SBY/induction/cover，QoR 仍无 area/Fmax 或 improvement claim |
 
 下一轮优先级：
@@ -1959,8 +1992,8 @@ timeout 风险已经消失。
    supplemental Docker evidence 扩到更多 failure stages、至少第二个模型和 direct-SV
    baseline；当前 P5 harness 已闭环，但还不足以支撑论文级泛化结论。
 4. 若继续使用 LLM reviewer 作为人工对照替代项，优先改进 structured-IR scoring
-   prompt 或增加真实 RTL 背景参与者；三模型 LLM agreement 仍不计入 human
-   participants。
+   prompt、加入更多模型/replicate，并补充真实 RTL 背景参与者；当前 canonical
+   LLM reviewer summary 仍不计入 human participants。
 5. 在 Docker image 中加入可复现 SymbiYosys 或 `yosys-smtbmc` solver flow，
    用当前 `.formal.sv` view 运行 proof/cover，并加入 mutant-fail rows；当前
    Yosys 内置 SAT 仅覆盖 depth-6 bounded assertion evidence。

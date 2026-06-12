@@ -332,6 +332,13 @@
       "validation": "tests.python.test_llm_review_pilot"
     },
     {
+      "name": "llm review evidence summary",
+      "version": "ravel.llm_review_evidence.summary.v1",
+      "owner": "scripts/llm_review_evidence_summary.py",
+      "compatibility": "LLM reviewer evidence summaries are additive-only; selected input paths, reviewer counts, completion flags, agreement payload, human-participant boundary, and claim-status fields remain stable for P6 surrogate evidence review.",
+      "validation": "tests.python.test_llm_review_evidence_summary"
+    },
+    {
       "name": "benchmark experiment plan",
       "version": "ravel.benchmark_experiment_plan.v1",
       "owner": "scripts/benchmark_experiment_plan.py",
