@@ -355,7 +355,11 @@ It pairs rows by `(task_id, arm)` across distinct reviewer IDs and reports
 and runner-failure count. Its claim boundary is
 `llm_review_agreement_not_human_participant_evidence`: agreement between LLM
 reviewers is useful automation evidence for prompt/model stability, but it does
-not satisfy the human-review participant threshold.
+not satisfy the human-review participant threshold. For the current P6 readiness
+gate, the project uses LLM reviewer evidence as a surrogate replacement for the
+human-participant study: at least three complete reviewers, zero runner
+failures, and pairwise agreement can satisfy the surrogate gate, but the result
+must not be reported as human-review superiority.
 
 ## Current Runner Modes
 

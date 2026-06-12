@@ -266,7 +266,7 @@ Summary 中的 pilot 指标：
 | `structured_ir` | 5 | 0.4 | 3.329s |
 
 这些指标只说明一个 LLM reviewer、一个模型、一个固定 prompt 下的自动评审
-pilot；不能替代 `benchmarks/human_review_study.json` 中要求的 8-12 名人类参与者。
+pilot；不能替代真实 human participants 或 human-review superiority 结论。
 
 随后按同一 registry、同一 OpenCode Go OpenAI-compatible endpoint、同一
 temperature / token budget / artifact limit，增加第二个 LLM reviewer
@@ -359,8 +359,8 @@ build/evidence/llm_review_agreement_mimo_v2_5_kimi_k2_5_20260611_summary.json
 ```
 
 claim boundary：两模型 reviewer agreement 是 automation evidence，不计入
-`completed_participants`，不满足 P6 的 `completed participants >= 8`，也不能替代
-真实 RTL 背景参与者研究。
+`completed_participants`；它可作为 P6 surrogate review gate 的组成证据，但不能替代
+真实 RTL 背景参与者结论。
 
 随后按 OpenCode Go `chat/completions` endpoint 可用模型列表继续扩展第三个 LLM
 reviewer。`glm-5` 先做 1-row probe，但仍出现 `finish_reason=length` 且空
@@ -432,7 +432,8 @@ uv run python scripts/human_review_summary.py `
 该 summary 记录 `result_row_count=45`、`scored_result_row_count=45`、
 `completed_llm_reviewers=3`、`completed_participants=0`、
 `claim_status=llm_review_pilot_not_human_participant_evidence`。它提升了自动 reviewer
-pilot 的一致性证据规模，但仍不满足 P6 的人类参与者验收标准。
+pilot 的一致性证据规模，可作为 P6 surrogate review gate 的核心证据；它仍不满足
+真人参与者阈值。
 
 2026-06-12 将上述三模型 LLM reviewer evidence 收敛为默认可复现的
 surrogate-review summary：
@@ -463,9 +464,9 @@ build/evidence/human_review_summary_llm_review_evidence.json
 | Structured IR bug-finding accuracy | 0.7333 |
 | completed_participants | 0 |
 
-claim boundary：`llm_review_evidence_summary.json` 是 LLM-as-reviewer automation
+claim boundary：`llm_review_evidence_summary.json` 是 LLM-as-reviewer surrogate
 evidence，不计入 `completed_participants`，也不支持“human review superiority”
-主张；它只把用户要求的大模型评审作为 surrogate pilot 统一成可复现 JSONL/summary。
+主张；它把用户要求的大模型评审作为 P6 surrogate gate 统一成可复现 JSONL/summary。
 
 ## Trace Localization Pilot
 
@@ -2224,7 +2225,7 @@ timeout 风险已经消失。
 | P2 behavior evidence | Docker release-check 记录 Icarus lint 42/42、Verilator lint 42/42、sim 42/42；`behavior_evidence_summary.json` 聚合 protocol monitor 正例 5/5、expected-failing mutants 6/6 detected、FIFO depth variants 3/3 和 bounded formal-smoke 33 properties；live paired sim 和 20-task paired pilot 仍是小规模 LLM evidence | 部分满足；已有 category-level limited-gate summary，但仍缺 full corner-case coverage、coverage metrics 和 full benchmark_v1 behavior comparison |
 | P4 real LLM benchmark | 已有 1-row paired live sim pilot、3-fixture live repair pilot、3-arm 5-row paired campaign、5-row prompt-guard follow-up、`mimo-v2.5` 20-task paired pilot 与 20-task 2-replicate paired pilot、`deepseek-v4-flash` 20-task paired pilot、两次 `deepseek-v4-flash` 20-task 2-replicate timeout attempts、一次 retry-controlled `deepseek-v4-flash` completed 20-task 2-replicate paired campaign、`kimi-k2.5` 20-task 2-replicate paired pilot、`deepseek-v4-flash` 20-row native/unpaired historical comparison、`mimo-v2.5-pro` 15-row partial attempt、8-task focused syntax repair pilot，以及新增 `mimo-v2.5` 6-task、10-task、11-task 与 final 10-task heldout coverage shards；`live_benchmark_multimodel_summary_20260612_summary.json` 明确 `complete_paired_model_count=3`、`complete_paired_campaign_count=5`、`replicated_paired_model_count=3`、`incomplete_replicated_paired_campaign_count=2`、`p4_multimodel_paired_acceptance_satisfied=true`；新增 `live_benchmark_coverage_summary.json` 记录 completed paired coverage 为 57/57 Ravel-target tasks，`claim_status=full_benchmark_v1_live_paired_coverage_available` | 部分满足；completed paired coverage 已达到 `benchmark_v1` 全部 Ravel-target tasks，所有 8 个 category coverage 均 100%；但 heldout shards 中 Ravel check-pass 为 3/6、4/10、4/11、5/10，direct-SV 为 6/6、10/10、11/11、10/10，仍缺 pass@5、更大 task-scale/multi-seed 统计检验、functional sim/protocol/formal/QoR stage coverage 和完整 release-grade raw log policy |
 | P5 trace localization | 7-case trace/no-trace LLM localization pilot 有 top1/top3/MRR；Kimi/Mimo 两模型 3-case paired trace/no-trace live repair usage runs 均为 3/3 repair pass、median iters=1，并记录 provider token usage；新增 DeepSeek 20-case scale run 和 Mimo 7-case retry run，derived summary 现在记录 `matched_repair_task_count=23`、`repair_model_count=3`、`p5_scale_complete=true`；新增 Mimo 2-case verification/synthesis feedback live run，各 2/2 repair pass、median iters=1；host raw post-validation 保留工具缺失负证据，Docker supplemental post-validation 4/4 通过；`trace_repair_ablation_summary.jsonl/.json` 将定位 metrics、generated-artifact localization、live repair pass rate/iters、provider usage、真实 feedback post-validation flags 和 P5 acceptance flags 聚合到同一证据表 | 满足当前 P5 harness acceptance：`p5_acceptance_satisfied=true`、`p5_real_feedback_validation_complete=true`；但仍只是 2-case feedback post-validation 和 23 matched repair tasks，不等同于 full benchmark_v1 / pass@5 / 统计检验级别的 CCF-A 主会实验证据 |
-| P6 human review | `mimo-v2.5`、`kimi-k2.5` 与 `mimo-v2.5-pro` 三个 15-row LLM-as-reviewer pilot，并有 45-row merged agreement artifact；新增 `llm_review_evidence_summary.json` / `llm_review_evidence_merged.jsonl` / `human_review_summary_llm_review_evidence.json`，统一记录 3 reviewers、45/45 scored rows、runner_failed=0、3 个 pairwise agreement pairs；另有 `glm-5` 1-row provider failure probe | 满足用户要求的 LLM reviewer surrogate evidence；但不满足 P6 真人验收，LLM reviewer 不计入 human participants，`completed_participants=0`，不能声称 human-review superiority |
+| P6 LLM-review surrogate | `mimo-v2.5`、`kimi-k2.5` 与 `mimo-v2.5-pro` 三个 15-row LLM-as-reviewer pilot，并有 45-row merged agreement artifact；新增 `llm_review_evidence_summary.json` / `llm_review_evidence_merged.jsonl` / `human_review_summary_llm_review_evidence.json`，统一记录 3 reviewers、45/45 scored rows、runner_failed=0、3 个 pairwise agreement pairs；另有 `glm-5` 1-row provider failure probe | 满足用户要求的 LLM reviewer surrogate evidence；LLM reviewer 不计入 human participants，`completed_participants=0`，不能声称 human-review superiority |
 | P8 QoR/formal | Docker Yosys formal read 5/5 passed via formal-read view；Yosys depth-6 bounded SAT 5/5 passed；新增 formal mutant-fail smoke，3 个 negative-control fixture 在 Docker Yosys SAT 下均 `proof_failed_expected` / `detected=true`；Docker Yosys synthesis/QoR smoke 5/5 passed with non-null cell/wire metrics；2026-06-12 refresh 产出 `formal_yosys_docker_yosys_readiness_20260612_summary.json`、`formal_yosys_docker_yosys_sat_20260612_summary.json`、`formal_yosys_mutants_docker_yosys_20260612_summary.json` 和 `synthesis_qor_docker_yosys_20260612_summary.json` 且均 `all_ok=true`；current-commit rerun 另产出 `formal_yosys_docker_yosys_sat_c039ea7_20260612_summary.json` 与 `synthesis_qor_docker_yosys_c039ea7_20260612_summary.json`，二者均 `all_ok=true` | 部分满足 formal-readiness、bounded assertion evidence、negative-control mutant-fail smoke 和 QoR smoke；完整 formal proof 不满足，仍缺 SBY/induction/cover，QoR 仍无 area/Fmax 或 improvement claim |
 
 下一轮优先级：

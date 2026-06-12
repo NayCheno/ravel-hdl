@@ -535,7 +535,7 @@ make paper-figures      # 生成 build/paper/figures/
 make artifact           # release-check + paper outputs + build/release_artifacts/MANIFEST.json
 ```
 
-`make artifact` 会生成 paper-facing Markdown tables、Mermaid figure source 和 release artifact manifest。`build/release_artifacts/MANIFEST.json` 使用 `ravel.release_artifact_manifest.v1` schema，记录复制的 source truth files、docs snapshot、goldens、evidence summaries、synthesis/QoR smoke summary、live benchmark coverage summary、paper outputs、commit hash、git tags、Docker digest 和工具版本。若 `build/evidence/` 下存在额外 live benchmark、live repair、LLM reviewer pilot 或 LLM trace-localization pilot 的 JSONL/summary 文件，artifact builder 会把这些已执行的 raw evidence 一并复制；这些文件仍保留各自的 claim boundary，不能替代完整 live LLM、人类参与者或 trace-repair ablation 实验。
+`make artifact` 会生成 paper-facing Markdown tables、Mermaid figure source 和 release artifact manifest。`build/release_artifacts/MANIFEST.json` 使用 `ravel.release_artifact_manifest.v1` schema，记录复制的 source truth files、docs snapshot、goldens、evidence summaries、synthesis/QoR smoke summary、live benchmark coverage summary、paper outputs、commit hash、git tags、Docker digest 和工具版本。若 `build/evidence/` 下存在额外 live benchmark、live repair、LLM reviewer pilot 或 LLM trace-localization pilot 的 JSONL/summary 文件，artifact builder 会把这些已执行的 raw evidence 一并复制；这些文件仍保留各自的 claim boundary。LLM reviewer evidence 可替代当前 P6 surrogate review gate，但不能写成真人参与者结果或 human-review superiority；其他 pilot 文件也不能替代完整 live LLM 或 trace-repair ablation 实验。
 `make ccf-a-readiness-report` 额外生成 `build/evidence/ccfa_readiness_report.jsonl`
 和 `build/evidence/ccfa_readiness_report.json`，把 P0-P8 CCF-A readiness
 workstream 绑定到实际 artifact path、validation command 和保守验收状态；它是

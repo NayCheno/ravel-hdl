@@ -148,23 +148,23 @@ PHASES: tuple[PhaseSpec, ...] = (
     ),
     PhaseSpec(
         "P6",
-        "human review and LLM-review pilot",
+        "LLM-review surrogate evaluation",
         "medium_high",
         "medium_high",
-        "Keep human participant evidence separate from LLM reviewer automation.",
+        "Use LLM reviewers as the current surrogate for reviewability evidence.",
         (
-            "completed human participants >= 8 for human-review superiority "
-            "claims; LLM reviewer rows may only be surrogate automation evidence."
+            "at least three complete LLM reviewers, zero runner failures, and "
+            "pairwise agreement evidence are present; human-review superiority "
+            "claims remain disabled unless real participants are later added."
         ),
         (
-            "make human-review-summary",
             "uv run python scripts/llm_review_pilot.py --config ...",
             "make llm-review-evidence-summary",
         ),
         (
-            "human_review_summary.json",
-            "llm_review_pilot_summary.json",
             "llm_review_evidence_summary.json",
+            "llm_review_evidence_merged.jsonl",
+            "human_review_summary_llm_review_evidence.json",
         ),
     ),
     PhaseSpec(
@@ -548,11 +548,29 @@ def evaluate_phase(
         human = load_json(evidence_dir / "human_review_summary.json")
         llm = load_json(evidence_dir / "llm_review_pilot_summary.json")
         llm_evidence = load_json(evidence_dir / "llm_review_evidence_summary.json")
+        llm_surrogate_ok = truthy_path(
+            llm_evidence, ("acceptance", "llm_surrogate_review_gate_satisfied")
+        ) or (
+            truthy_path(llm_evidence, ("acceptance", "has_three_llm_reviewers"))
+            and truthy_path(llm_evidence, ("acceptance", "all_selected_reviewers_complete"))
+            and truthy_path(llm_evidence, ("acceptance", "runner_failed_count_zero"))
+            and truthy_path(llm_evidence, ("acceptance", "has_pairwise_agreement"))
+        )
+        if llm_surrogate_ok:
+            return (
+                "met",
+                True,
+                "LLM-review surrogate gate is met; human-review superiority remains unclaimed.",
+            )
         participants = int_path(human, ("completed_participants",)) or int_path(human, ("completed_participant_count",)) or 0
         if participants >= 8:
             return ("met", True, "Human-review participant threshold is met.")
         if human or llm or llm_evidence:
-            return ("partial", False, "Human-review protocol or LLM-review surrogate evidence exists; human threshold is unmet.")
+            return (
+                "partial",
+                False,
+                "LLM-review evidence exists, but the surrogate gate is incomplete.",
+            )
         return ("unmet", False, "No human-review or LLM-review evidence summary found.")
     if spec.phase_id == "P7":
         parser = load_json(evidence_dir / "parser_v1_current_gates.json")

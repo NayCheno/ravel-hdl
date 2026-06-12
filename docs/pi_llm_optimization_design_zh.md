@@ -618,7 +618,7 @@ Phase D：主会证据门槛
   Python OpenAI SDK / urllib。
 - 完整 Pi coding-agent CLI 不应在 benchmark 中自动编辑仓库；benchmark 只能调用
   sidecar 和受限 tools。
-- 使用 LLM reviewer pilot 不能替代真实 human review；只能作为 automation evidence。
+- 使用 LLM reviewer pilot 可替代当前 P6 surrogate review gate；它仍不计作真实 human participants，也不能支撑 human-review superiority。
 - 如果 Pi provider registry 的模型 metadata 与 OpenCode Go 实际 endpoint 行为不一致，
   以 live JSONL 中的 request/response、usage 和 failure rows 为准，不用 registry
   metadata 填补真实结果。

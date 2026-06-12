@@ -277,6 +277,40 @@ class CcfaReadinessReportTest(unittest.TestCase):
         self.assertEqual(by_phase["P5"]["status"], "met")
         self.assertTrue(by_phase["P5"]["acceptance_met"])
 
+    def test_llm_review_surrogate_summary_marks_p6_met(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp = Path(temp_dir)
+            evidence = temp / "evidence"
+            evidence.mkdir(parents=True)
+            (evidence / "llm_review_evidence_summary.json").write_text(
+                json.dumps(
+                    {
+                        "schema": "ravel.llm_review_evidence.summary.v1",
+                        "all_ok": True,
+                        "reviewer_count": 3,
+                        "completed_llm_reviewers": 3,
+                        "completed_participants": 0,
+                        "acceptance": {
+                            "has_three_llm_reviewers": True,
+                            "all_selected_reviewers_complete": True,
+                            "runner_failed_count_zero": True,
+                            "has_pairwise_agreement": True,
+                            "llm_surrogate_review_gate_satisfied": True,
+                            "human_participant_claim_disabled": True,
+                        },
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            proc, _summary, rows = self.run_report(temp)
+
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        by_phase = {row["phase_id"]: row for row in rows}
+        self.assertEqual(by_phase["P6"]["status"], "met")
+        self.assertTrue(by_phase["P6"]["acceptance_met"])
+        self.assertIn("human-review superiority remains unclaimed", by_phase["P6"]["acceptance_summary"])
+
 
 if __name__ == "__main__":
     unittest.main()

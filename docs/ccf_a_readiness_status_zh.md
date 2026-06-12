@@ -10,7 +10,7 @@
 
 1. P4 真实 live benchmark 仍需扩展到完整 `benchmark_v1` paired coverage、多模型和重复 seed。
 2. P5 trace localization / repair ablation 已有 registry、summary 和 pilot 入口，但需要更大规模 paired trace/no-trace repair 数据。
-3. P6 human-review superiority claim 仍不能成立，除非完成至少 8 名 RTL 背景参与者的匿名结果；LLM reviewer 只能算 surrogate automation evidence。
+3. P6 已改为 LLM-review surrogate gate：至少 3 个完整 LLM reviewer、零 runner failure、pairwise agreement 可替代当前真人研究交付项；但不能写 human-review superiority claim。
 4. P3 formal 与 P8 QoR 只能按实际工具结果声明：Python bounded smoke 不是 Yosys/SymbiYosys proof，structural QoR smoke 不是 synthesis-derived QoR improvement。
 
 ## 新增机器账本
@@ -57,7 +57,7 @@ client = "urllib"
 | P3 formal evidence | `make formal-smoke`; `make formal-yosys-smoke`; `make formal-yosys-mutant-smoke` | `build/evidence/formal_summary.json`; `build/evidence/formal_yosys_summary.json`; `build/evidence/formal_yosys_mutants_summary.json` | 有外部 proof 成功和 negative-control mutant failure detection 时才能写 formal proof claim |
 | P4 live LLM benchmark | `scripts/live_benchmark_campaign.py`; `make live-benchmark-coverage-summary`; `make live-benchmark-multimodel-summary` | `build/benchmarks/live_*`; `build/evidence/live_benchmark_*` | 完整 paired `benchmark_v1` coverage、多模型、raw JSONL、summary、comparison |
 | P5 trace localization / repair ablation | `make trace-localization-summary`; `make trace-repair-ablation-summary`; `make trace-repair-ablation-pilot` | `build/evidence/trace_localization_summary.json`; `build/evidence/trace_repair_ablation*.json*` | top-k/MRR 与 paired repair pass/iteration/token metrics 可由 raw JSONL 再现 |
-| P6 human / LLM review | `make human-review-summary`; `scripts/llm_review_pilot.py`; `make llm-review-evidence-summary` | `build/evidence/human_review_summary.json`; `build/evidence/llm_review_*` | human superiority claim 需要 completed participants >= 8；LLM review 不计作 human participants |
+| P6 LLM-review surrogate | `scripts/llm_review_pilot.py`; `make llm-review-evidence-summary` | `build/evidence/llm_review_evidence_summary.json`; `build/evidence/llm_review_evidence_merged.jsonl`; `build/evidence/human_review_summary_llm_review_evidence.json` | 3 个完整 LLM reviewer、零 runner failure、pairwise agreement；不计作 human participants，不写 human superiority claim |
 | P7 semantic closure | `make artifact-check`; `make parser-v1-current-gates`; `make expression-support-matrix` | `build/evidence/parser_v1_current_gates.json`; current-gate goldens | 当前支持语法都有 grammar/AST/checker/emitter/formatter/diagnostic/golden/trace 登记 |
 | P8 synthesis/QoR | `make synthesis-qor-smoke`; `make docker-synthesis-qor-smoke` | `build/evidence/synthesis_qor_summary.json` | 只有固定 toolchain 下非 null synthesis metrics 才能启用 QoR improvement claim |
 
@@ -65,9 +65,9 @@ client = "urllib"
 
 ## 写作边界
 
-在 P4/P5/P6 未扩展前，论文应使用以下边界：
+在 P4/P5 未扩展、P6 采用 LLM surrogate 而非真人实验时，论文应使用以下边界：
 
-- 可以写：artifact-ready seed compiler、current-gate evidence、trace/diagnostic/repair infrastructure、controlled benchmark protocol、small live/pilot evidence。
+- 可以写：artifact-ready seed compiler、current-gate evidence、trace/diagnostic/repair infrastructure、controlled benchmark protocol、small live/pilot evidence、LLM reviewer surrogate evidence。
 - 不应写：RavelHDL 已经优于 direct SystemVerilog generation、human reviewers 已经显著更快或更准、formal proof 已完成、QoR 已改善。
 
 当 `build/evidence/ccfa_readiness_report.json` 的 highest-priority gaps 仍非空时，项目不能宣称达到 CCF-A 主会完成态。

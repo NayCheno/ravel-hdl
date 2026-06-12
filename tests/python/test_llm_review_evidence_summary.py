@@ -74,6 +74,11 @@ class LlmReviewEvidenceSummaryTest(unittest.TestCase):
         self.assertTrue(payload["acceptance"]["has_three_llm_reviewers"])
         self.assertTrue(payload["acceptance"]["human_participant_claim_disabled"])
         self.assertTrue(payload["acceptance"]["has_pairwise_agreement"])
+        self.assertTrue(payload["acceptance"]["llm_surrogate_review_gate_satisfied"])
+        self.assertEqual(
+            payload["acceptance"]["claim_status"],
+            "llm_review_surrogate_gate_satisfied",
+        )
         self.assertTrue(payload["all_ok"])
         self.assertEqual(payload["agreement"]["reviewer_count"], 3)
 

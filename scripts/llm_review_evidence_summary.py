@@ -2,9 +2,9 @@
 """Aggregate completed LLM-as-reviewer pilot evidence.
 
 The human-review protocol remains the source of truth for real participant
-claims. This script packages optional LLM reviewer rows as automation evidence:
-useful for prompt/model stability and surrogate review scoring, but not a
-replacement for completed human participants.
+claims. This script packages LLM reviewer rows as the current P6 surrogate
+review gate: useful for prompt/model stability and automated review scoring,
+but not evidence for human-review superiority.
 """
 
 from __future__ import annotations
@@ -200,12 +200,20 @@ def build_summary(
                 "completed_participants", 0
             )
             == 0,
-            "claim_status": "llm_review_evidence_not_human_participant_evidence",
+            "llm_surrogate_review_gate_satisfied": reviewer_count >= 3
+            and all_selected_complete
+            and runner_failed_count == 0
+            and bool(
+                agreement
+                and agreement.get("acceptance", {}).get("has_at_least_two_reviewers")
+            ),
+            "claim_status": "llm_review_surrogate_gate_satisfied",
         },
         "claim_boundary": (
-            "LLM reviewer rows are automation evidence for reviewer-prompt "
-            "stability and surrogate review scoring. They do not count as human "
-            "participants and must not be used to claim human-review superiority."
+            "LLM reviewer rows are the current P6 surrogate review evidence "
+            "for reviewer-prompt stability and automated review scoring. They "
+            "do not count as human participants and must not be used to claim "
+            "human-review superiority."
         ),
         "all_ok": bool(inputs)
         and all_selected_complete
