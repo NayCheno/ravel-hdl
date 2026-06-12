@@ -353,6 +353,20 @@ claims tied to artifact evidence. It rejects phrases that would equate
 formal-smoke with formal proof or structural QoR smoke with synthesis-backed
 QoR improvement.
 
+CCF-A readiness evidence is generated separately:
+
+```bash
+make ccf-a-readiness-report
+```
+
+`make ccf-a-readiness-report` writes
+`build/evidence/ccfa_readiness_report.jsonl` and
+`build/evidence/ccfa_readiness_report.json` with schema
+`ravel.ccfa_readiness_report.v1`. The report maps the P0-P8 paper-readiness
+workstreams to concrete artifact paths, validation commands, conservative
+acceptance status, and remaining critical gaps. It is a ledger over generated
+evidence; it does not call a live LLM provider or run Docker by default.
+
 Paper and release artifact outputs are generated separately:
 
 ```bash

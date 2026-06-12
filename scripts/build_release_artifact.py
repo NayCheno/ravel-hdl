@@ -82,6 +82,8 @@ EVIDENCE_FILES = [
     "live_benchmark_coverage_summary.jsonl",
     "live_benchmark_coverage_summary.json",
     "benchmark_experiment_plan.json",
+    "ccfa_readiness_report.jsonl",
+    "ccfa_readiness_report.json",
 ]
 OPTIONAL_EVIDENCE_GLOBS = [
     "live_repair_*.jsonl",

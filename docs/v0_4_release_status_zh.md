@@ -536,6 +536,10 @@ make artifact           # release-check + paper outputs + build/release_artifact
 ```
 
 `make artifact` 会生成 paper-facing Markdown tables、Mermaid figure source 和 release artifact manifest。`build/release_artifacts/MANIFEST.json` 使用 `ravel.release_artifact_manifest.v1` schema，记录复制的 source truth files、docs snapshot、goldens、evidence summaries、synthesis/QoR smoke summary、live benchmark coverage summary、paper outputs、commit hash、git tags、Docker digest 和工具版本。若 `build/evidence/` 下存在额外 live benchmark、live repair、LLM reviewer pilot 或 LLM trace-localization pilot 的 JSONL/summary 文件，artifact builder 会把这些已执行的 raw evidence 一并复制；这些文件仍保留各自的 claim boundary，不能替代完整 live LLM、人类参与者或 trace-repair ablation 实验。
+`make ccf-a-readiness-report` 额外生成 `build/evidence/ccfa_readiness_report.jsonl`
+和 `build/evidence/ccfa_readiness_report.json`，把 P0-P8 CCF-A readiness
+workstream 绑定到实际 artifact path、validation command 和保守验收状态；它是
+paper-readiness ledger，不替代 listed commands 的实际执行日志。
 
 ### 8.6 Docker 命令
 
@@ -660,6 +664,7 @@ v0.4 新增覆盖：`sync_fifo.rvl`、`param_fifo_depth.rvl`、`param_instance_o
 | `build/evidence/formal_yosys_summary.json` | `ravel.formal_yosys_smoke.v1` | Yosys/SymbiYosys readiness / skip 摘要；无 successful SBY rows 时不构成 formal proof |
 | `build/evidence/formal_yosys_mutants_summary.json` | `ravel.formal_yosys_mutant.summary.v1` | negative-control formal mutant-fail smoke；Yosys 不可用时显式 skip，Yosys 可用时要求 expected proof failures 被 SAT 检出 |
 | `build/evidence/synthesis_qor_summary.json` | `ravel.synthesis_qor_smoke.v1` | representative synthesis/QoR smoke 状态；Yosys 不可用时记录 `skipped_no_yosys` |
+| `build/evidence/ccfa_readiness_report.json` | `ravel.ccfa_readiness_report.v1` | P0-P8 CCF-A readiness 证据账本；记录完成项、partial/unmet 项和 critical gaps |
 
 ### 9.7 Benchmark Results JSONL
 

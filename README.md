@@ -148,6 +148,7 @@ Paper-facing derived assets are generated separately with:
 make paper-tables
 make paper-figures
 make benchmark-artifacts
+make ccf-a-readiness-report
 ```
 
 Optional textual MLIR/CIRCT smoke artifacts can be generated with:
@@ -164,6 +165,9 @@ The generated tables and figure sources live under `build/paper/`. They are
 derived from checked registries and evidence summaries; they are not a
 substitute for completed live LLM, human-participant, or QoR experiments unless
 the corresponding raw results are present in the artifact.
+`make ccf-a-readiness-report` writes `build/evidence/ccfa_readiness_report.json`
+and `.jsonl`, mapping the P0-P8 CCF-A readiness workstreams to concrete
+artifact paths, validation commands, and conservative acceptance status.
 `make benchmark-artifacts` writes deterministic benchmark registry-smoke JSONL
 plus no-model check-mode v2 JSONL and summaries under `build/benchmarks/`; it
 does not run live model generation. `make paper-tables` summarizes

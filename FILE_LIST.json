@@ -1,6 +1,6 @@
 {
   "schema": "ravel.file_list.v1",
-  "count": 950,
+  "count": 953,
   "files": [
     ".codex/skills/git-commit/SKILL.md",
     ".codex/skills/git-commit/agents/openai.yaml",
@@ -93,6 +93,7 @@
     "docs/benchmark_jsonl_schema.md",
     "docs/benchmark_protocol_v0_zh.md",
     "docs/benchmark_protocol_v1_zh.md",
+    "docs/ccf_a_readiness_status_zh.md",
     "docs/diagnostics_coverage_zh.md",
     "docs/expression_support_matrix_zh.md",
     "docs/expression_width_policy_zh.md",
@@ -327,6 +328,7 @@
     "scripts/behavior_evidence_summary.py",
     "scripts/benchmark_experiment_plan.py",
     "scripts/build_release_artifact.py",
+    "scripts/ccfa_readiness_report.py",
     "scripts/check_claim_boundaries.py",
     "scripts/check_current_gate_artifacts.py",
     "scripts/check_expression_support_matrix.py",
@@ -846,6 +848,7 @@
     "tests/python/test_behavior_evidence_summary.py",
     "tests/python/test_benchmark_experiment_plan.py",
     "tests/python/test_benchmark_suites.py",
+    "tests/python/test_ccfa_readiness_report.py",
     "tests/python/test_ci_workflow.py",
     "tests/python/test_circt_mlir_smoke.py",
     "tests/python/test_claim_boundaries.py",

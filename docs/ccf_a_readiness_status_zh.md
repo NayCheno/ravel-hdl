@@ -1,0 +1,71 @@
+# CCF-A Readiness Evidence Status
+
+更新时间：2026-06-12。
+
+本文档把 `D:/Download/ravel_hdl_ccf_a_review.md` 的 P0-P8 下一步计划映射到仓库中的可执行命令和机器可读产物。目标是让论文主张、实验状态和 artifact 边界可审查，而不是把 pilot 或 smoke 证据写成完成态主会结果。
+
+## 关键缺口
+
+当前最关键的 CCF-A 缺口仍是实证强度，而不是仓库组织：
+
+1. P4 真实 live benchmark 仍需扩展到完整 `benchmark_v1` paired coverage、多模型和重复 seed。
+2. P5 trace localization / repair ablation 已有 registry、summary 和 pilot 入口，但需要更大规模 paired trace/no-trace repair 数据。
+3. P6 human-review superiority claim 仍不能成立，除非完成至少 8 名 RTL 背景参与者的匿名结果；LLM reviewer 只能算 surrogate automation evidence。
+4. P3 formal 与 P8 QoR 只能按实际工具结果声明：Python bounded smoke 不是 Yosys/SymbiYosys proof，structural QoR smoke 不是 synthesis-derived QoR improvement。
+
+## 新增机器账本
+
+```bash
+make ccf-a-readiness-report
+```
+
+该命令生成：
+
+| 产物 | 说明 |
+|---|---|
+| `build/evidence/ccfa_readiness_report.jsonl` | P0-P8 每个 workstream 一行，含 artifact path、validation command、acceptance status |
+| `build/evidence/ccfa_readiness_report.json` | 汇总状态、critical gaps、provider/config 脱敏元数据和 claim boundary |
+
+账本只汇总现有产物；默认不调用 live provider，也不运行 Docker。若需要把 P0 claim-check 的实际命令结果写入账本，可直接运行脚本：
+
+```bash
+uv run python scripts/ccfa_readiness_report.py --run-claim-check
+```
+
+## Provider 边界
+
+`config/llm_provider.toml` 是本地 live LLM 配置文件，已被 `.gitignore` 和 `.dockerignore` 排除。任何报告只允许记录 `base_url`、`model`、`client`、`api_key_configured=true/false`，不得记录真实 API key。
+
+OpenCode Go 的 chat completions endpoint 当前用于本仓库 Python harness：
+
+```toml
+[provider]
+base_url = "https://opencode.ai/zen/go/v1/chat/completions"
+model = "deepseek-v4-flash"
+client = "urllib"
+```
+
+当前 stdlib/OpenAI-compatible Python client 只覆盖 chat-completions endpoint 模型，例如 `glm-5.1`、`glm-5`、`kimi-k2.5`、`kimi-k2.6`、`deepseek-v4-pro`、`deepseek-v4-flash`、`mimo-v2.5` 和 `mimo-v2.5-pro`。OpenCode Go 中使用 `/messages` endpoint 的模型需要单独 adapter 后才能纳入同一 live benchmark harness。
+
+## P0-P8 验收映射
+
+| 阶段 | 当前仓库入口 | 主要 artifact | 完成态判断 |
+|---|---|---|---|
+| P0 claim-boundary/docs consistency | `make claim-check`; `make ccf-a-readiness-report` | `build/evidence/ccfa_readiness_report.*` | claim-check 通过，paper/README/release docs 不把 plan、registry、smoke 写成 result |
+| P1 clean Docker reproducibility | `make docker-release-check`; `make docker-artifact`; `make docker-release-evidence` | `build/evidence/docker_release_evidence_summary.json`; `build/release_artifacts/MANIFEST.json` | clean Docker gate 和 artifact gate 退出码为 0，日志归档 |
+| P2 behavior evidence | `make evidence`; `make protocol-evidence`; `make behavior-evidence-summary` | `build/evidence/summary.json`; `build/evidence/protocol_summary.json`; `build/evidence/behavior_evidence_summary.json` | lint/sim/protocol/mutant/category evidence 均有 summary 且 acceptance 为真 |
+| P3 formal evidence | `make formal-smoke`; `make formal-yosys-smoke`; `make formal-yosys-mutant-smoke` | `build/evidence/formal_summary.json`; `build/evidence/formal_yosys_summary.json`; `build/evidence/formal_yosys_mutants_summary.json` | 有外部 proof 成功和 negative-control mutant failure detection 时才能写 formal proof claim |
+| P4 live LLM benchmark | `scripts/live_benchmark_campaign.py`; `make live-benchmark-coverage-summary`; `make live-benchmark-multimodel-summary` | `build/benchmarks/live_*`; `build/evidence/live_benchmark_*` | 完整 paired `benchmark_v1` coverage、多模型、raw JSONL、summary、comparison |
+| P5 trace localization / repair ablation | `make trace-localization-summary`; `make trace-repair-ablation-summary`; `make trace-repair-ablation-pilot` | `build/evidence/trace_localization_summary.json`; `build/evidence/trace_repair_ablation*.json*` | top-k/MRR 与 paired repair pass/iteration/token metrics 可由 raw JSONL 再现 |
+| P6 human / LLM review | `make human-review-summary`; `scripts/llm_review_pilot.py`; `make llm-review-evidence-summary` | `build/evidence/human_review_summary.json`; `build/evidence/llm_review_*` | human superiority claim 需要 completed participants >= 8；LLM review 不计作 human participants |
+| P7 semantic closure | `make artifact-check`; `make parser-v1-current-gates`; `make expression-support-matrix` | `build/evidence/parser_v1_current_gates.json`; current-gate goldens | 当前支持语法都有 grammar/AST/checker/emitter/formatter/diagnostic/golden/trace 登记 |
+| P8 synthesis/QoR | `make synthesis-qor-smoke`; `make docker-synthesis-qor-smoke` | `build/evidence/synthesis_qor_summary.json` | 只有固定 toolchain 下非 null synthesis metrics 才能启用 QoR improvement claim |
+
+## 写作边界
+
+在 P4/P5/P6 未扩展前，论文应使用以下边界：
+
+- 可以写：artifact-ready seed compiler、current-gate evidence、trace/diagnostic/repair infrastructure、controlled benchmark protocol、small live/pilot evidence。
+- 不应写：RavelHDL 已经优于 direct SystemVerilog generation、human reviewers 已经显著更快或更准、formal proof 已完成、QoR 已改善。
+
+当 `build/evidence/ccfa_readiness_report.json` 的 highest-priority gaps 仍非空时，项目不能宣称达到 CCF-A 主会完成态。

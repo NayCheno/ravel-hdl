@@ -367,6 +367,13 @@
       "validation": "tests.python.test_benchmark_experiment_plan"
     },
     {
+      "name": "CCF-A readiness report",
+      "version": "ravel.ccfa_readiness_report.v1",
+      "owner": "scripts/ccfa_readiness_report.py",
+      "compatibility": "Readiness report rows are additive-only; P0-P8 phase ids, artifact-path records, validation command status, claim-boundary text, and conservative acceptance semantics remain stable for paper-readiness audits.",
+      "validation": "tests.python.test_ccfa_readiness_report"
+    },
+    {
       "name": "benchmark arm comparison summary",
       "version": "ravel.benchmark_arm_comparison.v1",
       "owner": "scripts/compare_benchmark_arms.py",
